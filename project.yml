@@ -1,0 +1,87 @@
+name: Mai
+options:
+  bundleIdPrefix: com.mai
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "27.2"
+  generateEmptyDirectories: true
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+targets:
+  Mai:
+    type: application
+    platform: iOS
+    sources:
+      - path: Mai
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mai.agent
+        PRODUCT_NAME: Mai
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "3"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Mai/Resources/Info.plist
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    info:
+      path: Mai/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Mai
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundlePackageType: APPL
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIBackgroundModes:
+          - audio
+        NSMicrophoneUsageDescription: "Mai listens when you speak to steer your music."
+        NSSpeechRecognitionUsageDescription: "Mai uses on-device speech recognition to understand your music requests."
+        NSLocalNetworkUsageDescription: "Mai connects to your local YouTube Music bridge over your network."
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.mai.agent.oauth
+            CFBundleURLSchemes:
+              - mai
+  MaiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MaiTests
+    dependencies:
+      - target: Mai
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mai.agent.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Mai.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mai"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+
+schemes:
+  Mai:
+    build:
+      targets:
+        Mai: all
+        MaiTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MaiTests
