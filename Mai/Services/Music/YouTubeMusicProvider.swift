@@ -10,6 +10,7 @@ actor YouTubeMusicProvider: MusicProvider {
 
     private var currentTrack: Track?
     private var preloadedTracks: [String: Track] = [:]
+    private var queuedTrackIDs: [String] = []
 
     init(
         baseURLProvider: @escaping @Sendable () async -> String,
@@ -81,10 +82,25 @@ actor YouTubeMusicProvider: MusicProvider {
         return decoded.tracks.map { $0.toTrack() }
     }
 
+    func fetchNewReleases(limit: Int = 12) async throws -> [Track] {
+        guard let url = await endpoint(
+            path: "/explore/new",
+            queryItems: [URLQueryItem(name: "limit", value: String(limit))]
+        ) else {
+            throw MaiError.missingConfiguration("Invalid YouTube Music Bridge URL.")
+        }
+        let req = await authorizedRequest(url: url)
+        let (data, response) = try await session.data(for: req)
+        try validate(response)
+        let decoded = try JSONDecoder().decode(YTMTrackListResponse.self, from: data)
+        return decoded.tracks.map { $0.toTrack() }
+    }
+
     func playSet(tracks: [Track]) async throws {
         guard let first = tracks.first else { return }
         let items = try await makeQueuedItems(for: tracks)
-        preloadedTracks = Dictionary(uniqueKeysWithValues: tracks.map { ($0.id, $0) })
+        preloadedTracks = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        queuedTrackIDs = Array(tracks.dropFirst().map(\.id))
         currentTrack = first
         await MainActor.run {
             audioDirector.playStreamQueue(items)
@@ -100,16 +116,76 @@ actor YouTubeMusicProvider: MusicProvider {
 
     func enqueue(track: Track) async throws {
         let item = try await makeQueuedItem(for: track)
+        let shouldPrefetch = queuedTrackIDs.isEmpty || preloadedTracks.count <= 2
         preloadedTracks[track.id] = track
+        queuedTrackIDs.append(track.id)
         await MainActor.run {
             audioDirector.enqueueStreamItem(item)
+        }
+        if shouldPrefetch {
+            let trackID = track.id
+            Task { [weak self] in
+                await self?.prefetchStream(trackID: trackID)
+            }
+        }
+    }
+
+    /// Enqueues a refill set and warms the first newly queued track on the bridge for 0ms transitions.
+    func enqueueRefillSet(_ tracks: [Track]) async throws {
+        guard !tracks.isEmpty else { return }
+        let items = try await makeQueuedItems(for: tracks)
+        let wasEmpty = queuedTrackIDs.isEmpty
+        for track in tracks {
+            preloadedTracks[track.id] = track
+            queuedTrackIDs.append(track.id)
+        }
+        await MainActor.run {
+            for item in items {
+                audioDirector.enqueueStreamItem(item)
+            }
+        }
+        if wasEmpty || preloadedTracks.count <= tracks.count + 1, let firstID = tracks.first?.id {
+            Task { [weak self] in
+                await self?.prefetchStream(trackID: firstID)
+            }
+        }
+    }
+
+    /// Replaces only the upcoming items behind the currently playing track without interrupting audio.
+    func replaceUpcomingQueue(with tracks: [Track]) async throws {
+        let items = try await makeQueuedItems(for: tracks)
+        var updated = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        if let current = currentTrack {
+            updated[current.id] = current
+        }
+        preloadedTracks = updated
+        queuedTrackIDs = tracks.map(\.id)
+        await MainActor.run {
+            audioDirector.replaceUpcomingStreamItems(items)
+        }
+        if let firstID = tracks.first?.id {
+            Task { [weak self] in
+                await self?.prefetchStream(trackID: firstID)
+            }
         }
     }
 
     /// Reconciles `currentTrack` when `AVQueuePlayer` auto-advances seamlessly in hardware.
     func reconcileAutoAdvance(toTrackID: String) -> Track? {
         guard let matched = preloadedTracks[toTrackID] else { return nil }
+        let previousID = currentTrack?.id
         currentTrack = matched
+        if let idx = queuedTrackIDs.firstIndex(of: toTrackID) {
+            queuedTrackIDs.removeFirst(idx + 1)
+        }
+        if let previousID, previousID != toTrackID, !queuedTrackIDs.contains(previousID) {
+            preloadedTracks.removeValue(forKey: previousID)
+        }
+        if let nextID = queuedTrackIDs.first {
+            Task { [weak self] in
+                await self?.prefetchStream(trackID: nextID)
+            }
+        }
         return matched
     }
 
@@ -119,13 +195,28 @@ actor YouTubeMusicProvider: MusicProvider {
             audioDirector.advanceToQueuedItemIfMatching(trackID: track.id)
         }
         if advanced {
+            let previousID = currentTrack?.id
             currentTrack = track
+            if let idx = queuedTrackIDs.firstIndex(of: track.id) {
+                queuedTrackIDs.removeFirst(idx + 1)
+            }
+            if let previousID, previousID != track.id, !queuedTrackIDs.contains(previousID) {
+                preloadedTracks.removeValue(forKey: previousID)
+            }
+            if let nextID = queuedTrackIDs.first {
+                Task { [weak self] in
+                    await self?.prefetchStream(trackID: nextID)
+                }
+            }
         }
         return advanced
     }
 
     func removeQueued(trackID: String) async {
-        preloadedTracks.removeValue(forKey: trackID)
+        queuedTrackIDs.removeAll { $0 == trackID }
+        if currentTrack?.id != trackID {
+            preloadedTracks.removeValue(forKey: trackID)
+        }
         await MainActor.run {
             audioDirector.removeQueuedItem(trackID: trackID)
         }
@@ -142,6 +233,7 @@ actor YouTubeMusicProvider: MusicProvider {
     func stop() async {
         currentTrack = nil
         preloadedTracks.removeAll()
+        queuedTrackIDs.removeAll()
         await MainActor.run { audioDirector.stopAllLocalPlayback() }
     }
 
@@ -218,6 +310,7 @@ actor YouTubeMusicProvider: MusicProvider {
 
     private func authorizedRequest(url: URL) async -> URLRequest {
         var req = URLRequest(url: url)
+        req.timeoutInterval = 12
         let token = await tokenProvider().trimmingCharacters(in: .whitespacesAndNewlines)
         if !token.isEmpty {
             req.setValue(token, forHTTPHeaderField: "X-Mai-Token")
@@ -245,11 +338,13 @@ private struct YTMTrackDTO: Decodable {
     let album: String?
     let durationSeconds: Double?
     let artworkURL: String?
+    let releaseYear: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, title, artist, album
         case durationSeconds = "duration_seconds"
         case artworkURL = "artwork_url"
+        case releaseYear = "release_year"
     }
 
     func toTrack() -> Track {
@@ -261,7 +356,8 @@ private struct YTMTrackDTO: Decodable {
             album: album,
             durationSeconds: durationSeconds,
             provider: .youtubeMusic,
-            artworkURL: artworkURL.flatMap(URL.init(string:))
+            artworkURL: artworkURL.flatMap(URL.init(string:)),
+            releaseYear: releaseYear
         )
     }
 }

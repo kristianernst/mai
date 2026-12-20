@@ -40,6 +40,8 @@
 	<string>Mai connects to your local YouTube Music bridge over your network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Mai listens when you speak to steer your music.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Mai optionally uses on-device motion activity (walking, running, or stationary) to match music pace to your moment.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Mai uses on-device speech recognition to understand your music requests.</string>
 	<key>UIBackgroundModes</key>

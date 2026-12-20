@@ -395,6 +395,20 @@ final class AudioDirector: NSObject {
         }
     }
 
+    /// Replaces all queued upcoming items behind the currently playing item without interrupting audio.
+    func replaceUpcomingStreamItems(_ items: [QueuedStreamItem]) {
+        guard let player = streamPlayer, player.currentItem != nil else { return }
+        for stale in player.items().dropFirst() {
+            player.remove(stale)
+        }
+        for queued in items {
+            let avItem = makePlayerItem(queued)
+            if player.canInsert(avItem, after: nil) {
+                player.insert(avItem, after: nil)
+            }
+        }
+    }
+
     func seekStream(to seconds: Double) {
         guard let player = streamPlayer, player.currentItem != nil else { return }
         let target = CMTime(seconds: max(0, seconds), preferredTimescale: 600)

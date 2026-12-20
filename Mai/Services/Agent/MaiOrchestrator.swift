@@ -55,10 +55,12 @@ final class MaiOrchestrator {
     let spotifyAuth: SpotifyAuthManager
     let audioDirector: AudioDirector
     let lyricsService: LyricsService
+    let multimodalContext: MultimodalContextProvider
 
     // Internal session & concurrency state
     private var activeProviderKind: MusicProviderKind
     private var recentHistory: [Track] = []
+    private var discoveryTrackIDs: Set<String> = []
     private var trackStartedAt: Date?
     private var activeDirection: String?
     private var tracksSinceLastSpoke: Int = 2
@@ -71,8 +73,12 @@ final class MaiOrchestrator {
     private var activeActionTask: Task<Void, Never>?
     private var lyricsTask: Task<Void, Never>?
     private var monitorTask: Task<Void, Never>?
+    private var refillTask: Task<Void, Never>?
+    private var tailReplanTask: Task<Void, Never>?
     private var errorClearTask: Task<Void, Never>?
     private var isRefillingQueue = false
+    private var lastFailedRefillAt: Date?
+    private var maxElapsedForCurrentTrack: Double = 0
 
     private var pendingSetTransition: (firstTrackID: String, spokenIntro: String?, mood: MoodVibe, direction: String?)?
     private var lastNowPlayingSync: (trackID: String?, isPlaying: Bool, isAdvancing: Bool, elapsed: Double, duration: Double, syncedAt: Date)?
@@ -101,6 +107,7 @@ final class MaiOrchestrator {
         let spotifyAuth = SpotifyAuthManager()
         let audioDirector = AudioDirector()
         let lyricsService = LyricsService()
+        let multimodalContext = MultimodalContextProvider()
 
         let spotifyProvider = SpotifyMusicProvider(
             auth: spotifyAuth,
@@ -121,6 +128,7 @@ final class MaiOrchestrator {
             spotifyAuth: spotifyAuth,
             audioDirector: audioDirector,
             lyricsService: lyricsService,
+            multimodalContext: multimodalContext,
             spotifyProvider: spotifyProvider,
             ytmProvider: ytmProvider,
             ytmBridgeProvider: ytmProvider,
@@ -149,6 +157,7 @@ final class MaiOrchestrator {
         spotifyAuth: SpotifyAuthManager,
         audioDirector: AudioDirector,
         lyricsService: LyricsService,
+        multimodalContext: MultimodalContextProvider? = nil,
         spotifyProvider: any MusicProvider,
         ytmProvider: any MusicProvider,
         ytmBridgeProvider: YouTubeMusicProvider? = nil,
@@ -165,6 +174,7 @@ final class MaiOrchestrator {
         self.spotifyAuth = spotifyAuth
         self.audioDirector = audioDirector
         self.lyricsService = lyricsService
+        self.multimodalContext = multimodalContext ?? MultimodalContextProvider()
         self.activeProviderKind = settings.musicProvider
         self.spotifyProvider = spotifyProvider
         self.ytmProvider = ytmProvider
@@ -189,6 +199,10 @@ final class MaiOrchestrator {
     /// Awaits the currently executing serialized action (used for deterministic testing).
     func waitForCurrentAction() async {
         await activeActionTask?.value
+    }
+
+    func waitForTailReplan() async {
+        await tailReplanTask?.value
     }
 
     // MARK: - Single Public Action Entry Point
@@ -249,6 +263,7 @@ final class MaiOrchestrator {
     func resetTasteMemory() {
         memory.resetAll()
         lovedTrackIDs.removeAll()
+        discoveryTrackIDs.removeAll()
         activeDirection = nil
         cachedLibrary = nil
     }
@@ -272,7 +287,20 @@ final class MaiOrchestrator {
             guard let self else { return }
             self.runSerialized { gen in
                 if let prev = self.currentTrack, prev.id == finishedID {
-                    self.memory.recordSignal(track: prev, kind: .completed)
+                    self.memory.recordSignal(
+                        track: prev,
+                        kind: .completed,
+                        wasDiscovery: self.discoveryTrackIDs.contains(prev.id)
+                    )
+                }
+                // Join any in-flight proactive refill before starting a brand-new set from scratch
+                if let pendingRefill = self.refillTask {
+                    await pendingRefill.value
+                    guard self.isCurrent(gen) else { return }
+                    if !self.upcomingQueue.isEmpty {
+                        await self.advanceAutonomously(manualSkip: false, gen: gen)
+                        return
+                    }
                 }
                 await self.startAutonomousFlow(gen: gen)
             }
@@ -422,6 +450,7 @@ final class MaiOrchestrator {
         guard state == .playing || state == .speaking || state == .thinking else { return }
         await stopAllVoiceOutput()
         try? await activeProvider.pause()
+        multimodalContext.stopMonitoring()
         state = currentTrack == nil ? .idle : .paused
         voiceAmplitude = 0
         syncExternalKeepAlive()
@@ -431,10 +460,25 @@ final class MaiOrchestrator {
     private func skipAndPivot(gen: UInt64) async {
         haptic(.light)
         let skipped = currentTrack
-        let elapsed = trackStartedAt.map { Date().timeIntervalSince($0) } ?? elapsedSeconds
+        let listened = elapsedSeconds > 0.5
+            ? elapsedSeconds
+            : (trackStartedAt.map { Date().timeIntervalSince($0) } ?? 0)
 
-        if let skipped, elapsed < 28 {
-            memory.recordSignal(track: skipped, kind: .earlySkip)
+        if let skipped, listened < 28 {
+            memory.recordSignal(
+                track: skipped,
+                kind: .earlySkip,
+                wasDiscovery: discoveryTrackIDs.contains(skipped.id)
+            )
+
+            // Instant 0ms skip if a next track is already queued; replan the pivoted tail in background
+            if !upcomingQueue.isEmpty {
+                await advanceAutonomously(manualSkip: true, gen: gen)
+                guard isCurrent(gen) else { return }
+                startBackgroundTailReplan(afterSkipping: skipped, gen: gen)
+                return
+            }
+
             state = .thinking
             do {
                 let plan = try await curatePlan(reason: .earlySkip(skipped))
@@ -447,6 +491,29 @@ final class MaiOrchestrator {
         }
 
         await advanceAutonomously(manualSkip: true, gen: gen)
+    }
+
+    private func startBackgroundTailReplan(afterSkipping skipped: Track, gen: UInt64) {
+        tailReplanTask?.cancel()
+        let expectedProvider = activeProviderKind
+        tailReplanTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await BackgroundTaskGuard.run(named: "mai.dj.pivot") {
+                guard let plan = try? await self.curatePlan(reason: .earlySkip(skipped)) else { return }
+                guard self.activeProviderKind == expectedProvider, self.actionGeneration == gen else { return }
+                let clean = self.sanitizeTracks(plan.tracks, allowTrackID: nil)
+                guard !clean.isEmpty else { return }
+
+                self.upcomingQueue = clean
+                self.discoveryTrackIDs.formUnion(plan.discoveryTrackIDs)
+                self.pruneDiscoveryIDs()
+                if let dir = plan.updatedDirection { self.activeDirection = dir }
+                if let first = clean.first {
+                    self.pendingSetTransition = (first.id, plan.spokenIntro, plan.mood, plan.updatedDirection)
+                }
+                await self.syncUpcomingProviderQueue(clean, replacing: true)
+            }
+        }
     }
 
     private func playPreviousOrRestart(gen: UInt64) async {
@@ -488,8 +555,13 @@ final class MaiOrchestrator {
         haptic(.soft)
         lovePulseCount += 1
         guard let track = currentTrack else { return }
-        lovedTrackIDs.insert(track.id)
-        memory.recordSignal(track: track, kind: .loved)
+        // Idempotent: tapping heart repeatedly animates UI without inflating bandit temperature
+        guard lovedTrackIDs.insert(track.id).inserted else { return }
+        memory.recordSignal(
+            track: track,
+            kind: .loved,
+            wasDiscovery: discoveryTrackIDs.contains(track.id)
+        )
         let providerRef = activeProvider
         Task { @MainActor in
             await BackgroundTaskGuard.run(named: "mai.like") {
@@ -505,6 +577,13 @@ final class MaiOrchestrator {
         settings.musicProvider = newKind
         cachedLibrary = nil
         pendingSetTransition = nil
+        discoveryTrackIDs.removeAll()
+        refillTask?.cancel()
+        refillTask = nil
+        tailReplanTask?.cancel()
+        tailReplanTask = nil
+        lastFailedRefillAt = nil
+        multimodalContext.stopMonitoring()
 
         runSerialized { _ in
             await self.stopAllVoiceOutput()
@@ -628,10 +707,14 @@ final class MaiOrchestrator {
             case .play(let plan):
                 await applyPlan(plan, forceSpeak: true, gen: gen)
             case .queue(let plan):
-                let cleanTracks = sanitizeTracks(plan.tracks, allowCurrent: false)
+                let cleanTracks = sanitizeTracks(plan.tracks, allowTrackID: nil)
+                let insertedIDs = Set(cleanTracks.map(\.id))
+                upcomingQueue.removeAll { insertedIDs.contains($0.id) }
                 upcomingQueue.insert(contentsOf: cleanTracks, at: 0)
+                discoveryTrackIDs.formUnion(plan.discoveryTrackIDs)
+                pruneDiscoveryIDs()
                 vibe = plan.mood.palette
-                for t in cleanTracks { try? await activeProvider.enqueue(track: t) }
+                await syncUpcomingProviderQueue(cleanTracks, replacing: activeProviderKind == .youtubeMusic)
                 if let spoken = plan.spokenIntro { await speakWithDucking(spoken, gen: gen) }
                 guard isCurrent(gen) else { return }
                 state = currentTrack == nil ? .idle : .playing
@@ -694,7 +777,11 @@ final class MaiOrchestrator {
            let completed = currentTrack,
            let started = trackStartedAt,
            Date().timeIntervalSince(started) >= 25 {
-            memory.recordSignal(track: completed, kind: .completed)
+            memory.recordSignal(
+                track: completed,
+                kind: .completed,
+                wasDiscovery: discoveryTrackIDs.contains(completed.id)
+            )
         }
 
         if !upcomingQueue.isEmpty {
@@ -733,7 +820,11 @@ final class MaiOrchestrator {
 
     private func handleStreamAutoAdvance(finishedID: String?, nextID: String) async {
         if let prev = currentTrack, prev.id == finishedID {
-            memory.recordSignal(track: prev, kind: .completed)
+            memory.recordSignal(
+                track: prev,
+                kind: .completed,
+                wasDiscovery: discoveryTrackIDs.contains(prev.id)
+            )
         }
         let reconciled: Track?
         if let bridge = ytmBridgeProvider {
@@ -802,16 +893,37 @@ final class MaiOrchestrator {
             return true
         }
 
+        // Instant "surprise me / play something new" exploration burst (boosts catalog newness & 2-hop discovery)
+        if ["surprise me", "play something new", "something new", "new music", "fresh music", "discover", "explore", "new releases"].contains(lower) {
+            state = .thinking
+            do {
+                let plan = try await curatePlan(reason: .discoverFresh)
+                guard isCurrent(gen) else { return true }
+                await applyPlan(plan, forceSpeak: true, gen: gen)
+            } catch {
+                guard isCurrent(gen) else { return true }
+                surfaceError(error.localizedDescription)
+                restorePreInterruptState()
+            }
+            return true
+        }
+
         // Instant "more like this" radio expansion around the currently playing track
         if let cur = currentTrack,
            ["more like this", "play more like this", "similar", "more of this", "radio"].contains(lower) {
             state = .thinking
             let related = (try? await activeProvider.fetchRelated(to: cur, limit: 7)) ?? []
             guard isCurrent(gen) else { return true }
-            let clean = sanitizeTracks(related, allowCurrent: false)
+            let clean = sanitizeTracks(related, allowTrackID: nil)
             if !clean.isEmpty {
+                let insertedIDs = Set(clean.map(\.id))
+                upcomingQueue.removeAll { insertedIDs.contains($0.id) }
                 upcomingQueue.insert(contentsOf: clean, at: 0)
-                for t in clean { try? await activeProvider.enqueue(track: t) }
+                for t in clean where t.primaryArtistNormalized != cur.primaryArtistNormalized {
+                    discoveryTrackIDs.insert(t.id)
+                }
+                pruneDiscoveryIDs()
+                await syncUpcomingProviderQueue(clean, replacing: activeProviderKind == .youtubeMusic)
                 activeDirection = "More like \(cur.artist)"
                 if settings.talksBetweenSongs {
                     await speakWithDucking("Lining up more in this lane.", gen: gen)
@@ -858,7 +970,7 @@ final class MaiOrchestrator {
         vibe = plan.mood.palette
         if let dir = plan.updatedDirection { activeDirection = dir }
 
-        let cleanTracks = sanitizeTracks(plan.tracks, allowCurrent: false)
+        let cleanTracks = sanitizeTracks(plan.tracks, allowTrackID: plan.directRequestTrackID)
         guard let first = cleanTracks.first else {
             surfaceError("No matching tracks found on \(activeProviderKind.displayName).")
             state = currentTrack == nil ? .idle : .paused
@@ -869,9 +981,11 @@ final class MaiOrchestrator {
         do {
             try await activeProvider.playSet(tracks: cleanTracks)
             guard isCurrent(gen) else { return }
+            discoveryTrackIDs = plan.discoveryTrackIDs
             upcomingQueue = Array(cleanTracks.dropFirst())
             setActiveTrack(first)
             consecutiveRemotePausedPolls = 0
+            lastFailedRefillAt = nil
         } catch {
             guard isCurrent(gen) else { return }
             surfaceError(error.localizedDescription)
@@ -912,6 +1026,7 @@ final class MaiOrchestrator {
     // MARK: - Adaptive Background Playback Monitor
 
     private func startPlaybackMonitor() {
+        multimodalContext.startMonitoring()
         monitorTask?.cancel()
         monitorTask = Task { @MainActor [weak self] in
             var tick = 0
@@ -924,18 +1039,26 @@ final class MaiOrchestrator {
                 guard self.state == .playing || self.state == .speaking else { continue }
 
                 tick += 1
-                let queryProviderNow = (self.activeProviderKind != .spotify) || !self.isSceneActive || (tick % 6 == 0)
+                let expectedProvider = self.activeProviderKind
+                let expectedGen = self.actionGeneration
+                let queryProviderNow = (expectedProvider != .spotify) || !self.isSceneActive || (tick % 6 == 0)
 
                 if queryProviderNow, let snap = try? await self.activeProvider.currentPlayback() {
+                    guard !Task.isCancelled,
+                          self.activeProviderKind == expectedProvider,
+                          self.actionGeneration == expectedGen else {
+                        continue
+                    }
                     if snap.durationSeconds > 0 { self.durationSeconds = snap.durationSeconds }
                     self.elapsedSeconds = snap.elapsedSeconds
+                    self.maxElapsedForCurrentTrack = max(self.maxElapsedForCurrentTrack, snap.elapsedSeconds)
 
-                    if self.activeProviderKind == .spotify {
+                    if expectedProvider == .spotify {
                         await self.reconcileSpotifySnapshot(snap)
                     }
 
                     #if DEBUG
-                    if self.activeProviderKind == .ambient,
+                    if expectedProvider == .ambient,
                        self.durationSeconds > 5,
                        self.elapsedSeconds >= self.durationSeconds - 0.6 {
                         self.runSerialized { gen in await self.advanceAutonomously(manualSkip: false, gen: gen) }
@@ -943,12 +1066,14 @@ final class MaiOrchestrator {
                     }
                     #endif
 
-                    // Proactively refill set with enough runway for LLM + bridge extraction
-                    let refillWindow = self.durationSeconds > 35 ? 25.0 : 14.0
+                    // Proactively refill when <= 1 upcoming track remains (full song runway + 30s failure backoff)
+                    let refillWindow = self.durationSeconds > 35 ? 30.0 : 14.0
+                    let backoffClear = self.lastFailedRefillAt.map { Date().timeIntervalSince($0) >= 30 } ?? true
+                    let needsRefill = self.upcomingQueue.isEmpty ||
+                        (self.upcomingQueue.count == 1 && snap.remainingSeconds > 0 && snap.remainingSeconds < refillWindow)
                     if self.durationSeconds > 15,
-                       snap.remainingSeconds > 0,
-                       snap.remainingSeconds < refillWindow,
-                       self.upcomingQueue.isEmpty,
+                       needsRefill,
+                       backoffClear,
                        !self.isRefillingQueue {
                         self.startProactiveRefill()
                     }
@@ -982,7 +1107,11 @@ final class MaiOrchestrator {
         if let remote = snap.currentTrack, remote.id != currentTrack?.id {
             if let previous = currentTrack {
                 let playedFor = trackStartedAt.map { Date().timeIntervalSince($0) } ?? 999
-                memory.recordSignal(track: previous, kind: playedFor < 28 ? .earlySkip : .completed)
+                memory.recordSignal(
+                    track: previous,
+                    kind: playedFor < 28 ? .earlySkip : .completed,
+                    wasDiscovery: discoveryTrackIDs.contains(previous.id)
+                )
             }
             upcomingQueue.removeAll { $0.id == remote.id }
             setActiveTrack(remote)
@@ -994,8 +1123,8 @@ final class MaiOrchestrator {
         if !snap.isPlaying && state == .playing {
             consecutiveRemotePausedPolls += 1
             if consecutiveRemotePausedPolls >= 2 {
-                // Safety net: if Spotify stopped at the end of the last queued track, auto-start next set!
-                if upcomingQueue.isEmpty && durationSeconds > 10 && snap.elapsedSeconds < 2 {
+                // Safety net: if Spotify finished the last track (played >= 15s then snapped to 0s), auto-start next set
+                if upcomingQueue.isEmpty && durationSeconds > 10 && snap.elapsedSeconds < 2 && maxElapsedForCurrentTrack >= 15 {
                     consecutiveRemotePausedPolls = 0
                     runSerialized { gen in await self.startAutonomousFlow(gen: gen) }
                 } else {
@@ -1013,16 +1142,31 @@ final class MaiOrchestrator {
         isRefillingQueue = true
         let expectedProvider = activeProviderKind
         let refillGen = actionGeneration
-        Task { @MainActor [weak self] in
+        refillTask?.cancel()
+        refillTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            defer { self.isRefillingQueue = false }
+            defer {
+                self.isRefillingQueue = false
+                self.refillTask = nil
+            }
             await BackgroundTaskGuard.run(named: "mai.dj.refill") {
-                guard let nextPlan = try? await self.curatePlan(reason: .refill) else { return }
+                guard let nextPlan = try? await self.curatePlan(reason: .refill) else {
+                    self.lastFailedRefillAt = Date()
+                    return
+                }
                 guard self.activeProviderKind == expectedProvider, self.actionGeneration == refillGen else { return }
-                let clean = self.sanitizeTracks(nextPlan.tracks, allowCurrent: false)
-                guard let firstNew = clean.first else { return }
+                let existingIDs = Set(self.upcomingQueue.map(\.id))
+                let clean = self.sanitizeTracks(nextPlan.tracks, allowTrackID: nil)
+                    .filter { !existingIDs.contains($0.id) }
+                guard let firstNew = clean.first else {
+                    self.lastFailedRefillAt = Date()
+                    return
+                }
 
+                self.lastFailedRefillAt = nil
+                self.discoveryTrackIDs.formUnion(nextPlan.discoveryTrackIDs)
                 self.upcomingQueue.append(contentsOf: clean)
+                self.pruneDiscoveryIDs()
                 self.pendingSetTransition = (firstNew.id, nextPlan.spokenIntro, nextPlan.mood, nextPlan.updatedDirection)
                 for t in clean {
                     guard self.activeProviderKind == expectedProvider, self.actionGeneration == refillGen else { break }
@@ -1136,11 +1280,30 @@ final class MaiOrchestrator {
         currentTrack = track
         recentHistory.insert(track, at: 0)
         if recentHistory.count > 30 { recentHistory.removeLast(recentHistory.count - 30) }
+        memory.recordPlayStart(track: track, wasDiscovery: discoveryTrackIDs.contains(track.id))
         trackStartedAt = Date()
         elapsedSeconds = 0
+        maxElapsedForCurrentTrack = 0
         durationSeconds = track.durationSeconds ?? 0
+        pruneDiscoveryIDs()
         syncNowPlayingCenter(force: true)
         loadLyrics(for: track)
+    }
+
+    private func pruneDiscoveryIDs() {
+        var live = Set(upcomingQueue.map(\.id))
+        if let cur = currentTrack { live.insert(cur.id) }
+        discoveryTrackIDs.formIntersection(live)
+    }
+
+    private func syncUpcomingProviderQueue(_ inserted: [Track], replacing: Bool) async {
+        if replacing, activeProviderKind == .youtubeMusic, let bridge = ytmBridgeProvider {
+            try? await bridge.replaceUpcomingQueue(with: upcomingQueue)
+            return
+        }
+        for t in inserted {
+            try? await activeProvider.enqueue(track: t)
+        }
     }
 
     private func loadLyrics(for track: Track) {
@@ -1163,26 +1326,34 @@ final class MaiOrchestrator {
         }
     }
 
-    private func sanitizeTracks(_ tracks: [Track], allowCurrent: Bool) -> [Track] {
-        let taste = memory.snapshot(recentFromProvider: [], likedFromProvider: [])
-        let banned = taste.bannedArtists.map { $0.lowercased() }
-        var seen = Set<String>()
-        if !allowCurrent, let cur = currentTrack { seen.insert(cur.id) }
+    private func sanitizeTracks(_ tracks: [Track], allowTrackID: String?) -> [Track] {
+        let banned = memory.bannedArtists()
+        var seenIDs = Set<String>()
+        var seenKeys = Set<String>()
+        if let cur = currentTrack, cur.id != allowTrackID {
+            seenIDs.insert(cur.id)
+            seenKeys.insert(cur.normalizedDedupKey)
+        }
 
         var clean: [Track] = []
         for track in tracks {
-            guard seen.insert(track.id).inserted else { continue }
-            let hay = "\(track.artist) \(track.title)".lowercased()
-            if banned.contains(where: { !$0.isEmpty && hay.contains($0) }) { continue }
+            guard seenIDs.insert(track.id).inserted else { continue }
+            guard seenKeys.insert(track.normalizedDedupKey).inserted else { continue }
+            if DJCandidateRanker.isBanned(track, bannedTerms: banned) { continue }
             clean.append(track)
         }
         return clean
     }
 
     private func syncExternalKeepAlive() {
-        let activeForSpotify = activeProviderKind == .spotify &&
-            (state == .playing || state == .thinking || state == .speaking)
+        let isActiveSession = (state == .playing || state == .thinking || state == .speaking)
+        let activeForSpotify = activeProviderKind == .spotify && isActiveSession
         audioDirector.setExternalKeepAlive(active: activeForSpotify)
+        if state == .playing || state == .speaking {
+            multimodalContext.startMonitoring()
+        } else {
+            multimodalContext.stopMonitoring()
+        }
     }
 
     private func syncNowPlayingCenter(force: Bool) {
@@ -1255,25 +1426,32 @@ final class MaiOrchestrator {
     }
 
     private func buildContext() async -> DJContext {
+        let expectedProvider = activeProviderKind
+        let providerRef = activeProvider
         let library: (recent: [Track], liked: [Track])
         if let cached = cachedLibrary,
-           cached.provider == activeProviderKind,
+           cached.provider == expectedProvider,
            Date().timeIntervalSince(cached.fetchedAt) < 300 {
             library = (cached.recent, cached.liked)
         } else {
-            let fetched = (try? await activeProvider.fetchTasteLibrary()) ?? (recent: [], liked: [])
-            cachedLibrary = (activeProviderKind, Date(), fetched.recent, fetched.liked)
+            let fetched = (try? await providerRef.fetchTasteLibrary()) ?? (recent: [], liked: [])
+            if activeProviderKind == expectedProvider {
+                cachedLibrary = (expectedProvider, Date(), fetched.recent, fetched.liked)
+            }
             library = fetched
         }
 
         let taste = memory.snapshot(recentFromProvider: library.recent, likedFromProvider: library.liked)
+        let multimodal = multimodalContext.currentSnapshot()
         return DJContext(
             currentTrack: currentTrack,
             recentQueueHistory: Array(recentHistory.prefix(12)),
             taste: taste,
             currentVibe: vibe,
             activeDirection: activeDirection,
-            timeOfDayLabel: DJContext.currentTimeOfDayLabel()
+            timeOfDayLabel: multimodal.timeOfDayLabel,
+            multimodal: multimodal,
+            lastTrackWasInstrumental: currentLyrics?.isInstrumental
         )
     }
 
@@ -1286,6 +1464,9 @@ final class MaiOrchestrator {
             },
             fetchRelated: { track, limit in
                 try await providerRef.fetchRelated(to: track, limit: limit)
+            },
+            fetchNewReleases: { limit in
+                try await providerRef.fetchNewReleases(limit: limit)
             },
             saveTasteNote: { note, isBan in
                 await MainActor.run {

@@ -90,6 +90,7 @@ private final class MockAgentEngine: AgentEngine, @unchecked Sendable {
             case .autonomous: planReasons.append("autonomous")
             case .earlySkip: planReasons.append("earlySkip")
             case .refill: planReasons.append("refill")
+            case .discoverFresh: planReasons.append("discoverFresh")
             }
             if !nextPlans.isEmpty {
                 return nextPlans.removeFirst()
@@ -187,7 +188,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertEqual(played.first?.map(\.id), ["ok-1", "ok-2"])
     }
 
-    func testEarlySkipTriggersPivotPlanAndRecordsEarlySkipSignal() async {
+    func testEarlySkipAdvancesInstantlyAndSplicesBackgroundPivotTail() async {
         let (orch, _, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
         let t1 = Track.fixture(id: "t1", title: "First", artist: "A")
         let t2 = Track.fixture(id: "t2", title: "Second", artist: "B")
@@ -195,18 +196,21 @@ final class OrchestratorStateMachineTests: XCTestCase {
 
         agent.nextPlans = [
             DJPlan(tracks: [t1, t2], spokenIntro: nil, mood: .serene, updatedDirection: nil),
-            DJPlan(tracks: [pivot], spokenIntro: nil, mood: .upbeat, updatedDirection: "Higher energy")
+            DJPlan(tracks: [pivot], spokenIntro: nil, mood: .upbeat, updatedDirection: "Higher energy", discoveryTrackIDs: ["p1"])
         ]
 
         orch.send(.togglePlayPause)
         await orch.waitForCurrentAction()
         XCTAssertEqual(orch.currentTrack?.id, "t1")
 
-        // Skip immediately (<28s) -> triggers earlySkip pivot
+        // Skip immediately (<28s) -> advances instantly to pre-queued t2 with 0ms stall,
+        // then splices the pivoted arc (p1) into upcomingQueue in the background!
         orch.send(.next)
         await orch.waitForCurrentAction()
+        XCTAssertEqual(orch.currentTrack?.id, "t2")
 
-        XCTAssertEqual(orch.currentTrack?.id, "p1")
+        await orch.waitForTailReplan()
+        XCTAssertEqual(orch.upcomingQueue.map(\.id), ["p1"])
         XCTAssertEqual(agent.planReasons, ["autonomous", "earlySkip"])
         let snap = memory.snapshot(recentFromProvider: [], likedFromProvider: [])
         XCTAssertTrue(snap.recentlySkipped.contains("First — A"))
@@ -306,9 +310,9 @@ final class OrchestratorStateMachineTests: XCTestCase {
 
     func testRemoveQueuedPrunesUpcomingTrack() async {
         let (orch, _, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
-        let t1 = Track.fixture(id: "t1")
-        let t2 = Track.fixture(id: "t2")
-        let t3 = Track.fixture(id: "t3")
+        let t1 = Track.fixture(id: "t1", title: "One", artist: "Daft Punk")
+        let t2 = Track.fixture(id: "t2", title: "Two", artist: "Parcels")
+        let t3 = Track.fixture(id: "t3", title: "Three", artist: "Air")
         agent.nextPlans = [DJPlan(tracks: [t1, t2, t3], spokenIntro: nil, mood: .serene, updatedDirection: nil)]
 
         orch.send(.togglePlayPause)
@@ -360,5 +364,73 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertTrue(orch.upcomingQueue.isEmpty)
         let snap = memory.snapshot(recentFromProvider: [], likedFromProvider: [])
         XCTAssertTrue(snap.bannedArtists.contains("Nickelback"))
+    }
+
+    func testFastPathSurpriseMeTriggersDiscoverFreshAndBanditUpdatesOnDiscoveryLove() async {
+        let (orch, _, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
+        let freshDrop = Track.fixture(id: "fresh-2026", title: "New Wave", artist: "L'Impératrice")
+        agent.nextPlans = [
+            DJPlan(
+                tracks: [freshDrop],
+                spokenIntro: nil,
+                mood: .upbeat,
+                updatedDirection: "Fresh discovery",
+                discoveryTrackIDs: ["fresh-2026"]
+            )
+        ]
+
+        let initialTemp = memory.snapshot(recentFromProvider: [], likedFromProvider: []).explorationTemperature
+
+        orch.send(.submitSteering("surprise me"))
+        await orch.waitForCurrentAction()
+
+        XCTAssertEqual(agent.planReasons, ["discoverFresh"])
+        XCTAssertEqual(orch.currentTrack?.id, "fresh-2026")
+
+        // Loving a discovery track warms exploration temperature ONCE (idempotent across repeated taps)
+        orch.send(.loveCurrentTrack)
+        let afterFirstLove = memory.snapshot(recentFromProvider: [], likedFromProvider: [])
+        XCTAssertGreaterThan(afterFirstLove.explorationTemperature, initialTemp)
+        XCTAssertNotNil(afterFirstLove.recentPlayedTrackDates["fresh-2026"])
+
+        orch.send(.loveCurrentTrack)
+        orch.send(.loveCurrentTrack)
+        let afterRepeatedLove = memory.snapshot(recentFromProvider: [], likedFromProvider: [])
+        XCTAssertEqual(afterRepeatedLove.explorationTemperature, afterFirstLove.explorationTemperature, accuracy: 0.0001)
+    }
+
+    func testQueueDeduplicatesOverlappingUpcomingTracksAndAllowsDirectReplay() async {
+        let (orch, ytm, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
+        let t1 = Track.fixture(id: "t1", title: "One", artist: "Daft Punk")
+        let t2 = Track.fixture(id: "t2", title: "Two", artist: "Parcels")
+        let t3 = Track.fixture(id: "t3", title: "Three", artist: "Air")
+
+        agent.nextPlans = [
+            DJPlan(tracks: [t1, t2, t3], spokenIntro: nil, mood: .serene, updatedDirection: nil)
+        ]
+
+        orch.send(.togglePlayPause)
+        await orch.waitForCurrentAction()
+        XCTAssertEqual(orch.upcomingQueue.map(\.id), ["t2", "t3"])
+
+        // Queueing t2 again via "more like this" must NOT leave duplicate t2 IDs in upcomingQueue
+        await ytm.setRelated([t2, Track.fixture(id: "t4", title: "Four", artist: "Phoenix")])
+        orch.send(.submitSteering("more like this"))
+        await orch.waitForCurrentAction()
+        XCTAssertEqual(orch.upcomingQueue.map(\.id), ["t2", "t4", "t3"])
+
+        // Explicit direct replay of current track t1 is permitted via directRequestTrackID
+        agent.steeringResponse = .play(
+            DJPlan(
+                tracks: [t1, t3],
+                spokenIntro: nil,
+                mood: .golden,
+                updatedDirection: "Replay One",
+                directRequestTrackID: "t1"
+            )
+        )
+        orch.send(.submitSteering("play One by Daft Punk"))
+        await orch.waitForCurrentAction()
+        XCTAssertEqual(orch.currentTrack?.id, "t1")
     }
 }

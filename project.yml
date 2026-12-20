@@ -50,6 +50,7 @@ targets:
           - audio
         NSMicrophoneUsageDescription: "Mai listens when you speak to steer your music."
         NSSpeechRecognitionUsageDescription: "Mai uses on-device speech recognition to understand your music requests."
+        NSMotionUsageDescription: "Mai optionally uses on-device motion activity (walking, running, or stationary) to match music pace to your moment."
         NSLocalNetworkUsageDescription: "Mai connects to your local YouTube Music bridge over your network."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

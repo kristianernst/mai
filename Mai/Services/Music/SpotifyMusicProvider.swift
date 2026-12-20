@@ -59,6 +59,16 @@ final class SpotifyMusicProvider: MusicProvider, @unchecked Sendable {
         return results.filter { $0.id != track.id }.prefix(limit).map { $0 }
     }
 
+    func fetchNewReleases(limit: Int = 10) async throws -> [Track] {
+        let clamped = max(1, min(10, limit))
+        let currentYear = Calendar.current.component(.year, from: Date())
+        do {
+            return try await searchTracks(query: "year:\(currentYear - 1)-\(currentYear)", limit: clamped)
+        } catch {
+            return []
+        }
+    }
+
     /// Sends the entire curated arc atomically in one Spotify Connect command.
     func playSet(tracks: [Track]) async throws {
         guard !tracks.isEmpty else { return }
@@ -153,6 +163,7 @@ final class SpotifyMusicProvider: MusicProvider, @unchecked Sendable {
 
         var req = URLRequest(url: url)
         req.httpMethod = method
+        req.timeoutInterval = 12
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let body {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -232,14 +243,29 @@ private struct SpotifyTrackDTO: Decodable {
             album: album?.name,
             durationSeconds: durationMs.map { Double($0) / 1000.0 },
             provider: .spotify,
-            artworkURL: bestImage
+            artworkURL: bestImage,
+            releaseYear: album?.parsedReleaseYear
         )
     }
 }
 
 private struct SpotifyArtistDTO: Decodable { let name: String }
 private struct SpotifyImageDTO: Decodable { let url: String?; let width: Int? }
-private struct SpotifyAlbumDTO: Decodable { let name: String; let images: [SpotifyImageDTO]? }
+private struct SpotifyAlbumDTO: Decodable {
+    let name: String
+    let images: [SpotifyImageDTO]?
+    let releaseDate: String?
+
+    enum CodingKeys: String, CodingKey {
+        case name, images
+        case releaseDate = "release_date"
+    }
+
+    var parsedReleaseYear: Int? {
+        guard let releaseDate, releaseDate.count >= 4 else { return nil }
+        return Int(releaseDate.prefix(4))
+    }
+}
 private struct SpotifyRecentlyPlayedResponse: Decodable { let items: [SpotifyPlayHistoryItem] }
 private struct SpotifyPlayHistoryItem: Decodable { let track: SpotifyTrackDTO }
 private struct SpotifySavedTracksResponse: Decodable { let items: [SpotifySavedItem] }
