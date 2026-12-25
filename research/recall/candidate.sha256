@@ -1,0 +1,10 @@
+6934d028d5e2e8c8d6e4a007838ef6efb95ff5d39ecd9074d5798b4e869d50c5  ../../Mai/Core/Recall/JournalDatabase.swift
+a4c169f1e30dea7b41fbaec7723596a7d49a4d8bde93ad834e3008b60779084c  ../../Mai/Core/Recall/ListeningJournal.swift
+4404cfbdb3a0174dd8919b6888c1ab930bb1e5de6acefc0f318c54e40af579b4  ../../Mai/Core/Recall/RecallAnswer.swift
+bf5c648bfe61b0704d8ba42c89af1082135689ca1e43ade3eae81a224e70860f  ../../Mai/Core/Recall/RecallClues.swift
+b04476291b6d6b8fc18e0d2f9d1975884e432dd2793f8657462cdc68b83728bc  ../../Mai/Core/Recall/RecallImport.swift
+ca570f409e9ab6a54e3b569deafd6c4238722124ad56271479891ade2e590b34  ../../Mai/Core/Recall/RecallIntent.swift
+e2aa9a48388a7a72b8b962da0f542f0643f5f2ceb69e0ed107ff2e1c6cd6443e  ../../MaiTests/RecallJournalTests.swift
+ecd930d17f7256fbf25b19b2087b436054c5736248ae8decdf54fbcdf0ba5992  ../../MaiTests/RecallTests.swift
+42012d27c2dca686fc0d1ff9c0f1a318d116bc2f0e1be65e7bf0756de7d29032  Measure.swift
+c5360af27395cbeda52216d4dbd5f20c2352a2db5e8a884e8c0f9ad3d9d0a47f  check.sh

@@ -1,0 +1,41 @@
+import Foundation
+import XCTest
+@testable import Mai
+
+final class MoodPools: XCTestCase {
+    /// Compare the same 20 core candidates with and without recording knowledge.
+    /// No access to the labels when choosing the two openers.
+    func testOpeners() throws {
+        let path = "/tmp/mai-lab-moods/research/"
+        let lines = try String(contentsOfFile: path + "song-knowledge/pools.tsv", encoding: .utf8)
+            .split(separator: "\n").dropFirst().map { $0.components(separatedBy: "\t") }
+        let groups = Dictionary(grouping: lines, by: { $0[0] })
+        XCTAssertEqual(groups.count, 55)
+        let taste = TasteSnapshot(recentTracks: [], likedTracks: [], preferenceNotes: [], bannedArtists: [],
+                                  recentlySkipped: [], recentlyLoved: [], recentlyCompleted: [])
+        var report = "request\tparsed\ttext_id\ttext_fit\tfacts_id\tfacts_fit\n"
+        for request in groups.keys.sorted() {
+            let group = try XCTUnwrap(groups[request])
+            XCTAssertEqual(group.count, 20)
+            let candidates = group.map { row in
+                CandidateTrack(track: .fixture(id: row[1], title: row[3], artist: row[2]), source: .core)
+            }
+            var scene = DJContext(currentTrack: nil, recentQueueHistory: [], taste: taste, currentVibe: .sereneSky,
+                                  activeDirection: request, timeOfDayLabel: "evening")
+            scene.direction = Direction.understand(request).map(Direction.init)
+            let parsed = scene.direction.flatMap(DirectionFit.init) != nil
+            func opener() throws -> String {
+                try XCTUnwrap(DJCandidateRanker.rankAndMix(candidates: candidates, context: scene, reason: .autonomous,
+                                                           targetCount: 1).tracks.first?.id)
+            }
+            let text = try opener()
+            scene.knowledge = RecordShop()
+            let withFacts = try opener()
+            func grade(_ id: String) throws -> String {
+                try XCTUnwrap(group.first { $0[1] == id }?[4])
+            }
+            report += try [request, parsed ? "1" : "0", text, grade(text), withFacts, grade(withFacts)].joined(separator: "\t") + "\n"
+        }
+        try report.write(toFile: path + "moods/ranked.tsv", atomically: true, encoding: .utf8)
+    }
+}

@@ -1,0 +1,15 @@
+full top3 count /120, MRR
+recency 2 0.037
+actions 55 0.424
+tags 14 0.139
+both 76 0.567
+no actions top3 count /120, MRR
+recency 2 0.037
+actions 2 0.037
+tags 14 0.139
+both 14 0.139
+no tags top3 count /120, MRR
+recency 2 0.037
+actions 55 0.424
+tags 2 0.037
+both 55 0.424

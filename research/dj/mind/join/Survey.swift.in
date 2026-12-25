@@ -1,0 +1,103 @@
+import Foundation
+import Synchronization
+
+@main
+struct Survey {
+    struct Result: Decodable { let query: String; let tracks: [YTMTrackDTO] }
+    static let missing = Mutex(Set<String>())
+    static let counters = Mutex([String:Int]())
+    static func reject(_ reason: String) {
+        counters.withLock { $0[reason, default: 0] += 1 }
+    }
+    static func main() async throws {
+        let live = CommandLine.arguments.contains("live")
+        func guest() async throws -> String {
+            let port = try String(contentsOfFile: ".lab/port", encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let number = Int(port), (10000..<65536).contains(number) else { fatalError("Private guest port required") }
+            let base = "http://127.0.0.1:\(number)"
+            let (health, _) = try await URLSession.shared.data(from: URL(string: base + "/health")!)
+            guard (try JSONSerialization.jsonObject(with: health) as? [String:Any])?["authenticated"] as? Bool == false else { fatalError("Guest required") }
+            return base
+        }
+        let base = live ? try await guest() : nil
+        var index: [String: [YTMTrackDTO]] = [:]
+        if !live {
+            for file in try FileManager.default.contentsOfDirectory(atPath: ".lab/frozen") where file.hasSuffix(".json") {
+                guard let r = try? JSONDecoder().decode(Result.self, from: Data(contentsOf: URL(fileURLWithPath: ".lab/frozen/"+file))) else { continue }
+                index[r.query] = r.tracks
+            }
+        }
+        let frozen = index
+        let spotify = CommandLine.arguments.contains("spotify")
+        let refills = CommandLine.arguments.contains("refill")
+        @Sendable func search(_ query: String, _ limit: Int) async throws -> [Track] {
+            if spotify && query.hasPrefix("mai:playlist:") { return [] }
+            let rows: [YTMTrackDTO]
+            if let base {
+                var url = URLComponents(string: base + "/search")!
+                url.queryItems = [URLQueryItem(name: "q", value: query), URLQueryItem(name: "limit", value: String(limit))]
+                let (response, _) = try await URLSession.shared.data(from: url.url!)
+                rows = try JSONDecoder().decode(YTMTrackListResponse.self, from: response).tracks
+            } else if let saved = frozen[query] {
+                rows = saved
+            } else {
+                missing.withLock { _ = $0.insert(query) }
+                return []
+            }
+            if query.hasPrefix("mai:playlist:") {
+                let hits = StyleBook.find(in: String(query.dropFirst("mai:playlist:".count)).components(separatedBy: " "))
+                if hits.count == 1 {
+                    var votes = [String:Int]()
+                    for row in rows.prefix(limit) { votes[row.id] = row.exactListCount }
+                    CatalogueEar.shared.observe(votes, for: hits[0].style)
+                }
+            }
+            return rows.prefix(limit).map { row in
+                if !spotify { return row.toTrack() }
+                return Track(id: row.id, uri: "spotify:track:" + row.id, title: row.title, artist: row.artist,
+                             album: row.album, durationSeconds: row.durationSeconds, provider: .spotify)
+            }
+        }
+        let tools = DJTools(searchCatalog: { try await search($0,$1) }, fetchRelated: { _,_ in fatalError("Used radio") },
+                            searchPlaylists: { try await search("mai:playlist:" + $0,$1) }, saveTasteNote: { _,_ in })
+        let taste = TasteSnapshot(recentTracks: [], likedTracks: [], preferenceNotes: [], bannedArtists: [],
+                                  recentlySkipped: [], recentlyLoved: [], recentlyCompleted: [])
+        print("style\tparsed\tcount\trefill\trejected\topener\teighth\tninth\tms\tadjacent\trepeatedTitle")
+        var requests = StyleBook.all.map { ($0.name,"play some "+$0.name) }
+        if CommandLine.arguments.contains("extra") {
+            requests = ["kun klaver, helt stille og roligt","play some slow jazz with vocals","slower jazz with a female singer","old school bluegrass please","hård rock","lo-fi beats","play lofi","play some bebop","lofi uden sang","no vocals, just techno","spil jazz uden vokal"].map { ($0,$0) }
+        }
+        if live {
+            requests = ["play some synthwave", "hard rock", "lo-fi beats", "play some bebop",
+                        "kun klaver, helt stille og roligt", "bluegrass", "southern rock", "drone",
+                        "play some slow jazz with vocals", "slower jazz with a female singer", "old school bluegrass please",
+                        "gospel", "opera", "Indian classical", "ambient", "disco", "thrash metal", "techno",
+                        "dixieland", "funk"].map { ($0, $0) }
+        }
+        for (name,request) in requests {
+            let parsed = Direction.understand(request).map(Direction.init)
+            let direction = live || CommandLine.arguments.contains("extra") ? parsed ?? Direction() : Direction(style: name)
+            var scene = DJContext(currentTrack: nil, recentQueueHistory: [], taste: taste, currentVibe: .sereneSky,
+                                  activeDirection: request, timeOfDayLabel: "evening")
+            scene.knowledge = RecordShop()
+            scene.direction = direction
+            let agent = LocalHeuristicAgent()
+            counters.withLock { $0.removeAll() }
+            let start = ProcessInfo.processInfo.systemUptime
+            let first = try await agent.planNextSet(reason: .autonomous, context: scene, tools: tools).tracks
+            let ms = 1000 * (ProcessInfo.processInfo.systemUptime - start)
+            let counts = counters.withLock { $0.map { "\($0.key)=\($0.value)" }.sorted().joined(separator:",") }
+            scene.currentTrack = first.last
+            scene.recentQueueHistory = first
+            let second = refills ? try await agent.planNextSet(reason: .refill, context: scene, tools: tools).tracks : []
+            let rows = first + second
+            let adjacent = zip(rows, rows.dropFirst()).filter { $0.leadArtist == $1.leadArtist }.count
+            let repeated = rows.count - Set(rows.map { SongTitle($0.title).base }).count
+            let line = [name, parsed?.style ?? "-",String(first.count),String(second.count),counts,first.first?.summaryLine ?? "",
+                        first.dropFirst(7).first?.summaryLine ?? "",second.first?.summaryLine ?? "", String(ms), String(adjacent), String(repeated)]
+            print(line.joined(separator:"\t"))
+        }
+        if live { return }
+        try missing.withLock { $0.sorted().joined(separator:"\n") }.write(toFile: ".lab/missing", atomically:true, encoding:.utf8)
+    }
+}

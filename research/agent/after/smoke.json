@@ -1,0 +1,134 @@
+[
+ {
+  "minutes": 0,
+  "song": "",
+  "queue": [],
+  "seconds": 1.912956953048706,
+  "steps": [
+   "action(Mai.DJAction.skip, \"\") → Ready."
+  ],
+  "state": "idle",
+  "said": "I'm typing the word skip to check my keyboard",
+  "reply": ""
+ },
+ {
+  "song": "I Heard It Through the Grapevine – Marvin Gaye (1968)",
+  "state": "playing",
+  "seconds": 3.3091379404067993,
+  "said": "Play Dreams by Fleetwood Mac >> skip",
+  "steps": [
+   "action(Mai.DJAction.skip, \"\") → Ready."
+  ],
+  "reply": "Let’s start here. This one’s I Heard It Through the Grapevine, by Marvin Gaye.",
+  "queue": [
+   "Lovely Day – Bill Withers (1977)",
+   "My Girl – The Temptations (1964)",
+   "A Change Is Gonna Come – Sam Cooke (1964)",
+   "Chain of Fools – Aretha Franklin (1967)",
+   "Superstition – Stevie Wonder (1972)",
+   "Can't Get Enough of Your Love, Babe – Barry White (1974)",
+   "I'll Be Around – The Spinners (1972)"
+  ],
+  "minutes": 25
+ },
+ {
+  "song": "Dreams – Fleetwood Mac (1987)",
+  "said": "Play Dreams by Fleetwood Mac >> don't skip this",
+  "state": "playing",
+  "steps": [
+   "action(Mai.DJAction.player, \"stay\") → Ready."
+  ],
+  "minutes": 0,
+  "reply": "Okay, it stays.",
+  "seconds": 1.4080159664154053,
+  "queue": []
+ },
+ {
+  "song": "Dreams – Fleetwood Mac (1987)",
+  "state": "playing",
+  "steps": [
+   "action(Mai.DJAction.pause, \"20\") → Use player for a time or amount."
+  ],
+  "said": "Play Dreams by Fleetwood Mac >> stop in 20 minutes",
+  "queue": [],
+  "seconds": 1.449002981185913,
+  "reply": "",
+  "minutes": 0
+ },
+ {
+  "steps": [
+   "action(Mai.DJAction.about, \"writer\") → Ready."
+  ],
+  "state": "playing",
+  "said": "Play Dreams by Fleetwood Mac >> who wrote this",
+  "reply": "Stevie Nicks wrote it.",
+  "queue": [],
+  "song": "Dreams – Fleetwood Mac (1987)",
+  "seconds": 1.7534009218215942,
+  "minutes": 0
+ },
+ {
+  "minutes": 0,
+  "song": "Dreams – Fleetwood Mac (1987)",
+  "queue": [],
+  "seconds": 2.481208086013794,
+  "steps": [
+   "action(Mai.DJAction.about, \"writer\") → Ready."
+  ],
+  "state": "playing",
+  "said": "Play Dreams by Fleetwood Mac >> hvem skrev den",
+  "reply": "Stevie Nicks wrote it."
+ },
+ {
+  "song": "Good Times – Chic (1979)",
+  "state": "playing",
+  "seconds": 3.6101460456848145,
+  "said": "play some disco >> add 20 more songs",
+  "steps": [
+   "action(Mai.DJAction.add, \"20\") → Done, 20 songs added. The queue has 27 songs now."
+  ],
+  "reply": "Okay, 20 more.",
+  "queue": [
+   "Love to Love You Baby – Donna Summer (1975)",
+   "Hypnotized – Purple Disco Machine, Sophie and the Giants (2021)",
+   "Tragedy – Bee Gees (1979)",
+   "Hot Stuff – Donna Summer (1979)",
+   "I Want Your Love (2018 Remaster) – Chic (1978)",
+   "Stayin' Alive – Bee Gees (1977)",
+   "Tieduprightnow – Parcels (2018)",
+   "He's the Greatest Dancer (1995 Remaster) – Sister Sledge (1979)",
+   "Pull Up To The Bumper – Grace Jones (1981)",
+   "We Are Family (1995 Remaster) – Sister Sledge (1979)",
+   "Dance (Disco Heat) – Sylvester (1989)",
+   "Disco Cherry – Purple Disco Machine (2026)",
+   "Chic Cheer (2018 Remaster) – Chic (1978)",
+   "Lost in Music (1995 Remaster) – Sister Sledge (1979)",
+   "Burn This Disco Out – Michael Jackson (1979)",
+   "Midnite Lady (Edit) – Cerrone (1990)",
+   "Menergy (feat. Sylvester) – Patrick Cowley (1983)",
+   "Vertigo / Relight My Fire – Dan Hartman (1979)",
+   "L'Impératrice – L'Impératrice (2012)",
+   "I Get Lifted (2004 Remastered Version) – KC and the Sunshine Band (1975)",
+   "Lightenup – Parcels (2018)",
+   "Agitations tropicales – L'Impératrice (2015)",
+   "Honey Boy (feat. Nile Rodgers & Shenseea) – Purple Disco Machine, Benjamin Ingrosso (2024)",
+   "Overnight – Parcels (2017)",
+   "Vanille fraise – L'Impératrice (2017)",
+   "Dopamine (feat. Eyelar) – Purple Disco Machine (2021)",
+   "Gamesofluck – Parcels (2016)"
+  ],
+  "minutes": 127
+ },
+ {
+  "song": "Africa – Toto (1982)",
+  "said": "Play Imagine by John Lennon >> I want the last song in the queue to be Africa by Toto",
+  "state": "playing",
+  "steps": [
+   "action(Mai.DJAction.play, \"Africa by Toto\") → Done, it plays in a moment."
+  ],
+  "minutes": 0,
+  "reply": "",
+  "seconds": 1.7156569957733154,
+  "queue": []
+ }
+]

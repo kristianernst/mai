@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Renders album artwork from Spotify / YouTube Music via the shared `ArtworkCache`
+/// Renders album artwork from any music service via the shared `ArtworkCache`
 /// (zero flicker when switching surfaces), with a clean procedural sleeve derived from
 /// the current vibe palette when artwork is loading or unavailable.
 struct TrackArtworkView: View {
@@ -8,6 +8,7 @@ struct TrackArtworkView: View {
     let vibe: VibePalette
     var cornerRadius: CGFloat = MaiTaste.Radii.sleeve
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var loadedImage: UIImage?
 
     private var displayedImage: UIImage? {
@@ -18,18 +19,23 @@ struct TrackArtworkView: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        // Barely rounded where nothing of a cover may be cropped.
+        let shape = RoundedRectangle(cornerRadius: track?.provider.service.terms.croppedCovers == false ? min(cornerRadius, 8) : cornerRadius, style: .continuous)
 
-        ZStack {
-            proceduralSleeve
-
+        // The sleeve decides the size. A still from a video is wide, and as part of a
+        // stack it would push itself out over the title.
+        proceduralSleeve
+        .overlay {
             if let uiImage = displayedImage {
                 Image(uiImage: uiImage)
                     .resizable()
                     .scaledToFill()
+                    .id(track?.artworkURL)
                     .transition(.opacity.animation(.easeInOut(duration: 0.28)))
             }
         }
+        // A cover already in memory would otherwise replace the last one in a single frame.
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: track?.artworkURL)
         .clipShape(shape)
         .overlay(
             shape

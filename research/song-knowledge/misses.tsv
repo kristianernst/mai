@@ -1,0 +1,1371 @@
+reference	method	artist	title	axis	reference value	prediction
+blind	Genre	George Michael	Amazing	energy	2	3
+blind	Genre	George Michael	Amazing	feel	bright,warm,playful	wistful
+blind	Genre	Lana Del Rey	Did You Know That There's a Tunnel Under Ocean Blvd	pace	1	2
+blind	Genre	Hey! Say! JUMP	Kimi Attraction	pace	3	2
+blind	Genre	Hey! Say! JUMP	Kimi Attraction	energy	3	2
+blind	Genre	Hey! Say! JUMP	Kimi Attraction	feel	bright,playful	wistful
+blind	Genre	T-Pain	Kiss Kiss	energy	3	2
+blind	Genre	Highlight	Shock	feel	tense,dark	playful
+blind	Genre	Jackson Browne	Boulevard	pace	3	2
+blind	Genre	Jackson Browne	Boulevard	feel	bright,tense	wistful
+blind	Genre	Hikaru Utada	Eternally	pace	1	2
+blind	Genre	Malvina Reynolds	Morningtown Ride	pace	1	2
+blind	Genre	Malvina Reynolds	Morningtown Ride	energy	1	2
+blind	Genre	Malvina Reynolds	Morningtown Ride	feel	calm,warm	wistful
+blind	Genre	Marilyn Manson	Rock Is Dead	pace	3	2
+blind	Genre	Soundgarden	Spoonman	feel	tense,dark	wistful
+blind	Genre	Foo Fighters	Low	pace	3	2
+blind	Genre	Foo Fighters	Low	feel	tense,dark	wistful
+blind	After	Melanie Martinez	Pity Party	energy	3	2
+blind	Genre	Solomon Burke	Everybody Needs Somebody to Love	pace	3	2
+blind	Genre	Solomon Burke	Everybody Needs Somebody to Love	energy	3	2
+blind	Genre	Solomon Burke	Everybody Needs Somebody to Love	feel	bright,warm	wistful
+blind	After	Solomon Burke	Everybody Needs Somebody to Love	pace	3	2
+blind	Genre	Hikaru Utada	Movin' on Without You	pace	3	2
+blind	Genre	Hikaru Utada	Movin' on Without You	energy	3	2
+blind	Genre	Keane	A Bad Dream	pace	1	2
+blind	Genre	Linkin Park	Somewhere I Belong	pace	1	2
+blind	Genre	Linkin Park	Somewhere I Belong	energy	3	2
+blind	Genre	Linkin Park	Somewhere I Belong	feel	tense,wistful,dark	playful
+blind	After	Linkin Park	Somewhere I Belong	pace	1	2
+blind	Genre	Lenny Kravitz	Are You Gonna Go My Way	pace	3	2
+blind	Genre	Lenny Kravitz	Are You Gonna Go My Way	feel	playful,tense	wistful
+blind	Genre	Roger Troutman	I Want to Be Your Man	pace	1	2
+blind	Genre	Roger Troutman	I Want to Be Your Man	energy	1	2
+blind	Genre	Kerli	The Lucky Ones	pace	3	2
+blind	Genre	Kerli	The Lucky Ones	energy	3	2
+blind	Genre	Kerli	The Lucky Ones	feel	bright	wistful
+blind	Genre	Too Short	On My Level	pace	1	2
+blind	Genre	Too Short	On My Level	feel	dark,calm	playful
+blind	Genre	Taylor Swift	I Knew You Were Trouble	feel	tense,wistful	playful
+blind	Genre	Madonna	Everybody	energy	2	3
+blind	Genre	Fleetwood Mac	Tusk	feel	tense,playful	wistful
+blind	Genre	Chesney Hawkes	The One and Only	energy	3	2
+blind	Genre	Chesney Hawkes	The One and Only	feel	bright	wistful
+blind	Genre	The Hollies	Sorry Suzanne	pace	3	2
+blind	Genre	Khalid	Better	energy	1	2
+blind	Genre	Khalid	Better	feel	warm,calm	wistful
+blind	Genre	Depeche Mode	Barrel of a Gun	energy	2	3
+blind	Genre	Depeche Mode	Barrel of a Gun	feel	dark,tense	playful
+blind	After	Depeche Mode	Barrel of a Gun	energy	2	3
+blind	Genre	Adele	Turning Tables	pace	1	2
+blind	Genre	The Smashing Pumpkins	Silvery Sometimes (Ghosts)	pace	3	2
+blind	Genre	The Smashing Pumpkins	Silvery Sometimes (Ghosts)	energy	2	3
+blind	Genre	Dire Straits	Romeo and Juliet	pace	1	2
+blind	Genre	Dire Straits	Romeo and Juliet	energy	2	3
+blind	Genre	Anita Ward	Ring My Bell	pace	3	2
+blind	Genre	Anita Ward	Ring My Bell	energy	2	3
+blind	After	Anita Ward	Ring My Bell	energy	2	3
+blind	Genre	George Harrison	Love Comes to Everyone	energy	2	3
+blind	Genre	George Harrison	Love Comes to Everyone	feel	bright,warm	wistful
+blind	Genre	Speed	Body & Soul	pace	3	2
+blind	Genre	Speed	Body & Soul	energy	3	2
+blind	Genre	Speed	Body & Soul	feel	bright,playful	wistful
+blind	Genre	Chicago	Feelin' Stronger Every Day	feel	bright	wistful
+blind	Genre	David Bowie	TVC 15	feel	playful,bright	wistful
+blind	After	David Bowie	TVC 15	energy	3	2
+blind	Genre	Paramore	Still Into You	pace	3	2
+blind	Genre	Paramore	Still Into You	energy	3	2
+blind	Genre	Paramore	Still Into You	feel	bright,playful	wistful
+blind	Genre	David Bowie	Starman	energy	2	3
+blind	Genre	David Bowie	Starman	feel	bright,warm	wistful
+blind	After	Gipsy Kings	Bamboléo	pace	3	2
+blind	Genre	Hole	Teenage Whore	pace	3	2
+blind	After	Hole	Teenage Whore	pace	3	2
+blind	Genre	Space Cowboy	Christmas Tree	energy	2	3
+blind	Genre	Dana International	Diva	pace	3	2
+blind	Genre	Dana International	Diva	energy	3	2
+blind	Genre	Dana International	Diva	feel	bright,playful	wistful
+blind	Genre	Fergie	Fergalicious	pace	3	2
+blind	Genre	The Supremes	Love Is Like an Itching in My Heart	pace	3	2
+blind	Genre	The Supremes	Love Is Like an Itching in My Heart	energy	3	2
+blind	Genre	The Supremes	Love Is Like an Itching in My Heart	feel	bright,tense	wistful
+blind	Genre	Coldplay	Talk	energy	2	3
+blind	Genre	Orchestral Manoeuvres in the Dark	Electricity	pace	3	2
+blind	Genre	Orchestral Manoeuvres in the Dark	Electricity	energy	3	2
+blind	Genre	Orchestral Manoeuvres in the Dark	Electricity	feel	bright,tense	wistful
+blind	Genre	Big Mama Thornton	Ball 'n' Chain	pace	1	2
+blind	Genre	Big Mama Thornton	Ball 'n' Chain	feel	dark,wistful	playful
+blind	After	Big Mama Thornton	Ball 'n' Chain	energy	2	3
+blind	Genre	James Brown	Out of Sight	energy	3	2
+blind	Genre	James Brown	Out of Sight	feel	playful,bright	wistful
+blind	Genre	Adele	Set Fire to the Rain	energy	3	2
+blind	Genre	Jacques Brel	Jacky	pace	3	1
+blind	Genre	Jacques Brel	Jacky	feel	playful,tense	wistful
+blind	Genre	McFadden & Whitehead	Ain't No Stoppin' Us Now	feel	bright,warm	playful
+blind	Genre	Twin Twin	Moustache	pace	3	1
+blind	Genre	Twin Twin	Moustache	feel	playful,bright	wistful
+blind	Genre	Mihai Trăistariu	Tornerò	pace	3	2
+blind	Genre	Mihai Trăistariu	Tornerò	feel	bright,wistful	playful
+blind	Genre	Jennifer Lopez	Waiting for Tonight	pace	3	2
+blind	Genre	Jennifer Lopez	Waiting for Tonight	feel	bright,wistful	playful
+blind	Genre	Bill Doggett	Honky Tonk	feel	playful,warm	wistful
+blind	Genre	The Yardbirds	Happenings Ten Years Time Ago	pace	3	2
+blind	Genre	The Yardbirds	Happenings Ten Years Time Ago	feel	tense,dark	wistful
+blind	Genre	The Rasmus	Jezebel	pace	3	2
+blind	Genre	The Rasmus	Jezebel	feel	tense,dark	wistful
+blind	After	The Rasmus	Jezebel	pace	3	2
+blind	Genre	Genesis	The Silent Sun	pace	1	2
+blind	After	Genesis	The Silent Sun	pace	1	2
+blind	After	Janet Jackson	Make Me	energy	3	2
+blind	Genre	Evanescence	Lithium	pace	1	2
+blind	Genre	Evanescence	Lithium	energy	2	3
+blind	Genre	Evanescence	Lithium	feel	dark,wistful	tense
+blind	Genre	Louis Armstrong and His Hot Five	Heebie Jeebies	pace	3	2
+blind	After	Judas Priest	Dissident Aggressor	pace	2	3
+blind	Genre	Jackie Lomax	Sour Milk Sea	feel	bright,playful	wistful
+blind	Genre	Anouk	Birds	pace	1	2
+blind	Genre	Anouk	Birds	energy	1	3
+blind	Genre	Sly and the Family Stone	Hot Fun in the Summertime	feel	bright,warm	wistful
+blind	Genre	The Isley Brothers	Between the Sheets	energy	1	2
+blind	Genre	The Isley Brothers	Between the Sheets	feel	warm,calm	wistful
+blind	Genre	Grace Jones	Slave to the Rhythm	feel	tense,playful	wistful
+blind	Genre	Within Temptation	Angels	feel	wistful,dark	tense
+blind	Genre	Pink Floyd	Take Up Thy Stethoscope and Walk	pace	3	2
+blind	Genre	Pink Floyd	Take Up Thy Stethoscope and Walk	feel	tense,playful	wistful
+blind	Genre	George Michael	Spinning the Wheel	energy	1	2
+blind	Genre	George Michael	Spinning the Wheel	feel	dark,wistful	playful
+blind	After	George Michael	Spinning the Wheel	energy	1	2
+blind	Genre	Britney Spears	Outrageous	feel	playful,dark	wistful
+blind	Genre	Madonna	Gambler	pace	3	2
+blind	Genre	Madonna	Gambler	energy	3	2
+blind	Genre	Madonna	Gambler	feel	playful,tense	wistful
+blind	After	Madonna	Gambler	feel	playful,tense	bright
+blind	Genre	Kendrick Lamar	HUMBLE.	pace	1	2
+blind	Genre	Kendrick Lamar	HUMBLE.	energy	3	2
+blind	After	Kendrick Lamar	HUMBLE.	pace	1	2
+prior	Genre	Kendrick Lamar	HUMBLE.	pace	3	2
+prior	Genre	Kendrick Lamar	HUMBLE.	energy	3	2
+prior	Genre	Kendrick Lamar	HUMBLE.	feel	tense	playful
+prior	After	Kendrick Lamar	HUMBLE.	pace	3	2
+blind	Genre	Ed Sheeran	I See Fire	pace	1	2
+blind	After	Ed Sheeran	I See Fire	energy	2	1
+blind	Genre	ABBA	Voulez-Vous	pace	3	2
+blind	Genre	Bon Jovi	You Give Love a Bad Name	feel	tense,bright	wistful
+blind	Genre	N.W.A.	100 Miles and Runnin'	pace	3	2
+blind	Genre	N.W.A.	100 Miles and Runnin'	energy	3	2
+blind	Genre	N.W.A.	100 Miles and Runnin'	feel	tense	playful
+blind	Genre	The Beatles	Helter Skelter	pace	3	2
+blind	Genre	The Beatles	Helter Skelter	feel	tense,dark	wistful
+blind	Genre	Kyū Sakamoto	Miagete Goran Yoru no Hoshi o	pace	1	2
+blind	Genre	Kyū Sakamoto	Miagete Goran Yoru no Hoshi o	energy	1	2
+blind	Genre	Vaya Con Dios	What's a Woman?	pace	1	2
+blind	Genre	Des'ree	Life	pace	2	1
+blind	Genre	Des'ree	Life	feel	bright,playful	wistful
+blind	Genre	The Moody Blues	Voices in the Sky	pace	1	2
+blind	Genre	The Moody Blues	Voices in the Sky	energy	1	2
+blind	Genre	Babymetal	Megitsune	pace	3	2
+blind	Genre	Usher	My Way	feel	playful,warm	wistful
+blind	Genre	Don Williams	I Wouldn't Want to Live If You Didn't Love Me	pace	1	2
+blind	Genre	Earth and Fire	Weekend	energy	2	3
+blind	After	Leonard Cohen	Hallelujah	energy	2	1
+blind	Genre	Christina Aguilera	Falsas esperanzas	pace	3	2
+blind	Genre	Christina Aguilera	Falsas esperanzas	energy	3	2
+blind	Genre	Christina Aguilera	Falsas esperanzas	feel	playful,bright	wistful
+blind	Genre	Leon Russell	A Song for You	pace	1	2
+blind	Genre	Leon Russell	A Song for You	feel	wistful,warm	playful
+blind	After	Leon Russell	A Song for You	energy	2	1
+blind	After	Twice	Cry for Me	pace	3	2
+blind	Genre	Eminem	The Adventures of Moon Man & Slim Shady	pace	1	2
+blind	Genre	Eminem	The Adventures of Moon Man & Slim Shady	feel	dark,calm	playful
+blind	Genre	K-Ci & JoJo	Tell Me It's Real	pace	1	2
+blind	Genre	Jonatan Cerrada	À chaque pas	pace	1	2
+blind	Genre	Kelly Clarkson	Love So Soft	energy	3	2
+blind	Genre	Kelly Clarkson	Love So Soft	feel	playful,bright	wistful
+blind	After	Kelly Clarkson	Love So Soft	energy	3	2
+blind	Genre	2 Unlimited	Tribal Dance	pace	3	2
+blind	Genre	2 Unlimited	Tribal Dance	feel	tense	playful
+blind	Genre	Jason Derulo	Ridin' Solo	feel	bright,playful	wistful
+blind	Genre	Addison Rae	Headphones On	energy	1	2
+blind	Genre	Faithless	Insomnia	pace	3	2
+blind	Genre	Faithless	Insomnia	feel	tense,dark	playful
+blind	Genre	Hinatazaka46	Do Re Mi Sol La Si Do	pace	3	2
+blind	Genre	Hinatazaka46	Do Re Mi Sol La Si Do	energy	3	2
+blind	Genre	Hinatazaka46	Do Re Mi Sol La Si Do	feel	bright,playful	wistful
+blind	Genre	Olivia Newton-John	If You Love Me (Let Me Know)	feel	bright,warm	wistful
+blind	Genre	Misia	Aitakute Ima	pace	1	2
+blind	Genre	Rammstein	Radio	pace	3	2
+blind	Genre	Bilal Hassani	Roi	pace	1	2
+blind	After	Bilal Hassani	Roi	pace	1	2
+blind	After	Bilal Hassani	Roi	feel	warm,wistful	bright
+blind	Genre	Skid Row	18 and Life	pace	1	2
+blind	Before	Slipknot	Wait and Bleed	pace	3	2
+blind	Genre	Slipknot	Wait and Bleed	pace	3	2
+blind	Genre	The Beatles	Paperback Writer	pace	3	2
+blind	Genre	The Beatles	Paperback Writer	feel	playful,bright	wistful
+blind	Genre	The Crystals	Da Doo Ron Ron	pace	3	2
+blind	Genre	The Crystals	Da Doo Ron Ron	energy	3	2
+blind	Genre	The Crystals	Da Doo Ron Ron	feel	bright,playful	wistful
+blind	Genre	The Byrds	Wasn't Born to Follow	feel	bright,warm,playful	wistful
+blind	Genre	Carrie Underwood	Last Name	energy	3	2
+blind	Genre	Carrie Underwood	Last Name	feel	playful,bright	wistful
+blind	Genre	Imagine Dragons	Thunder	pace	1	2
+blind	Genre	Imagine Dragons	Thunder	feel	playful,bright	wistful
+blind	After	Imagine Dragons	Thunder	pace	1	2
+blind	Genre	Alessandra Mele	Queen of Kings	pace	3	2
+blind	Genre	Alessandra Mele	Queen of Kings	feel	tense,bright	playful
+blind	Genre	Kendrick Lamar	Alright	feel	bright,tense	playful
+blind	Genre	Niall Horan	Black and White	pace	3	2
+blind	Genre	Niall Horan	Black and White	energy	3	2
+blind	Genre	Niall Horan	Black and White	feel	bright,warm	wistful
+blind	After	Niall Horan	Black and White	pace	3	2
+blind	After	Niall Horan	Black and White	energy	3	2
+blind	Genre	The Orb	A Huge Ever Growing Pulsating Brain That Rules from the Centre of the Ultraworld	feel	calm,wistful	dark
+blind	Genre	Billy Joel	Honesty	pace	1	2
+blind	Genre	Billy Joel	Honesty	energy	2	3
+blind	Genre	Lana Del Rey	Summertime Sadness	pace	2	1
+blind	Genre	Arthur Alexander	Soldier of Love (Lay Down Your Arms)	pace	2	1
+blind	Genre	Morning Musume	Seishun Collection	feel	bright,warm	wistful
+blind	Genre	AKB48	Teacher Teacher	energy	3	2
+blind	Genre	AKB48	Teacher Teacher	feel	playful,tense	wistful
+blind	Genre	Jennie	Solo	feel	playful,tense	wistful
+blind	Genre	ManuElla	Blue and Red	feel	bright,warm	wistful
+blind	Genre	Hailee Steinfeld	Rock Bottom	energy	2	3
+blind	After	Hailee Steinfeld	Rock Bottom	feel	playful,wistful	tense
+blind	Genre	Juanes	A Dios le Pido	feel	bright,warm	wistful
+blind	After	Juanes	A Dios le Pido	pace	2	3
+prior	Genre	Juanes	A Dios le Pido	feel	bright	wistful
+prior	After	Juanes	A Dios le Pido	pace	2	3
+blind	Genre	Ethel Cain	Punish	energy	2	1
+blind	After	Ethel Cain	Punish	energy	2	1
+blind	Genre	Michael Jackson	You Can't Win	energy	3	2
+blind	Genre	Michael Jackson	You Can't Win	feel	playful,tense	wistful
+blind	After	Michael Jackson	You Can't Win	energy	3	2
+blind	Genre	Ava Max	OMG What's Happening	energy	2	3
+blind	Genre	Ava Max	OMG What's Happening	feel	wistful,tense	playful
+blind	Genre	Tracy Chapman	Talkin' 'bout a Revolution	feel	warm,tense	wistful
+blind	Genre	Paul McCartney	Teddy Boy	energy	1	2
+blind	Genre	Paul McCartney	Teddy Boy	feel	warm,playful	wistful
+blind	After	Paul McCartney	Teddy Boy	energy	1	2
+blind	Genre	LiSA	Gurenge	pace	3	2
+blind	Genre	LiSA	Gurenge	feel	tense	wistful
+blind	Genre	Ed Sheeran	Thinking Out Loud	pace	1	2
+blind	Genre	Ed Sheeran	Thinking Out Loud	feel	warm,calm	wistful
+blind	After	Ed Sheeran	Thinking Out Loud	energy	2	1
+blind	Before	Radiohead	How to Disappear Completely	pace	1	2
+blind	Genre	Joss Stone	Free Me	energy	3	2
+blind	Genre	Joss Stone	Free Me	feel	bright,playful	wistful
+blind	Genre	Farruko	Pepas	pace	3	2
+blind	Genre	Twenty One Pilots	Heathens	pace	1	2
+blind	Genre	Twenty One Pilots	Heathens	feel	dark,tense	playful
+blind	Genre	Marianne Faithfull	Yesterday	pace	1	2
+blind	Genre	Marianne Faithfull	Yesterday	energy	1	2
+blind	After	Édith Piaf	Non, je ne regrette rien	energy	2	3
+blind	After	Édith Piaf	Non, je ne regrette rien	feel	wistful,warm	tense
+prior	After	Édith Piaf	Non, je ne regrette rien	pace	2	1
+prior	After	Édith Piaf	Non, je ne regrette rien	energy	2	3
+prior	After	Édith Piaf	Non, je ne regrette rien	feel	warm	tense
+blind	Genre	MGMT	Time to Pretend	energy	2	3
+blind	After	MGMT	Time to Pretend	energy	2	3
+blind	Genre	Shania Twain	Giddy Up!	energy	3	2
+blind	After	Shania Twain	Giddy Up!	energy	3	2
+blind	Genre	Amy Winehouse	Tears Dry on Their Own	energy	3	2
+blind	After	Amy Winehouse	Tears Dry on Their Own	energy	3	2
+blind	Genre	Shakira	Antes de las Seis	pace	1	2
+blind	Genre	Shakira	Antes de las Seis	energy	1	2
+blind	Genre	Hall & Oates	Out of Touch	feel	bright,wistful	playful
+blind	After	Hall & Oates	Out of Touch	energy	3	2
+blind	Genre	Foo Fighters	Learn to Fly	pace	3	2
+blind	Genre	Foo Fighters	Learn to Fly	feel	bright,warm	wistful
+blind	After	Foo Fighters	Learn to Fly	pace	3	2
+blind	After	Foo Fighters	Learn to Fly	energy	3	2
+blind	Genre	Louis Armstrong	Indiana	pace	3	2
+blind	Genre	Louis Armstrong	Indiana	energy	3	2
+blind	Genre	Pink Floyd	Comfortably Numb	pace	1	2
+blind	Genre	Pink Floyd	Comfortably Numb	energy	2	3
+blind	Genre	Michael Jackson	We're Almost There	pace	2	1
+blind	Genre	Michael Jackson	We're Almost There	feel	bright,warm	wistful
+blind	Genre	Céline Dion	My Heart Will Go On	pace	1	2
+prior	Genre	Céline Dion	My Heart Will Go On	pace	1	2
+blind	Genre	Black Sabbath	Black Sabbath	pace	1	2
+blind	After	The Beatles	Here Comes the Sun	energy	2	1
+prior	After	The Beatles	Here Comes the Sun	energy	2	1
+blind	Genre	Shakira	Rabiosa	energy	3	2
+blind	Genre	Shakira	Rabiosa	feel	playful,bright	wistful
+blind	After	Shakira	Rabiosa	pace	2	3
+blind	Genre	Nat King Cole	L-O-V-E	pace	3	2
+blind	After	Nat King Cole	L-O-V-E	pace	3	2
+blind	Genre	Annie	The Greatest Hit	pace	2	3
+blind	Genre	Annie	The Greatest Hit	energy	2	3
+blind	Genre	Annie	The Greatest Hit	feel	playful,calm	bright
+blind	Genre	Sheryl Crow	All I Wanna Do	feel	playful,bright,warm	wistful
+blind	Genre	Deep Purple	Fireball	pace	3	2
+blind	Genre	t.A.T.u.	All the Things She Said	energy	3	2
+blind	Genre	Olivia Rodrigo	Traitor	pace	1	2
+blind	Genre	Passenger	Let Her Go	pace	1	2
+blind	After	Passenger	Let Her Go	energy	2	1
+blind	Genre	Commodores	Nightshift	pace	2	1
+blind	Genre	Commodores	Nightshift	energy	1	2
+blind	After	Commodores	Nightshift	energy	1	2
+blind	Genre	Europe	Love Chaser	pace	3	2
+blind	Genre	The McGuire Sisters	Sugartime	feel	playful,bright,warm	wistful
+blind	Genre	Bobby Day	Over and Over	pace	3	2
+blind	Genre	Bobby Day	Over and Over	feel	bright,playful	wistful
+blind	Genre	MARRS	Pump Up the Volume	pace	2	3
+blind	Genre	MARRS	Pump Up the Volume	energy	2	3
+blind	Genre	MARRS	Pump Up the Volume	feel	playful,tense	bright
+blind	Before	Phoenix	Lisztomania	pace	3	2
+blind	After	Phoenix	Lisztomania	energy	3	2
+blind	Genre	Iron Maiden	Aces High	pace	3	2
+blind	Before	Sum 41	Still Waiting	pace	3	2
+blind	Genre	Tame Impala	Feels Like We Only Go Backwards	pace	1	2
+blind	Genre	Tame Impala	Feels Like We Only Go Backwards	energy	2	3
+blind	Genre	Dasha	Austin	energy	3	2
+blind	Genre	Dasha	Austin	feel	playful,tense	wistful
+blind	After	Dasha	Austin	energy	3	2
+blind	After	Dasha	Austin	feel	playful,tense	wistful
+blind	After	BTS	Moon	pace	3	2
+blind	Genre	Miles Davis	Freddie Freeloader	energy	1	2
+blind	Genre	Gasolin’	Det bedste til mig og mine venner	energy	2	3
+blind	Genre	Gasolin’	Det bedste til mig og mine venner	feel	bright,warm	wistful
+blind	Genre	The Beatles	Norwegian Wood	energy	1	2
+blind	Genre	Randy Newman	We Belong Together	pace	2	1
+blind	Genre	Randy Newman	We Belong Together	energy	3	2
+blind	Genre	Randy Newman	We Belong Together	feel	bright,warm	wistful
+blind	After	Randy Newman	We Belong Together	energy	3	2
+blind	Genre	Mike Posner	I Took a Pill in Ibiza	pace	1	2
+blind	Genre	Mike Posner	I Took a Pill in Ibiza	energy	1	3
+blind	Genre	Mike Posner	I Took a Pill in Ibiza	feel	wistful	bright
+blind	Genre	Bon Jovi	Livin' on a Prayer	feel	bright,tense	wistful
+prior	Genre	Bon Jovi	Livin' on a Prayer	pace	3	2
+prior	Genre	Bon Jovi	Livin' on a Prayer	feel	bright	wistful
+prior	After	Bon Jovi	Livin' on a Prayer	pace	3	2
+blind	Before	Lukas Graham	7 Years	pace	1	2
+blind	Genre	Lukas Graham	7 Years	pace	1	2
+blind	After	Lukas Graham	7 Years	pace	1	2
+blind	Before	BTS	Intro : Boy Meets Evil	pace	2	3
+blind	Genre	Arctic Monkeys	When the Sun Goes Down	pace	3	2
+blind	Genre	Arctic Monkeys	When the Sun Goes Down	energy	3	2
+blind	Genre	Arctic Monkeys	When the Sun Goes Down	feel	tense,dark	wistful
+blind	Genre	Laura Branigan	Self Control	energy	2	3
+blind	Genre	Laura Branigan	Self Control	feel	dark,tense	playful
+blind	Genre	James Blunt	Bonfire Heart	feel	warm,bright	wistful
+blind	After	Kylie Minogue	Spinning Around	energy	3	2
+blind	Genre	Led Zeppelin	Whole Lotta Love	energy	3	2
+blind	Genre	Led Zeppelin	Whole Lotta Love	feel	tense,playful	wistful
+blind	Genre	Eddie Cochran	C'mon Everybody	pace	3	2
+blind	Genre	Eddie Cochran	C'mon Everybody	feel	bright,playful	wistful
+blind	Genre	Crash Test Dummies	Superman's Song	pace	1	2
+blind	Genre	Crash Test Dummies	Superman's Song	energy	1	2
+blind	Genre	Panic! at the Disco	High Hopes	energy	3	2
+blind	Genre	Panic! at the Disco	High Hopes	feel	bright	wistful
+blind	Genre	Mississippi John Hurt	Frankie and Johnny	energy	1	2
+blind	Genre	Mississippi John Hurt	Frankie and Johnny	feel	warm,calm	wistful
+blind	Genre	Death Cab for Cutie	I Will Follow You into the Dark	pace	1	2
+blind	Genre	Death Cab for Cutie	I Will Follow You into the Dark	energy	1	3
+blind	Genre	Nine Inch Nails	Down in It	energy	3	2
+blind	Genre	Nine Inch Nails	Down in It	feel	dark,tense	playful
+blind	Genre	Abor & Tynna	Baller	pace	3	2
+blind	Genre	Berlin	Dancing in Berlin	pace	3	2
+blind	Before	Kanye West	I Wonder	pace	1	2
+blind	Genre	Kanye West	I Wonder	pace	1	2
+blind	Genre	Kanye West	I Wonder	feel	wistful,warm	playful
+blind	After	Kanye West	I Wonder	pace	1	2
+blind	Genre	R. Kelly	I Believe I Can Fly	feel	warm,bright	wistful
+blind	After	R. Kelly	I Believe I Can Fly	energy	2	3
+blind	Genre	Elvis Presley	Let Me Be Your Teddy Bear	pace	2	3
+blind	Genre	Elvis Presley	Let Me Be Your Teddy Bear	energy	2	3
+blind	After	Arctic Monkeys	505	energy	3	2
+blind	Genre	The Jimi Hendrix Experience	Up from the Skies	energy	1	2
+blind	After	The Jimi Hendrix Experience	Up from the Skies	energy	1	2
+blind	Genre	Joe Dassin	Et si tu n’existais pas	pace	1	2
+blind	Genre	The Beatles	Yellow Submarine	feel	playful,bright,warm	wistful
+blind	Genre	Claude	C'est la vie	energy	2	3
+blind	Genre	Claude	C'est la vie	feel	bright,wistful	playful
+blind	Genre	Alan Walker	Faded	pace	1	3
+blind	Genre	Alan Walker	Faded	energy	2	3
+blind	Genre	Alan Walker	Faded	feel	wistful	bright
+blind	Genre	Alien Ant Farm	Smooth Criminal	pace	3	2
+blind	Before	Nirvana	Heart-Shaped Box	pace	1	2
+blind	Genre	Nirvana	Heart-Shaped Box	pace	1	2
+blind	After	Nirvana	Heart-Shaped Box	pace	1	2
+blind	Before	Adele	Someone Like You	energy	2	1
+blind	Genre	Adele	Someone Like You	pace	1	2
+blind	After	Adele	Someone Like You	energy	2	1
+prior	Genre	Adele	Someone Like You	pace	1	2
+prior	Genre	Adele	Someone Like You	energy	1	2
+blind	Genre	Red Hot Chili Peppers	Scar Tissue	pace	1	2
+blind	Genre	Red Hot Chili Peppers	Scar Tissue	energy	2	3
+blind	Genre	Kool & The Gang	Get Down on It	energy	2	3
+blind	Genre	Patricia Kaas	Et s'il fallait le faire	pace	1	2
+blind	Genre	Patricia Kaas	Et s'il fallait le faire	feel	wistful,tense	playful
+blind	Before	Rage Against the Machine	Bulls on Parade	pace	2	1
+blind	Genre	Taylor Swift	Back to December	pace	1	2
+blind	After	BTS	First Love	energy	2	3
+blind	Genre	The Everly Brothers	Wake Up Little Susie	pace	3	2
+blind	Genre	The Everly Brothers	Wake Up Little Susie	energy	3	2
+blind	Genre	The Everly Brothers	Wake Up Little Susie	feel	playful,bright	wistful
+blind	After	The Everly Brothers	Wake Up Little Susie	energy	3	2
+blind	Genre	Elizete Cardoso	Manhã de Carnaval	pace	1	2
+blind	Genre	Elizete Cardoso	Manhã de Carnaval	feel	wistful,calm	playful
+blind	Genre	Hank Williams With His Drifting Cowboys	Cold, Cold Heart	pace	1	2
+blind	Genre	Hank Williams With His Drifting Cowboys	Cold, Cold Heart	energy	1	2
+blind	Genre	Jackie Brenston & His Delta Cats	Rocket 88	pace	3	2
+blind	Genre	Jackie Brenston & His Delta Cats	Rocket 88	energy	3	2
+blind	Genre	Jackie Brenston & His Delta Cats	Rocket 88	feel	bright,playful	wistful
+blind	After	Jackie Brenston & His Delta Cats	Rocket 88	energy	3	2
+blind	Genre	Tate McRae	Exes	feel	playful,tense	wistful
+blind	Genre	Metallica	Fade to Black	feel	wistful,dark	tense
+blind	Genre	Ian & Sylvia	Four Strong Winds	energy	1	2
+prior	After	Nena	99 Luftballons	feel	playful	bright
+blind	Genre	ABBA	Summer Night City	pace	3	2
+blind	Genre	ABBA	Summer Night City	energy	3	2
+blind	Genre	ABBA	Summer Night City	feel	playful,tense	wistful
+blind	Genre	Dionne Warwick	I Say a Little Prayer	pace	2	1
+blind	Genre	Dionne Warwick	I Say a Little Prayer	feel	bright,warm	wistful
+blind	After	Dionne Warwick	I Say a Little Prayer	pace	2	3
+blind	Genre	William DeVaughn	Be Thankful for What You Got	pace	2	1
+blind	Genre	William DeVaughn	Be Thankful for What You Got	energy	1	2
+blind	Genre	William DeVaughn	Be Thankful for What You Got	feel	warm,calm	wistful
+blind	Genre	Gladys Knight & the Pips	I Heard It Through the Grapevine	pace	3	2
+blind	Genre	Gladys Knight & the Pips	I Heard It Through the Grapevine	energy	3	2
+blind	Genre	Gladys Knight & the Pips	I Heard It Through the Grapevine	feel	bright,tense	wistful
+blind	Genre	Ed Sheeran	The A Team	energy	1	2
+blind	Genre	Ed Sheeran	The A Team	feel	wistful,calm	playful
+blind	Before	The Smiths	This Charming Man	pace	3	2
+blind	Genre	The Smiths	This Charming Man	pace	3	2
+blind	Genre	The Smiths	This Charming Man	energy	3	2
+blind	Genre	Al Bano & Romina Power	Felicità	feel	bright,warm	wistful
+blind	Genre	Beastie Boys	(You Gotta) Fight for Your Right	pace	3	2
+blind	Genre	Beastie Boys	(You Gotta) Fight for Your Right	energy	3	2
+blind	After	Beastie Boys	(You Gotta) Fight for Your Right	pace	3	2
+blind	Before	Of Monsters and Men	Little Talks	pace	3	2
+blind	Genre	Of Monsters and Men	Little Talks	pace	3	2
+blind	Genre	Of Monsters and Men	Little Talks	energy	3	2
+blind	After	Of Monsters and Men	Little Talks	pace	3	2
+blind	After	Of Monsters and Men	Little Talks	energy	3	2
+blind	Genre	Adele	Rolling in the Deep	pace	2	1
+blind	Genre	Adele	Rolling in the Deep	energy	3	2
+blind	Genre	Adele	Rolling in the Deep	feel	tense	wistful
+prior	Genre	Adele	Rolling in the Deep	pace	2	1
+prior	Genre	Adele	Rolling in the Deep	energy	3	2
+prior	Genre	Adele	Rolling in the Deep	feel	tense	wistful
+blind	Genre	Coldplay	Don't Panic	energy	1	3
+blind	After	Chvrches	The Mother We Share	pace	2	3
+blind	Genre	Yeah Yeah Yeahs	Heads Will Roll	pace	3	2
+blind	Genre	Yeah Yeah Yeahs	Heads Will Roll	energy	3	2
+blind	Genre	Yeah Yeah Yeahs	Heads Will Roll	feel	tense,playful,dark	wistful
+blind	Genre	The Black Keys	Howlin' for You	feel	playful,tense	wistful
+blind	After	The Black Keys	Howlin' for You	energy	3	2
+blind	Genre	The Strokes	The Adults Are Talking	pace	3	2
+blind	Genre	The Strokes	The Adults Are Talking	energy	2	3
+blind	After	Johnny Cash	Hurt	energy	2	1
+blind	Genre	The Temper Trap	Sweet Disposition	pace	3	2
+blind	Genre	The Temper Trap	Sweet Disposition	feel	wistful,bright	tense
+blind	After	The Temper Trap	Sweet Disposition	energy	3	2
+blind	Genre	Janet Jackson	Nasty	energy	3	2
+blind	Genre	Janet Jackson	Nasty	feel	playful,tense	wistful
+blind	Genre	Imagine Dragons	Whatever It Takes	energy	3	2
+blind	Genre	Imagine Dragons	Whatever It Takes	feel	tense	wistful
+blind	Genre	Mitski	Washing Machine Heart	energy	2	3
+blind	Genre	Green Day	Holiday	pace	3	2
+blind	Genre	Green Day	Holiday	feel	tense,playful	wistful
+blind	Genre	Pet Shop Boys	Was It Worth It?	pace	2	3
+blind	Genre	Steppenwolf	Born to Be Wild	pace	3	2
+blind	After	Steppenwolf	Born to Be Wild	feel	playful,tense	bright
+blind	Genre	Toni Braxton	Un-Break My Heart	pace	1	2
+blind	After	Toni Braxton	Un-Break My Heart	energy	2	3
+blind	Before	Kylie Minogue	Can't Get You Out of My Head	pace	2	3
+blind	Before	Kylie Minogue	Can't Get You Out of My Head	energy	2	3
+blind	Genre	Kylie Minogue	Can't Get You Out of My Head	energy	2	3
+blind	After	Kylie Minogue	Can't Get You Out of My Head	pace	2	3
+blind	After	Kylie Minogue	Can't Get You Out of My Head	energy	2	3
+prior	Genre	Kylie Minogue	Can't Get You Out of My Head	pace	3	2
+blind	Genre	Larry Williams	Dizzy, Miss Lizzy	pace	3	2
+blind	Genre	Larry Williams	Dizzy, Miss Lizzy	feel	bright,playful	wistful
+blind	Before	Sabrina Carpenter	Espresso	energy	2	3
+blind	After	Sabrina Carpenter	Espresso	energy	2	3
+prior	Genre	Sabrina Carpenter	Espresso	energy	3	2
+blind	Before	Daft Punk	One More Time	pace	2	3
+blind	Genre	Alan Stivell	Tri Martolod	pace	3	2
+blind	After	Alan Stivell	Tri Martolod	pace	3	2
+blind	Genre	Steppeulvene	Itsi-Bitsi	energy	2	3
+blind	Genre	Steppeulvene	Itsi-Bitsi	feel	playful,warm	wistful
+blind	After	Robbie Williams	Rock DJ	energy	3	2
+blind	Before	Snow Patrol	Chasing Cars	pace	1	2
+blind	Genre	Snow Patrol	Chasing Cars	pace	1	2
+blind	Genre	Snow Patrol	Chasing Cars	energy	2	3
+blind	Genre	Kanye West	Heartless	pace	1	2
+blind	Genre	Kanye West	Bound 2	pace	1	2
+blind	Genre	Linkin Park	The Emptiness Machine	pace	3	2
+blind	After	Linkin Park	The Emptiness Machine	pace	3	2
+blind	Before	Radiohead	The National Anthem	pace	2	1
+blind	After	Fall Out Boy	Centuries	pace	2	1
+blind	Genre	Manizha	Russian Woman	energy	3	2
+blind	Genre	H.E.R.	I Can't Breathe	pace	1	2
+blind	After	H.E.R.	I Can't Breathe	energy	2	1
+blind	Before	Red Hot Chili Peppers	Californication	pace	1	2
+blind	Genre	Red Hot Chili Peppers	Californication	pace	1	2
+blind	Genre	Red Hot Chili Peppers	Californication	energy	2	3
+blind	After	Red Hot Chili Peppers	Californication	pace	1	2
+blind	Genre	Coldplay	Yellow	pace	1	2
+blind	After	Coldplay	Yellow	pace	1	2
+prior	Genre	Coldplay	Yellow	pace	1	2
+prior	Genre	Coldplay	Yellow	feel	warm	wistful
+prior	After	Coldplay	Yellow	pace	1	2
+blind	Genre	Fall Out Boy	Sugar, We're Goin Down	pace	3	2
+blind	Genre	Daft Punk	Digital Love	energy	2	3
+blind	Genre	Daft Punk	Digital Love	feel	bright,wistful,warm	playful
+blind	Before	Neutral Milk Hotel	Holland, 1945	pace	3	2
+blind	Genre	Ozzy Osbourne	Crazy Train	pace	3	2
+blind	After	Oasis	Don't Look Back in Anger	pace	2	1
+prior	Genre	Oasis	Don't Look Back in Anger	energy	3	2
+prior	After	Oasis	Don't Look Back in Anger	pace	2	1
+prior	After	Oasis	Don't Look Back in Anger	energy	3	2
+blind	Genre	Justice	D.A.N.C.E.	energy	3	2
+blind	Genre	Justice	D.A.N.C.E.	feel	playful,bright	wistful
+blind	After	Justice	D.A.N.C.E.	energy	3	2
+prior	Genre	Queen	Bohemian Rhapsody	feel	tense	wistful
+blind	Genre	Kenny Rogers	Islands in the Stream	feel	bright,warm	wistful
+blind	Genre	Taylor Swift	Teardrops on My Guitar	pace	1	2
+blind	Genre	Teddy Swims	Bad Dreams	pace	2	1
+blind	Genre	The Kinks	You Really Got Me	pace	3	2
+blind	Genre	The Kinks	You Really Got Me	feel	tense,playful	wistful
+prior	Genre	The Kinks	You Really Got Me	pace	3	2
+prior	Genre	The Kinks	You Really Got Me	feel	tense	wistful
+blind	After	João Gilberto	Desafinado	pace	2	1
+blind	Genre	MØ	Kamikaze	energy	3	2
+blind	Genre	MØ	Kamikaze	feel	playful,tense	wistful
+prior	Genre	MØ	Kamikaze	energy	3	2
+prior	Genre	MØ	Kamikaze	feel	bright	wistful
+blind	Genre	Nightwish	Sacrament of Wilderness	pace	3	2
+blind	Genre	Bad Bunny	Tití Me Preguntó	energy	3	2
+prior	Genre	Bad Bunny	Tití Me Preguntó	energy	3	2
+blind	Before	Tracy Chapman	Fast Car	energy	2	1
+blind	After	Tracy Chapman	Fast Car	energy	2	1
+prior	Genre	Tracy Chapman	Fast Car	energy	1	2
+blind	After	Rammstein	Zick Zack	pace	2	3
+blind	Genre	Hank Williams	I Saw the Light	pace	3	2
+blind	Genre	Hank Williams	I Saw the Light	feel	bright,warm	wistful
+blind	Genre	Homens da Luta	A luta é alegria	energy	3	2
+blind	Genre	Homens da Luta	A luta é alegria	feel	bright,playful	wistful
+blind	Genre	Elvis Presley	Love Me Tender	pace	1	2
+blind	Genre	Elvis Presley	Love Me Tender	energy	1	2
+blind	Genre	Elvis Presley	Love Me Tender	feel	warm,calm	wistful
+blind	Genre	David Bowie	Ragazzo solo, ragazza sola	pace	1	2
+blind	Genre	David Bowie	Ragazzo solo, ragazza sola	energy	2	3
+blind	Genre	David Bowie	Ragazzo solo, ragazza sola	feel	wistful	playful
+blind	Genre	Hozier	Too Sweet	feel	playful,dark	wistful
+prior	Genre	Hozier	Too Sweet	feel	dark	wistful
+prior	After	Hozier	Too Sweet	feel	dark	playful
+blind	Genre	Stardust	Music Sounds Better with You	pace	2	3
+blind	Genre	Rasmus Seebach	Natteravn	pace	3	2
+blind	Genre	Rasmus Seebach	Natteravn	feel	bright,wistful	playful
+prior	Genre	Rasmus Seebach	Natteravn	pace	3	2
+prior	Genre	Rasmus Seebach	Natteravn	feel	bright	playful
+blind	Genre	Sirusho	Qélé, Qélé	pace	3	2
+blind	Genre	Sirusho	Qélé, Qélé	energy	3	2
+blind	Genre	Sirusho	Qélé, Qélé	feel	bright,playful	wistful
+blind	After	Sirusho	Qélé, Qélé	pace	3	2
+blind	Genre	Al Green	Let's Stay Together	pace	2	1
+blind	Genre	Al Green	Let's Stay Together	feel	warm,calm	wistful
+blind	After	Al Green	Let's Stay Together	energy	2	1
+prior	After	Elton John	Rocket Man	pace	2	1
+blind	Genre	Dexys Midnight Runners	Come On Eileen	pace	3	2
+blind	Genre	Dexys Midnight Runners	Come On Eileen	energy	3	2
+blind	Genre	Dexys Midnight Runners	Come On Eileen	feel	bright,playful,warm	wistful
+blind	Before	Simon & Garfunkel	The Sound of Silence	pace	1	2
+blind	Genre	Simon & Garfunkel	The Sound of Silence	pace	1	2
+blind	Genre	Simon & Garfunkel	The Sound of Silence	energy	1	2
+blind	After	Simon & Garfunkel	The Sound of Silence	pace	1	2
+prior	Genre	Simon & Garfunkel	The Sound of Silence	energy	1	2
+blind	Genre	Metallica	The Unforgiven	pace	1	2
+blind	After	Metallica	The Unforgiven	energy	3	2
+prior	Genre	Metallica	The Unforgiven	pace	1	2
+prior	Genre	Metallica	The Unforgiven	energy	2	3
+prior	Genre	Metallica	The Unforgiven	feel	dark	wistful
+blind	Genre	Cher	Strong Enough	pace	3	2
+blind	Genre	Cher	Strong Enough	feel	bright	playful
+blind	Genre	Tammy Wynette	Stand by Your Man	pace	1	2
+blind	Genre	Teya Dora	Ramonda	pace	1	2
+blind	Genre	Sabrina Carpenter	Taste	feel	playful,bright	wistful
+blind	Genre	Vaughn Monroe and His Orchestra	Let It Snow! Let It Snow! Let It Snow!	feel	playful,warm	wistful
+blind	After	The Dave Brubeck Quartet	Take Five	pace	2	3
+prior	Genre	The Dave Brubeck Quartet	Take Five	pace	3	2
+blind	Before	Daft Punk	Around the World	pace	2	3
+blind	Before	Daft Punk	Around the World	energy	2	3
+blind	Genre	Daft Punk	Around the World	pace	2	3
+blind	Genre	Daft Punk	Around the World	energy	2	3
+blind	After	Daft Punk	Around the World	pace	2	3
+blind	After	Daft Punk	Around the World	energy	2	3
+blind	Before	Medina	Kun for mig	feel	wistful,tense	dark
+blind	Genre	Medina	Kun for mig	pace	3	2
+blind	Genre	Medina	Kun for mig	feel	wistful,tense	playful
+blind	After	Medina	Kun for mig	feel	wistful,tense	dark
+prior	Genre	Medina	Kun for mig	pace	3	2
+prior	Genre	Medina	Kun for mig	feel	dark	playful
+blind	Genre	Bruce Springsteen	The Ghost of Tom Joad	pace	1	2
+blind	Genre	Bruce Springsteen	The Ghost of Tom Joad	energy	1	2
+blind	Genre	The Black Mamba	Love Is on My Side	pace	1	2
+blind	Genre	The Black Mamba	Love Is on My Side	feel	wistful,warm	playful
+blind	Genre	Duke Ellington	"Take the ""A"" Train"	pace	3	2
+blind	After	Cyndi Lauper	Time After Time	pace	2	1
+prior	After	Cyndi Lauper	Time After Time	pace	2	1
+blind	Genre	The Jimi Hendrix Experience	Purple Haze	feel	tense,dark	wistful
+prior	Genre	The Jimi Hendrix Experience	Purple Haze	feel	tense	wistful
+prior	After	The Jimi Hendrix Experience	Purple Haze	feel	tense	dark
+blind	Genre	Fleetwood Mac	Go Your Own Way	pace	3	2
+prior	Genre	Fleetwood Mac	Go Your Own Way	pace	3	2
+blind	Genre	Kim Larsen & Bellami	De smukke unge mennesker	pace	1	2
+blind	After	Kim Larsen & Bellami	De smukke unge mennesker	pace	1	2
+prior	After	Nina Simone	Feeling Good	feel	dark	tense
+prior	After	The Supremes	You Can't Hurry Love	feel	playful	bright
+blind	Genre	France Gall	Poupée de cire, poupée de son	pace	3	2
+blind	Genre	France Gall	Poupée de cire, poupée de son	energy	3	2
+blind	Genre	France Gall	Poupée de cire, poupée de son	feel	playful,bright	wistful
+blind	After	France Gall	Poupée de cire, poupée de son	energy	3	2
+prior	Genre	France Gall	Poupée de cire, poupée de son	pace	3	2
+prior	Genre	France Gall	Poupée de cire, poupée de son	energy	3	2
+prior	Genre	France Gall	Poupée de cire, poupée de son	feel	playful	wistful
+prior	After	France Gall	Poupée de cire, poupée de son	energy	3	2
+blind	Genre	Daler Mehndi	Tunak Tunak Tun	pace	3	2
+blind	Genre	Daler Mehndi	Tunak Tunak Tun	energy	3	2
+blind	Genre	Daler Mehndi	Tunak Tunak Tun	feel	playful,bright	wistful
+blind	Genre	Gnarls Barkley	Crazy	feel	dark,tense	playful
+prior	Genre	Gnarls Barkley	Crazy	feel	dark	playful
+prior	After	Gnarls Barkley	Crazy	feel	dark	tense
+blind	Genre	Gasolin’	Masser af succes	pace	1	2
+blind	Genre	Gasolin’	Masser af succes	energy	2	3
+blind	After	Gasolin’	Masser af succes	pace	1	2
+blind	Genre	James Brown & The Famous Flames	Please, Please, Please	energy	3	2
+blind	Before	Hozier	Take Me to Church	pace	1	3
+blind	Genre	Hozier	Take Me to Church	pace	1	2
+blind	Genre	Hozier	Take Me to Church	energy	3	2
+blind	Genre	Hozier	Take Me to Church	feel	dark,tense	wistful
+prior	Before	Hozier	Take Me to Church	pace	1	3
+prior	Genre	Hozier	Take Me to Church	pace	1	2
+prior	Genre	Hozier	Take Me to Church	energy	3	2
+prior	Genre	Hozier	Take Me to Church	feel	dark	wistful
+blind	Genre	Bobby Day	Rockin' Robin	pace	3	2
+blind	Genre	Olivia Rodrigo	drivers license	pace	1	2
+prior	Genre	Olivia Rodrigo	drivers license	pace	1	2
+prior	Genre	Olivia Rodrigo	drivers license	energy	1	2
+prior	After	Olivia Rodrigo	drivers license	energy	1	2
+blind	Genre	Rasmus Seebach	I mine øjne	pace	1	2
+blind	Genre	Daddy Yankee	Gasolina	energy	3	2
+prior	Genre	Daddy Yankee	Gasolina	energy	3	2
+blind	Genre	ABBA	Dancing Queen	energy	3	2
+blind	Genre	ABBA	Dancing Queen	feel	bright,wistful,warm	playful
+prior	Genre	ABBA	Dancing Queen	energy	3	2
+prior	Genre	ABBA	Dancing Queen	feel	bright	playful
+blind	Genre	Woody Guthrie	This Land Is Your Land	energy	1	2
+blind	Genre	Woody Guthrie	This Land Is Your Land	feel	warm,bright	wistful
+blind	Genre	R.E.M.	Man on the Moon	feel	warm,playful	wistful
+blind	After	Los Del Río	Macarena	energy	3	2
+prior	After	Los Del Río	Macarena	energy	3	2
+blind	Genre	Liza Minnelli	Theme from New York, New York	energy	3	2
+blind	Genre	Liza Minnelli	Theme from New York, New York	feel	bright	playful
+prior	Genre	Juanes	La Camisa Negra	feel	playful	wistful
+prior	After	Backstreet Boys	I Want It That Way	feel	wistful	warm
+blind	Genre	Metallica	Master of Puppets	pace	3	2
+prior	Genre	Metallica	Master of Puppets	pace	3	2
+prior	Genre	Metallica	Master of Puppets	feel	dark	tense
+blind	Before	Gasolin'	Kvinde min	energy	2	1
+blind	Genre	Gasolin'	Kvinde min	pace	1	2
+blind	After	Gasolin'	Kvinde min	energy	2	1
+prior	Genre	Gasolin'	Kvinde min	pace	1	2
+prior	Genre	Gasolin'	Kvinde min	energy	1	2
+prior	Genre	Gasolin'	Kvinde min	feel	warm	wistful
+blind	Before	Domenico Modugno	Nel blu dipinto di blu	energy	3	2
+blind	Genre	Domenico Modugno	Nel blu dipinto di blu	energy	3	2
+blind	Genre	Domenico Modugno	Nel blu dipinto di blu	feel	bright,warm	wistful
+blind	After	Domenico Modugno	Nel blu dipinto di blu	energy	3	2
+prior	Genre	Domenico Modugno	Nel blu dipinto di blu	feel	bright	wistful
+blind	Before	Radiohead	Creep	energy	3	2
+blind	Genre	Radiohead	Creep	pace	1	2
+blind	After	Radiohead	Creep	energy	3	2
+prior	Genre	Radiohead	Creep	pace	1	2
+prior	Genre	Radiohead	Creep	energy	2	3
+prior	Genre	Radiohead	Creep	feel	dark	wistful
+blind	Genre	Boney M.	Rasputin	pace	3	2
+blind	Genre	Boney M.	Rasputin	energy	3	2
+prior	Genre	Boney M.	Rasputin	pace	3	2
+prior	Genre	Boney M.	Rasputin	energy	3	2
+blind	After	Bee Gees	Stayin' Alive	energy	3	2
+prior	After	Bee Gees	Stayin' Alive	energy	3	2
+prior	After	Bee Gees	Stayin' Alive	feel	bright	playful
+prior	Genre	The Police	Every Breath You Take	feel	tense	wistful
+blind	Genre	The Rolling Stones	Paint It Black	pace	3	2
+blind	Genre	The Rolling Stones	Paint It Black	feel	dark,tense	wistful
+prior	Genre	The Rolling Stones	Paint It Black	pace	3	2
+prior	Genre	The Rolling Stones	Paint It Black	feel	dark	wistful
+blind	Genre	BLACKPINK	How You Like That	energy	3	2
+blind	Genre	BLACKPINK	How You Like That	feel	tense,playful	wistful
+prior	Genre	BLACKPINK	How You Like That	pace	3	2
+prior	Genre	BLACKPINK	How You Like That	energy	3	2
+prior	Genre	BLACKPINK	How You Like That	feel	tense	wistful
+prior	After	BLACKPINK	How You Like That	pace	3	2
+blind	Genre	Miles Davis	So What	energy	1	2
+blind	Genre	Miles Davis	So What	feel	calm	playful
+prior	Genre	Miles Davis	So What	energy	1	2
+prior	Genre	Miles Davis	So What	feel	calm	playful
+blind	Genre	Tørfisk	VLTJ	pace	3	2
+blind	Genre	Tørfisk	VLTJ	feel	playful,bright	wistful
+blind	Genre	Johnny Cash and the Tennessee Two	Folsom Prison Blues	feel	dark,playful	wistful
+blind	After	Johnny Cash and the Tennessee Two	Folsom Prison Blues	pace	2	3
+blind	Genre	Dean Martin	That's Amore	feel	playful,warm	wistful
+prior	Genre	Dean Martin	That's Amore	feel	warm	wistful
+blind	Genre	The Beach Boys	Good Vibrations	energy	3	2
+blind	Genre	The Beach Boys	Good Vibrations	feel	bright,playful,warm	wistful
+prior	Genre	The Beach Boys	Good Vibrations	pace	3	2
+prior	Genre	The Beach Boys	Good Vibrations	energy	3	2
+prior	Genre	The Beach Boys	Good Vibrations	feel	bright	wistful
+prior	After	The Beach Boys	Good Vibrations	pace	3	2
+prior	Genre	Stevie Wonder	Superstition	energy	3	2
+prior	After	Stevie Wonder	Superstition	energy	3	2
+blind	Genre	Fleetwood Mac	Dreams	energy	1	3
+blind	After	Fleetwood Mac	Dreams	energy	1	2
+prior	Genre	Fleetwood Mac	Dreams	energy	2	3
+blind	Genre	Otis Redding	(Sittin' On) The Dock of the Bay	pace	2	1
+blind	Genre	Otis Redding	(Sittin' On) The Dock of the Bay	energy	1	2
+prior	Genre	Otis Redding	(Sittin' On) The Dock of the Bay	pace	2	1
+prior	Genre	Otis Redding	(Sittin' On) The Dock of the Bay	energy	1	2
+prior	Genre	Otis Redding	(Sittin' On) The Dock of the Bay	feel	calm	wistful
+blind	Genre	Peter Gabriel	Sledgehammer	energy	3	2
+blind	Genre	Peter Gabriel	Sledgehammer	feel	playful,bright	wistful
+blind	After	Peter Gabriel	Sledgehammer	energy	3	2
+blind	Genre	BTS	Dynamite	energy	3	2
+prior	Genre	BTS	Dynamite	energy	3	2
+prior	Genre	BTS	Dynamite	feel	bright	playful
+blind	Genre	Eminem	Lose Yourself	energy	3	2
+blind	Genre	Eminem	Lose Yourself	feel	tense	playful
+prior	Genre	Eminem	Lose Yourself	pace	1	2
+prior	Genre	Eminem	Lose Yourself	energy	3	2
+prior	Genre	Eminem	Lose Yourself	feel	tense	playful
+prior	After	Eminem	Lose Yourself	pace	1	2
+prior	Genre	Michael Jackson	Bad	feel	tense	playful
+prior	Genre	Dolly Parton	Jolene	feel	tense	wistful
+blind	Genre	The King Cole Trio	"Get Your Kicks on ""Route 66!"""	feel	playful,warm	wistful
+blind	Genre	Sissal	Hallucination	pace	3	2
+blind	Genre	Sissal	Hallucination	feel	bright,tense	playful
+prior	Genre	Sissal	Hallucination	pace	3	2
+prior	Genre	Sissal	Hallucination	feel	tense	playful
+prior	After	Sissal	Hallucination	feel	tense	bright
+blind	Before	Bob Marley & The Wailers	Three Little Birds	energy	1	2
+blind	Genre	Bob Marley & The Wailers	Three Little Birds	pace	1	2
+blind	Genre	Bob Marley & The Wailers	Three Little Birds	energy	1	2
+blind	Genre	Bob Marley & The Wailers	Three Little Birds	feel	bright,warm,calm	playful
+blind	After	Bob Marley & The Wailers	Three Little Birds	energy	1	2
+prior	Genre	Bob Marley & The Wailers	Three Little Birds	pace	1	2
+prior	Genre	Bob Marley & The Wailers	Three Little Birds	feel	calm	playful
+blind	Genre	Shu-bi-dua	Vuffeli-vov	feel	playful,warm	wistful
+prior	Genre	Andreas Odbjerg	Hjem fra fabrikken	feel	warm	wistful
+blind	Genre	Avicii	Wake Me Up	pace	3	2
+blind	Genre	Avicii	Wake Me Up	feel	bright,wistful	playful
+prior	Genre	Avicii	Wake Me Up	pace	3	2
+prior	Genre	Avicii	Wake Me Up	feel	bright	playful
+blind	Before	Luis Fonsi	Despacito	energy	2	3
+blind	Before	Luis Fonsi	Despacito	feel	playful,warm	bright
+blind	After	Luis Fonsi	Despacito	energy	2	3
+blind	After	Luis Fonsi	Despacito	feel	playful,warm	bright
+prior	Genre	Luis Fonsi	Despacito	energy	3	2
+prior	Genre	Luis Fonsi	Despacito	feel	bright	playful
+blind	Genre	Frank Ocean	Thinkin Bout You	pace	1	2
+blind	Genre	Frank Ocean	Thinkin Bout You	energy	1	2
+prior	Genre	Frank Ocean	Thinkin Bout You	pace	1	2
+prior	Genre	Frank Ocean	Thinkin Bout You	energy	1	2
+blind	Genre	Green Day	Boulevard of Broken Dreams	pace	1	2
+blind	After	Green Day	Boulevard of Broken Dreams	energy	3	2
+prior	Genre	Green Day	Boulevard of Broken Dreams	pace	1	2
+prior	Genre	Green Day	Boulevard of Broken Dreams	energy	2	3
+prior	Genre	Green Day	Boulevard of Broken Dreams	feel	dark	wistful
+blind	Genre	Beyoncé	Halo	pace	1	2
+blind	Genre	Beyoncé	Halo	feel	bright,warm	wistful
+prior	Genre	Beyoncé	Halo	pace	1	2
+prior	Genre	Beyoncé	Halo	feel	warm	wistful
+blind	Genre	The Kingston Trio	Tom Dooley	energy	1	2
+blind	Before	Michael Jackson	Billie Jean	energy	2	3
+blind	Genre	Michael Jackson	Billie Jean	feel	tense,dark	playful
+blind	After	Michael Jackson	Billie Jean	energy	2	3
+prior	Genre	Michael Jackson	Billie Jean	energy	3	2
+prior	Genre	Michael Jackson	Billie Jean	feel	tense	playful
+blind	Genre	Outkast	Hey Ya!	pace	3	2
+blind	Genre	Outkast	Hey Ya!	energy	3	2
+prior	Genre	Outkast	Hey Ya!	pace	3	2
+prior	Genre	Outkast	Hey Ya!	energy	3	2
+prior	Genre	John Mogensen	Så længe jeg lever	feel	warm	wistful
+blind	Genre	Shu-bi-dua	Danmark	feel	playful,bright,warm	wistful
+blind	Genre	Rammstein	Du hast	pace	3	2
+prior	Genre	Rammstein	Du hast	pace	3	2
+prior	Genre	Rammstein	Du hast	feel	dark	tense
+blind	Before	Amy Winehouse	Back to Black	pace	2	3
+prior	Before	Amy Winehouse	Back to Black	pace	2	3
+prior	Genre	Amy Winehouse	Back to Black	feel	dark	wistful
+blind	Genre	Aqua	Barbie Girl	pace	3	2
+prior	Genre	Aqua	Barbie Girl	pace	3	2
+blind	Genre	Stromae	Papaoutai	feel	wistful,tense	playful
+prior	Genre	Stromae	Papaoutai	feel	tense	playful
+blind	After	Britney Spears	...Baby One More Time	energy	3	2
+prior	After	Britney Spears	...Baby One More Time	energy	3	2
+blind	Genre	Toto	Rosanna	energy	2	3
+blind	Genre	Toto	Rosanna	feel	bright,warm	wistful
+prior	Genre	Toto	Rosanna	pace	1	2
+prior	Genre	Toto	Rosanna	energy	2	3
+prior	Genre	Toto	Rosanna	feel	warm	wistful
+prior	After	Toto	Rosanna	pace	1	2
+prior	After	Toto	Rosanna	feel	warm	bright
+blind	Genre	Aud Wilken	Fra Mols til Skagen	pace	1	2
+blind	Genre	Aud Wilken	Fra Mols til Skagen	energy	1	2
+blind	After	Modern Talking	You're My Heart, You're My Soul	energy	3	2
+prior	After	Modern Talking	You're My Heart, You're My Soul	pace	3	2
+prior	After	Modern Talking	You're My Heart, You're My Soul	energy	3	2
+prior	After	Modern Talking	You're My Heart, You're My Soul	feel	bright	wistful
+blind	Genre	Harry Styles	As It Was	pace	3	2
+blind	Genre	Harry Styles	As It Was	energy	3	2
+prior	Genre	Harry Styles	As It Was	pace	3	2
+prior	Genre	Harry Styles	As It Was	energy	3	2
+blind	Genre	Pink Floyd	Wish You Were Here	pace	1	2
+blind	Genre	Pink Floyd	Wish You Were Here	energy	1	2
+prior	Genre	Pink Floyd	Wish You Were Here	pace	1	2
+prior	Genre	Pink Floyd	Wish You Were Here	energy	1	2
+blind	Genre	Alex Warren	Ordinary	pace	1	2
+prior	Genre	Alex Warren	Ordinary	pace	1	2
+prior	Genre	Alex Warren	Ordinary	feel	warm	wistful
+blind	Genre	a-ha	Take on Me	pace	3	2
+blind	Genre	a-ha	Take on Me	energy	3	2
+prior	Genre	a-ha	Take on Me	pace	3	2
+prior	Genre	a-ha	Take on Me	energy	3	2
+prior	Genre	a-ha	Take on Me	feel	bright	wistful
+blind	Genre	Ray Charles	What'd I Say	pace	3	2
+blind	Genre	Ray Charles	What'd I Say	energy	3	2
+blind	Genre	Ray Charles	What'd I Say	feel	playful,bright	wistful
+prior	Genre	Ray Charles	What'd I Say	pace	3	2
+prior	Genre	Ray Charles	What'd I Say	energy	3	2
+prior	Genre	Ray Charles	What'd I Say	feel	playful	wistful
+prior	Genre	Miley Cyrus	Flowers	feel	bright	playful
+blind	Genre	Kim Larsen & Bellami	Pianomand	pace	1	2
+blind	Genre	Kim Larsen & Bellami	Pianomand	energy	1	2
+blind	After	Diana Ross	Love Hangover	pace	2	3
+prior	Genre	Diana Ross	Love Hangover	energy	2	3
+prior	Genre	Diana Ross	Love Hangover	feel	warm	playful
+prior	After	Diana Ross	Love Hangover	pace	2	3
+prior	After	Diana Ross	Love Hangover	energy	2	3
+prior	After	Diana Ross	Love Hangover	feel	warm	playful
+blind	Genre	The Beatles	Yesterday	pace	1	2
+blind	Genre	The Beatles	Yesterday	energy	1	2
+prior	Genre	The Beatles	Yesterday	pace	1	2
+prior	Genre	The Beatles	Yesterday	energy	1	2
+blind	Genre	Shu-bi-dua	Fed rock	pace	3	2
+blind	Genre	Shu-bi-dua	Fed rock	feel	playful,bright	wistful
+blind	Genre	Coldplay	Clocks	pace	3	2
+prior	Genre	Coldplay	Clocks	pace	3	2
+prior	Genre	Coldplay	Clocks	energy	3	2
+prior	After	Coldplay	Clocks	energy	3	2
+blind	Genre	Diskofil	Hvor ska' vi sove i nat?	pace	3	2
+blind	Genre	Diskofil	Hvor ska' vi sove i nat?	energy	3	2
+blind	After	Indila	Dernière danse	feel	wistful,dark	tense
+prior	After	Indila	Dernière danse	feel	wistful	tense
+blind	Genre	Dolly Parton	9 to 5	energy	3	2
+blind	Genre	Dolly Parton	9 to 5	feel	bright,playful	wistful
+blind	Genre	Joe Dassin	L'été indien	pace	1	2
+blind	Genre	Joe Dassin	L'été indien	energy	1	2
+blind	After	Joe Dassin	L'été indien	energy	1	2
+prior	Genre	Joe Dassin	L'été indien	pace	1	2
+prior	Genre	Joe Dassin	L'été indien	energy	1	2
+prior	After	Joe Dassin	L'été indien	energy	1	2
+blind	Genre	Kim Larsen & Bellami	Om lidt	pace	1	2
+blind	Genre	Kim Larsen & Bellami	Om lidt	energy	1	2
+blind	Genre	Kashmir	Rocket Brothers	pace	1	2
+blind	Genre	Kashmir	Rocket Brothers	energy	2	3
+prior	Genre	Kashmir	Rocket Brothers	pace	1	2
+prior	Genre	Kashmir	Rocket Brothers	energy	2	3
+blind	Genre	TLC	No Scrubs	feel	playful	wistful
+blind	After	TLC	No Scrubs	feel	playful	tense
+prior	Genre	TLC	No Scrubs	feel	playful	wistful
+prior	After	TLC	No Scrubs	feel	playful	tense
+blind	Genre	The Weeknd	Blinding Lights	pace	3	2
+blind	Genre	The Weeknd	Blinding Lights	energy	3	2
+prior	Genre	The Weeknd	Blinding Lights	pace	3	2
+prior	Genre	The Weeknd	Blinding Lights	energy	3	2
+prior	Genre	The Weeknd	Blinding Lights	feel	bright	wistful
+blind	Genre	Dr. Alban	It's My Life	pace	3	2
+prior	Genre	Dr. Alban	It's My Life	pace	3	2
+prior	Genre	Dr. Alban	It's My Life	feel	bright	playful
+prior	After	Dr. Alban	It's My Life	feel	bright	tense
+blind	Genre	Taylor Swift	Shake It Off	pace	3	2
+prior	Genre	Taylor Swift	Shake It Off	pace	3	2
+blind	Genre	Shu-bi-dua	Hvalborg	energy	2	3
+blind	Genre	Benson Boone	Beautiful Things	pace	1	2
+prior	Genre	Benson Boone	Beautiful Things	feel	tense	wistful
+prior	After	Benson Boone	Beautiful Things	pace	2	1
+blind	Genre	ABBA	Mamma Mia	pace	3	2
+blind	Genre	ABBA	Mamma Mia	feel	playful,bright	wistful
+blind	After	ABBA	Mamma Mia	pace	3	2
+blind	After	ABBA	Mamma Mia	energy	3	2
+prior	Genre	ABBA	Mamma Mia	pace	3	2
+prior	Genre	ABBA	Mamma Mia	feel	playful	wistful
+prior	After	ABBA	Mamma Mia	pace	3	2
+prior	After	ABBA	Mamma Mia	energy	3	2
+blind	Genre	PSY	Gangnam Style	pace	3	2
+prior	Genre	PSY	Gangnam Style	pace	3	2
+blind	Genre	Aqua	Doctor Jones	pace	3	2
+prior	Genre	Aqua	Doctor Jones	pace	3	2
+tempo	Before	Adele	Someone Like You	pace	3 (135.04 BPM)	1
+tempo	Before	Alan Walker	Faded	pace	2 (89.85 BPM)	1
+tempo	Before	Amy Winehouse	Back to Black	pace	2 (123.65 BPM)	3
+tempo	Before	Arctic Monkeys	Arabella	pace	2 (90.0 BPM)	1
+tempo	Before	Arctic Monkeys	Why'd You Only Call Me When You're High?	pace	2 (91.95 BPM)	1
+tempo	Before	Avicii	Wake Me Up	pace	2 (123.94 BPM)	3
+tempo	Before	Bring Me the Horizon	Kingslayer	pace	2 (92.27 BPM)	1
+tempo	Before	BTS	Airplane pt.2	pace	3 (139.95 BPM)	2
+tempo	Before	BTS	Black Swan	pace	3 (147.1 BPM)	1
+tempo	Before	BTS	Fake Love	pace	3 (154.79 BPM)	1
+tempo	Before	BTS	Life Goes On	pace	3 (162.08 BPM)	1
+tempo	Before	BTS	OUTRO : Crack	pace	2 (90.08 BPM)	1
+tempo	Before	BTS	Respect	pace	2 (91.5 BPM)	1
+tempo	Before	Caravan Palace	Lone Digger	pace	2 (123.73 BPM)	3
+tempo	Before	Cocteau Twins	Cherry‐Coloured Funk	pace	2 (90.08 BPM)	1
+tempo	Before	Coldplay	Hymn for the Weekend	pace	2 (89.98 BPM)	1
+tempo	Before	Coldplay	Yellow	pace	2 (86.69 BPM)	1
+tempo	Before	Creedence Clearwater Revival	Bad Moon Rising	pace	2 (90.08 BPM)	1
+tempo	Before	Daft Punk	Aerodynamic	pace	2 (123.77 BPM)	3
+tempo	Before	Daft Punk	Around the World	pace	2 (121.64 BPM)	3
+tempo	Before	Daft Punk	Harder, Better, Faster, Stronger	pace	2 (124.28 BPM)	3
+tempo	Before	Daft Punk	One More Time	pace	2 (123.74 BPM)	3
+tempo	Before	Dua Lipa	Don’t Start Now	pace	2 (123.83 BPM)	3
+tempo	Before	Eagles	Hotel California	pace	3 (147.44 BPM)	1
+tempo	Before	Frank Ocean	Thinkin Bout You	pace	3 (129.94 BPM)	1
+tempo	Before	Gorillaz	Rhinestone Eyes	pace	2 (92.74 BPM)	1
+tempo	Before	Harry Styles	As It Was	pace	2 (87.01 BPM)	3
+tempo	Before	Imagine Dragons	Demons	pace	2 (90.01 BPM)	1
+tempo	Before	Jamiroquai	Virtual Insanity	pace	2 (91.89 BPM)	1
+tempo	Before	Johnny Cash	Hurt	pace	2 (90.99 BPM)	1
+tempo	Before	Joji	Slow Dancing in the Dark	pace	2 (89.01 BPM)	1
+tempo	Before	Lana Del Rey	Born to Die	pace	2 (85.86 BPM)	1
+tempo	Before	Led Zeppelin	Stairway to Heaven	pace	3 (164.69 BPM)	1
+tempo	Before	Lil Nas X	Montero (Call Me by Your Name)	pace	2 (89.4 BPM)	1
+tempo	Before	Linkin Park	Don’t Stay	pace	2 (90.0 BPM)	1
+tempo	Before	Madonna	Hung Up	pace	2 (124.99 BPM)	3
+tempo	Before	Metallica	Master of Puppets	pace	2 (104.69 BPM)	3
+tempo	Before	Nine Inch Nails	Closer	pace	2 (90.04 BPM)	1
+tempo	Before	Odds	Truth Untold	pace	2 (92.12 BPM)	1
+tempo	Before	Owl City	Fireflies	pace	2 (89.93 BPM)	1
+tempo	Before	Panic! at the Disco	I Write Sins Not Tragedies	pace	2 (85.08 BPM)	1
+tempo	Before	Papa Roach	Last Resort	pace	2 (90.52 BPM)	1
+tempo	Before	Paramore	Ignorance	pace	2 (85.6 BPM)	1
+tempo	Before	Pixies	Here Comes Your Man	pace	2 (124.41 BPM)	3
+tempo	Before	Pixies	Where Is My Mind?	pace	3 (163.46 BPM)	1
+tempo	Before	Radiohead	All I Need	pace	2 (88.05 BPM)	1
+tempo	Before	Radiohead	Creep	pace	2 (92.41 BPM)	1
+tempo	Before	Radiohead	Faust Arp	pace	2 (92.46 BPM)	1
+tempo	Before	Radiohead	Karma Police	pace	3 (150.47 BPM)	1
+tempo	Before	Radiohead	No Surprises	pace	3 (154.31 BPM)	1
+tempo	Before	Radiohead	Paranoid Android	pace	3 (163.71 BPM)	2
+tempo	Before	Radiohead	The National Anthem	pace	2 (91.45 BPM)	1
+tempo	Before	Red Hot Chili Peppers	Can't Stop	pace	2 (91.8 BPM)	1
+tempo	Before	Red Hot Chili Peppers	Otherside	pace	2 (123.79 BPM)	3
+tempo	Before	Stealers Wheel	Stuck in the Middle with You	pace	2 (124.15 BPM)	3
+tempo	Before	The Cranberries	Zombie	pace	3 (165.08 BPM)	1
+tempo	Before	The Temper Trap	Sweet Disposition	pace	2 (124.91 BPM)	3
+tempo	Before	The Weeknd	Blinding Lights	pace	2 (85.54 BPM)	3
+tempo	Before	The xx	Islands	pace	2 (123.93 BPM)	3
+tempo	Before	Three Days Grace	I Hate Everything About You	pace	2 (89.48 BPM)	1
+tempo	Before	Twenty One Pilots	Chlorine	pace	2 (90.02 BPM)	1
+tempo	Before	Twenty One Pilots	Heathens	pace	2 (89.96 BPM)	1
+tempo	Genre	AC/DC	Thunderstruck	pace	3 (133.83 BPM)	2
+tempo	Genre	Adele	Rolling in the Deep	pace	2 (104.87 BPM)	1
+tempo	Genre	Adele	Someone Like You	pace	3 (135.04 BPM)	2
+tempo	Genre	Alan Walker	Faded	pace	2 (89.85 BPM)	3
+tempo	Genre	Alien Ant Farm	Smooth Criminal	pace	3 (126.89 BPM)	2
+tempo	Genre	All Time Low	Dear Maria, Count Me In	pace	2 (178.21 BPM)	3
+tempo	Genre	alt-J	Breezeblocks	pace	3 (150.1 BPM)	2
+tempo	Genre	Arctic Monkeys	505	pace	3 (140.21 BPM)	2
+tempo	Genre	Arctic Monkeys	Do I Wanna Know?	pace	1 (84.97 BPM)	2
+tempo	Genre	Arctic Monkeys	I Wanna Be Yours	pace	3 (135.18 BPM)	2
+tempo	Genre	Arctic Monkeys	Snap Out of It	pace	3 (129.94 BPM)	2
+tempo	Genre	Avril Lavigne	Complicated	pace	3 (155.61 BPM)	2
+tempo	Genre	Bastille	Pompeii	pace	3 (126.99 BPM)	2
+tempo	Genre	Black Sabbath	Iron Man	pace	3 (154.76 BPM)	2
+tempo	Genre	Black Sabbath	Paranoid	pace	3 (163.06 BPM)	2
+tempo	Genre	Blink-182	First Date	pace	2 (95.58 BPM)	3
+tempo	Genre	Blue Öyster Cult	(Don't Fear) The Reaper	pace	3 (150.81 BPM)	2
+tempo	Genre	Blur	Song 2	pace	3 (129.46 BPM)	2
+tempo	Genre	Bon Iver	Skinny Love	pace	3 (152.44 BPM)	2
+tempo	Genre	Bring Me the Horizon	Can You Feel My Heart	pace	3 (127.92 BPM)	2
+tempo	Genre	Bring Me the Horizon	Throne	pace	3 (144.02 BPM)	2
+tempo	Genre	BTS	Airplane pt.2	pace	3 (139.95 BPM)	2
+tempo	Genre	BTS	Black Swan	pace	3 (147.1 BPM)	2
+tempo	Genre	BTS	DNA	pace	3 (129.69 BPM)	2
+tempo	Genre	BTS	Epiphany	pace	3 (136.03 BPM)	2
+tempo	Genre	BTS	Fake Love	pace	3 (154.79 BPM)	2
+tempo	Genre	BTS	IDOL	pace	3 (125.94 BPM)	2
+tempo	Genre	BTS	Life Goes On	pace	3 (162.08 BPM)	2
+tempo	Genre	BTS	Run	pace	3 (132.96 BPM)	2
+tempo	Genre	Cage the Elephant	Ain't No Rest for the Wicked	pace	3 (155.62 BPM)	2
+tempo	Genre	Coldplay	Clocks	pace	3 (130.98 BPM)	2
+tempo	Genre	Coldplay	Fix You	pace	3 (139.37 BPM)	2
+tempo	Genre	Coldplay	Paradise	pace	3 (139.87 BPM)	2
+tempo	Genre	Coldplay	Sparks	pace	3 (137.39 BPM)	2
+tempo	Genre	Coldplay	The Scientist	pace	3 (146.51 BPM)	2
+tempo	Genre	Coldplay	Viva la Vida	pace	3 (138.0 BPM)	2
+tempo	Genre	Counting Crows	Mr. Jones	pace	3 (141.66 BPM)	2
+tempo	Genre	Creedence Clearwater Revival	Fortunate Son	pace	3 (133.08 BPM)	2
+tempo	Genre	Daft Punk	Aerodynamic	pace	2 (123.77 BPM)	3
+tempo	Genre	Daft Punk	Around the World	pace	2 (121.64 BPM)	3
+tempo	Genre	Daft Punk	Digital Love	pace	3 (125.75 BPM)	2
+tempo	Genre	Daft Punk	Face to Face	pace	2 (118.7 BPM)	3
+tempo	Genre	Daft Punk	Harder, Better, Faster, Stronger	pace	2 (124.28 BPM)	3
+tempo	Genre	Daft Punk	Veridis Quo	pace	2 (107.73 BPM)	3
+tempo	Genre	Death Cab for Cutie	I Will Follow You into the Dark	pace	3 (152.45 BPM)	2
+tempo	Genre	Deftones	Change (In the House of Flies)	pace	3 (139.38 BPM)	2
+tempo	Genre	Deftones	My Own Summer (Shove It)	pace	3 (143.13 BPM)	2
+tempo	Genre	Dire Straits	Money for Nothing	pace	3 (133.88 BPM)	2
+tempo	Genre	Dire Straits	Sultans of Swing	pace	3 (147.64 BPM)	2
+tempo	Genre	Drowning Pool	Bodies	pace	3 (130.7 BPM)	2
+tempo	Genre	Eagles	Hotel California	pace	3 (147.44 BPM)	2
+tempo	Genre	Eminem	Mockingbird	pace	1 (84.56 BPM)	2
+tempo	Genre	Eminem	Rap God	pace	3 (147.98 BPM)	2
+tempo	Genre	Empire of the Sun	Walking on a Dream	pace	3 (126.97 BPM)	2
+tempo	Genre	Evanescence	My Immortal	pace	3 (151.96 BPM)	2
+tempo	Genre	Fall Out Boy	Dance Dance	pace	2 (114.33 BPM)	3
+tempo	Genre	Fall Out Boy	Sugar, We're Goin Down	pace	3 (162.21 BPM)	2
+tempo	Genre	Fleetwood Mac	Go Your Own Way	pace	3 (135.53 BPM)	2
+tempo	Genre	Florence + the Machine	Dog Days Are Over	pace	3 (150.0 BPM)	2
+tempo	Genre	Foo Fighters	Everlong	pace	3 (156.23 BPM)	2
+tempo	Genre	Foo Fighters	Learn to Fly	pace	3 (136.01 BPM)	2
+tempo	Genre	Foo Fighters	My Hero	pace	3 (153.95 BPM)	2
+tempo	Genre	Foster the People	Pumped Up Kicks	pace	3 (128.04 BPM)	2
+tempo	Genre	Frank Ocean	Thinkin Bout You	pace	3 (129.94 BPM)	2
+tempo	Genre	Glass Animals	Heat Waves	pace	3 (161.85 BPM)	2
+tempo	Genre	Gorillaz	Feel Good Inc.	pace	3 (138.4 BPM)	2
+tempo	Genre	Green Day	21 Guns	pace	3 (163.7 BPM)	2
+tempo	Genre	Green Day	Boulevard of Broken Dreams	pace	3 (166.07 BPM)	2
+tempo	Genre	Green Day	Holiday	pace	3 (146.47 BPM)	2
+tempo	Genre	Grimes	Oblivion	pace	1 (78.42 BPM)	2
+tempo	Genre	Grizzly Bear	Two Weeks	pace	3 (161.6 BPM)	2
+tempo	Genre	Guns N' Roses	November Rain	pace	3 (155.16 BPM)	2
+tempo	Genre	Guns N' Roses	Sweet Child o' Mine	pace	3 (125.42 BPM)	2
+tempo	Genre	Hozier	Take Me to Church	pace	3 (129.02 BPM)	2
+tempo	Genre	Ice Cube	It Was a Good Day	pace	1 (82.42 BPM)	2
+tempo	Genre	Iggy Pop	The Passenger	pace	3 (134.93 BPM)	2
+tempo	Genre	Imagine Dragons	Believer	pace	3 (125.02 BPM)	2
+tempo	Genre	Imagine Dragons	Radioactive	pace	3 (136.21 BPM)	2
+tempo	Genre	Imagine Dragons	Thunder	pace	1 (83.9 BPM)	2
+tempo	Genre	Imagine Dragons	Whatever It Takes	pace	3 (135.08 BPM)	2
+tempo	Genre	Interpol	Obstacle 1	pace	2 (120.46 BPM)	3
+tempo	Genre	Iron Maiden	Fear of the Dark	pace	3 (147.13 BPM)	2
+tempo	Genre	Jason Mraz	I'm Yours	pace	3 (151.05 BPM)	2
+tempo	Genre	Joy Division	Love Will Tear Us Apart	pace	3 (163.46 BPM)	2
+tempo	Genre	Kansas	Carry On Wayward Son	pace	3 (127.17 BPM)	2
+tempo	Genre	Kanye West	Black Skinhead	pace	3 (129.87 BPM)	2
+tempo	Genre	Kanye West	Bound 2	pace	3 (148.55 BPM)	2
+tempo	Genre	Kanye West	Power	pace	3 (153.83 BPM)	2
+tempo	Genre	Katy Perry	I Kissed a Girl	pace	3 (129.89 BPM)	2
+tempo	Genre	Katy Perry	Last Friday Night (T.G.I.F.)	pace	3 (126.0 BPM)	2
+tempo	Genre	Kendrick Lamar	Bitch, Don't Kill My Vibe	pace	3 (133.52 BPM)	2
+tempo	Genre	Kendrick Lamar	Money Trees	pace	3 (143.91 BPM)	2
+tempo	Genre	Kings of Leon	Sex on Fire	pace	3 (153.0 BPM)	2
+tempo	Genre	Kiss	I Was Made for Lovin' You	pace	3 (128.46 BPM)	2
+tempo	Genre	Lana Del Rey	Summertime Sadness	pace	2 (111.9 BPM)	1
+tempo	Genre	Led Zeppelin	Black Dog	pace	3 (163.82 BPM)	2
+tempo	Genre	Led Zeppelin	Stairway to Heaven	pace	3 (164.69 BPM)	2
+tempo	Genre	Lil Uzi Vert	XO Tour Llif3	pace	3 (154.58 BPM)	2
+tempo	Genre	Linkin Park	A Place for My Head	pace	3 (133.04 BPM)	2
+tempo	Genre	Linkin Park	Bleed It Out	pace	3 (139.99 BPM)	2
+tempo	Genre	Linkin Park	Faint	pace	3 (134.99 BPM)	2
+tempo	Genre	Linkin Park	Leave Out All the Rest	pace	1 (80.08 BPM)	2
+tempo	Genre	Linkin Park	Lying from You	pace	3 (161.63 BPM)	2
+tempo	Genre	Linkin Park	Papercut	pace	3 (150.26 BPM)	2
+tempo	Genre	Linkin Park	Somewhere I Belong	pace	3 (162.17 BPM)	2
+tempo	Genre	Massive Attack	Angel	pace	2 (107.32 BPM)	1
+tempo	Genre	Megadeth	Symphony of Destruction	pace	3 (139.77 BPM)	2
+tempo	Genre	Metallica	Fade to Black	pace	3 (140.31 BPM)	2
+tempo	Genre	Motörhead	Ace of Spades	pace	3 (140.47 BPM)	2
+tempo	Genre	My Chemical Romance	Helena	pace	3 (125.76 BPM)	2
+tempo	Genre	My Chemical Romance	The Ghost of You	pace	3 (145.22 BPM)	2
+tempo	Genre	Nine Inch Nails	The Hand That Feeds	pace	3 (128.03 BPM)	2
+tempo	Genre	Nirvana	About a Girl	pace	3 (132.55 BPM)	2
+tempo	Genre	Nirvana	Breed	pace	3 (161.8 BPM)	2
+tempo	Genre	Nirvana	Drain You	pace	3 (132.85 BPM)	2
+tempo	Genre	Nirvana	Something in the Way	pace	3 (133.1 BPM)	2
+tempo	Genre	Oasis	Don't Look Back in Anger	pace	3 (163.84 BPM)	2
+tempo	Genre	Olivia Rodrigo	Good 4 U	pace	3 (165.8 BPM)	2
+tempo	Genre	Ozzy Osbourne	Crazy Train	pace	3 (137.24 BPM)	2
+tempo	Genre	Panic! at the Disco	High Hopes	pace	3 (163.94 BPM)	2
+tempo	Genre	Panic! at the Disco	I Write Sins Not Tragedies	pace	2 (85.08 BPM)	3
+tempo	Genre	Paramore	Ignorance	pace	2 (85.6 BPM)	3
+tempo	Genre	Paramore	Misery Business	pace	2 (172.27 BPM)	3
+tempo	Genre	Paramore	Still Into You	pace	3 (135.95 BPM)	2
+tempo	Genre	Passenger	Let Her Go	pace	3 (150.46 BPM)	2
+tempo	Genre	Pearl Jam	Alive	pace	3 (151.67 BPM)	2
+tempo	Genre	Pearl Jam	Black	pace	3 (153.66 BPM)	2
+tempo	Genre	Phoenix	1901	pace	3 (143.99 BPM)	2
+tempo	Genre	Pink Floyd	Comfortably Numb	pace	3 (127.09 BPM)	2
+tempo	Genre	Pink Floyd	In the Flesh?	pace	3 (152.09 BPM)	2
+tempo	Genre	Pink Floyd	Us and Them	pace	3 (144.32 BPM)	2
+tempo	Genre	Pixies	Where Is My Mind?	pace	3 (163.46 BPM)	2
+tempo	Genre	Portishead	Glory Box	pace	2 (120.2 BPM)	1
+tempo	Genre	Portishead	Sour Times	pace	2 (93.98 BPM)	1
+tempo	Genre	Portugal. The Man	Feel It Still	pace	3 (156.24 BPM)	2
+tempo	Genre	Queen	Don't Stop Me Now	pace	3 (155.66 BPM)	2
+tempo	Genre	R.E.M.	Losing My Religion	pace	3 (125.5 BPM)	2
+tempo	Genre	Radiohead	Karma Police	pace	3 (150.47 BPM)	2
+tempo	Genre	Radiohead	No Surprises	pace	3 (154.31 BPM)	2
+tempo	Genre	Radiohead	Paranoid Android	pace	3 (163.71 BPM)	2
+tempo	Genre	Rage Against the Machine	Bulls on Parade	pace	1 (84.24 BPM)	2
+tempo	Genre	Rammstein	Du hast	pace	3 (125.04 BPM)	2
+tempo	Genre	Red Hot Chili Peppers	By the Way	pace	3 (125.63 BPM)	2
+tempo	Genre	Rob Zombie	Dragula	pace	3 (125.02 BPM)	2
+tempo	Genre	Slipknot	Before I Forget	pace	3 (135.98 BPM)	2
+tempo	Genre	Slipknot	Duality	pace	3 (144.35 BPM)	2
+tempo	Genre	Slipknot	Psychosocial	pace	3 (134.94 BPM)	2
+tempo	Genre	Sum 41	Fat Lip	pace	2 (98.03 BPM)	3
+tempo	Genre	Sum 41	In Too Deep	pace	2 (115.88 BPM)	3
+tempo	Genre	System of a Down	Aerials	pace	3 (162.96 BPM)	2
+tempo	Genre	System of a Down	Chop Suey!	pace	3 (128.86 BPM)	2
+tempo	Genre	System of a Down	Sugar	pace	3 (130.26 BPM)	2
+tempo	Genre	Talking Heads	Once in a Lifetime	pace	2 (117.42 BPM)	3
+tempo	Genre	Tame Impala	Feels Like We Only Go Backwards	pace	3 (150.15 BPM)	2
+tempo	Genre	Taylor Swift	Cardigan	pace	3 (129.91 BPM)	2
+tempo	Genre	Taylor Swift	Cruel Summer	pace	1 (84.81 BPM)	2
+tempo	Genre	Taylor Swift	Look What You Made Me Do	pace	3 (128.05 BPM)	2
+tempo	Genre	Taylor Swift	Shake It Off	pace	3 (161.65 BPM)	2
+tempo	Genre	The Black Keys	Howlin' for You	pace	3 (133.09 BPM)	2
+tempo	Genre	The Black Keys	Lonely Boy	pace	3 (165.53 BPM)	2
+tempo	Genre	The Cranberries	Zombie	pace	3 (165.08 BPM)	2
+tempo	Genre	The Cure	Boys Don't Cry	pace	2 (172.27 BPM)	3
+tempo	Genre	The Killers	Mr. Brightside	pace	3 (147.98 BPM)	2
+tempo	Genre	The Killers	When You Were Young	pace	3 (130.31 BPM)	2
+tempo	Genre	The Lumineers	Ho Hey	pace	1 (79.25 BPM)	2
+tempo	Genre	The Rolling Stones	Paint It Black	pace	3 (156.19 BPM)	2
+tempo	Genre	The Smashing Pumpkins	1979	pace	3 (126.93 BPM)	2
+tempo	Genre	The Smiths	Bigmouth Strikes Again	pace	3 (135.23 BPM)	2
+tempo	Genre	The Smiths	There Is a Light That Never Goes Out	pace	3 (136.41 BPM)	2
+tempo	Genre	The Strokes	The Adults Are Talking	pace	3 (164.71 BPM)	2
+tempo	Genre	Tool	The Pot	pace	3 (143.21 BPM)	2
+tempo	Genre	Twenty One Pilots	Ride	pace	3 (150.08 BPM)	2
+tempo	Genre	Twenty One Pilots	Stressed Out	pace	1 (84.92 BPM)	2
+tempo	Genre	Walk the Moon	Shut Up and Dance	pace	3 (128.03 BPM)	2
+tempo	Genre	Weezer	Say It Ain't So	pace	3 (151.67 BPM)	2
+tempo	Genre	XXXTentacion	SAD!	pace	3 (149.9 BPM)	2
+tempo	Genre	Yeah Yeah Yeahs	Heads Will Roll	pace	3 (131.95 BPM)	2
+tempo	After	AC/DC	You Shook Me All Night Long	pace	3 (128.7 BPM)	2
+tempo	After	Adele	Someone Like You	pace	3 (135.04 BPM)	1
+tempo	After	Alan Walker	Faded	pace	2 (89.85 BPM)	1
+tempo	After	All Time Low	Dear Maria, Count Me In	pace	2 (178.21 BPM)	3
+tempo	After	alt-J	Breezeblocks	pace	3 (150.1 BPM)	2
+tempo	After	Arctic Monkeys	505	pace	3 (140.21 BPM)	2
+tempo	After	Arctic Monkeys	Fluorescent Adolescent	pace	2 (112.12 BPM)	3
+tempo	After	Arctic Monkeys	I Bet You Look Good on the Dancefloor	pace	2 (103.1 BPM)	3
+tempo	After	Arctic Monkeys	I Wanna Be Yours	pace	3 (135.18 BPM)	1
+tempo	After	Arctic Monkeys	Snap Out of It	pace	3 (129.94 BPM)	2
+tempo	After	Arctic Monkeys	When the Sun Goes Down	pace	2 (172.27 BPM)	3
+tempo	After	Arctic Monkeys	Why'd You Only Call Me When You're High?	pace	2 (91.95 BPM)	1
+tempo	After	Audioslave	Like a Stone	pace	2 (107.9 BPM)	1
+tempo	After	Avicii	Wake Me Up	pace	2 (123.94 BPM)	3
+tempo	After	Avril Lavigne	Complicated	pace	3 (155.61 BPM)	2
+tempo	After	Beastie Boys	Sabotage	pace	2 (111.44 BPM)	3
+tempo	After	Billie Eilish & Khalid	lovely	pace	2 (114.8 BPM)	1
+tempo	After	Billie Eilish	when the party’s over	pace	2 (123.45 BPM)	1
+tempo	After	Billy Joel	Piano Man	pace	2 (178.21 BPM)	1
+tempo	After	Black Sabbath	Iron Man	pace	3 (154.76 BPM)	1
+tempo	After	Blink-182	Adam's Song	pace	3 (136.21 BPM)	2
+tempo	After	Blink-182	First Date	pace	2 (95.58 BPM)	3
+tempo	After	Bon Iver	Skinny Love	pace	3 (152.44 BPM)	1
+tempo	After	Bring Me the Horizon	Can You Feel My Heart	pace	3 (127.92 BPM)	2
+tempo	After	Bring Me the Horizon	Kingslayer	pace	2 (92.27 BPM)	3
+tempo	After	BTS	00:00 (Zero O’Clock)	pace	3 (156.46 BPM)	1
+tempo	After	BTS	Airplane pt.2	pace	3 (139.95 BPM)	2
+tempo	After	BTS	Begin	pace	3 (131.11 BPM)	2
+tempo	After	BTS	Best of Me	pace	2 (122.1 BPM)	3
+tempo	After	BTS	Black Swan	pace	3 (147.1 BPM)	1
+tempo	After	BTS	Blue & Grey	pace	2 (122.06 BPM)	1
+tempo	After	BTS	Butterfly	pace	3 (149.96 BPM)	1
+tempo	After	BTS	Dionysus	pace	2 (87.94 BPM)	3
+tempo	After	BTS	Epiphany	pace	3 (136.03 BPM)	1
+tempo	After	BTS	Fake Love	pace	3 (154.79 BPM)	1
+tempo	After	BTS	Film Out	pace	2 (108.61 BPM)	1
+tempo	After	BTS	First Love	pace	2 (172.27 BPM)	1
+tempo	After	BTS	House of Cards (full length edition)	pace	2 (105.06 BPM)	1
+tempo	After	BTS	Inner Child	pace	3 (135.02 BPM)	2
+tempo	After	BTS	Interlude : Shadow	pace	3 (150.0 BPM)	1
+tempo	After	BTS	Intro : Boy Meets Evil	pace	3 (130.01 BPM)	2
+tempo	After	BTS	Jamais vu	pace	2 (119.95 BPM)	1
+tempo	After	BTS	Life Goes On	pace	3 (162.08 BPM)	1
+tempo	After	BTS	Ma City	pace	2 (122.04 BPM)	3
+tempo	After	BTS	Magic Shop	pace	3 (150.0 BPM)	2
+tempo	After	BTS	Moon	pace	3 (141.95 BPM)	2
+tempo	After	BTS	OUTRO : Crack	pace	2 (90.08 BPM)	1
+tempo	After	BTS	Save Me	pace	3 (139.94 BPM)	2
+tempo	After	BTS	We are Bulletproof : the Eternal	pace	3 (166.28 BPM)	1
+tempo	After	Cage the Elephant	Ain't No Rest for the Wicked	pace	3 (155.62 BPM)	2
+tempo	After	Caravan Palace	Lone Digger	pace	2 (123.73 BPM)	3
+tempo	After	Chvrches	The Mother We Share	pace	2 (115.0 BPM)	3
+tempo	After	Cigarettes After Sex	Apocalypse	pace	2 (94.92 BPM)	1
+tempo	After	Coldplay	A Sky Full of Stars	pace	2 (124.92 BPM)	3
+tempo	After	Coldplay	Fix You	pace	3 (139.37 BPM)	1
+tempo	After	Coldplay	Paradise	pace	3 (139.87 BPM)	2
+tempo	After	Coldplay	Sparks	pace	3 (137.39 BPM)	1
+tempo	After	Coldplay	The Scientist	pace	3 (146.51 BPM)	1
+tempo	After	Creedence Clearwater Revival	Bad Moon Rising	pace	2 (90.08 BPM)	3
+tempo	After	Daft Punk	Around the World	pace	2 (121.64 BPM)	3
+tempo	After	Daft Punk	Digital Love	pace	3 (125.75 BPM)	2
+tempo	After	Daft Punk	Harder, Better, Faster, Stronger	pace	2 (124.28 BPM)	3
+tempo	After	David Bowie	Moonage Daydream	pace	3 (144.34 BPM)	2
+tempo	After	Death Cab for Cutie	I Will Follow You into the Dark	pace	3 (152.45 BPM)	1
+tempo	After	Deftones	Be Quiet and Drive (Far Away)	pace	2 (94.05 BPM)	3
+tempo	After	Deftones	Change (In the House of Flies)	pace	3 (139.38 BPM)	1
+tempo	After	Deftones	My Own Summer (Shove It)	pace	3 (143.13 BPM)	1
+tempo	After	Depeche Mode	Personal Jesus	pace	3 (129.94 BPM)	2
+tempo	After	Dire Straits	Money for Nothing	pace	3 (133.88 BPM)	2
+tempo	After	Disturbed	The Sound of Silence	pace	2 (172.27 BPM)	1
+tempo	After	DragonForce	Through the Fire and Flames	pace	2 (100.08 BPM)	3
+tempo	After	Eagles	Hotel California	pace	3 (147.44 BPM)	1
+tempo	After	Elton John	Rocket Man (I Think It’s Going to Be a Long, Long Time)	pace	3 (136.45 BPM)	1
+tempo	After	Eminem	Godzilla	pace	2 (110.38 BPM)	3
+tempo	After	Eminem	Love the Way You Lie	pace	2 (87.05 BPM)	1
+tempo	After	Empire of the Sun	Walking on a Dream	pace	3 (126.97 BPM)	2
+tempo	After	Evanescence	My Immortal	pace	3 (151.96 BPM)	1
+tempo	After	Fall Out Boy	Centuries	pace	2 (178.21 BPM)	1
+tempo	After	Fall Out Boy	Dance Dance	pace	2 (114.33 BPM)	3
+tempo	After	Foo Fighters	Learn to Fly	pace	3 (136.01 BPM)	2
+tempo	After	Foo Fighters	The Pretender	pace	2 (172.26 BPM)	3
+tempo	After	Frank Ocean	Ivy	pace	2 (116.58 BPM)	1
+tempo	After	Frank Ocean	Pink + White	pace	2 (106.67 BPM)	1
+tempo	After	Frank Ocean	Thinkin Bout You	pace	3 (129.94 BPM)	1
+tempo	After	Glass Animals	Heat Waves	pace	3 (161.85 BPM)	1
+tempo	After	Green Day	21 Guns	pace	3 (163.7 BPM)	1
+tempo	After	Green Day	American Idiot	pace	2 (92.97 BPM)	3
+tempo	After	Green Day	Basket Case	pace	2 (88.33 BPM)	3
+tempo	After	Green Day	Boulevard of Broken Dreams	pace	3 (166.07 BPM)	1
+tempo	After	Green Day	Wake Me Up When September Ends	pace	2 (104.95 BPM)	1
+tempo	After	Grimes	Genesis	pace	1 (83.4 BPM)	2
+tempo	After	Grimes	Oblivion	pace	1 (78.42 BPM)	3
+tempo	After	Guns N' Roses	November Rain	pace	3 (155.16 BPM)	1
+tempo	After	Guns N' Roses	Paradise City	pace	2 (100.08 BPM)	3
+tempo	After	Guns N' Roses	Sweet Child o' Mine	pace	3 (125.42 BPM)	2
+tempo	After	Guns N' Roses	Welcome to the Jungle	pace	2 (123.19 BPM)	3
+tempo	After	Halsey	Lilith	pace	1 (83.98 BPM)	2
+tempo	After	Harry Styles	As It Was	pace	2 (87.01 BPM)	3
+tempo	After	Hozier	Take Me to Church	pace	3 (129.02 BPM)	1
+tempo	After	Imagine Dragons	Believer	pace	3 (125.02 BPM)	2
+tempo	After	Imagine Dragons	Demons	pace	2 (90.01 BPM)	1
+tempo	After	Imagine Dragons	Radioactive	pace	3 (136.21 BPM)	1
+tempo	After	Imagine Dragons	Thunder	pace	1 (83.9 BPM)	2
+tempo	After	Imagine Dragons	Whatever It Takes	pace	3 (135.08 BPM)	2
+tempo	After	Interpol	Obstacle 1	pace	2 (120.46 BPM)	3
+tempo	After	Jason Mraz	I'm Yours	pace	3 (151.05 BPM)	2
+tempo	After	Johnny Cash	Hurt	pace	2 (90.99 BPM)	1
+tempo	After	Joji	Slow Dancing in the Dark	pace	2 (89.01 BPM)	1
+tempo	After	Joji	YEAH RIGHT	pace	2 (112.41 BPM)	1
+tempo	After	Kanye West	Black Skinhead	pace	3 (129.87 BPM)	2
+tempo	After	Kanye West	Bound 2	pace	3 (148.55 BPM)	1
+tempo	After	Kanye West	Heartless	pace	2 (86.73 BPM)	1
+tempo	After	Kanye West	Power	pace	3 (153.83 BPM)	1
+tempo	After	Keane	Somewhere Only We Know	pace	2 (172.27 BPM)	1
+tempo	After	Kendrick Lamar	Bitch, Don't Kill My Vibe	pace	3 (133.52 BPM)	1
+tempo	After	Kendrick Lamar	Money Trees	pace	3 (143.91 BPM)	1
+tempo	After	Lana Del Rey	Born to Die	pace	2 (85.86 BPM)	1
+tempo	After	Lana Del Rey	Video Games	pace	2 (122.47 BPM)	1
+tempo	After	Led Zeppelin	Black Dog	pace	3 (163.82 BPM)	2
+tempo	After	Led Zeppelin	Stairway to Heaven	pace	3 (164.69 BPM)	1
+tempo	After	Lil Uzi Vert	XO Tour Llif3	pace	3 (154.58 BPM)	1
+tempo	After	Linkin Park	Breaking the Habit	pace	2 (99.92 BPM)	3
+tempo	After	Linkin Park	Don’t Stay	pace	2 (90.0 BPM)	3
+tempo	After	Linkin Park	Given Up	pace	2 (99.89 BPM)	3
+tempo	After	Linkin Park	Lying from You	pace	3 (161.63 BPM)	1
+tempo	After	Linkin Park	Papercut	pace	3 (150.26 BPM)	2
+tempo	After	Linkin Park	Somewhere I Belong	pace	3 (162.17 BPM)	2
+tempo	After	Lord Huron	The Night We Met	pace	2 (172.27 BPM)	1
+tempo	After	Lorde	Royals	pace	2 (85.03 BPM)	1
+tempo	After	Mac DeMarco	Chamber of Reflection	pace	3 (130.79 BPM)	1
+tempo	After	Madonna	Hung Up	pace	2 (124.99 BPM)	3
+tempo	After	Massive Attack	Angel	pace	2 (107.32 BPM)	1
+tempo	After	MAX	Blueberry Eyes	pace	3 (150.25 BPM)	2
+tempo	After	Metallica	Fade to Black	pace	3 (140.31 BPM)	2
+tempo	After	Metallica	Master of Puppets	pace	2 (104.69 BPM)	3
+tempo	After	Moby	Porcelain	pace	2 (94.95 BPM)	1
+tempo	After	Muse	Uprising	pace	3 (128.04 BPM)	2
+tempo	After	My Chemical Romance	Dead!	pace	2 (98.66 BPM)	3
+tempo	After	My Chemical Romance	Famous Last Words	pace	2 (122.54 BPM)	3
+tempo	After	My Chemical Romance	I'm Not Okay (I Promise)	pace	2 (89.81 BPM)	3
+tempo	After	My Chemical Romance	The Ghost of You	pace	3 (145.22 BPM)	1
+tempo	After	Neutral Milk Hotel	Holland, 1945	pace	2 (99.75 BPM)	3
+tempo	After	Nickelback	How You Remind Me	pace	2 (85.99 BPM)	1
+tempo	After	Nirvana	About a Girl	pace	3 (132.55 BPM)	2
+tempo	After	Nirvana	Something in the Way	pace	3 (133.1 BPM)	1
+tempo	After	Oasis	Don't Look Back in Anger	pace	3 (163.84 BPM)	1
+tempo	After	Odds	Truth Untold	pace	2 (92.12 BPM)	1
+tempo	After	Panic! at the Disco	High Hopes	pace	3 (163.94 BPM)	2
+tempo	After	Panic! at the Disco	I Write Sins Not Tragedies	pace	2 (85.08 BPM)	3
+tempo	After	Paramore	Ignorance	pace	2 (85.6 BPM)	3
+tempo	After	Paramore	Misery Business	pace	2 (172.27 BPM)	3
+tempo	After	Passenger	Let Her Go	pace	3 (150.46 BPM)	1
+tempo	After	Pearl Jam	Alive	pace	3 (151.67 BPM)	2
+tempo	After	Pearl Jam	Black	pace	3 (153.66 BPM)	1
+tempo	After	Phil Collins	In the Air Tonight	pace	2 (94.85 BPM)	1
+tempo	After	Phoenix	Lisztomania	pace	2 (97.43 BPM)	3
+tempo	After	Pink Floyd	Any Colour You Like	pace	3 (151.58 BPM)	1
+tempo	After	Pink Floyd	Brain Damage	pace	3 (132.62 BPM)	1
+tempo	After	Pink Floyd	Comfortably Numb	pace	3 (127.09 BPM)	1
+tempo	After	Pink Floyd	Eclipse	pace	3 (136.38 BPM)	1
+tempo	After	Pink Floyd	Hey You	pace	2 (111.82 BPM)	1
+tempo	After	Pink Floyd	In the Flesh?	pace	3 (152.09 BPM)	1
+tempo	After	Pink Floyd	Money	pace	3 (125.96 BPM)	2
+tempo	After	Pink Floyd	On the Run	pace	1 (82.64 BPM)	3
+tempo	After	Pink Floyd	The Great Gig in the Sky	pace	2 (120.36 BPM)	1
+tempo	After	Pink Floyd	Time	pace	2 (120.76 BPM)	1
+tempo	After	Pink Floyd	Us and Them	pace	3 (144.32 BPM)	1
+tempo	After	Pink Floyd	Wish You Were Here	pace	2 (120.58 BPM)	1
+tempo	After	Pixies	Where Is My Mind?	pace	3 (163.46 BPM)	1
+tempo	After	Portishead	Glory Box	pace	2 (120.2 BPM)	1
+tempo	After	Queens of the Stone Age	No One Knows	pace	2 (172.27 BPM)	3
+tempo	After	R.E.M.	Losing My Religion	pace	3 (125.5 BPM)	2
+tempo	After	Radiohead	15 Step	pace	2 (94.42 BPM)	3
+tempo	After	Radiohead	All I Need	pace	2 (88.05 BPM)	1
+tempo	After	Radiohead	Bodysnatchers	pace	2 (111.04 BPM)	3
+tempo	After	Radiohead	Creep	pace	2 (92.41 BPM)	1
+tempo	After	Radiohead	Exit Music (for a Film)	pace	2 (120.95 BPM)	1
+tempo	After	Radiohead	House of Cards	pace	2 (111.55 BPM)	1
+tempo	After	Radiohead	How to Disappear Completely	pace	2 (102.38 BPM)	1
+tempo	After	Radiohead	Karma Police	pace	3 (150.47 BPM)	1
+tempo	After	Radiohead	No Surprises	pace	3 (154.31 BPM)	1
+tempo	After	Radiohead	Paranoid Android	pace	3 (163.71 BPM)	2
+tempo	After	Radiohead	Pyramid Song	pace	2 (105.77 BPM)	1
+tempo	After	Rage Against the Machine	Bulls on Parade	pace	1 (84.24 BPM)	2
+tempo	After	Rage Against the Machine	Guerrilla Radio	pace	2 (103.34 BPM)	3
+tempo	After	Rammstein	Sonne	pace	3 (150.26 BPM)	2
+tempo	After	Red Hot Chili Peppers	Scar Tissue	pace	2 (89.23 BPM)	1
+tempo	After	Red Hot Chili Peppers	Under the Bridge	pace	2 (172.27 BPM)	1
+tempo	After	Rise Against	Prayer of the Refugee	pace	2 (98.38 BPM)	3
+tempo	After	Rise Against	Savior	pace	2 (112.41 BPM)	3
+tempo	After	Sia	Chandelier	pace	2 (87.1 BPM)	1
+tempo	After	Slipknot	Duality	pace	3 (144.35 BPM)	2
+tempo	After	Slipknot	Psychosocial	pace	3 (134.94 BPM)	2
+tempo	After	Slipknot	Wait and Bleed	pace	2 (92.8 BPM)	3
+tempo	After	Slowdive	When the Sun Hits	pace	2 (93.71 BPM)	1
+tempo	After	Snow Patrol	Chasing Cars	pace	2 (103.85 BPM)	1
+tempo	After	Soundgarden	Black Hole Sun	pace	2 (106.49 BPM)	1
+tempo	After	Sum 41	Fat Lip	pace	2 (98.03 BPM)	3
+tempo	After	Sum 41	In Too Deep	pace	2 (115.88 BPM)	3
+tempo	After	Sum 41	Still Waiting	pace	2 (95.75 BPM)	3
+tempo	After	System of a Down	Aerials	pace	3 (162.96 BPM)	1
+tempo	After	System of a Down	B.Y.O.B.	pace	2 (101.17 BPM)	3
+tempo	After	System of a Down	Lonely Day	pace	2 (114.02 BPM)	1
+tempo	After	Tame Impala	Feels Like We Only Go Backwards	pace	3 (150.15 BPM)	1
+tempo	After	Tame Impala	Let It Happen	pace	3 (125.05 BPM)	2
+tempo	After	Taylor Swift	Cardigan	pace	3 (129.91 BPM)	1
+tempo	After	Taylor Swift	Cruel Summer	pace	1 (84.81 BPM)	3
+tempo	After	Taylor Swift	Look What You Made Me Do	pace	3 (128.05 BPM)	2
+tempo	After	The Black Keys	Howlin' for You	pace	3 (133.09 BPM)	2
+tempo	After	The Cranberries	Zombie	pace	3 (165.08 BPM)	1
+tempo	After	The Cure	Boys Don't Cry	pace	2 (172.27 BPM)	3
+tempo	After	The Smashing Pumpkins	1979	pace	3 (126.93 BPM)	2
+tempo	After	The Smiths	There Is a Light That Never Goes Out	pace	3 (136.41 BPM)	2
+tempo	After	The Smiths	This Charming Man	pace	2 (98.8 BPM)	3
+tempo	After	The Strokes	Last Nite	pace	2 (103.93 BPM)	3
+tempo	After	The Strokes	Someday	pace	2 (105.97 BPM)	3
+tempo	After	The Temper Trap	Sweet Disposition	pace	2 (124.91 BPM)	3
+tempo	After	The Weeknd	Blinding Lights	pace	2 (85.54 BPM)	3
+tempo	After	The Weeknd	The Hills	pace	2 (112.66 BPM)	1
+tempo	After	The White Stripes	Fell in Love with a Girl	pace	2 (95.98 BPM)	3
+tempo	After	Thundercat	Them Changes	pace	3 (163.3 BPM)	2
+tempo	After	Tom Odell	Another Love	pace	2 (122.78 BPM)	1
+tempo	After	Tool	The Pot	pace	3 (143.21 BPM)	2
+tempo	After	Twenty One Pilots	Heathens	pace	2 (89.96 BPM)	1
+tempo	After	Twenty One Pilots	Ride	pace	3 (150.08 BPM)	2
+tempo	After	Tyler, The Creator	EARFQUAKE	pace	3 (155.74 BPM)	1
+tempo	After	Vampire Weekend	A-Punk	pace	2 (172.27 BPM)	3
+tempo	After	Weezer	Say It Ain't So	pace	3 (151.67 BPM)	1
+tempo	After	XXXTentacion	SAD!	pace	3 (149.9 BPM)	1

@@ -45,3 +45,16 @@ enum KeychainStore {
         SecItemDelete(query as CFDictionary)
     }
 }
+
+/// Account credentials use the Keychain on device and an isolated store in tests.
+protocol SecretStore: Sendable {
+    func save(_ value: String, for key: String)
+    func load(for key: String) -> String
+    func delete(for key: String)
+}
+
+struct KeychainSecretStore: SecretStore {
+    func save(_ value: String, for key: String) { KeychainStore.save(value, for: key) }
+    func load(for key: String) -> String { KeychainStore.load(for: key) }
+    func delete(for key: String) { KeychainStore.delete(for: key) }
+}

@@ -1,0 +1,51 @@
+G01|Dreams / Fleetwood Mac|make the queue longer|a longer queue, same kind of music
+G02|Dreams / Fleetwood Mac|play some disco >> add more songs to the queue|more disco behind what's there
+G03|Dreams / Fleetwood Mac|play some disco >> add 20 more songs|20 more
+G04|Dreams / Fleetwood Mac|play some disco >> make it 3 hours long|a queue of 3 hours
+G05|Dreams / Fleetwood Mac|play some disco >> add another hour|an hour more music
+G06||make me a playlist for a party tonight, about 4 hours|60 party songs
+G07||I need 50 songs for a birthday party|50 songs
+G08||build a 2 hour playlist for a dinner party|about 30 songs
+G09||make a long playlist for a road trip|a long queue
+G10||a playlist with 30 rock songs|30 rock songs
+G11|Dreams / Fleetwood Mac|play some disco >> can you extend the playlist|more
+G12|Dreams / Fleetwood Mac|play some disco >> gør køen længere|more
+G13||lav en playliste til en fest på 3 timer|3 hours
+G14||we have a wedding on saturday, make me a playlist for the whole evening|an evening
+G15|Dreams / Fleetwood Mac|play some disco >> fill up the queue|full queue
+G16|Dreams / Fleetwood Mac|play some disco >> we need more music, the party goes on until 2|until 2
+G17||music for a wedding reception, start calm and end with dancing, 5 hours|an arc over 5 hours
+G18|Dreams / Fleetwood Mac|play some disco >> double the queue|twice as many
+G19|Dreams / Fleetwood Mac|play some disco >> how long is the queue|a true answer
+G20|Dreams / Fleetwood Mac|play some disco >> expand it with some funk|disco stays, funk is added
+G21|Dreams / Fleetwood Mac|play some disco >> add 10 abba songs|10 abba songs behind
+H01|Dreams / Fleetwood Mac|play some disco >> can we get some more tunes in here, we're gonna be at it for a while|more disco
+H02|Dreams / Fleetwood Mac|play some disco >> give me like fifteen more of these|15 more
+H03|Dreams / Fleetwood Mac|play some disco >> den skal vare to timer i alt|2 hours in all
+H04|Dreams / Fleetwood Mac|play some disco >> tilføj 5 sange med gasolin|5 by Gasolin
+H05||45 songs for my dad's retirement party|45 songs
+H06|Dreams / Fleetwood Mac|play some disco >> keep going until three|until three
+H07|Dreams / Fleetwood Mac|play some disco >> put three songs by queen up next|3 by Queen next
+H08|Dreams / Fleetwood Mac|play some disco >> the queue is way too short|more
+H09|Dreams / Fleetwood Mac|play some disco >> vi kører til skagen, det tager fem timer, fyld køen op|5 hours
+H10||a playlist for my daughter's confirmation, 3 hours|3 hours
+H11|Dreams / Fleetwood Mac|play some disco >> add september by earth wind and fire|one song behind
+H12|Dreams / Fleetwood Mac|play some disco >> we've got two more hours to go, make sure it doesn't run out|2 hours more
+H13||jeg skal bruge 25 julesange til i aften|25 Christmas songs
+H14|Dreams / Fleetwood Mac|play some disco >> throw in some abba in between|ABBA between
+H15|Dreams / Fleetwood Mac|play some disco >> keep the first two and throw out the rest|2 left
+H16|Dreams / Fleetwood Mac|play some disco >> add 20 more songs >> never mind|as before
+H17||make a playlist for a rainy sunday, 40 songs|40 rainy songs
+H18|Dreams / Fleetwood Mac|play jazz for 20 minutes|stops after 20 minutes
+H19||a 6 hour playlist for new year's eve|6 hours of party
+H20|Dreams / Fleetwood Mac|play some disco >> add another 30 songs but nothing by donna summer|30 without Donna Summer
+H21||60 danish songs for a summer party|60 Danish songs
+K1|Dreams / Fleetwood Mac|play some disco >> take chic out|no Chic
+K2|Dreams / Fleetwood Mac|play some disco >> there's too much donna summer in there|no Donna Summer
+K3|Dreams / Fleetwood Mac|play some disco >> remove the last three songs|4 left
+K4|Dreams / Fleetwood Mac|play some disco >> swap the last three for abba|3 ABBA at the end
+K5|Dreams / Fleetwood Mac|play some disco >> take chic out of the queue|no Chic
+K6|Dreams / Fleetwood Mac|play some disco >> move the last one to the front|the last one first
+K7|Dreams / Fleetwood Mac|play some disco >> replace good times with something by whitney houston|Whitney in its place
+K8|Dreams / Fleetwood Mac|play some disco >> der er alt for meget donna summer i køen|no Donna Summer
+K9|Dreams / Fleetwood Mac|play some disco >> keep the first two and throw out the rest|2 left

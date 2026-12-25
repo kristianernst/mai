@@ -1,0 +1,29 @@
+miss 49 what was that fast house song I asked for last Monday? expected 2 got ["10"] routed true
+miss 97 what did I skip last Wednesday night, hip hop maybe? expected 10 got [] routed true
+miss 27 den jazz ting fra torsdag evening with horns expected 3 got [] routed true
+miss 39 the one before Blue Hour sidste uge expected 11 got ["3"] routed true
+miss 99 which rap track did I ask for this week? expected 10 got [] routed true
+miss 53 hvilken hurtig sang med elektronisk lyd hørte jeg to gange i sidste uge expected 2 got [] routed true
+miss 78 what was that indie pop song I went back to on Sunday? expected 7 got ["22"] routed true
+miss 102 I remember hearing Passenger two days ago, who was it by? expected 10 got [] routed true
+miss 67 den rolige ambient one fra sidste mandag morgen expected 5 got ["22"] routed true
+miss 70 what was that slow instrumental we listened to last Monday? expected 5 got ["29", "22", "55"] routed true
+miss 11 Hvilken sang spillede vi to gange lige efter hinanden i sidste uge? expected 0 got [] routed true
+miss 12 what did I play twice in a row last week? expected 0 got ["20"] routed true
+miss 72 which instrumental played sidste mandag morgen expected 5 got [] routed true
+Most recent top1 0 top3 5 of 108 MRR@3 0.017
+Labels only top1 48 top3 67 of 108 MRR@3 0.520
+Recall top1 90 top3 95 of 108 MRR@3 0.855
+da top1 34 top3 35 of 37 MRR@3 0.932
+en top1 38 top3 41 of 48 MRR@3 0.823
+mix top1 18 top3 19 of 23 MRR@3 0.797
+Empty with explanation 36 of 36 unrouted 0 unwanted actions 0 unverified play IDs or empty reasons 0 clarifications 5
+Parse 144 p50 0.2956 p95 1.1990 max 2.7754 ms
+Lookup 144 p50 3.4939 p95 10.6884 max 15.0788 ms
+Year 16969728 bytes
+what was that soul pop one I liked last week 31 p50 46.4676 p95 58.3323 max 144.6118 ms
+den rolige fra i går aftes 31 p50 15.2606 p95 24.4256 max 27.8433 ms
+the one I loved on Thursday 31 p50 18.3918 p95 60.2885 max 64.8292 ms
+what was that song I asked for last week 31 p50 30.8501 p95 49.6452 max 52.1242 ms
+what did I hear last month 31 p50 143.9518 p95 173.9146 max 190.9663 ms
+that one I loved with piano 7 p50 948.3243 p95 1124.0426 max 1124.0426 ms

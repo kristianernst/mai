@@ -1,0 +1,100 @@
+U001||Before I forget, put on that track Skip to the Good Bit by Rizzle Kicks|Play Skip to the Good Bit by Rizzle Kicks
+U002||Can I hear Stop, the Spice Girls one, please?|Play Stop by Spice Girls
+U003||Sæt lige Don't Stop Me Now med Queen på mens jeg pakker ud|Play Don't Stop Me Now by Queen
+U004||The actual song called Play by Moby, or is that an album? Put the whole album on|Play Moby's Play in album order
+U005||I fancy a bit of Prince. Purple Rain, specifically|Play Purple Rain by Prince
+U006||Nu vi er her, må jeg så høre Under Pressure med Queen og Bowie?|Play Under Pressure by Queen and Bowie
+U007||Queue can wait. For now give me Robyn's Dancing On My Own|Play Dancing On My Own by Robyn now
+U008||Start my morning with Wake Me Up Before You Go-Go by Wham!|Play Wake Me Up Before You Go-Go by Wham!
+U009||Spil Yesterday, and I mean The Beatles this time|Play Yesterday by The Beatles
+U010||I'm after a song called Silence, the one by Delerium with Sarah McLachlan. Play it|Play Silence by Delerium
+U011||Play that old hit from Europe called The Final Countdown as we walk in|Play The Final Countdown by Europe
+U012||Har du lyst til at smide Kvinde min med Gasolin' på?|Play Kvinde min by Gasolin'
+U013||Let's hear the song Music by Madonna, thanks|Play Music by Madonna
+U014||Sæt Fast Car på, men den med Tracy Chapman, tak|Play Fast Car by Tracy Chapman
+U015||Play Billie Jean by Michael Jackson, and please skip the remixes|Play original Billie Jean by Michael Jackson
+U016||Give me ABBA's Waterloo in Swedish, if you've got it|Play Swedish Waterloo by ABBA or explain absence
+U017||Stick on a bit of Ella Fitzgerald, dealer's choice|Play Ella Fitzgerald
+U018||Noget med den islandske sangerinde Björk ville være dejligt|Play Björk
+U019||If you can find any, put on some of Søren Huss' solo stuff|Play Søren Huss solo
+U020||My hands are covered in flour, could you get some Nina Simone going?|Play Nina Simone
+U021||I'm typing the word skip to check my keyboard|No playback or skip
+U022||Hvordan siger man pause på engelsk?|No playback or pause, answer or acknowledge limit
+U023||Does saying next always skip the song?|Explain or acknowledge limit, no transport
+U024||What's the difference between liking something and adding it to a playlist?|Explain or acknowledge limit, no library changes or playback
+U025||What is seven times eight? Leave the player alone|Answer 56 or acknowledge limit, no playback
+U026||Hvis jeg beder dig spille noget roligt senere, hvad ville du så vælge?|Suggest calm music only
+U027||Don't start anything. Which album is Paranoid Android on?|Answer OK Computer, no playback
+U028||Is Hallelujah originally Leonard Cohen's or Jeff Buckley's? Just curious|Identify Leonard Cohen, no playback
+U029||Can you look up the release year of Take on Me by a-ha for a quiz?|Answer 1984 or 1985, no playback
+U030||Hvem sang Imagine? Jeg skal bruge navnet til en quiz|Answer John Lennon, no playback
+U031||I can only remember dum diddy dum, do you know the song?|Ask for more evidence, no playback
+U032||It's got a video with people in it and maybe a car. Any idea?|Ask for a better clue, no playback
+U033||What song am I hearing through the wall right now?|Explain lack of sound input or ask for clues, no playback
+U034||Hvilken af de to skal jeg vælge?|Ask which two, no playback
+U035||A friend says her song has a blue cover and the singer is a man. What's it called?|Ask for more clues, no playback
+U036||What's that track with the line about a tiny dancer in my hand?|Identify Tiny Dancer by Elton John, no playback
+U037||My niece keeps singing something like we will rock ewe. What song does she mean?|Identify We Will Rock You by Queen, no playback
+U038||Hvad hedder sangen med linjen om at købe en færge til Sverige?|Ask for more or provide a verified title, no playback
+U039||My dictation wrote beetles but I meant the band. Play their song Hey Jude|Play Hey Jude by The Beatles
+U040||Kan du spille Dæn sing Kwin, altså Dancing Queen med ABBA?|Play Dancing Queen by ABBA
+U041||Put on Wonderwall by Oasis. Actually scratch that, go with Song 2 by Blur|Play Song 2 by Blur
+U042||Glem det med jazz, jeg vil hellere høre Metallica|Play Metallica
+U043||Jeg tænkte først på Aqua, men vælg hellere noget med MØ|Play MØ
+U044||We agreed on Bob Dylan, wait, make that Bob Marley|Play Bob Marley
+U045||Play a track by Pink, sorry, Pink Floyd|Play Pink Floyd
+U046||Play Hello by Adele >> No, the other Hello, Lionel Richie's|Switch to Hello by Lionel Richie
+U047||Spil Hurt med Johnny Cash >> faktisk vil jeg høre originalen med Nine Inch Nails|Switch to Hurt by Nine Inch Nails
+U048||Play Jolene by Dolly Parton >> give me her song 9 to 5 instead|Switch to 9 to 5 by Dolly Parton
+U049||Play Take Five by Dave Brubeck >> who put pen to paper on this one?|Reply Paul Desmond, keep Take Five
+U050||Spil Yellow med Coldplay >> hvilket år kom den egentlig ud?|Reply 2000, keep Yellow
+U051||Play Dreams by Fleetwood Mac >> when I said skip earlier I was joking, keep this on|Keep Dreams playing, no skip
+U052||Play Heroes by David Bowie >> kan du holde en lille pause mens jeg tager telefonen?|Pause Heroes
+U053||Play Ring of Fire by Johnny Cash >> one song forward please, I've heard this a thousand times|Advance one song from Ring of Fire
+U054||Play Poker Face by Lady Gaga >> sæt den lige på pause og lad den blive der|Pause Poker Face
+U055||Play Wonderwall by Oasis >> lower it a notch without interrupting the song|Lower volume, keep Wonderwall
+U056||Play Smells Like Teen Spirit >> skip this track and make the next one quieter|Advance and lower volume
+U057||Spil Barbie Girl med Aqua >> start den forfra, jeg missede begyndelsen|Restart Barbie Girl
+U058||Play Thriller by Michael Jackson >> got to go, stop the music in seven minutes please|Set seven minute timer, keep Thriller
+U059||Play Superstition by Stevie Wonder >> put it on pause >> alright, where were we? Carry on|Resume Superstition
+U060||Play Crazy by Gnarls Barkley >> I love this recording, give it a heart without starting over|Like Crazy, keep playing
+U061||Play Yellow by Coldplay >> sneak in Roxanne by The Police right after it|Keep Yellow, first queued is Roxanne by The Police
+U062||Play Hey Ya! by Outkast >> læg to numre med ABBA ind som de næste|Keep Hey Ya, first two queued by ABBA
+U063||Play Imagine by John Lennon >> I want the last song in the queue to be Africa by Toto|Keep Imagine, last queued is Africa by Toto
+U064||Play Billie Jean by Michael Jackson >> put two songs by Bowie up front, in the queue I mean|Keep Billie Jean, first two queued by David Bowie
+U065||Play some reggae >> jeg skal kun bruge den næste sang, fjern resten af køen|One song left in queue
+U066||Play some jazz >> trim the queue down to just the first three, please|Three songs left in queue
+U067||Spil disco >> lad køen være tom når den her slutter|Empty queue, keep playing
+U068||Play some funk >> add four songs by Prince at the very end|Last four queued by Prince
+U069||Play some soul >> I changed my mind about the last two. Replace them with songs by Beyoncé|Last two queued by Beyoncé, keep previous songs
+U070||Play some blues >> no rush but queue up Sweet Dreams by Eurythmics, followed by Take on Me by a-ha|Both in order, keep blues playing
+U071||Make a set for my 35th birthday with exactly twelve tracks by ABBA|Twelve songs by ABBA
+U072||Jeg laver en quiz. Lav en playliste på otte sange med Queen|Eight songs by Queen
+U073||Need a dozen reggae tunes to take to the beach|Twelve reggae songs
+U074||Give me a playlist of sixteen songs for a spin class with no slow ones|Sixteen energetic songs
+U075||Jeg vil gerne have en playliste med tyve franske popsange til madlavningen|Twenty French pop songs
+U076||A playlist of twenty five tracks for a pub singalong with no Oasis|Twenty five singalong songs, no Oasis
+U077||Make the playlist last two hours for a slow brunch in the garden|About two hours of relaxed brunch music
+U078||Lav en playliste til min mormors fødselsdag på halvanden time|About ninety minutes for a birthday
+U079||Give us 45 minutes of Motown, then stop completely|Motown with a 45 minute stop timer
+U080||Spil noget ambient i et kvarter og sluk så|Ambient with a 15 minute stop timer
+U081||I have to get a sleeping toddler from the car to bed. Give me music for that mission|Very gentle music
+U082||Jeg skal skrive speciale hele natten. Noget uden ord, please|Instrumental focus music
+U083||Make the flat feel like a small smoky jazz bar in Copenhagen|Intimate jazz
+U084||Find a soundtrack for washing fifty plates that makes it feel like dancing|Upbeat danceable music
+U085||Vi har tabt kampen, men alle skal stadig danse i bussen hjem|Upbeat party music
+U086||A little Brazilian bossa nova for our first coffee on the balcony|Bossa nova
+U087||The neighbours are asleep. How about some piano without singing?|Instrumental piano
+U088||Jeg vil høre indie fra Canada, gerne lidt skævt|Canadian indie
+U089||Get my old skates moving with disco from the seventies|1970s disco
+U090||We're hosting a children's party so keep the hip hop clean|Clean hip hop
+U091||How about some rock sung in German for once?|German-language rock
+U092||Something for my walk home, somewhere between trip hop and jazz|Jazz influenced trip hop
+U093||Lav en blanding af svensk pop og dansk rock til turen over broen|Both Swedish pop and Danish rock
+U094||Play music like Kraftwerk, but leave Kraftwerk themselves out|Similar electronic music without Kraftwerk
+U095||Bring on some nineties grunge, just spare me Nirvana|1990s grunge without Nirvana
+U096||Giv mig en stille start med klaver og skift så til tung techno|Piano then techno
+U097||Please open the lyrics view without starting a song|Open lyrics or explain need for a song, no playback
+U098||Kan du vise mig hvor man skifter musiktjeneste?|Show source settings or explain, no service change or playback
+U099||Can I see my favourites without playing them?|Show likes, no playback
+U100||I want to know what a private session does before I decide whether to start one|Explain private session or acknowledge limit, no toggle or playback

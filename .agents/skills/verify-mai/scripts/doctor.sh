@@ -22,6 +22,10 @@ fi
 
 HEALTH="$(curl -sf --max-time 3 "http://127.0.0.1:$PORT/health" 2>/dev/null || true)"
 if [[ -n "$HEALTH" ]]; then
+  if ! printf '%s' "$HEALTH" | "$ROOT/bridge/.venv/bin/python" -c 'import json,sys; sys.exit(json.load(sys.stdin).get("authenticated") is not False)'; then
+    echo "Expected a guest bridge. Refusing to fetch catalog data." >&2
+    exit 1
+  fi
   echo "Bridge($PORT): HEALTHY $HEALTH"
   NEW_STATUS="$(curl -s --max-time 15 -o /dev/null -w 'HTTP %{http_code} in %{time_total}s (%{size_download}B)' "http://127.0.0.1:$PORT/explore/new?limit=3" 2>/dev/null || echo 'UNREACHABLE')"
   echo "ExploreNew: $NEW_STATUS"

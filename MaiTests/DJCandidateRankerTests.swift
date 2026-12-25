@@ -548,17 +548,17 @@ final class DJCandidateRankerTests: XCTestCase {
         XCTAssertTrue(afterSkips.isStagnating, "2 consecutive early skips must trigger isStagnating.")
         XCTAssertGreaterThan(afterSkips.artistSkipPenalties["skip artist one"] ?? 0, 0.5)
 
-        // Completing a discovery track resets consecutiveEarlySkips and warms temperature slightly (+0.025)
+        // Completing a discovery track ends the streak of skips. It may have played to an empty room, so it isn't praise.
         let comp = makeTrack(id: "d-comp", title: "Solid Fit", artist: "Steady Artist")
         store.recordSignal(track: comp, kind: .completed, wasDiscovery: true, at: baseDate.addingTimeInterval(400))
         let afterComplete = store.snapshot(recentFromProvider: [], likedFromProvider: [], now: baseDate.addingTimeInterval(460))
         XCTAssertEqual(afterComplete.consecutiveEarlySkips, 0)
         XCTAssertFalse(afterComplete.isStagnating)
-        XCTAssertEqual(afterComplete.explorationTemperature, 0.285, accuracy: 0.001)
+        XCTAssertEqual(afterComplete.explorationTemperature, 0.26, accuracy: 0.001)
 
         // Reset and test artist-cluster stagnation: 6 plays across <= 2 artists WITH at least 1 early skip
         // within 7 days triggers isStagnating == true even when consecutiveEarlySkips == 0.
-        store.resetAll()
+        XCTAssertNoThrow(try store.resetAll())
         for idx in 0..<6 {
             let artist = idx.isMultiple(of: 2) ? "Loop Artist A" : "Loop Artist B"
             let track = makeTrack(id: "loop-\(idx)", title: "Track \(idx)", artist: artist)
@@ -758,6 +758,10 @@ final class DJCandidateRankerTests: XCTestCase {
         XCTAssertEqual(audioTrack.normalizedDedupKey, videoTrack.normalizedDedupKey)
         XCTAssertEqual(audioTrack.normalizedDedupKey, bracketAudio.normalizedDedupKey)
         XCTAssertNotEqual(audioTrack.normalizedDedupKey, otherTrack.normalizedDedupKey)
+        for version in ["Instant Crush (Live)", "Instant Crush - Live", "Instant Crush (Club Remix)", "Instant Crúsh"] {
+            XCTAssertEqual(makeTrack(id: version, title: version, artist: "Daft Punk").normalizedDedupKey, audioTrack.normalizedDedupKey, version)
+        }
+        XCTAssertNotEqual(makeTrack(id: "2", title: "Instant Crush (Part Two)", artist: "Daft Punk").normalizedDedupKey, audioTrack.normalizedDedupKey)
 
         let result = DJCandidateRanker.rankAndMix(
             candidates: [
@@ -787,6 +791,26 @@ final class DJCandidateRankerTests: XCTestCase {
             directRequestTrackID: audioTrack.id
         )
         XCTAssertEqual(planWithDirect.directRequestTrackID, audioTrack.id)
+    }
+
+    func testAMixHasNoStrangersSingingTheirSongs() {
+        let theirs = makeTrack(id: "mine", title: "Instant Crush (feat. Julian Casablancas)", artist: "Daft Punk, Julian Casablancas")
+        var taste = makeTaste()
+        taste.recentTracks = [theirs]
+        let shelf = [
+            makeTrack(id: "a", title: "Instant Crush", artist: "Glaceo"), makeTrack(id: "b", title: "Instant Crush (Cover)", artist: "Ruben Dunn"),
+            makeTrack(id: "live", title: "Instant Crush (Live)", artist: "Julian Casablancas"), makeTrack(id: "c", title: "Get Lucky", artist: "Daft Punk"), makeTrack(id: "d", title: "Kerala", artist: "Bonobo")
+        ].map { CandidateTrack(track: $0, source: .core, tasteProximity: 0.8) }
+        var context = makeContext(taste: taste)
+        let mix = DJCandidateRanker.rankAndMix(candidates: shelf, context: context, reason: .autonomous, now: fixedDate())
+        XCTAssertTrue(Set(mix.tracks.map(\.id)).isDisjoint(with: ["a", "b"]))
+        XCTAssertTrue(Set(mix.tracks.map(\.id)).isSuperset(of: ["c", "d"]))
+        // Jazz is full of standards that everybody plays.
+        context.direction = Direction(style: "jazz")
+        let own = makeTrack(id: "blue", title: "Autumn Leaves", artist: "Cannonball Adderley"), other = makeTrack(id: "evans", title: "Autumn Leaves", artist: "Bill Evans")
+        context.taste.recentTracks = [own]
+        let set = DJCandidateRanker.rankAndMix(candidates: [CandidateTrack(track: other, source: .core, tasteProximity: 0.8)], context: context, reason: .autonomous, now: fixedDate())
+        XCTAssertEqual(set.tracks.map(\.id), ["evans"])
     }
 
     // MARK: - 11. Idempotent Heart/Love Taps in TasteMemoryStore
@@ -859,7 +883,7 @@ final class DJCandidateRankerTests: XCTestCase {
         XCTAssertFalse(happySnap.isStagnating, "Happily completing 6 tracks of 1 artist must NOT trigger isStagnating.")
 
         // Case B: 6 ledger entries older than 7 days (even with an early skip) must NOT trigger stagnation.
-        store.resetAll()
+        XCTAssertNoThrow(try store.resetAll())
         let eightDaysAgo = now.addingTimeInterval(-8 * 24 * 3600)
         for idx in 0..<6 {
             let track = makeTrack(id: "old-\(idx)", title: "Old Track \(idx)", artist: "Old Artist")
@@ -910,5 +934,97 @@ final class DJCandidateRankerTests: XCTestCase {
         provider.handleMotionUpdate(.running, generation: 0)
         XCTAssertEqual(provider.currentActivity, .unknown)
         provider.stopMonitoring()
+    }
+}
+
+extension DJCandidateRankerTests {
+    private func fit(_ words: String) throws -> DirectionFit {
+        try XCTUnwrap(Direction.understand(words).map(Direction.init).flatMap(DirectionFit.init), words)
+    }
+
+    private func label(_ name: String, _ weight: Double = 1) -> SongFacts.Label {
+        .init(name: name, weight: weight, source: .catalogue)
+    }
+
+    func testPaceEnergyAndFeelGiveIndependentEvidence() throws {
+        let intense = SongFacts.Level(value: 0.76, source: .catalogue)
+        let slow = SongFacts.Level(value: 0.24, source: .catalogue)
+        let heavy = SongFacts(feels: [label("dark"), label("tense", 0.6)], pace: slow, energy: intense)
+        let dance = SongFacts(feels: [label("warm"), label("playful", 0.7)], pace: intense, energy: intense)
+        let quiet = SongFacts(feels: [label("wistful")], pace: slow, energy: slow)
+        for (request, match, miss) in [
+            ("slow", heavy, dance), ("fast", dance, heavy), ("lively", heavy, quiet), ("calm", quiet, dance),
+            ("happy", dance, heavy), ("sad", quiet, heavy), ("warm", dance, heavy), ("dark", heavy, dance),
+            ("aggressive", heavy, dance), ("aggressiv musik", heavy, quiet)
+        ] {
+            let rule = try fit(request)
+            XCTAssertGreaterThan(rule.bonus(for: match), 0, request)
+            XCTAssertLessThanOrEqual(rule.bonus(for: match), 0.22, request)
+            XCTAssertEqual(rule.bonus(for: miss), 0, request)
+            XCTAssertEqual(rule.bonus(for: SongFacts()), 0)
+            XCTAssertEqual(rule.bonus(for: nil), 0)
+        }
+        let aggressive = try fit("aggressive gym music")
+        XCTAssertEqual(aggressive.bonus(for: SongFacts(feels: [label("dark")], energy: slow)), 0)
+        XCTAssertEqual(aggressive.bonus(for: SongFacts(feels: [label("tense")])), 0)
+        XCTAssertGreaterThan(aggressive.bonus(for: SongFacts(feels: [label("tense")], energy: intense)), 0)
+        let calm = try fit("calm")
+        XCTAssertGreaterThan(calm.bonus(for: SongFacts(feels: [label("calm")])), calm.bonus(for: quiet))
+        XCTAssertEqual(try fit("happy").bonus(for: SongFacts(feels: [label("bright", 9)])), 0.22)
+    }
+
+    func testTwoStylesBothMatterAcrossTurns() throws {
+        for words in ["kinda soul, kinda pop", "lidt pop og lidt soul"] {
+            let initial = Direction(try XCTUnwrap(Direction.understand(words)))
+            let changed = initial.following(try XCTUnwrap(Direction.understand("a bit slower")))
+            XCTAssertEqual(initial.style, changed.style)
+            let rule = try XCTUnwrap(DirectionFit(changed))
+            let soul = rule.bonus(for: SongFacts(genres: [label("soul")]))
+            let pop = rule.bonus(for: SongFacts(genres: [label("pop")]))
+            let both = rule.bonus(for: SongFacts(genres: [label("soul"), label("pop")]))
+            XCTAssertGreaterThan(soul, 0)
+            XCTAssertEqual(soul, pop)
+            XCTAssertEqual(both, soul + pop, accuracy: 1e-9)
+            XCTAssertEqual(rule.bonus(for: SongFacts(genres: [label("pop"), label("pop")])), pop)
+        }
+        XCTAssertNil(Direction.understand("soul and pop and rock"))
+    }
+
+    func testRankerUsesRecordingBeforeTitleWithNoTasteHistory() throws {
+        var scene = makeContext(activeDirection: "sad")
+        scene.knowledge = RecordShop()
+        let title = makeTrack(id: "literal", title: "Happy", artist: "Unknown")
+        let recording = makeTrack(id: "hit", title: "Superstition", artist: "Stevie Wonder")
+        let alternatives = [title, recording].map { CandidateTrack(track: $0, source: .core) }
+        scene.direction = Direction(try XCTUnwrap(Direction.understand("happy")))
+        func first(_ candidates: [CandidateTrack], exact: Bool = false) -> String? {
+            DJCandidateRanker.rankAndMix(candidates: candidates, context: scene, reason: .autonomous,
+                                         targetCount: 1, pinDirectRequestFirst: exact).tracks.first?.id
+        }
+        XCTAssertEqual(first(alternatives), "hit")
+        scene.activeDirection = "happy"
+        scene.direction = nil
+        XCTAssertEqual(first(alternatives), "hit")
+        let pinned = CandidateTrack(track: title, source: .core, isDirectRequest: true)
+        XCTAssertEqual(first([alternatives[1], pinned], exact: true), "literal")
+        scene.taste = makeTaste(bannedArtists: ["Stevie Wonder"])
+        XCTAssertEqual(first(alternatives), "literal")
+        let blocked = CandidateTrack(track: recording, source: .core, isDirectRequest: true)
+        XCTAssertEqual(first([blocked, alternatives[0]], exact: true), "literal")
+    }
+
+    func testDisallowedProvidersNeverReachDirectionFacts() throws {
+        struct Forbidden: SongKnowledge {
+            func facts(for track: Track) -> SongFacts? {
+                XCTFail("Should not inspect \(track.id)")
+                return nil
+            }
+        }
+        var scene = makeContext(activeDirection: "slow and calm")
+        scene.knowledge = Forbidden()
+        let spotify = Track.fixture(id: "s", provider: .spotify)
+        let set = DJCandidateRanker.rankAndMix(candidates: [.init(track: spotify, source: .core)],
+                                                context: scene, reason: .autonomous)
+        XCTAssertEqual(set.tracks.map(\.id), ["s"])
     }
 }

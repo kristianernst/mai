@@ -1,0 +1,932 @@
+[
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "something slower",
+"kind": "request",
+"has": [
+"slow|mellow|calm",
+"jazz"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "a bit faster",
+"kind": "request",
+"has": [
+"fast|upbeat|energ|up-tempo|uptempo",
+"jazz"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "with vocals",
+"kind": "request",
+"has": [
+"vocal|sing|sung",
+"jazz"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "with a female singer",
+"kind": "request",
+"has": [
+"female|woman|women",
+"jazz"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+},
+{
+"said": "something slower",
+"played": "Blue in Green by Miles Davis"
+}
+],
+"playing": "Blue in Green by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "and older",
+"kind": "request",
+"has": [
+"slow",
+"jazz",
+"old|classic|vintage|early"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "not so sad",
+"kind": "request",
+"has": [
+"jazz",
+"happ|bright|upbeat|cheer|not so sad|less sad|uplift"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Nightcall",
+"played": "Nightcall by London Grammar"
+}
+],
+"playing": "Nightcall by London Grammar",
+"before": "Teardrop by Massive Attack",
+"said": "no, by Kavinsky",
+"kind": "request",
+"has": [
+"nightcall",
+"kavinsky"
+],
+"hasnt": [
+"london"
+]
+},
+{
+"history": [
+{
+"said": "play Nightcall by Kavinsky",
+"played": "Nightcall by Kavinsky"
+}
+],
+"playing": "Nightcall by Kavinsky",
+"before": "Teardrop by Massive Attack",
+"said": "the London Grammar version",
+"kind": "request",
+"has": [
+"nightcall",
+"london grammar"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Retrograde by James Blake",
+"played": "Retrograde by James Blake"
+}
+],
+"playing": "Retrograde by James Blake",
+"before": "Teardrop by Massive Attack",
+"said": "more by him",
+"kind": "request",
+"has": [
+"james blake"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Retrograde by James Blake",
+"played": "Retrograde by James Blake"
+}
+],
+"playing": "Retrograde by James Blake",
+"before": "Teardrop by Massive Attack",
+"said": "something else by them",
+"kind": "request",
+"has": [
+"james blake"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Retrograde by James Blake",
+"played": "Retrograde by James Blake"
+}
+],
+"playing": "Retrograde by James Blake",
+"before": "Teardrop by Massive Attack",
+"said": "now the live version",
+"kind": "request",
+"has": [
+"retrograde",
+"live"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Hurt",
+"played": "Hurt by Johnny Cash"
+}
+],
+"playing": "Hurt by Johnny Cash",
+"before": "Teardrop by Massive Attack",
+"said": "the original please",
+"kind": "request",
+"has": [
+"hurt",
+"original|nine inch"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "Blue in Green by Miles Davis",
+"before": "So What by Miles Davis",
+"said": "what was that last one called",
+"kind": "name_last",
+"has": [],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "play that again",
+"kind": "replay",
+"has": [],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "what's coming up next",
+"kind": "up_next",
+"has": [],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+},
+{
+"said": "play some techno",
+"played": "Spastik by Plastikman"
+}
+],
+"playing": "Spastik by Plastikman",
+"before": "Teardrop by Massive Attack",
+"said": "go back to the jazz",
+"kind": "request",
+"has": [
+"jazz"
+],
+"hasnt": [
+"techno"
+]
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+},
+{
+"said": "play some techno",
+"played": "Spastik by Plastikman"
+}
+],
+"playing": "Spastik by Plastikman",
+"before": "Teardrop by Massive Attack",
+"said": "never mind, go back",
+"kind": "undo",
+"has": [],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+},
+{
+"said": "play some techno",
+"played": "Spastik by Plastikman"
+}
+],
+"playing": "Spastik by Plastikman",
+"before": "Teardrop by Massive Attack",
+"said": "actually what was playing before was better",
+"kind": "undo",
+"has": [],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some techno",
+"played": "Spastik by Plastikman"
+}
+],
+"playing": "Spastik by Plastikman",
+"before": "Teardrop by Massive Attack",
+"said": "less intense",
+"kind": "request",
+"has": [
+"techno",
+"less intense|calm|mellow|soft|gentle|chill|minimal|slow|relax"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some techno",
+"played": "Spastik by Plastikman"
+}
+],
+"playing": "Spastik by Plastikman",
+"before": "Teardrop by Massive Attack",
+"said": "this is too heavy",
+"kind": "request",
+"has": [
+"techno|electronic",
+"light|soft|calm|mellow|gentle|less heavy|chill|minimal"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some 80s pop",
+"played": "Take On Me by a-ha"
+}
+],
+"playing": "Take On Me by a-ha",
+"before": "Teardrop by Massive Attack",
+"said": "90s instead",
+"kind": "request",
+"has": [
+"90s|nineties",
+"pop"
+],
+"hasnt": [
+"80s"
+]
+},
+{
+"history": [
+{
+"said": "play some Danish music",
+"played": "Barbie Girl by Aqua"
+}
+],
+"playing": "Barbie Girl by Aqua",
+"before": "Teardrop by Massive Attack",
+"said": "more indie",
+"kind": "request",
+"has": [
+"danish",
+"indie"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play indie rock",
+"played": "Do I Wanna Know? by Arctic Monkeys"
+}
+],
+"playing": "Do I Wanna Know? by Arctic Monkeys",
+"before": "Teardrop by Massive Attack",
+"said": "in Danish",
+"kind": "request",
+"has": [
+"danish",
+"indie"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play something for cooking dinner",
+"played": "Sunny by Bobby Hebb"
+}
+],
+"playing": "Sunny by Bobby Hebb",
+"before": "Teardrop by Massive Attack",
+"said": "a bit more Italian",
+"kind": "request",
+"has": [
+"italian"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Khruangbin",
+"played": "White Gloves by Khruangbin"
+}
+],
+"playing": "White Gloves by Khruangbin",
+"before": "Teardrop by Massive Attack",
+"said": "similar but more upbeat",
+"kind": "request",
+"has": [
+"khruangbin",
+"upbeat|energ|faster"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Khruangbin",
+"played": "White Gloves by Khruangbin"
+}
+],
+"playing": "White Gloves by Khruangbin",
+"before": "Teardrop by Massive Attack",
+"said": "queue another one of theirs",
+"kind": "request",
+"has": [
+"khruangbin",
+"queue|next"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "without saxophone",
+"kind": "request",
+"has": [
+"jazz",
+"sax"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play focus music",
+"played": "Awake by Tycho"
+}
+],
+"playing": "Awake by Tycho",
+"before": "Teardrop by Massive Attack",
+"said": "no lyrics",
+"kind": "request",
+"has": [
+"focus",
+"instrumental|no lyric|no vocal|without"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some soul",
+"played": "Coming Home by Leon Bridges"
+}
+],
+"playing": "Coming Home by Leon Bridges",
+"before": "Teardrop by Massive Attack",
+"said": "the old stuff",
+"kind": "request",
+"has": [
+"soul",
+"old|classic|60s|vintage"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play house music",
+"played": "One More Time by Daft Punk"
+}
+],
+"playing": "One More Time by Daft Punk",
+"before": "Teardrop by Massive Attack",
+"said": "deeper",
+"kind": "request",
+"has": [
+"deep",
+"house"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some hip hop",
+"played": "HUMBLE. by Kendrick Lamar"
+}
+],
+"playing": "HUMBLE. by Kendrick Lamar",
+"before": "Teardrop by Massive Attack",
+"said": "from the nineties",
+"kind": "request",
+"has": [
+"90s|nineties|1990",
+"hip hop|hip-hop"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "perfect",
+"kind": "thanks",
+"has": [],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "thanks Mai",
+"kind": "thanks",
+"has": [],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "not this one",
+"kind": "skip",
+"has": [],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "no",
+"kind": "skip",
+"has": [],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Daft Punk",
+"played": "Get Lucky by Daft Punk"
+}
+],
+"playing": "Get Lucky by Daft Punk",
+"before": "Teardrop by Massive Attack",
+"said": "their early stuff",
+"kind": "request",
+"has": [
+"daft punk",
+"early|old|90s|homework"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Daft Punk",
+"played": "Get Lucky by Daft Punk"
+}
+],
+"playing": "Get Lucky by Daft Punk",
+"before": "Teardrop by Massive Attack",
+"said": "I meant the album Discovery",
+"kind": "request",
+"has": [
+"daft punk",
+"discovery"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Karma Police by Radiohead",
+"played": "Karma Police by Radiohead"
+}
+],
+"playing": "Karma Police by Radiohead",
+"before": "Teardrop by Massive Attack",
+"said": "and then something by Portishead",
+"kind": "request",
+"has": [
+"portishead",
+"queue|next|then|after"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "hmm, maybe something with more energy",
+"kind": "request",
+"has": [
+"jazz",
+"energ|upbeat|fast"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+},
+{
+"said": "something slower",
+"played": "Blue in Green by Miles Davis"
+}
+],
+"playing": "Blue in Green by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "even slower",
+"kind": "request",
+"has": [
+"slow",
+"jazz"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "play some techno",
+"kind": "request",
+"has": [
+"techno"
+],
+"hasnt": [
+"jazz"
+]
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "play Nightcall by Kavinsky",
+"kind": "request",
+"has": [
+"nightcall",
+"kavinsky"
+],
+"hasnt": [
+"jazz"
+]
+},
+{
+"history": [
+{
+"said": "play Frank Ocean",
+"played": "Pink + White by Frank Ocean"
+}
+],
+"playing": "Pink + White by Frank Ocean",
+"before": "Teardrop by Massive Attack",
+"said": "same vibe but instrumental",
+"kind": "request",
+"has": [
+"frank ocean|vibe|r&b",
+"instrumental"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some reggae",
+"played": "Three Little Birds by Bob Marley"
+}
+],
+"playing": "Three Little Birds by Bob Marley",
+"before": "Teardrop by Massive Attack",
+"said": "something like this but more modern",
+"kind": "request",
+"has": [
+"reggae|marley",
+"modern|new|recent|contemporary"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Billie Eilish",
+"played": "bad guy by Billie Eilish"
+}
+],
+"playing": "bad guy by Billie Eilish",
+"before": "Teardrop by Massive Attack",
+"said": "her brother",
+"kind": "request",
+"has": [
+"finneas"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play The Weeknd",
+"played": "Blinding Lights by The Weeknd"
+}
+],
+"playing": "Blinding Lights by The Weeknd",
+"before": "Teardrop by Massive Attack",
+"said": "his early stuff",
+"kind": "request",
+"has": [
+"weeknd",
+"early|old"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Chopin",
+"played": "Nocturne No. 2 by Lang Lang"
+}
+],
+"playing": "Nocturne No. 2 by Lang Lang",
+"before": "Teardrop by Massive Attack",
+"said": "played by Rubinstein",
+"kind": "request",
+"has": [
+"chopin|nocturne",
+"rubinstein"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play ambient music",
+"played": "An Ending (Ascent) by Brian Eno"
+}
+],
+"playing": "An Ending (Ascent) by Brian Eno",
+"before": "Teardrop by Massive Attack",
+"said": "with some beats",
+"kind": "request",
+"has": [
+"ambient",
+"beat"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "queue Nightcall",
+"played": "Nightcall by Kavinsky is queued next"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "play it now",
+"kind": "request",
+"has": [
+"nightcall"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "what about Bill Evans",
+"kind": "request",
+"has": [
+"bill evans"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play Bill Evans",
+"played": "Peace Piece by Bill Evans"
+}
+],
+"playing": "Peace Piece by Bill Evans",
+"before": "Teardrop by Massive Attack",
+"said": "how about Chet Baker",
+"kind": "request",
+"has": [
+"chet baker"
+],
+"hasnt": [
+"bill evans"
+]
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "Take Five by Dave Brubeck",
+"before": "Teardrop by Massive Attack",
+"said": "more like the first one",
+"kind": "request",
+"has": [
+"so what|miles"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play something happy",
+"played": "Happy by Pharrell Williams"
+}
+],
+"playing": "Happy by Pharrell Williams",
+"before": "Teardrop by Massive Attack",
+"said": "less cheesy",
+"kind": "request",
+"has": [
+"happ|upbeat|cheer",
+"less cheesy|not cheesy|tasteful|cool|indie|soul"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play some jazz",
+"played": "So What by Miles Davis"
+}
+],
+"playing": "So What by Miles Davis",
+"before": "Teardrop by Massive Attack",
+"said": "something my parents would know",
+"kind": "request",
+"has": [
+"parents|classic|old|60s|70s",
+"jazz"
+],
+"hasnt": []
+},
+{
+"history": [
+{
+"said": "play music for a run",
+"played": "Stronger by Kanye West"
+}
+],
+"playing": "Stronger by Kanye West",
+"before": "Teardrop by Massive Attack",
+"said": "I'm cooling down now",
+"kind": "request",
+"has": [
+"cool|calm|slow|relax|mellow"
+],
+"hasnt": []
+}
+]

@@ -1,0 +1,40 @@
+CPU research run, 23 December 2026. Timing units here are milliseconds unless stated.
+First and top three are counts. Positive queries precede absent queries.
+auto+ means correct suggestions. Paired false removes the correct song.
+Paired false applies only to melody searches. Omitted on the timing-only baseline.
+
+recorded2
+bytes 18350080 clip seconds min/median/max [5.55875    5.97471875 8.        ]
+enrolled 16
+native N 16 8 top1/3 8 8 auto+/wrong/absent 5 0 0 empty+ 0 paired false 0 hint1/3 8 11 ms p50/95 [18.369 26.216]
+enrolled 16
+tiny N 16 8 top1/3 10 11 auto+/wrong/absent 4 0 0 empty+ 0 paired false 0 hint1/3 11 11 ms p50/95 [308.185 348.147]
+
+test
+enrolled 127
+hum N 128 64 top1/3 127 127 auto+/wrong/absent 109 0 0 empty+ 0 paired false 0 hint1/3 127 127 ms p50/95 [32.141 52.105]
+whistle N 128 64 top1/3 111 112 auto+/wrong/absent 89 0 0 empty+ 0 paired false 0 hint1/3 112 115 ms p50/95 [34.19  48.932]
+bad N 128 64 top1/3 52 84 auto+/wrong/absent 0 0 0 empty+ 0 paired false 0 hint1/3 64 95 ms p50/95 [28.238 49.373]
+fragment N 128 64 top1/3 111 120 auto+/wrong/absent 35 0 1 empty+ 7 paired false 0 hint1/3 114 120 ms p50/95 [22.722 37.13 ]
+tap N 128 64 top1/3 0 0 auto+/wrong/absent 0 0 0 empty+ 128 paired false 0 hint1/3 0 0 ms p50/95 [2.55  4.796]
+timing only N 128 64 top1/3 127 128 auto+/wrong/absent 0 0 0 empty+ 0 hint1/3 127 128 ms p50/95 [0.582 1.911]
+
+neural
+enrolled 127
+hum N 128 64 top1/3 127 127 auto+/wrong/absent 97 0 0 empty+ 1 paired false 0 hint1/3 127 127 ms p50/95 [302.018 456.062]
+
+text
+text 1 False ranks [1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1] top1/3 12 16 ties 7 no overlap 0 ms [0.00935403 0.04861499]
+text 1 True ranks [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] top1/3 16 16 ties 1 no overlap 0 ms [0.03693748 0.30564598]
+text 2 False ranks [1, 2, 1, 1, 5, 2, 3, 8, 9, 10, 1, 1, 2, 14, 2, 16] top1/3 5 10 ties 14 no overlap 6 ms [0.0100215  0.01884349]
+text 2 True ranks [1, 1, 1, 1, 1, 1, 1, 3, 1, 2, 1, 1, 1, 2, 1, 3] top1/3 12 16 ties 5 no overlap 0 ms [0.0122505  0.01727122]
+
+gemma
+load seconds 5.114875958010089 rss 5324963840
+English top1/3 16 16 ranks [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] max cosine min/median/max known [0.75559175 0.81349117 0.87277591] absent - ms p50/95 [220.18181201 239.14909351] maxrss 5324963840
+Danish top1/3 11 16 ranks [2, 2, 2, 3, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1] max cosine min/median/max known [0.65174371 0.75554878 0.81722897] absent - ms p50/95 [239.57095799 262.98093727] maxrss 5324963840
+bytes 18350080 clip seconds min/median/max [5.55875    5.97471875 8.        ]
+real top1/3 4 7 max cosine min/median/max known [0.91219866 0.97388121 0.98600149] absent [0.88945562 0.93556502 0.9835794 ] ms p50/95 [ 3987.86558298 15973.00363379] maxrss 5324963840
+arranged top1/3 3 6 ranks [1, 1, 2, 3, 14, 1, 6, 7, 16, 3, 4, 10, 12, 12, 13, 7] max cosine min/median/max known [0.81287485 0.84536809 0.91575772] absent [0.86020279 0.87320906 0.89048707] ms p50/95 [ 3146.18016651 63686.48561436] maxrss 5324963840
+native arranged enrolled 16
+native arranged N 16 8 top1/3 1 2 auto+/wrong/absent 0 0 0 empty+ 0 paired false 0 hint1/3 2 4 ms p50/95 [20.903 30.275]

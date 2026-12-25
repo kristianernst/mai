@@ -1,0 +1,12 @@
+Models/DomainModels.swift 8db803b0eb13e2197f9e4b343cdc3f38ce19194729eb9e320d5e8dfa27f7a5dc
+Memory/TasteMemory.swift 7f2b858b1191c4192475d13e4095961fa8f7cfc5b94b02972dcb99a6150d4ad6
+Memory/LocalCatalog.swift 1d0765ae0bd6a7a8dc08db4395d93a64a8fbc784765f04a891cd442d96496a59
+variant / queue key equal / heart key equal / catalog title equal
+Halo true true true
+Halo (Official Audio) true false true
+Halo (Live) true false false
+Halo (Club Remix) true false false
+Halo (Sped Up) true false false
+Halo - Live false false false
+Hálo false false true
+Halo (Part Two) true false false

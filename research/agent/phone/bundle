@@ -1,0 +1,56 @@
+#!/bin/zsh
+# Maintainers only. Xcode copies the generated resources directly into Juju.
+set -eu
+if (( $# > 1 )) || [[ -n ${1:-} && $1 != --check ]]; then
+    echo "Usage: $0 [--check]" >&2
+    exit 2
+fi
+source_dir=${0:A:h}
+resources="${source_dir:h:h:h}/Mai/Resources"
+pi="$(npm --offline root -g)/@earendil-works/pi-coding-agent"
+if [[ $(bun --version) != 1.3.14 ]]; then
+    echo "Use Bun 1.3.14 to reproduce the bundled code." >&2
+    exit 1
+fi
+for package in . node_modules/@earendil-works/{pi-agent-core,pi-ai} node_modules/typebox; do
+    version=1.4.0
+    if [[ $package == node_modules/typebox ]]; then version=1.3.27; fi
+    manifest="$pi/$package/package.json"
+    if [[ ! -f $manifest ]] || [[ $(node -p 'require(process.argv[1]).version' "$manifest") != $version ]]; then
+        echo "Expected $version in $manifest. Use the global npm installation of Pi 1.4.0." >&2
+        exit 1
+    fi
+done
+
+stage=$(mktemp -d)
+trap 'rm -f "$stage"/{node_modules,loop.js,platform.js,PhonePi.txt,PhonePi-Licenses.txt,build.json}; rmdir "$stage"' EXIT
+cd "$stage"
+cp "$source_dir"/{loop,platform}.js .
+ln -s "$pi/node_modules" node_modules
+bun build loop.js --no-install --no-env-file --target=browser --format=iife --minify --outfile=PhonePi.txt --metafile=build.json
+
+# A new dependency would also need a notice. Nothing may load at runtime.
+node <<'JS'
+const outputs = Object.values(require("./build.json").outputs)
+const [bundle] = outputs
+if (outputs.length !== 1 || bundle.imports.length) throw Error("Expected one self-contained bundle")
+for (const [file, input] of Object.entries(bundle.inputs)) {
+    if (!input.bytesInOutput || ["loop.js", "platform.js"].includes(file)) continue
+    const name = file.split("node_modules/").pop()
+    if (!/^(@earendil-works\/pi-(agent-core|ai)|typebox)\//.test(name)) throw Error("Review license for " + file)
+}
+JS
+{
+    echo 'Pi Agent Core and Pi AI, Copyright (c) 2025 Mario Zechner'
+    echo 'The following MIT license covers both Pi and TypeBox.'
+    cat node_modules/typebox/license
+} > PhonePi-Licenses.txt
+
+for file in PhonePi.txt PhonePi-Licenses.txt; do
+    if [[ ${1:-} == --check ]]; then
+        cmp "$file" "$resources/$file"
+    else
+        cp "$file" "$resources/$file"
+    fi
+done
+shasum -a 256 PhonePi.txt PhonePi-Licenses.txt

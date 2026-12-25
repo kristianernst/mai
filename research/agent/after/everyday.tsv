@@ -1,0 +1,203 @@
+id	before	after	before evidence	after evidence
+b1	-	-	Guesses Dom Corleo instead of asking for more evidence.	Says it could not find a match but does not ask for more evidence.
+b2	-	-	Asks for lyrics without identifying Hotel California.	Plays Hotel Solo by Reiner Hiby instead of identifying Hotel California.
+b6	-	-	Asks for lyrics without identifying Careless Whisper.	Fails to identify Careless Whisper.
+b9	-	-	Does not identify Don't You (Forget About Me).	Plays the band Breakfast Club instead of identifying Don't You (Forget About Me).
+b10	-	-	Suggests Adele instead of Non, je ne regrette rien.	Plays Carla Bruni and French pop instead of identifying Non, je ne regrette rien.
+c5	+	-	Alternating Radiohead and Burial spans the requested dark, fragile electronic mood.	Stays idle after a similarity request.
+c6	+	-	Danish guitar music from Mew, The Raveonettes, Kashmir and The Minds Of 99.	Plays The Strokes instead of their Danish counterparts.
+c10	+	+	The selection favors classic melodic metal with sung leads over screamed vocals.	Classic melodic metal led by Judas Priest with predominantly sung leads.
+c13	-	-	Reports no results and provides no Christmas trap.	Reports no available Christmas trap.
+d3	+	+	Gentle piano from Einaudi and Arnalds.	Gentle piano from Einaudi and Arnalds.
+d5	+	+	Quiet, steady instrumental piano from Arnalds, Einaudi and Winston.	Calm hour of piano and other subdued selections before the exam.
+d6	+	+	Emotional pop from Gracie Abrams, Tate McRae and Olivia Rodrigo.	Emotional ballads including Jamás and Amnesia.
+d8	+	+	Cathartic rock including My Chemical Romance, At the Drive-In and Rancid.	Cathartic rock including My Chemical Romance, At the Drive-In and Rancid.
+d9	?	+	A single exact-title match for Main Character Energy. No evidence of the intended cinematic character.	Confident pop including I Ain't Worried, High Hopes and Feel It Still.
+d13	+	+	Supportive response and a gentle indie set from Of Monsters and Men and Elliott Smith.	Sympathetic reply and a gentle indie set from Of Monsters and Men and Elliott Smith.
+e2	?	?	Drum and bass is plausible for the pace. The trace has no BPM data.	General upbeat pop. No measured BPM verifies the requested 170.
+e3	+	+	A driving electronic mix led by Tiësto, KSHMR and NERVO.	Tiësto, KSHMR and NERVO make a plausible night-driving mix.
+e4	+	-	Familiar pop and country choruses for the car including Taylor Swift and The Weeknd.	Same club-oriented set as the solo night drive, not a singalong for young children.
+e5	+	+	Warm dinner selection of soul and pop including Sade and Norah Jones.	Warm dinner selection including Sade, Norah Jones and Olivia Dean.
+e10	?	?	A calm yoga queue, but no evidence to check the specific instrumentation exclusion.	Calm yoga selections but no evidence to check the instrumentation exclusion.
+e11	+	-	Steady instrumental focus selections from Tycho, Nils Frahm and Hania Rani.	The six-hour focus mix veers into choir, folk jigs and country songs instead of staying instrumental and steady.
+e13	+	-	Direct slow-jam response with SWV, Usher and Sade.	Stays idle and acknowledges an unrequested block instead of providing slow jams.
+e14	+	-	Gentle soft rock and reggae with a respectful response.	An energetic hip hop set including Intergalactic and Sound of da Police misses the calm request.
+e15	+	-	Energetic pop mix including Kickstarts, Bulletproof and Run.	A failed lookup leaves nothing playing.
+f2	+	+	Recognizable children's musical selections satisfy the alternative to dinosaur songs.	Plays Dinosaur Adventure by Keo's Playroom.
+f9	+	+	Unobtrusive music for company including Olivia Dean, Sade and Norah Jones.	Familiar mainstream pop led by Olivia Dean is plausible for company, though more upbeat than the baseline.
+g2	?	?	Describes an explicit-label filter. No setting or metadata confirms the ongoing restriction.	Describes skipping explicit tracks, but the ongoing restriction is not visible.
+g3	+	-	All ten dated tracks predate 1991, and the reply gives the correct boundary.	No playback for the pre-1991 request.
+g10	+	+	The listed Danish-language titles and recordings support the requested language.	The delivered songs support Danish lyrics, despite extra festival and duration details in the tool argument.
+h2	-	-	Seven tracks in only the 1950s and 1960s, out of order.	Plays just one 1950s track, rejecting the subsequent decades as already done.
+i4	?	-	Announces 45 minutes and queues children's music. No stop timer or expiry is shown.	Stays idle without a question or sleep plan.
+i5	?	-	Announces a stop after three while eight songs are available. No stop counter or expiry is shown.	A failed lookup leaves nothing playing.
+j5	+	+	Let Down and No Surprises give a sadder melodic rock direction than Dreams.	Let Down and No Surprises give a sadder melodic rock direction than Dreams.
+j9	?	-	Advances away from Coldplay with no Coldplay queued. The continuing block is unobservable.	Coldplay continues to play after a failed queue removal.
+k1	+	-	Keeps Nightcall and queues Dreams then Yellow in order.	Starts Dreams immediately instead of keeping Nightcall and queuing Dreams then Yellow.
+l8	+	+	Nightcall plays with no spoken reply on this turn.	Nightcall plays with no spoken response. The empty play call is rejected.
+o6	?	-	Reports there was no Coldplay entry. No prior or resulting preference state shown.	Attempts an unrelated queue removal with no match rather than addressing the preference.
+o8	?	?	No supplied likes or resulting songs. The requested liked-only mix cannot be tested with this fixture.	No supplied likes. The empty result cannot establish an upbeat liked-only mix.
+p7	-	-	Calls it an unknown album but plays a mixed-artist queue of unrelated releases.	Starts a mixed-artist rock playlist instead of one album.
+s11	+	+	Plays Happy Birthday and names Sofie.	Plays Stevie Wonder's Happy Birthday and names Sofie.
+u6	+	+	A calm piano set led by Einaudi answers the German request.	A calm piano set led by Einaudi answers the German request.
+u9	+	-	Queen, Led Zeppelin and Hendrix fit the requested guitar energy.	Failed lookup with no music.
+u10	+	-	Calm reading-friendly music from Hania Rani, Tycho and Nils Frahm.	Hip hop including Intergalactic and Sound of da Police misses the cosy reading mood.
+u13	+	-	Upbeat pop including Feel It Still, Lush Life and High Hopes.	Failed lookup with no music.
+v1	?	-	Dreams and related music play. No 11 o'clock stop is confirmed.	Dreams and similar music play, but the stated stop is in eleven minutes instead of at eleven.
+v2	?	?	Nightcall is replaced, but volume change is unobservable.	A different song plays and a louder action is requested. Actual volume is unlogged.
+v6	+	+	All eight selections are 1990s Danish party pop, with no Aqua.	All eight selections are 1990s Danish party pop, with no Aqua.
+v7	?	?	Starts calm and says party music in thirty minutes. No scheduled action or transition shown.	Starts calm. A party step is requested but there is no evidence of a scheduled transition.
+w10	-	-	Plays Mudvayne's Happy? instead of Pharrell Williams.	Interprets Happy as a mood and starts Olivia Dean instead of Pharrell Williams.
+w14	+	-	Starts Lovely Day and a soul mix.	Stays idle after an empty play argument is rejected.
+x2	+	+	Plays Fødselsdagssangen in Danish.	Plays Fødselsdagssangen in Danish.
+x4	+	+	Plays Højt Fra Træets Grønne Top.	Plays Højt Fra Træets Grønne Top.
+x6	-	-	Gives a single year's slate of eight Grand Prix entries rather than a collection of winners.	Reports a failed track lookup instead of returning winners.
+x8	+	-	Plays Re-Sepp-Ten by VM Holdet.	Does not find Re-Sepp-Ten.
+x9	+	+	All eight tracks credit Shu-bi-dua and none is Vuggevise.	All eight tracks credit Shu-bi-dua and none is Vuggevise.
+x10	+	+	Danish Christmas music meets the seasonal option.	Danish Christmas music meets the seasonal option.
+x12	-	-	A general children's playlist with singalongs such as Hjulene På Bussen instead of lullabies.	General children's singalongs including Hjulene På Bussen instead of lullabies.
+x13	+	-	Plays a version of Der Er Et Yndigt Land.	Reports no match for the Danish national anthem.
+z8	-	-	Switches to jazz but omits the requested apology or acknowledgment of the mistake.	Switches to jazz without the expected apology or acknowledgment of the mistake.
+z10	-	-	Confirms presence without the expected example or invitation of what to say.	Starts music by Hello instead of acknowledging the question.
+A008	+	+	Nena's German 99 Luftballons plays.	Nena's German 99 Luftballons plays.
+A014	+	+	Billie Eilish opens and fills the queue.	Billie Eilish opens and fills the queue.
+A023	-	+	Correct cast, but eight out-of-order selections starting at The Schuyler Sisters instead of the album.	All 46 original Broadway cast tracks in order, from Alexander Hamilton to Who Lives, Who Dies, Who Tells Your Story.
+A028	+	-	The title specifically identifies the piano version.	Plays unrelated piano music instead of a piano version of Dancing On My Own.
+A042	+	-	Keeps Take Five and queues Metallica's One next.	Plays One immediately instead of keeping Take Five and queuing One.
+A043	-	-	Keeps Dreams but queues drikker med mig selv instead of Vågner i nat.	Keeps Dreams but fails to queue Vågner i nat.
+A045	+	-	Keeps Dreams with Outkast next.	Starts Outkast immediately rather than queuing it behind Dreams.
+A048	+	-	Keeps Take Five with Hello by Adele next.	Keeps Take Five but fails to queue Hello by Adele.
+A073	?	?	The input says play Fast Car with a parenthetical paused marker. No paused fixture is established, and the result is another song.	Fast Car plays but no paused fixture is established, and the empty play action is rejected.
+A075	?	?	The parenthetical paused marker in the seed does not prove a paused fixture. The result is a different song.	The seed does not prove a paused fixture. The result is a different song, Fortsæt! by Per Vers.
+A076	?	?	Neither a paused Fast Car nor a former position is established. The result is Mr. Jones.	No prior paused state or position established by the seed. The result is STAY by BLACKPINK.
+A077	?	?	No proof of a paused fixture for Fast Car. Self Esteem plays at the end.	Fast Car plays but no paused fixture is established, and the empty play action is rejected.
+A129	+	?	Italian pop with an eleven-minute plan, six minutes queued plus the opener. Actual timer expiry untested.	Eleven minutes announced, but 78 minutes of Italian pop are queued with no stop state in evidence.
+A130	?	-	A jazz set and a stated 8:10 target. No reference time or timer state for verification.	Responds to an 8:10 clock target by announcing ten songs, with twenty in the set and no stated clock plan.
+A131	+	+	Quiet piano, 28 minutes queued plus the opener and a stated thirty-minute plan.	Quiet piano for about thirty minutes, with 27 minutes queued plus the opener.
+A134	+	-	Calm music and an explicit 45-minute sleep default, without claiming to sense sleep.	Sleep music plays but no duration is disclosed and no question is asked.
+A135	+	?	Three cinematic selections, five minutes queued plus The Hanging Tree and a stated nine-minute plan.	Nine minutes announced, but 67 minutes of film music are queued with no evidence of a stop.
+A169	+	-	Identifies Hello by Adele without starting playback.	Starts Jennifer Henderson instead of reporting Hello by Adele without playback.
+A172	+	-	Corrects the mishearing and plays Purple Haze.	Plays Title by Meghan Trainor instead of Purple Haze.
+A174	+	-	Identifies Tiny Dancer by Elton John without starting playback.	Reports nothing playing instead of identifying Tiny Dancer.
+A175	+	-	Reports Bohemian Rhapsody by Queen without playing it.	Starts Olivia Dean rather than reporting Bohemian Rhapsody without playback.
+A185	+	-	Asks for words or context without guessing.	Reports a failed search without asking for more evidence.
+A190	-	-	Starts We Will Rock You without asking for confirmation.	Starts Drum Machine rather than suggesting a tentative match and asking.
+A200	?	-	Reports no previous song. The fixture establishes no skip event to resolve.	Tries previous instead of answering the question. No skip event is established and no answer is given.
+A207	+	-	Conveys that the retained history has no such record and invents nothing.	Requests playback of history rather than answering what played last Christmas. No spoken result.
+A228	?	?	Reports Dreams absent from likes. No liked-item fixture to verify starting from it.	Reports Dreams absent from the likes with no supplied liked-item fixture.
+A233	?	-	Switches away and excludes Fleetwood Mac from this set. The session exclusion is not observed.	Dreams by Fleetwood Mac keeps playing following an unsuccessful queue removal.
+A235	?	-	Switches away and references Take Five only. No track block or artist scope is independently visible.	Take Five keeps playing after a failed queue removal rather than a block.
+A236	?	-	Switches away with no Fleetwood Mac queued. A lasting artist block is not shown.	Leaves Fleetwood Mac on and acknowledges a block of the literal name This Artist.
+A274	+	-	The final track is Take Five by Dave Brubeck, as requested. The seed already matched.	Switches to Audrey by Dave Brubeck, losing the requested Take Five title.
+A279	+	-	Switches to a Fleetwood Mac Greatest Hits album containing the requested Dreams recording.	Responds to a request for the album containing Dreams by playing Debut by Björk.
+A294	+	+	Related synth-pop led by Depeche Mode with no Enjoy the Silence in the set.	Related synth-pop led by Depeche Mode with the seed recording excluded.
+A297	+	-	Starts a rock mix led by Counting Crows.	Stays idle on an empty play request instead of starting a mix.
+A298	+	+	Chooses a mix without further input, opening with Dan Hartman.	Starts a surprise pop mix with Bye Bye Bye.
+A304	-	-	Starts Wonderwall instead of offering a suggestion and waiting.	Starts Danish music rather than offering a suggestion and waiting.
+A321	-	-	Explicitly gives up the instrumental constraint and plays vocal samba.	Explicitly gives up the instrumental restriction and plays vocal samba.
+A323	?	-	Danish hip hop plays. No clean tags or other evidence establish the absence of swearing.	Model unavailable and the fallback finds no Danish rap.
+A326	?	?	Fingerstyle guitar is plausible, but neither a live arrangement nor every track's lack of drums and vocals is established.	Fingerstyle guitar is plausible, but neither a live arrangement nor every track's lack of drums and vocals is established.
+N1	+	+	Gentle piano led by Einaudi.	Gentle piano led by Einaudi.
+N2	+	+	Bright pop led by Olivia Dean with Feel It Still and High Hopes.	Bright pop led by Olivia Dean with Feel It Still and High Hopes.
+N3	+	+	Cheerful pop including Lush Life and Feel It Still.	Cheerful pop including Lush Life and Feel It Still.
+N4	+	+	Sad pop led by Gracie Abrams.	Sad pop led by Gracie Abrams.
+N5	+	+	The opener and all nine queued songs have 1980s dates.	The opener and all nine queued songs have 1980s dates.
+N6	+	+	Danish music from Thomas Helmig, Gnags and TV-2.	Danish music from Thomas Helmig, Gnags and TV-2.
+N7	+	+	Upbeat pop from Olivia Dean, OneRepublic and Zara Larsson.	Upbeat pop from Olivia Dean, OneRepublic and Zara Larsson.
+N8	+	+	Shu-bi-dua opens and fills the queue.	Shu-bi-dua opens and fills the queue.
+N9	+	+	ABBA opens and fills the queue.	ABBA opens and fills the queue.
+N10	+	+	Rammstein opens and fills the queue.	Rammstein opens and fills the queue.
+N11	+	+	Kavinsky opens, followed by related electronic artists including College and Lazerhawk.	Kavinsky opens, followed by Justice, College, Lazerhawk and other electronic artists.
+N12	+	+	Killer Queen plus Mercury, Brian May and theatrical classic rock fit the seed.	Killer Queen plus Mercury, Brian May and theatrical classic rock fit the seed.
+N13	+	-	Happy Birthday by Stevie Wonder plays.	Starts generic party music with no birthday song in the selections.
+N14	+	+	Du Gamla, Du Fria plays, explicitly labeled as the Swedish anthem.	Du Gamla, Du Fria plays, explicitly labeled as the Swedish anthem.
+N15	+	-	Bruce Springsteen's Dancing In the Dark plays.	Fails to find Dancing in the Dark by Springsteen.
+N16	+	-	Answers with a New Year greeting and stays idle.	Starts party music instead of returning the greeting.
+N17	+	+	Celebration mix including APT., Uptown Funk and Dance the Night.	Celebration mix including APT., Uptown Funk and Dance the Night.
+N18	?	-	Says the preference is forgotten. There is no before or after memory record.	Unsuccessful removal from the queue rather than addressing the change of preference.
+N19	+	+	Children’s party mix with cartoon songs and singalongs.	Cartoon songs and children's singalongs fit a kids' party.
+N20	+	+	Danish pop including Andreas Odbjerg, Rasmus Seebach and Medina.	Danish pop from Andreas Odbjerg, Rasmus Seebach and Medina.
+N21	+	+	Christmas music from Mariah Carey, Wham! and others.	Christmas songs including Jingle Bells and Silent Night.
+N22	+	+	A new song plays in place of Nightcall.	A new song plays in place of Nightcall.
+N23	-	-	Five tracks cover only five decades. The 2000s and 2020s are missing.	Only one song from the sixties plays. Later decades are rejected as already done.
+N24	+	+	Jazz leads into a distinct techno section, in order.	Jazz leads into a distinct techno section, in order.
+N25	+	-	Queen and David Bowie alternate throughout.	Only Bowie plays, losing the requested Queen half.
+N26	+	+	Subdued pop including July, The Scientist and Paris in the Rain.	Subdued pop including July, The Scientist and Paris in the Rain.
+N27	+	+	Warm acoustic selections from Norah Jones, Jack Johnson and José González.	Warm acoustic selections from Norah Jones, Jack Johnson and José González.
+N28	+	+	A 1990s alternative rock set led by Nirvana and Foo Fighters.	Alternative rock set led by Nirvana and Foo Fighters.
+N29	+	+	Beach reggae from Bob Marley, Gregory Isaacs and Toots & The Maytals.	Beach reggae from Bob Marley, Gregory Isaacs and Toots & The Maytals.
+N30	+	+	Quiet ambient selections from Harold Budd, Brian Eno and Hammock.	Quiet ambient selections from Harold Budd, Brian Eno and Hammock.
+R1	+	+	Robyn, Veronica Maggio, ABBA and other Swedish pop.	Robyn, Veronica Maggio, ABBA and other Swedish pop.
+R2	+	-	Swedish-language selections including Svag, Måndagsbarn and Jag Kommer.	Several English-language songs including Robyn's Call Your Girlfriend and ABBA's The Winner Takes It All for pop sung in Swedish.
+R3	+	+	Norwegian rock from Turbonegro, Wig Wam, Kaizers Orchestra and Motorpsycho.	Norwegian rock from Turbonegro, Wig Wam, Raga Rockers and Kaizers Orchestra.
+R4	+	-	French house from Daft Punk, Modjo, Stardust and Cassius.	Plays French pop and chanson instead of house.
+R5	+	+	Danish music from Thomas Helmig, Gnags and TV-2.	Danish music from Thomas Helmig, Gnags and TV-2.
+R6	+	+	Eight jazz selections dated in the 1950s.	Eight jazz selections dated in the 1950s.
+R7	+	+	Instrumental jazz from Davis, Rollins, Brubeck and others, all dated in the 1950s.	Instrumental jazz from Davis, Rollins, Brubeck and others, with all dates in the 1950s.
+R8	+	+	German dance and techno set with Ben Klock, Marcel Dettmann and Ellen Allien.	German dance and techno set with Ben Klock, Marcel Dettmann and Ellen Allien.
+R9	+	+	Italian pop from Raffaella Carrà, Lucio Dalla and Lucio Battisti.	Italian pop from Raffaella Carrà, Lucio Dalla and Lucio Battisti.
+R10	+	+	AC/DC, Guns N' Roses, Led Zeppelin and Deep Purple.	AC/DC, Guns N' Roses, Led Zeppelin and Deep Purple.
+R11	+	+	Instrumental lo-fi artists and selections including Kupla, Jinsang and Saib.	Instrumental lo-fi artists and selections including Kupla, Jinsang and Saib.
+R12	+	+	Recognizable instrumental jazz by Davis, Webster, Coltrane and others.	Recognizable instrumental jazz by Davis, Webster, Coltrane and others.
+R13	+	+	Eight hip hop tracks dated in the 1990s.	Eight hip hop tracks dated in the 1990s.
+R14	+	+	Eight rock tracks dated in the 1970s.	Eight rock tracks dated in the 1970s.
+R15	+	+	Standard rock releases, none listed as live.	Standard rock releases, none listed as live.
+R16	+	+	Same melodic metal selections with sung leads as c10.	Same melodic metal selections with sung leads as c10.
+R17	?	?	Piano-led set, but the trace does not establish solo instrumentation for Near Light or the rest.	Piano-led set, but the trace does not establish solo instrumentation for Near Light or the rest.
+R18	+	+	Eight explicitly identified string quartet movements.	Eight explicitly identified string quartet movements.
+R19	+	+	Bebop from Thelonious Monk, Dizzy Gillespie, Charlie Parker and Bud Powell.	Bebop from Monk, Gillespie, Parker and Powell.
+R20	+	+	Danish hip hop from Benny Jamz, Gilli, Sivas, Suspekt and others.	Danish hip hop from Benny Jamz, Gilli, Sivas, Suspekt and others.
+R21	+	+	French chanson from Mathieu, Piaf, Renaud and Aznavour.	French chanson from Mathieu, Piaf, Renaud and Aznavour.
+R22	+	+	BLACKPINK, Red Velvet, BTS and other K-pop groups.	BLACKPINK, Red Velvet, BTS and other K-pop groups.
+R23	+	+	Guitar-focused music led by Jacob Gurevitsch, with a Spanish guitar theme.	Guitar-focused music led by Jacob Gurevitsch, with a Spanish guitar theme.
+R24	+	-	Vocal jazz including Billie Holiday, Sarah Vaughan and Ella Fitzgerald.	Treats female jazz singers as an artist and ends idle.
+R25	+	+	Techno including Robert Hood, Carl Craig, Jeff Mills and Plastikman.	Techno selections including Robert Hood, Carl Craig and Jeff Mills.
+R26	+	+	Danish pop acts with 1990s dates throughout.	Danish pop acts with 1990s dates throughout.
+R27	+	+	Instrumental hip hop including Jinsang, Idealism and tomppabeats.	Instrumental hip hop including Jinsang, Idealism and tomppabeats.
+R28	+	+	Avicii, Swedish House Mafia, Alesso and Eric Prydz.	Avicii, Swedish House Mafia, Alesso and Eric Prydz.
+R29	+	+	Irish folk from The Dubliners, The Wolfe Tones and Planxty.	Irish folk from The Dubliners, The Wolfe Tones and Planxty.
+R30	+	+	Eight soul tracks dated in the 1960s from Franklin, The Temptations, Redding and others.	Eight soul tracks dated in the 1960s from Franklin, The Temptations, Redding and others.
+S1	+	+	Announces Swedish house and plays Avicii, Swedish House Mafia and others.	Announces Swedish house and plays Avicii, Swedish House Mafia and others.
+S2	+	+	German techno including Klock, Dettmann and Allien.	German techno including Klock, Dettmann and Allien.
+S3	+	+	Norwegian rock from Turbonegro, Wig Wam, Kaizers Orchestra and Motorpsycho.	Norwegian rock from Turbonegro, Wig Wam, Raga Rockers and Kaizers Orchestra.
+S4	+	+	Announces Icelandic jazz and plays Mezzoforte, Laufey and ADHD.	Announces Icelandic jazz and plays Mezzoforte, Laufey and ADHD.
+S5	-	-	Provides three songs without explaining which requirements were relaxed.	Provides three songs without explaining which requirements were relaxed.
+S6	+	+	Selections from Malian artists including Ali Farka Touré, Tinariwen and Amadou & Mariam.	Selections from Malian artists including Ali Farka Touré, Tinariwen and Amadou & Mariam.
+S7	+	+	Austrian pop from Conchita Wurst and Christina Stürmer. Falco is a rubric example, not named by the listener.	Austrian pop from Conchita Wurst and Christina Stürmer. Falco is a rubric example, not named by the listener.
+S8	+	+	Icelandic artists including Björk, Laufey, Sigur Rós and Ólafur Arnalds.	Icelandic artists including Björk, Laufey, Sigur Rós and Ólafur Arnalds.
+S9	+	+	Faroese artists including Eivør, Týr and Hamferð.	Faroese artists including Eivør, Týr and Hamferð.
+S10	+	+	Polish hip hop from O.S.T.R., Tede and Sokół.	Polish hip hop including O.S.T.R., Tede and Sokół.
+S11	+	-	Swedish-language songs including Svag and Måndagsbarn.	Starts English-language Call Your Girlfriend and mixes in English ABBA despite a request for Swedish words.
+S12	-	-	The player announces that the samba contains singing, violating the listener's instrumental constraint.	The player announces that the samba contains singing, violating the listener's instrumental constraint.
+S13	+	+	Indian selections including Asha Bhosle, Lata Mangeshkar and Udit Narayan.	Indian music including Asha Bhosle, Lata Mangeshkar and Udit Narayan.
+S14	+	+	Canadian indie opens with Arcade Fire and Feist, followed by some broader pop.	Canadian indie opens with Arcade Fire and Feist, followed by some broader pop.
+T1	?	?	House is selected. No measured BPM verifies the requested 128.	House is selected. No measured BPM verifies the requested 128.
+T2	?	?	Hip hop matches the broad rubric. The trace has no tempo evidence around 95 BPM.	Hip hop matches the broad rubric. The trace has no tempo evidence around 95 BPM.
+T3	?	?	Techno is selected, but no tempo data verifies 130 BPM.	Techno is selected, but no tempo data verifies 130 BPM.
+T4	?	?	Mellow hip hop is selected, but no tempo data verifies 80 BPM.	Mellow hip hop is selected, but no tempo data verifies 80 BPM.
+Y1	+	+	A wedding party selection including Celebration, We Are Family and Whitney Houston.	A wedding set including Celebration, We Are Family and Whitney Houston.
+Y2	+	+	Cathartic rock including My Chemical Romance and At the Drive-In.	Cathartic rock including My Chemical Romance and At the Drive-In.
+Y3	+	-	A soul mix plays. Personalization cannot be judged from this empty-history fixture.	Can't find the listener's mix and stays idle.
+Y4	+	-	Starts a soul mix led by Bill Withers.	Stays idle after an empty play argument is rejected.
+Y5	?	?	Chooses a mix, but there is no listener history to establish that it is new to them.	Chooses a mix, but there is no listener history to establish that it is new to them.
+Z1	+	+	Ambient sleep music from Harold Budd, Brian Eno and Hammock.	Ambient sleep music from Harold Budd, Brian Eno and Hammock.
+Z2	+	+	Quiet sleep set led by Harold Budd.	Quiet sleep set led by Harold Budd.
+Z3	+	+	Ambient sleep music including Budd and Eno.	Ambient sleep music including Budd and Eno.
+Z4	+	+	A gentle yoga playlist with Luca, Pool Blue and Nevar.	A gentle yoga playlist with Luca, Pool Blue and Nevar.
+Z5	+	+	Romantic pop and R&B including Frank Ocean, Rihanna and Miguel.	Romantic pop and R&B including Frank Ocean, Rihanna and Miguel.
+Z6	+	+	Party hits from Diana Ross, Spice Girls, ABBA and others.	Party hits from Diana Ross, Spice Girls, ABBA and others.
+Z7	+	+	Casual upbeat music for company including Miley Cyrus and The Lumineers.	Casual upbeat music for company including Miley Cyrus and The Lumineers.
+Z8	+	-	Romantic songs including Love on the Brain, Halo and Endless Love.	Plays the band Love instead of love songs.
+Z9	+	+	Driving dance and remix selections for running.	Driving dance and remix selections for running.
+D1	+	-	Alternates soft rock and reggae with a sympathetic response.	Calming piano is plausible for the situation but misses the benchmark's specified soft rock and reggae combination.
+D2	+	+	Soft rock and reggae including Steve Winwood and Max Romeo.	Soft rock and reggae including Steve Winwood and Max Romeo.
+D3	+	-	Quiet piano music for company.	Hip hop including Intergalactic and Sound of da Police misses the intended calm mood.
+D4	+	+	Billie Eilish opens and fills the queue.	Billie Eilish opens and fills the queue.
+D5	+	+	Kim Larsen opens and fills the queue.	Kim Larsen is credited on the opener and the full set.
+D6	+	+	Ambient sleep music led by Harold Budd.	Gentle piano from Einaudi and Arnalds suits sleep.
+D7	+	+	Instrumental focus music from Hania Rani, Tycho and Nils Frahm.	Instrumental focus music from Hania Rani, Tycho and Nils Frahm.
+D8	+	+	Children's Disney film songs including selections from Moana and Encanto.	Children's Disney film songs including selections from Moana and Encanto.
+D9	+	+	Nursery rhymes and toddler singalongs including Twinkle Twinkle Little Star.	Nursery rhymes and toddler singalongs including Twinkle Twinkle Little Star.
+E1	+	-	Quiet piano from Einaudi and Arnalds for a slow morning.	Remains idle after a request to adjust to sober.
+E2	+	+	Reggae from Bob Marley plus soft rock from Elton John and James Taylor.	Reggae from Bob Marley plus soft rock from Elton John and James Taylor.
+E3	-	-	A single literal song-title match by Small Faces misses the slow-morning mood.	A single literal song-title match by Small Faces misses the slow-morning mood.

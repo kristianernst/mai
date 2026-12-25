@@ -1,37 +1,59 @@
 import Foundation
 
+protocol LyricsProviding: Sendable {
+    func lyrics(for track: Track) async -> TrackLyrics
+    func clearCache() async
+}
+
+extension LyricsProviding {
+    func clearCache() async {}
+}
+
 /// Fetches time-synced LRC and plain lyrics from LRCLIB (zero API key required),
-/// with normalized-title fallback for YouTube Music/remastered titles and bounded in-memory caching.
-actor LyricsService {
+/// with normalized-title fallback for remastered titles and bounded in-memory caching.
+actor LyricsService: LyricsProviding {
     private let session: URLSession
     private var cache: [String: TrackLyrics] = [:]
     private var cacheOrder: [String] = []
     private let maxCacheEntries = 64
+    private var generation: UInt64 = 0
 
-    init(session: URLSession = .shared) {
+    init(session: URLSession = .maiMedia) {
         self.session = session
     }
 
+    func clearCache() async {
+        generation &+= 1
+        cache.removeAll()
+        cacheOrder.removeAll()
+    }
+
     func lyrics(for track: Track) async -> TrackLyrics {
-        if let cached = cache[track.id] {
+        let key = "\(track.provider.rawValue):\(track.id)"
+        if let cached = cache[key] {
             return cached
         }
 
         #if DEBUG
         if track.provider == .ambient {
             let preview = previewLyrics(for: track)
-            store(preview, for: track.id)
+            store(preview, for: key)
             return preview
         }
         #endif
 
-        switch await fetchFromLRCLIB(track: track) {
+        let version = generation
+        let result = await fetchFromLRCLIB(track: track)
+        guard version == generation, !Task.isCancelled else {
+            return TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false)
+        }
+        switch result {
         case .found(let fetched):
-            store(fetched, for: track.id)
+            store(fetched, for: key)
             return fetched
         case .notFound:
             let empty = TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false)
-            store(empty, for: track.id)
+            store(empty, for: key)
             return empty
         case .transientError:
             // Do not cache transient network timeouts/5xx so returning to the song can retry
@@ -144,7 +166,7 @@ actor LyricsService {
 
     // MARK: - Title Normalization & LRC Parser
 
-    /// Strips common YouTube Music / streaming suffixes like `(feat. ...)`, `(Remastered 2013)`,
+    /// Strips common suffixes like `(feat. ...)`, `(Remastered 2013)`,
     /// `[Official Audio]`, or `- Remastered` to maximize LRCLIB hit rates.
     static func normalizeTitle(_ title: String) -> String {
         var cleaned = title

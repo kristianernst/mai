@@ -1,0 +1,186 @@
+--- a/bridge/server.py
++++ b/bridge/server.py
+@@ -700,34 +700,67 @@
+ _PLAYLIST_PREFIX = "mai:playlist:"
+ _PLAYLIST_SPAM = re.compile(r"\b(karaoke|covers?|tribute|nightcore|slowed|sped up|full album|1 hour|dj mix|nonstop)\b", re.I)
+ _playlist_workers = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="playlist")
++
++
++def _playlist_terms(text: str) -> set[str]:
++    text = unicodedata.normalize("NFKC", text).casefold()
++    text = re.sub(r"\blo[\W_]*fi\b", "lofi", text)
++    text = re.sub(r"\b(?:d(?:\s*&\s*|n)b|drum\s*(?:and|&|n)\s*bass)\b", "dnb", text)
++    text = re.sub(r"\bhip[\W_]*hop\b", "hiphop", text)
++    text = re.sub(r"\bclassics\b", "classic", text)
++    return set(re.findall(r"[^\W_]+", text)) - {"songs", "music", "hits", "the", "for", "and"}
+ 
+ 
+ def _playlist_tracks(query: str, limit: int) -> list[dict]:
+     from ytmusicapi import YTMusic
+ 
+-    # Only public playlists. Never include a signed-in library or an account's mixes.
++    # The generic search can be entirely radio streams and fan uploads.
++    # Ask for curated lists first. Keep both searches account-free.
+     ytm = YTMusic()
+-    words = set(re.findall(r"\w+", query.casefold())) - {"songs", "music", "hits", "the", "for", "and"}
++    words = _playlist_terms(query)
+     if not words:
+         return []
++    core = words - {"classic", "beats", "best", "top", "mix"} or words
+     choices = {}
+-    for hit in (ytm.search(query, filter="playlists", limit=8) or [])[:8]:
+-        if not isinstance(hit, dict):
+-            continue
+-        title = hit.get("title")
+-        key = hit.get("playlistId") or hit.get("browseId")
+-        if not isinstance(title, str) or not isinstance(key, str) or _PLAYLIST_SPAM.search(title):
++    # Some curated categories use another label. Related lists can supply
++    # candidates but can never count as an exact query match.
++    neighbours = {"chillhop": {"jazzhop", "lofi"}, "jazzhop": {"chillhop", "lofi"}}
++    related = neighbours.get(next(iter(core)), set()) if len(core) == 1 else set()
++    for category in ("featured_playlists", "playlists"):
++        try:
++            hits = ytm.search(query, filter=category, limit=8) or []
++        except Exception:
++            if category == "playlists" and not choices:
++                raise
+             continue
+-        key = key.removeprefix("VL")
+-        if not re.fullmatch(r"[a-zA-Z0-9_-]{8,100}", key):
++        if not isinstance(hits, list):
+             continue
+-        terms = set(re.findall(r"\w+", title.casefold()))
+-        matches = len(words & terms)
+-        if matches and matches * 2 >= len(words):
+-            choices[key] = matches + (0.25 if key.startswith("RDCL") else 0)
++        for hit in hits[:8]:
++            if not isinstance(hit, dict):
++                continue
++            title = hit.get("title")
++            key = hit.get("playlistId") or hit.get("browseId")
++            if not isinstance(title, str) or not isinstance(key, str) or _PLAYLIST_SPAM.search(title):
++                continue
++            key = key.removeprefix("VL")
++            if not re.fullmatch(r"[a-zA-Z0-9_-]{8,100}", key):
++                continue
++            terms = _playlist_terms(title)
++            matches = len(words & terms)
++            curated = key.startswith("RDCL")
++            # A descriptor like "beats" alone says nothing about the style.
++            complete = core <= terms
++            adjacent = not complete and curated and bool(terms & related) and not terms & {"christmas", "holiday", "vocals"}
++            if not adjacent and (not core & terms or matches * 2 < len(words)):
++                continue
++            score = (complete, adjacent, matches, curated)
++            choices[key] = max(score, choices.get(key, (False, False, 0, False)))
++        if sum(complete or adjacent for complete, adjacent, _, _ in choices.values()) >= 2:
++            break
+ 
+     def read(key: str) -> list[dict]:
+-        return (ytm.get_playlist(key, limit=36) or {}).get("tracks", [])[:36]
++        tracks = (ytm.get_playlist(key, limit=36) or {}).get("tracks")
++        return tracks[:36] if isinstance(tracks, list) else []
+ 
+     keys = sorted(choices, key=choices.get, reverse=True)[:2]
+     futures = [_playlist_workers.submit(read, key) for key in keys]
+@@ -742,15 +775,20 @@
+             t = _normalize_track(item)
+             if not t or t["artist"] == "Unknown" or t["title"] == "Untitled":
+                 continue
+-            if not 55 <= (t["duration_seconds"] or 0) <= 660 or _PLAYLIST_SPAM.search(t["title"] + " " + t["artist"]):
++            if not 45 <= (t["duration_seconds"] or 0) <= 720 or _PLAYLIST_SPAM.search(t["title"] + " " + t["artist"]):
+                 continue
+-            if item.get("videoType") in {"MUSIC_VIDEO_TYPE_UGC", "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"}:
++            kind = item.get("videoType")
++            if kind is not None and (not isinstance(kind, str) or kind in {"MUSIC_VIDEO_TYPE_UGC", "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"}):
+                 continue
+-            identity = (t["artist"].split(", ")[0].casefold(), re.split(r"\s+[\[(]", t["title"])[0].casefold())
++            # Do not pool an instrumental, live take or different featured credit with the original.
++            identity = (_canonical_search_query(t["artist"]), _canonical_search_query(t["title"]))
+             if identity in seen:
+                 continue
+             seen.add(identity)
+             score, song = songs.get(identity, (0, t))
++            song["playlist_count"] = song.get("playlist_count", 0) + 1
++            exact = choices[keys[i]][2] == len(words)
++            song["playlist_exact_count"] = song.get("playlist_exact_count", 0) + int(exact)
+             songs[identity] = (score + 1 / (40 + 2 * rank + i), song)
+     return [song for _, song in sorted(songs.values(), key=lambda pair: -pair[0])[:limit]]
+ 
+--- /dev/null
++++ b/bridge/test_ear.py
+@@ -0,0 +1,74 @@
++from unittest.mock import patch
++
++import pytest
++import server
++
++from test_moods import song
++
++
++@pytest.fixture
++def guest():
++    with patch("ytmusicapi.YTMusic") as ctor:
++        yield ctor.return_value
++        ctor.assert_called_once_with()
++
++
++def test_lofi_featured_before_uploads(guest):
++    def results(query, filter, limit):
++        assert filter == "featured_playlists"
++        return [{"title": "Lo-Fi Loft", "browseId": "VLRDCLxxxx"},
++                {"title": "Living Room Lofi", "browseId": "VLRDCLyyyy"},
++                {"title": "Unrelated beats", "playlistId": "RDCLzzzz"}]
++    guest.search.side_effect = results
++    guest.get_playlist.return_value = {"tracks": [
++        song("Short", duration_seconds=49), song("Short"), song("Upload", videoType="MUSIC_VIDEO_TYPE_UGC"),
++        song("Too short", duration_seconds=44), song("Over", duration_seconds=721), song("Unavailable", isAvailable=False)
++    ]}
++    rows = server._playlist_tracks("lofi beats", 15)
++    assert [(r["title"], r["playlist_count"], r["playlist_exact_count"]) for r in rows] == [("Short", 2, 0)]
++    assert guest.search.call_count == 1
++    assert guest.get_playlist.call_count == 2
++
++
++def test_fallback_keeps_exact_votes_separate_and_distinct(guest):
++    guest.search.side_effect = [
++        [{"title": "Liquid DnB", "browseId": "VLRDCLxxxx"}],
++        [{"title": "Liquid Drum & Bass", "playlistId": "RDCLxxxx"},
++         {"title": "Liquid Drum and Bass", "playlistId": "PLyyyyyy"},
++         {"title": "Liquid drum and bass", "playlistId": "PLzzzzzz"}]]
++    guest.get_playlist.side_effect = lambda key, limit: {"tracks": [
++        song("Tune"), song("Tune"), song("Tune (Instrumental)", "bbbbbbbbbbb") if key == "PLyyyyyy" else None]}
++    rows = server._playlist_tracks("liquid drum and bass", 15)
++    assert [(r["title"], r["playlist_exact_count"]) for r in rows] == [("Tune", 2), ("Tune (Instrumental)", 1)]
++    assert guest.get_playlist.call_count == 2
++
++
++def test_featured_error_and_malformed_community_list(guest):
++    guest.search.side_effect = [ValueError(), [{"title": "Hip Hop", "browseId": "VLPLxxxxxx"},
++                                                {"title": "HIP-HOP", "playlistId": "PLyyyyyy"}]]
++    guest.get_playlist.side_effect = lambda key, limit: {"tracks": None if key == "PLxxxxxx" else [song("Beat")]}
++    assert server._playlist_tracks("hiphop", 15)[0]["playlist_exact_count"] == 1
++
++
++def test_no_credit_for_generic_beats(guest):
++    guest.search.return_value = [{"title": "Party Beats", "playlistId": "RDCLxxxx"}]
++    assert server._playlist_tracks("lo-fi beats", 10) == []
++    guest.get_playlist.assert_not_called()
++
++
++def test_related_curated_beats_never_claim_exact_votes(guest):
++    guest.search.return_value = [{"title": "Lofi Loft", "browseId": "VLRDCLxxxx"},
++                                 {"title": "Lofi Christmas", "browseId": "VLRDCLzzzz"},
++                                 {"title": "Jazzhop Studies", "browseId": "VLRDCLyyyy"}]
++    guest.get_playlist.return_value = {"tracks": [song("Beat")]}
++    rows = server._playlist_tracks("chillhop", 15)
++    assert rows[0]["playlist_count"] == 2
++    assert rows[0]["playlist_exact_count"] == 0
++    assert {c.args[0] for c in guest.get_playlist.call_args_list} == {"RDCLxxxx", "RDCLyyyy"}
++
++
++def test_bad_public_payload_does_not_discard_the_other_list(guest):
++    guest.search.side_effect = [{"error": True}, [{"title": "Techno", "playlistId": "PLyyyyyy"}]]
++    guest.get_playlist.return_value = {"tracks": [song("Malformed", videoType=[]), song("Pulse")]}
++    rows = server._playlist_tracks("Techno", 15)
++    assert [(r["title"], r["playlist_exact_count"]) for r in rows] == [("Pulse", 1)]

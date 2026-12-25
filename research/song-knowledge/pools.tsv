@@ -1,0 +1,1101 @@
+request	id	artist	title	fits	Before	Genre	After	winner
+Something slow and calm	435	David Bowie	Ragazzo solo, ragazza sola	0	0	40	0	
+Something slow and calm	589	Los Lobos	La Bamba	0	0	0	0	
+Something slow and calm	399	Red Hot Chili Peppers	Californication	0	260	40	80	Before
+Something slow and calm	24	Hikaru Utada	Movin' on Without You	0	0	80	0	Genre
+Something slow and calm	280	Laura Branigan	Self Control	0	0	40	80	
+Something slow and calm	406	Justice	D.A.N.C.E.	0	0	80	80	
+Something slow and calm	114	Pet Shop Boys	West End Girls	0	0	80	80	
+Something slow and calm	223	Lou Rawls	You'll Never Find Another Love Like Mine	0	0	80	0	
+Something slow and calm	228	Morgan Wallen	Whiskey Glasses	0	0	80	0	
+Something slow and calm	109	Pink Floyd	Take Up Thy Stethoscope and Walk	0	0	40	0	
+Something slow and calm	8	Sophie	Faceshopping	0	0	0	0	
+Something slow and calm	268	The Beatles	Norwegian Wood	0	0	80	600	
+Something slow and calm	596	Billie Holiday	Strange Fruit	1	0	0	0	
+Something slow and calm	10	Highlight	Shock	0	0	40	0	
+Something slow and calm	119	Ed Sheeran	I See Fire	0	0	80	1120	After
+Something slow and calm	519	Johnny Cash and the Tennessee Two	Folsom Prison Blues	0	0	80	40	
+Something slow and calm	502	Domenico Modugno	Nel blu dipinto di blu	0	80	80	80	
+Something slow and calm	542	Avicii	Wake Me Up	0	0	40	0	
+Something slow and calm	445	Elton John	Rocket Man	0	0	0	600	
+Something slow and calm	581	Kim Larsen & Bellami	Pianomand	1	0	80	1120	
+Upbeat	27	Lenny Kravitz	Are You Gonna Go My Way	1	0	560	560	Genre,After
+Upbeat	493	Woody Guthrie	This Land Is Your Land	0	0	40	0	
+Upbeat	425	João Gilberto	Desafinado	0	0	0	0	
+Upbeat	362	The Temper Trap	Sweet Disposition	1	0	560	40	
+Upbeat	153	Misia	Aitakute Ima	0	0	40	0	
+Upbeat	339	Al Bano & Romina Power	Felicità	0	0	40	40	
+Upbeat	318	BTS	First Love	0	0	0	560	
+Upbeat	78	Big Mama Thornton	Ball 'n' Chain	0	0	40	560	
+Upbeat	352	The Strokes	The Adults Are Talking	0	0	560	40	
+Upbeat	344	Paolo Conte	Via con me	0	0	0	40	
+Upbeat	525	Stevie Wonder	Superstition	0	0	40	40	
+Upbeat	29	Roger Troutman	I Want to Be Your Man	0	0	40	0	
+Upbeat	583	The Beatles	Yesterday	0	0	40	0	
+Upbeat	475	TV-2	Bag duggede ruder	0	0	0	0	
+Upbeat	326	Gasolin’	Hva' gør vi nu, lille du?	0	0	40	40	
+Upbeat	479	Kim Larsen	Midt om natten	0	140	40	140	Before
+Upbeat	231	Pink Floyd	Comfortably Numb	0	0	560	40	
+Upbeat	435	David Bowie	Ragazzo solo, ragazza sola	0	0	560	0	
+Upbeat	519	Johnny Cash and the Tennessee Two	Folsom Prison Blues	0	0	40	40	
+Upbeat	368	Mitski	Washing Machine Heart	0	0	560	40	
+Something fun for cooking	411	The Drifters	There Goes My Baby	0	0	0	0	Before
+Something fun for cooking	145	Kelly Clarkson	Love So Soft	1	0	0	850	After
+Something fun for cooking	294	Berlin	Dancing in Berlin	1	0	850	0	Genre
+Something fun for cooking	98	Judy Kuhn	Colors of the Wind	0	0	0	0	
+Something fun for cooking	601	Grethe & Jørgen Ingmann	Dansevise	0	0	0	0	
+Something fun for cooking	430	Tracy Chapman	Fast Car	0	0	0	0	
+Something fun for cooking	573	Harry Styles	As It Was	0	0	0	0	
+Something fun for cooking	401	Fall Out Boy	Sugar, We're Goin Down	0	0	0	0	
+Something fun for cooking	297	R. Kelly	I Believe I Can Fly	0	0	0	0	
+Something fun for cooking	80	Adele	Set Fire to the Rain	0	0	0	0	
+Something fun for cooking	320	Elizete Cardoso	Manhã de Carnaval	0	0	850	0	
+Something fun for cooking	36	Taylor Swift	I Knew You Were Trouble	0	0	850	0	
+Something fun for cooking	490	Rasmus Seebach	I mine øjne	0	0	0	0	
+Something fun for cooking	416	Kenny Rogers	Islands in the Stream	0	0	0	0	
+Something fun for cooking	436	Johnny Cash	I Walk the Line	0	0	0	0	
+Something fun for cooking	326	Gasolin’	Hva' gør vi nu, lille du?	0	0	0	0	
+Something fun for cooking	564	Linkin Park	In the End	0	0	0	0	
+Something fun for cooking	65	Gipsy Kings	Bamboléo	0	0	0	0	
+Something fun for cooking	288	Mississippi John Hurt	Frankie and Johnny	0	0	0	0	
+Something fun for cooking	5	Howard Jones	What Is Love?	0	0	0	0	
+Sad songs for a rainy day	597	TLC	No Scrubs	0	0	850	0	Before,Genre
+Sad songs for a rainy day	505	Suzanne Vega	Luka	1	0	850	850	After
+Sad songs for a rainy day	214	Twenty One Pilots	Heathens	0	0	0	0	
+Sad songs for a rainy day	558	Outkast	Hey Ya!	0	0	0	0	
+Sad songs for a rainy day	385	Kendrick Lamar	Not Like Us	0	0	0	0	
+Sad songs for a rainy day	92	Olivia Rodrigo	1 Step Forward, 3 Steps Back	1	0	0	850	
+Sad songs for a rainy day	109	Pink Floyd	Take Up Thy Stethoscope and Walk	0	0	850	0	
+Sad songs for a rainy day	221	Shania Twain	Giddy Up!	0	0	0	0	
+Sad songs for a rainy day	519	Johnny Cash and the Tennessee Two	Folsom Prison Blues	0	0	850	0	
+Sad songs for a rainy day	288	Mississippi John Hurt	Frankie and Johnny	0	0	850	0	
+Sad songs for a rainy day	502	Domenico Modugno	Nel blu dipinto di blu	0	0	850	0	
+Sad songs for a rainy day	252	Europe	Love Chaser	0	0	0	0	
+Sad songs for a rainy day	327	Tate McRae	Exes	0	0	850	0	
+Sad songs for a rainy day	536	Sissal	Hallucination	0	0	0	0	
+Sad songs for a rainy day	66	Hole	Teenage Whore	0	0	0	0	
+Sad songs for a rainy day	240	Nat King Cole	L-O-V-E	0	0	0	0	
+Sad songs for a rainy day	335	William DeVaughn	Be Thankful for What You Got	0	0	850	0	
+Sad songs for a rainy day	265	Miles Davis	Freddie Freeloader	0	0	0	0	
+Sad songs for a rainy day	43	Chesney Hawkes	The One and Only	0	0	850	0	
+Sad songs for a rainy day	267	Gasolin’	Det bedste til mig og mine venner	0	0	850	0	
+Kinda soul, kinda pop	446	Dexys Midnight Runners	Come On Eileen	0	0	0	0	
+Kinda soul, kinda pop	332	ABBA	Summer Night City	0	850	850	850	
+Kinda soul, kinda pop	140	The Walter Murphy Band	A Fifth of Beethoven	0	425	425	425	
+Kinda soul, kinda pop	512	Gotye	Somebody That I Used to Know	0	0	0	0	
+Kinda soul, kinda pop	554	Beyoncé	Halo	0	1275	1275	1275	
+Kinda soul, kinda pop	389	Snow Patrol	Chasing Cars	0	0	0	0	
+Kinda soul, kinda pop	154	Rammstein	Radio	0	0	0	0	
+Kinda soul, kinda pop	362	The Temper Trap	Sweet Disposition	0	0	0	0	
+Kinda soul, kinda pop	329	Ian & Sylvia	Four Strong Winds	0	0	0	0	
+Kinda soul, kinda pop	532	Michael Jackson	Bad	0	1275	1275	1275	
+Kinda soul, kinda pop	71	Fergie	Fergalicious	0	425	425	425	
+Kinda soul, kinda pop	85	Mihai Trăistariu	Tornerò	0	425	425	425	
+Kinda soul, kinda pop	178	Kendrick Lamar	Alright	0	425	425	425	
+Kinda soul, kinda pop	54	Speed	Body & Soul	0	1500	1500	1500	
+Kinda soul, kinda pop	432	Hank Williams	I Saw the Light	0	0	0	0	
+Kinda soul, kinda pop	605	Dua Lipa	Dance the Night	0	0	0	0	
+Kinda soul, kinda pop	136	Leon Russell	A Song for You	0	0	0	0	
+Kinda soul, kinda pop	272	Kendji Girac	Andalouse	0	850	850	850	
+Kinda soul, kinda pop	563	Amy Winehouse	Back to Black	1	850	850	850	
+Kinda soul, kinda pop	125	Vaya Con Dios	What's a Woman?	1	1700	1700	1700	Before,Genre,After
+Aggressive gym music	242	Sheryl Crow	All I Wanna Do	0	0	40	40	Before
+Aggressive gym music	452	Elvis Presley	Hound Dog	1	0	0	560	
+Aggressive gym music	597	TLC	No Scrubs	0	0	40	890	
+Aggressive gym music	187	Arthur Alexander	Soldier of Love (Lay Down Your Arms)	0	0	40	40	
+Aggressive gym music	326	Gasolin’	Hva' gør vi nu, lille du?	0	0	40	40	
+Aggressive gym music	516	Ricky Martin	La Copa de la Vida	0	0	0	0	
+Aggressive gym music	129	The Moody Blues	Voices in the Sky	0	0	40	0	
+Aggressive gym music	107	Grace Jones	Slave to the Rhythm	0	0	40	890	
+Aggressive gym music	188	Eminem	Love the Way You Lie	1	0	0	1410	After
+Aggressive gym music	600	Taylor Swift	Shake It Off	0	0	560	560	Genre
+Aggressive gym music	29	Roger Troutman	I Want to Be Your Man	0	0	40	0	
+Aggressive gym music	495	Los Del Río	Macarena	0	0	560	40	
+Aggressive gym music	92	Olivia Rodrigo	1 Step Forward, 3 Steps Back	0	0	0	0	
+Aggressive gym music	239	Shakira	Rabiosa	0	0	40	560	
+Aggressive gym music	47	Alice in Chains	Over Now	0	0	0	40	
+Aggressive gym music	260	Tame Impala	Feels Like We Only Go Backwards	0	0	560	40	
+Aggressive gym music	166	Carrie Underwood	Last Name	0	0	40	560	
+Aggressive gym music	169	The Shangri-Las	Leader of the Pack	0	0	40	40	
+Aggressive gym music	553	Little Richard	Tutti Frutti	0	0	0	0	
+Aggressive gym music	181	The Orb	A Huge Ever Growing Pulsating Brain That Rules from the Centre of the Ultraworld	0	0	0	0	
+Make it fast	556	Michael Jackson	Billie Jean	0	180	40	180	
+Make it fast	456	Vaughn Monroe and His Orchestra	Let It Snow! Let It Snow! Let It Snow!	0	0	40	40	
+Make it fast	169	The Shangri-Las	Leader of the Pack	0	0	40	40	
+Make it fast	229	Foo Fighters	Learn to Fly	1	0	40	40	
+Make it fast	554	Beyoncé	Halo	0	0	40	0	
+Make it fast	70	Dana International	Diva	1	0	40	560	After
+Make it fast	386	Steppeulvene	Itsi-Bitsi	0	0	40	40	
+Make it fast	580	Miley Cyrus	Flowers	0	180	40	180	
+Make it fast	517	Miles Davis	So What	0	0	40	40	
+Make it fast	460	Daft Punk	Around the World	0	360	560	360	Before,Genre
+Make it fast	578	Dodo and the Dodos	Vågner i natten	0	0	0	0	
+Make it fast	280	Laura Branigan	Self Control	0	0	40	40	
+Make it fast	342	Adele	Rolling in the Deep	0	0	0	40	
+Make it fast	349	The Black Keys	Howlin' for You	0	0	40	40	
+Make it fast	2	George Michael	Amazing	0	0	40	40	
+Make it fast	429	Nik & Jay	Boing!	0	0	0	0	
+Make it fast	309	Nirvana	Heart-Shaped Box	0	0	40	40	
+Make it fast	493	Woody Guthrie	This Land Is Your Land	0	0	40	40	
+Make it fast	328	Metallica	Fade to Black	0	0	40	40	
+Make it fast	203	Whitney Houston	I Wanna Dance with Somebody (Who Loves Me)	0	0	0	0	
+Give me something gentle	173	will.i.am	#thatPOWER	0	0	0	0	
+Give me something gentle	400	Coldplay	Yellow	0	0	40	40	Genre
+Give me something gentle	313	Clairo	Bags	0	0	0	40	
+Give me something gentle	498	Juanes	La Camisa Negra	0	0	40	0	
+Give me something gentle	164	The Crystals	Da Doo Ron Ron	0	0	40	0	
+Give me something gentle	215	Marianne Faithfull	Yesterday	1	0	40	0	
+Give me something gentle	269	Randy Newman	We Belong Together	0	0	40	40	
+Give me something gentle	519	Johnny Cash and the Tennessee Two	Folsom Prison Blues	0	0	40	40	
+Give me something gentle	148	Jason Derulo	Ridin' Solo	0	0	40	40	
+Give me something gentle	39	Fleetwood Mac	Tusk	0	0	0	0	
+Give me something gentle	358	Johnny Cash	Hurt	0	0	0	560	
+Give me something gentle	132	Don Williams	I Wouldn't Want to Live If You Didn't Love Me	0	0	40	0	
+Give me something gentle	38	Madonna	Everybody	0	0	0	40	
+Give me something gentle	426	MØ	Kamikaze	0	0	40	0	
+Give me something gentle	191	Morning Musume	Seishun Collection	0	0	40	0	
+Give me something gentle	239	Shakira	Rabiosa	0	0	40	0	
+Give me something gentle	211	Joss Stone	Free Me	0	0	40	0	
+Give me something gentle	59	David Bowie	TVC 15	0	0	0	40	
+Give me something gentle	100	Louis Armstrong and His Hot Five	Heebie Jeebies	0	0	40	0	
+Give me something gentle	583	The Beatles	Yesterday	1	680	40	680	Before,After
+Something slow for the train	538	Dr. Dre	Still D.R.E.	0	0	0	0	
+Something slow for the train	240	Nat King Cole	L-O-V-E	0	0	40	40	Genre
+Something slow for the train	10	Highlight	Shock	0	0	40	0	
+Something slow for the train	358	Johnny Cash	Hurt	1	360	0	560	Before,After
+Something slow for the train	403	Neutral Milk Hotel	Holland, 1945	0	200	0	0	
+Something slow for the train	100	Louis Armstrong and His Hot Five	Heebie Jeebies	0	0	40	0	
+Something slow for the train	456	Vaughn Monroe and His Orchestra	Let It Snow! Let It Snow! Let It Snow!	0	0	40	40	
+Something slow for the train	535	The King Cole Trio	"Get Your Kicks on ""Route 66!"""	0	0	40	40	
+Something slow for the train	118	Kendrick Lamar	HUMBLE.	1	0	40	40	
+Something slow for the train	49	The Smashing Pumpkins	Silvery Sometimes (Ghosts)	0	0	40	0	
+Something slow for the train	339	Al Bano & Romina Power	Felicità	0	0	40	40	
+Something slow for the train	147	Billie Eillish	Bellyache	0	0	40	40	
+Something slow for the train	385	Kendrick Lamar	Not Like Us	0	0	0	0	
+Something slow for the train	567	Britney Spears	...Baby One More Time	0	320	40	40	
+Something slow for the train	525	Stevie Wonder	Superstition	0	160	40	40	
+Something slow for the train	65	Gipsy Kings	Bamboléo	0	0	0	40	
+Something slow for the train	516	Ricky Martin	La Copa de la Vida	0	0	0	0	
+Something slow for the train	553	Little Richard	Tutti Frutti	0	0	0	0	
+Something slow for the train	242	Sheryl Crow	All I Wanna Do	0	0	40	40	
+Something slow for the train	292	Nine Inch Nails	Down in It	0	0	40	40	
+Give me a warm sound	446	Dexys Midnight Runners	Come On Eileen	1	0	0	0	Before,Genre,After
+Give me a warm sound	251	Commodores	Nightshift	1	0	0	0	
+Give me a warm sound	299	Arctic Monkeys	505	0	0	0	0	
+Give me a warm sound	485	Hozier	Take Me to Church	0	0	0	0	
+Give me a warm sound	225	Mobb Deep	Outta Control	0	0	0	0	
+Give me a warm sound	587	Indila	Dernière danse	0	0	0	0	
+Give me a warm sound	230	Louis Armstrong	Indiana	0	0	0	0	
+Give me a warm sound	313	Clairo	Bags	0	0	0	0	
+Give me a warm sound	529	Peter Gabriel	Sledgehammer	0	0	0	0	
+Give me a warm sound	589	Los Lobos	La Bamba	0	0	0	0	
+Give me a warm sound	374	Paulo de Carvalho	E Depois do Adeus	0	0	0	0	
+Give me a warm sound	340	Beastie Boys	(You Gotta) Fight for Your Right	0	0	0	0	
+Give me a warm sound	312	Red Hot Chili Peppers	Scar Tissue	0	0	0	0	
+Give me a warm sound	114	Pet Shop Boys	West End Girls	0	0	0	0	
+Give me a warm sound	130	Babymetal	Megitsune	0	0	0	0	
+Give me a warm sound	348	Yeah Yeah Yeahs	Heads Will Roll	0	0	0	0	
+Give me a warm sound	510	Bee Gees	Stayin' Alive	0	0	0	0	
+Give me a warm sound	343	Coldplay	Don't Panic	0	0	0	0	
+Give me a warm sound	141	Eminem	The Adventures of Moon Man & Slim Shady	0	0	0	0	
+Give me a warm sound	488	Olivia Rodrigo	drivers license	0	0	0	0	
+Moodier, please	475	TV-2	Bag duggede ruder	0	0	0	0	Genre
+Moodier, please	579	Ray Charles	What'd I Say	0	0	0	0	
+Moodier, please	492	ABBA	Dancing Queen	0	0	0	0	
+Moodier, please	200	Michael Jackson	You Can't Win	0	0	0	0	
+Moodier, please	247	Olivia Rodrigo	Traitor	0	0	0	0	
+Moodier, please	316	Rage Against the Machine	Bulls on Parade	1	0	0	0	
+Moodier, please	130	Babymetal	Megitsune	0	0	0	0	
+Moodier, please	269	Randy Newman	We Belong Together	0	0	0	0	
+Moodier, please	251	Commodores	Nightshift	0	0	0	0	
+Moodier, please	317	Taylor Swift	Back to December	0	0	0	0	
+Moodier, please	299	Arctic Monkeys	505	0	0	0	0	
+Moodier, please	331	Nena	99 Luftballons	0	0	0	0	
+Moodier, please	157	Bilal Hassani	Roi	0	0	0	0	
+Moodier, please	287	Panic! at the Disco	High Hopes	0	0	0	0	
+Moodier, please	343	Coldplay	Don't Panic	0	0	0	0	
+Moodier, please	19	Melanie Martinez	Pity Party	0	0	0	0	
+Moodier, please	274	Lukas Graham	7 Years	0	0	0	0	
+Moodier, please	500	Metallica	Master of Puppets	1	850	0	850	Before,After
+Moodier, please	198	Juanes	A Dios le Pido	0	0	0	0	
+Moodier, please	501	Gasolin'	Kvinde min	0	0	0	0	
+Something sunny	561	Boney M.	Daddy Cool	0	0	0	0	Before,Genre,After
+Something sunny	472	Nina Simone	Feeling Good	1	0	0	0	
+Something sunny	76	Judy Garland	Swanee	1	0	0	0	
+Something sunny	381	Lady Gaga	Paparazzi	0	0	0	0	
+Something sunny	489	Ben E. King	Stand by Me	0	0	0	0	
+Something sunny	225	Mobb Deep	Outta Control	0	0	0	0	
+Something sunny	48	Adele	Turning Tables	0	0	0	0	
+Something sunny	200	Michael Jackson	You Can't Win	0	0	0	0	
+Something sunny	170	Cliff Edwards	When You Wish Upon A Star	0	0	0	0	
+Something sunny	84	Mariah Carey	Obsessed	0	0	0	0	
+Something sunny	73	Coldplay	Talk	0	0	0	0	
+Something sunny	3	John Lee Hooker	Boogie Chillen'	0	0	0	0	
+Something sunny	601	Grethe & Jørgen Ingmann	Dansevise	0	0	0	0	
+Something sunny	501	Gasolin'	Kvinde min	0	0	0	0	
+Something sunny	494	R.E.M.	Man on the Moon	0	0	0	0	
+Something sunny	131	Usher	My Way	0	0	0	0	
+Something sunny	261	Dasha	Austin	0	0	0	0	
+Something sunny	274	Lukas Graham	7 Years	0	0	0	0	
+Something sunny	210	Radiohead	How to Disappear Completely	0	0	0	0	
+Something sunny	25	Keane	A Bad Dream	0	0	0	0	
+A tense soundtrack for a chase	306	Alien Ant Farm	Smooth Criminal	1	0	850	850	Before,Genre,After
+A tense soundtrack for a chase	117	Madonna	Gambler	1	0	0	0	
+A tense soundtrack for a chase	255	Bobby Day	Over and Over	0	0	0	0	
+A tense soundtrack for a chase	311	Adele	Someone Like You	0	0	0	0	
+A tense soundtrack for a chase	506	Gasolin’	Langebro	0	0	0	0	
+A tense soundtrack for a chase	68	Frank Sinatra	I'm Beginning to See the Light	0	0	0	0	
+A tense soundtrack for a chase	45	Khalid	Better	0	0	0	0	
+A tense soundtrack for a chase	263	BTS	Moon	0	0	0	0	
+A tense soundtrack for a chase	254	Mariya Takeuchi	Plastic Love	0	0	0	0	
+A tense soundtrack for a chase	4	Lana Del Rey	Did You Know That There's a Tunnel Under Ocean Blvd	0	0	0	0	
+A tense soundtrack for a chase	98	Judy Kuhn	Colors of the Wind	0	0	0	0	
+A tense soundtrack for a chase	30	Kerli	The Lucky Ones	0	0	0	0	
+A tense soundtrack for a chase	129	The Moody Blues	Voices in the Sky	0	0	0	0	
+A tense soundtrack for a chase	120	ABBA	Voulez-Vous	0	0	0	0	
+A tense soundtrack for a chase	497	Liza Minnelli	Theme from New York, New York	0	0	0	0	
+A tense soundtrack for a chase	307	Radiohead	Videotape	0	0	0	0	
+A tense soundtrack for a chase	100	Louis Armstrong and His Hot Five	Heebie Jeebies	0	0	0	0	
+A tense soundtrack for a chase	242	Sheryl Crow	All I Wanna Do	0	0	0	0	
+A tense soundtrack for a chase	492	ABBA	Dancing Queen	0	0	0	0	
+A tense soundtrack for a chase	119	Ed Sheeran	I See Fire	0	0	0	0	
+Fast and cheerful for my run	602	Shu-bi-dua	Hvalborg	0	0	40	40	
+Fast and cheerful for my run	527	Otis Redding	(Sittin' On) The Dock of the Bay	0	0	0	0	
+Fast and cheerful for my run	430	Tracy Chapman	Fast Car	0	650	650	650	Before
+Fast and cheerful for my run	77	Lana Del Rey	The Grants	0	0	0	0	
+Fast and cheerful for my run	97	Evanescence	Lithium	0	0	40	0	
+Fast and cheerful for my run	270	Mike Posner	I Took a Pill in Ibiza	0	0	890	0	Genre
+Fast and cheerful for my run	65	Gipsy Kings	Bamboléo	1	0	0	890	
+Fast and cheerful for my run	130	Babymetal	Megitsune	0	0	40	560	
+Fast and cheerful for my run	80	Adele	Set Fire to the Rain	0	40	40	40	
+Fast and cheerful for my run	398	H.E.R.	I Can't Breathe	0	0	40	0	
+Fast and cheerful for my run	381	Lady Gaga	Paparazzi	0	160	0	40	
+Fast and cheerful for my run	86	Jennifer Lopez	Waiting for Tonight	1	0	40	1410	After
+Fast and cheerful for my run	389	Snow Patrol	Chasing Cars	0	0	40	0	
+Fast and cheerful for my run	328	Metallica	Fade to Black	0	0	40	40	
+Fast and cheerful for my run	69	Space Cowboy	Christmas Tree	0	0	40	0	
+Fast and cheerful for my run	278	Katy Perry	Birthday	0	0	40	40	
+Fast and cheerful for my run	196	ManuElla	Blue and Red	0	0	40	0	
+Fast and cheerful for my run	215	Marianne Faithfull	Yesterday	0	0	40	0	
+Fast and cheerful for my run	547	Patsy Cline	Crazy	0	0	0	0	
+Fast and cheerful for my run	578	Dodo and the Dodos	Vågner i natten	0	0	0	0	
+Fast and heavy	67	Naps	La kiffance	0	0	80	0	
+Fast and heavy	49	The Smashing Pumpkins	Silvery Sometimes (Ghosts)	0	0	600	0	
+Fast and heavy	531	Eminem	Lose Yourself	0	0	80	600	
+Fast and heavy	236	Céline Dion	My Heart Will Go On	0	40	80	40	
+Fast and heavy	241	Annie	The Greatest Hit	0	0	1120	0	Genre
+Fast and heavy	259	Sum 41	Still Waiting	1	0	0	1120	After
+Fast and heavy	369	Green Day	Holiday	1	0	600	1120	
+Fast and heavy	420	Thomas Helmig	Stupid Man	0	200	80	200	Before
+Fast and heavy	9	T-Pain	Kiss Kiss	0	0	80	0	
+Fast and heavy	232	Dua Lipa	Break My Heart	0	120	0	80	
+Fast and heavy	178	Kendrick Lamar	Alright	0	80	80	80	
+Fast and heavy	138	N.W.A.	Express Yourself	0	0	80	0	
+Fast and heavy	92	Olivia Rodrigo	1 Step Forward, 3 Steps Back	0	0	0	0	
+Fast and heavy	352	The Strokes	The Adults Are Talking	0	0	600	600	
+Fast and heavy	267	Gasolin’	Det bedste til mig og mine venner	0	0	600	0	
+Fast and heavy	431	Rammstein	Zick Zack	0	0	600	1120	
+Fast and heavy	63	Frank Sinatra	I Only Have Eyes for You	0	0	0	0	
+Fast and heavy	601	Grethe & Jørgen Ingmann	Dansevise	0	0	0	0	
+Fast and heavy	297	R. Kelly	I Believe I Can Fly	0	0	40	560	
+Fast and heavy	546	Frank Ocean	Thinkin Bout You	0	0	80	0	
+Quick and mischievous	10	Highlight	Shock	0	0	890	0	Genre
+Quick and mischievous	228	Morgan Wallen	Whiskey Glasses	0	0	40	0	
+Quick and mischievous	514	The Rolling Stones	Paint It Black	0	860	40	860	Before
+Quick and mischievous	474	The Supremes	You Can't Hurry Love	0	0	0	560	
+Quick and mischievous	118	Kendrick Lamar	HUMBLE.	0	0	890	40	
+Quick and mischievous	113	Britney Spears	Outrageous	0	0	40	890	
+Quick and mischievous	112	Becky G	Shower	0	0	890	40	
+Quick and mischievous	562	Rammstein	Du hast	0	360	40	360	
+Quick and mischievous	221	Shania Twain	Giddy Up!	0	0	890	890	
+Quick and mischievous	294	Berlin	Dancing in Berlin	1	0	890	0	
+Quick and mischievous	281	James Blunt	Bonfire Heart	0	0	40	40	
+Quick and mischievous	508	Boney M.	Rasputin	1	0	890	1410	After
+Quick and mischievous	190	The Cascades	Rhythm of the Rain	0	0	40	40	
+Quick and mischievous	231	Pink Floyd	Comfortably Numb	0	0	40	0	
+Quick and mischievous	29	Roger Troutman	I Want to Be Your Man	0	0	40	0	
+Quick and mischievous	590	Dolly Parton	9 to 5	0	0	40	890	
+Quick and mischievous	430	Tracy Chapman	Fast Car	0	650	650	650	
+Quick and mischievous	82	McFadden & Whitehead	Ain't No Stoppin' Us Now	0	0	890	0	
+Quick and mischievous	168	Metallica	One	0	100	40	40	
+Quick and mischievous	368	Mitski	Washing Machine Heart	0	0	40	40	
+Dark and intense	608	Aqua	Doctor Jones	0	0	560	560	Genre
+Dark and intense	80	Adele	Set Fire to the Rain	0	0	40	560	
+Dark and intense	235	D-A-D	Sleeping My Day Away	0	0	0	0	
+Dark and intense	463	The Black Mamba	Love Is on My Side	0	0	40	40	
+Dark and intense	431	Rammstein	Zick Zack	0	0	560	560	
+Dark and intense	563	Amy Winehouse	Back to Black	0	0	40	890	
+Dark and intense	255	Bobby Day	Over and Over	0	0	560	0	
+Dark and intense	527	Otis Redding	(Sittin' On) The Dock of the Bay	0	0	40	0	
+Dark and intense	269	Randy Newman	We Belong Together	0	0	40	40	
+Dark and intense	50	Dire Straits	Romeo and Juliet	0	0	560	40	
+Dark and intense	490	Rasmus Seebach	I mine øjne	0	0	40	40	
+Dark and intense	584	Shu-bi-dua	Fed rock	0	0	560	0	
+Dark and intense	122	N.W.A.	100 Miles and Runnin'	0	0	40	0	
+Dark and intense	311	Adele	Someone Like You	0	0	40	0	
+Dark and intense	531	Eminem	Lose Yourself	0	0	40	560	
+Dark and intense	14	Hikaru Utada	Eternally	0	0	40	0	
+Dark and intense	183	Billy Joel	Honesty	0	0	560	40	
+Dark and intense	340	Beastie Boys	(You Gotta) Fight for Your Right	0	0	40	560	
+Dark and intense	485	Hozier	Take Me to Church	1	0	40	1410	
+Dark and intense	500	Metallica	Master of Puppets	1	1830	560	1830	Before,After
+Brooding and slow	52	Anita Ward	Ring My Bell	0	0	40	0	Genre
+Brooding and slow	88	The Yardbirds	Happenings Ten Years Time Ago	0	0	40	0	
+Brooding and slow	151	Hinatazaka46	Do Re Mi Sol La Si Do	0	0	40	0	
+Brooding and slow	562	Rammstein	Du hast	0	850	40	850	Before
+Brooding and slow	302	The Beatles	Yellow Submarine	0	0	40	40	
+Brooding and slow	544	Luis Fonsi	Despacito	0	220	40	220	
+Brooding and slow	104	Anouk	Birds	1	0	40	560	
+Brooding and slow	62	David Bowie	Starman	0	0	40	40	
+Brooding and slow	239	Shakira	Rabiosa	0	0	40	0	
+Brooding and slow	63	Frank Sinatra	I Only Have Eyes for You	0	0	0	0	
+Brooding and slow	119	Ed Sheeran	I See Fire	1	0	40	1410	After
+Brooding and slow	470	Kim Larsen & Bellami	De smukke unge mennesker	0	0	40	40	
+Brooding and slow	21	Solomon Burke	Everybody Needs Somebody to Love	0	0	40	40	
+Brooding and slow	128	Rage Against the Machine	Vietnow	0	0	40	40	
+Brooding and slow	452	Elvis Presley	Hound Dog	0	0	0	0	
+Brooding and slow	51	Eighth Wonder	I'm Not Scared	0	0	40	0	
+Brooding and slow	27	Lenny Kravitz	Are You Gonna Go My Way	0	0	40	0	
+Brooding and slow	530	BTS	Dynamite	0	0	40	0	
+Brooding and slow	455	Sabrina Carpenter	Taste	0	0	40	40	
+Brooding and slow	517	Miles Davis	So What	0	0	40	40	
+Slow and sad	180	Mudvayne	Happy?	0	0	40	0	
+Slow and sad	556	Michael Jackson	Billie Jean	0	0	40	0	
+Slow and sad	380	Sabrina Carpenter	Espresso	0	80	40	80	
+Slow and sad	65	Gipsy Kings	Bamboléo	0	0	0	40	
+Slow and sad	317	Taylor Swift	Back to December	1	0	890	1410	After
+Slow and sad	199	Ethel Cain	Punish	1	0	1410	560	Genre
+Slow and sad	406	Justice	D.A.N.C.E.	0	0	890	40	
+Slow and sad	18	Foo Fighters	Low	0	0	890	0	
+Slow and sad	166	Carrie Underwood	Last Name	0	0	890	40	
+Slow and sad	560	Shu-bi-dua	Danmark	0	0	890	40	
+Slow and sad	539	Shu-bi-dua	Vuffeli-vov	0	0	890	0	
+Slow and sad	223	Lou Rawls	You'll Never Find Another Love Like Mine	0	0	890	0	
+Slow and sad	513	The Police	Every Breath You Take	0	0	890	40	
+Slow and sad	537	Bob Marley & The Wailers	Three Little Birds	0	540	40	540	Before
+Slow and sad	443	Sirusho	Qélé, Qélé	0	0	890	40	
+Slow and sad	36	Taylor Swift	I Knew You Were Trouble	0	0	40	40	
+Slow and sad	99	Eminem	Just Don't Give a Fuck	0	0	40	40	
+Slow and sad	204	Eumir Deodato	Also sprach Zarathustra (2001)	0	0	40	0	
+Slow and sad	381	Lady Gaga	Paparazzi	0	0	0	40	
+Slow and sad	364	Janet Jackson	Nasty	0	0	890	40	
+Soft and melancholy	66	Hole	Teenage Whore	0	0	0	0	Before
+Soft and melancholy	434	Elvis Presley	Love Me Tender	0	0	890	560	Genre
+Soft and melancholy	443	Sirusho	Qélé, Qélé	0	0	890	0	
+Soft and melancholy	107	Grace Jones	Slave to the Rhythm	0	0	890	40	
+Soft and melancholy	327	Tate McRae	Exes	0	0	890	40	
+Soft and melancholy	267	Gasolin’	Det bedste til mig og mine venner	0	0	850	0	
+Soft and melancholy	524	The Beach Boys	Good Vibrations	0	0	890	0	
+Soft and melancholy	81	Jacques Brel	Jacky	0	0	850	0	
+Soft and melancholy	159	Slipknot	Wait and Bleed	0	0	0	0	
+Soft and melancholy	258	Iron Maiden	Aces High	0	0	0	0	
+Soft and melancholy	117	Madonna	Gambler	0	0	890	0	
+Soft and melancholy	36	Taylor Swift	I Knew You Were Trouble	0	0	0	0	
+Soft and melancholy	91	Genesis	The Silent Sun	0	0	890	40	
+Soft and melancholy	516	Ricky Martin	La Copa de la Vida	0	0	0	0	
+Soft and melancholy	204	Eumir Deodato	Also sprach Zarathustra (2001)	0	0	40	0	
+Soft and melancholy	45	Khalid	Better	0	0	890	0	
+Soft and melancholy	406	Justice	D.A.N.C.E.	0	0	890	40	
+Soft and melancholy	6	Hey! Say! JUMP	Kimi Attraction	0	0	890	0	
+Soft and melancholy	210	Radiohead	How to Disappear Completely	1	0	0	1410	After
+Soft and melancholy	181	The Orb	A Huge Ever Growing Pulsating Brain That Rules from the Centre of the Ultraworld	1	0	560	0	
+Calm and cozy	21	Solomon Burke	Everybody Needs Somebody to Love	0	0	40	0	Genre
+Calm and cozy	467	Cyndi Lauper	Time After Time	0	0	0	40	
+Calm and cozy	82	McFadden & Whitehead	Ain't No Stoppin' Us Now	0	0	40	0	
+Calm and cozy	83	Twin Twin	Moustache	0	0	0	0	
+Calm and cozy	511	Aretha Franklin	Respect	0	0	0	0	
+Calm and cozy	8	Sophie	Faceshopping	0	0	0	0	
+Calm and cozy	62	David Bowie	Starman	0	0	0	40	
+Calm and cozy	316	Rage Against the Machine	Bulls on Parade	0	0	0	0	
+Calm and cozy	174	Paul Hardcastle	Don't Waste My Time	0	0	40	0	
+Calm and cozy	66	Hole	Teenage Whore	0	0	0	0	
+Calm and cozy	528	Taylor Swift	Anti-Hero	0	0	40	40	
+Calm and cozy	253	The McGuire Sisters	Sugartime	0	0	40	0	
+Calm and cozy	390	Kanye West	Heartless	0	0	40	40	
+Calm and cozy	182	Global Deejays	The Sound of San Francisco	0	0	0	0	
+Calm and cozy	599	Dr. Alban	It's My Life	0	0	0	0	
+Calm and cozy	160	The Beatles	Paperback Writer	0	0	0	0	
+Calm and cozy	516	Ricky Martin	La Copa de la Vida	0	0	0	0	
+Calm and cozy	478	Billie Eilish	Birds of a Feather	0	0	0	0	
+Calm and cozy	425	João Gilberto	Desafinado	1	0	0	850	After
+Calm and cozy	546	Frank Ocean	Thinkin Bout You	1	500	40	500	Before
+High energy, happy music	547	Patsy Cline	Crazy	0	0	0	0	Before
+High energy, happy music	42	Franz Ferdinand	Eleanor Put Your Boots On	0	0	0	0	
+High energy, happy music	107	Grace Jones	Slave to the Rhythm	0	0	40	40	
+High energy, happy music	162	Laban	Hvor ska' vi sove i nat	1	0	0	0	
+High energy, happy music	517	Miles Davis	So What	0	0	40	0	
+High energy, happy music	56	The Who	Pinball Wizard	0	0	0	560	
+High energy, happy music	248	Passenger	Let Her Go	0	0	40	0	
+High energy, happy music	241	Annie	The Greatest Hit	0	0	1410	0	Genre
+High energy, happy music	337	Ed Sheeran	The A Team	0	0	40	0	
+High energy, happy music	193	AKB48	Teacher Teacher	0	0	40	0	
+High energy, happy music	368	Mitski	Washing Machine Heart	0	0	560	40	
+High energy, happy music	160	The Beatles	Paperback Writer	1	0	560	560	
+High energy, happy music	2	George Michael	Amazing	0	0	560	890	After
+High energy, happy music	411	The Drifters	There Goes My Baby	0	0	40	40	
+High energy, happy music	183	Billy Joel	Honesty	0	0	560	40	
+High energy, happy music	525	Stevie Wonder	Superstition	0	0	40	40	
+High energy, happy music	272	Kendji Girac	Andalouse	0	0	40	0	
+High energy, happy music	220	MGMT	Time to Pretend	0	0	560	560	
+High energy, happy music	63	Frank Sinatra	I Only Have Eyes for You	0	0	0	0	
+High energy, happy music	484	James Brown & The Famous Flames	Please, Please, Please	0	0	40	560	
+A party song with a sense of humor	188	Eminem	Love the Way You Lie	0	0	0	560	
+A party song with a sense of humor	313	Clairo	Bags	0	0	0	40	
+A party song with a sense of humor	47	Alice in Chains	Over Now	0	0	0	40	
+A party song with a sense of humor	570	Aud Wilken	Fra Mols til Skagen	0	0	40	0	
+A party song with a sense of humor	35	Rise Against	Give It All	0	0	560	560	
+A party song with a sense of humor	321	Hank Williams With His Drifting Cowboys	Cold, Cold Heart	0	0	40	0	
+A party song with a sense of humor	42	Franz Ferdinand	Eleanor Put Your Boots On	0	0	0	0	
+A party song with a sense of humor	546	Frank Ocean	Thinkin Bout You	0	0	40	0	
+A party song with a sense of humor	238	The Beatles	Here Comes the Sun	0	0	0	0	
+A party song with a sense of humor	254	Mariya Takeuchi	Plastic Love	0	160	40	160	
+A party song with a sense of humor	251	Commodores	Nightshift	0	0	40	40	
+A party song with a sense of humor	218	Nelly Furtado	Hey, Man!	0	0	40	40	
+A party song with a sense of humor	199	Ethel Cain	Punish	0	0	0	0	
+A party song with a sense of humor	373	Toni Braxton	Un-Break My Heart	0	0	40	560	
+A party song with a sense of humor	500	Metallica	Master of Puppets	0	980	560	980	Before,After
+A party song with a sense of humor	22	Lil' Kim	Magic Stick	0	0	890	0	
+A party song with a sense of humor	329	Ian & Sylvia	Four Strong Winds	0	0	40	0	
+A party song with a sense of humor	532	Michael Jackson	Bad	1	0	1410	560	Genre
+A party song with a sense of humor	474	The Supremes	You Can't Hurry Love	0	0	0	560	
+A party song with a sense of humor	39	Fleetwood Mac	Tusk	1	0	560	560	
+Lively but bittersweet	423	The Kinks	You Really Got Me	0	0	1410	560	Genre
+Lively but bittersweet	253	The McGuire Sisters	Sugartime	0	0	890	0	
+Lively but bittersweet	294	Berlin	Dancing in Berlin	0	0	560	0	
+Lively but bittersweet	150	Faithless	Insomnia	0	0	560	560	
+Lively but bittersweet	533	The Weeknd	Starboy	0	0	0	40	
+Lively but bittersweet	345	Chvrches	The Mother We Share	0	0	890	890	
+Lively but bittersweet	202	Radiohead	Idioteque	0	0	0	560	
+Lively but bittersweet	283	Led Zeppelin	Whole Lotta Love	0	0	890	560	
+Lively but bittersweet	26	Linkin Park	Somewhere I Belong	1	0	40	560	
+Lively but bittersweet	507	Billie Eilish	bad guy	0	0	0	0	
+Lively but bittersweet	416	Kenny Rogers	Islands in the Stream	0	0	890	0	
+Lively but bittersweet	451	Cher	Strong Enough	0	0	560	560	
+Lively but bittersweet	604	Nirvana	Smells Like Teen Spirit	0	920	560	920	Before,After
+Lively but bittersweet	138	N.W.A.	Express Yourself	0	0	40	0	
+Lively but bittersweet	225	Mobb Deep	Outta Control	0	0	40	0	
+Lively but bittersweet	425	João Gilberto	Desafinado	0	0	0	0	
+Lively but bittersweet	13	The The	Uncertain Smile	0	0	0	0	
+Lively but bittersweet	21	Solomon Burke	Everybody Needs Somebody to Love	0	0	890	560	
+Lively but bittersweet	256	MARRS	Pump Up the Volume	0	0	560	40	
+Lively but bittersweet	24	Hikaru Utada	Movin' on Without You	1	0	890	560	
+Warm ballad	309	Nirvana	Heart-Shaped Box	0	180	40	40	
+Warm ballad	398	H.E.R.	I Can't Breathe	0	0	40	560	
+Warm ballad	397	Manizha	Russian Woman	0	0	40	40	
+Warm ballad	59	David Bowie	TVC 15	0	0	40	40	
+Warm ballad	261	Dasha	Austin	0	0	40	40	
+Warm ballad	381	Lady Gaga	Paparazzi	0	0	0	40	
+Warm ballad	331	Nena	99 Luftballons	0	0	0	0	
+Warm ballad	138	N.W.A.	Express Yourself	0	0	40	0	
+Warm ballad	494	R.E.M.	Man on the Moon	0	0	40	890	
+Warm ballad	128	Rage Against the Machine	Vietnow	0	0	40	40	
+Warm ballad	78	Big Mama Thornton	Ball 'n' Chain	0	0	40	560	
+Warm ballad	105	Sly and the Family Stone	Hot Fun in the Summertime	1	0	560	0	Genre
+Warm ballad	196	ManuElla	Blue and Red	0	0	40	0	
+Warm ballad	187	Arthur Alexander	Soldier of Love (Lay Down Your Arms)	0	0	560	40	
+Warm ballad	106	The Isley Brothers	Between the Sheets	1	0	560	0	
+Warm ballad	255	Bobby Day	Over and Over	0	0	40	0	
+Warm ballad	559	John Mogensen	Så længe jeg lever	0	990	40	990	Before,After
+Warm ballad	486	Bobby Day	Rockin' Robin	0	0	40	0	
+Warm ballad	557	Jacques Brel	Ne me quitte pas	0	0	0	560	
+Warm ballad	607	PSY	Gangnam Style	0	0	40	0	
+Fast rock for the highway	160	The Beatles	Paperback Writer	1	850	890	1410	Genre,After
+Fast rock for the highway	152	Olivia Newton-John	If You Love Me (Let Me Know)	0	0	40	40	
+Fast rock for the highway	186	Lana Del Rey	Summertime Sadness	0	100	0	40	
+Fast rock for the highway	416	Kenny Rogers	Islands in the Stream	0	0	40	0	
+Fast rock for the highway	39	Fleetwood Mac	Tusk	0	850	890	890	
+Fast rock for the highway	61	Montgomery Gentry	Something to Be Proud Of	0	0	40	0	
+Fast rock for the highway	299	Arctic Monkeys	505	0	850	890	890	
+Fast rock for the highway	509	The Platters	Only You (And You Alone)	0	0	0	0	
+Fast rock for the highway	453	Tammy Wynette	Stand by Your Man	0	0	40	0	
+Fast rock for the highway	5	Howard Jones	What Is Love?	0	0	40	40	
+Fast rock for the highway	306	Alien Ant Farm	Smooth Criminal	1	1250	890	1410	
+Fast rock for the highway	583	The Beatles	Yesterday	0	0	40	0	
+Fast rock for the highway	485	Hozier	Take Me to Church	0	1290	890	850	Before
+Fast rock for the highway	435	David Bowie	Ragazzo solo, ragazza sola	0	0	40	0	
+Fast rock for the highway	211	Joss Stone	Free Me	0	0	40	0	
+Fast rock for the highway	563	Amy Winehouse	Back to Black	0	340	40	40	
+Fast rock for the highway	110	George Michael	Spinning the Wheel	0	0	40	40	
+Fast rock for the highway	87	Bill Doggett	Honky Tonk	0	0	40	0	
+Fast rock for the highway	113	Britney Spears	Outrageous	0	0	40	40	
+Fast rock for the highway	280	Laura Branigan	Self Control	0	0	40	40	
+Hard hitting rock	14	Hikaru Utada	Eternally	0	0	40	0	
+Hard hitting rock	269	Randy Newman	We Belong Together	0	0	40	40	
+Hard hitting rock	242	Sheryl Crow	All I Wanna Do	0	0	40	40	
+Hard hitting rock	198	Juanes	A Dios le Pido	1	850	1410	1410	Before,Genre,After
+Hard hitting rock	302	The Beatles	Yellow Submarine	0	850	890	890	
+Hard hitting rock	110	George Michael	Spinning the Wheel	0	0	40	40	
+Hard hitting rock	149	Addison Rae	Headphones On	0	0	40	0	
+Hard hitting rock	27	Lenny Kravitz	Are You Gonna Go My Way	1	850	1410	1410	
+Hard hitting rock	365	Imagine Dragons	Whatever It Takes	0	0	40	560	
+Hard hitting rock	461	Medina	Kun for mig	0	660	560	660	
+Hard hitting rock	467	Cyndi Lauper	Time After Time	0	0	0	40	
+Hard hitting rock	218	Nelly Furtado	Hey, Man!	0	0	40	40	
+Hard hitting rock	393	Linkin Park	The Emptiness Machine	0	425	985	985	
+Hard hitting rock	426	MØ	Kamikaze	0	425	465	425	
+Hard hitting rock	441	Lars Lilholt Band	Kald det kærlighed	0	0	0	40	
+Hard hitting rock	312	Red Hot Chili Peppers	Scar Tissue	0	850	1410	890	
+Hard hitting rock	29	Roger Troutman	I Want to Be Your Man	0	0	40	0	
+Hard hitting rock	328	Metallica	Fade to Black	0	425	985	985	
+Hard hitting rock	83	Twin Twin	Moustache	0	0	560	560	
+Hard hitting rock	97	Evanescence	Lithium	0	425	985	465	
+Sad rock please	10	Highlight	Shock	0	0	0	0	
+Sad rock please	20	Ella Fitzgerald	Flying Home	0	0	0	0	
+Sad rock please	406	Justice	D.A.N.C.E.	0	0	850	0	
+Sad rock please	274	Lukas Graham	7 Years	0	850	850	850	Before
+Sad rock please	589	Los Lobos	La Bamba	0	0	0	0	
+Sad rock please	12	Jackson Browne	Boulevard	0	850	1700	850	Genre
+Sad rock please	76	Judy Garland	Swanee	0	0	0	0	
+Sad rock please	84	Mariah Carey	Obsessed	0	0	0	0	
+Sad rock please	401	Fall Out Boy	Sugar, We're Goin Down	1	850	1700	1700	After
+Sad rock please	442	Ariana Grande	Greedy	0	0	0	0	
+Sad rock please	218	Nelly Furtado	Hey, Man!	0	0	850	0	
+Sad rock please	375	Kylie Minogue	Can't Get You Out of My Head	0	0	0	0	
+Sad rock please	448	Metallica	The Unforgiven	1	850	1700	850	
+Sad rock please	279	Louis Armstrong	Die Moritat von Mackie Messer	0	0	0	0	
+Sad rock please	359	BTS	Make It Right	0	0	850	0	
+Sad rock please	426	MØ	Kamikaze	0	425	1275	425	
+Sad rock please	423	The Kinks	You Really Got Me	0	850	1700	850	
+Sad rock please	145	Kelly Clarkson	Love So Soft	0	0	850	0	
+Sad rock please	331	Nena	99 Luftballons	0	0	0	0	
+Sad rock please	599	Dr. Alban	It's My Life	0	0	0	0	
+Slow rock song	455	Sabrina Carpenter	Taste	0	850	890	890	Before,Genre
+Slow rock song	40	Pink	Beautiful Trauma	0	850	890	890	
+Slow rock song	162	Laban	Hvor ska' vi sove i nat	0	0	0	0	
+Slow rock song	608	Aqua	Doctor Jones	0	0	40	0	
+Slow rock song	539	Shu-bi-dua	Vuffeli-vov	0	0	40	0	
+Slow rock song	432	Hank Williams	I Saw the Light	0	0	40	0	
+Slow rock song	555	The Kingston Trio	Tom Dooley	0	0	40	40	
+Slow rock song	598	The Weeknd	Blinding Lights	0	0	40	0	
+Slow rock song	580	Miley Cyrus	Flowers	0	0	40	0	
+Slow rock song	193	AKB48	Teacher Teacher	0	0	40	0	
+Slow rock song	320	Elizete Cardoso	Manhã de Carnaval	0	0	40	0	
+Slow rock song	75	Orchestral Manoeuvres in the Dark	Electricity	0	0	40	0	
+Slow rock song	442	Ariana Grande	Greedy	0	0	40	40	
+Slow rock song	518	Tørfisk	VLTJ	0	0	40	0	
+Slow rock song	334	Dionne Warwick	I Say a Little Prayer	0	0	560	0	
+Slow rock song	269	Randy Newman	We Belong Together	0	0	560	40	
+Slow rock song	125	Vaya Con Dios	What's a Woman?	0	0	40	0	
+Slow rock song	227	Hall & Oates	Out of Touch	0	850	890	890	
+Slow rock song	448	Metallica	The Unforgiven	1	850	890	1410	After
+Slow rock song	470	Kim Larsen & Bellami	De smukke unge mennesker	1	850	890	890	
+Rock that sounds tense	38	Madonna	Everybody	0	0	0	0	
+Rock that sounds tense	83	Twin Twin	Moustache	0	0	0	0	
+Rock that sounds tense	519	Johnny Cash and the Tennessee Two	Folsom Prison Blues	0	0	0	0	
+Rock that sounds tense	604	Nirvana	Smells Like Teen Spirit	1	1700	1700	1700	Before,Genre,After
+Rock that sounds tense	567	Britney Spears	...Baby One More Time	0	0	0	0	
+Rock that sounds tense	524	The Beach Boys	Good Vibrations	0	850	850	850	
+Rock that sounds tense	359	BTS	Make It Right	0	0	0	0	
+Rock that sounds tense	20	Ella Fitzgerald	Flying Home	0	0	0	0	
+Rock that sounds tense	336	Gladys Knight & the Pips	I Heard It Through the Grapevine	0	0	0	850	
+Rock that sounds tense	49	The Smashing Pumpkins	Silvery Sometimes (Ghosts)	0	850	850	850	
+Rock that sounds tense	55	Chicago	Feelin' Stronger Every Day	0	850	850	850	
+Rock that sounds tense	385	Kendrick Lamar	Not Like Us	0	0	0	0	
+Rock that sounds tense	181	The Orb	A Huge Ever Growing Pulsating Brain That Rules from the Centre of the Ultraworld	0	0	0	0	
+Rock that sounds tense	573	Harry Styles	As It Was	0	0	0	0	
+Rock that sounds tense	446	Dexys Midnight Runners	Come On Eileen	0	850	850	850	
+Rock that sounds tense	123	The Beatles	Helter Skelter	1	850	850	1700	
+Rock that sounds tense	502	Domenico Modugno	Nel blu dipinto di blu	0	0	0	0	
+Rock that sounds tense	210	Radiohead	How to Disappear Completely	0	0	0	0	
+Rock that sounds tense	536	Sissal	Hallucination	0	0	0	0	
+Rock that sounds tense	381	Lady Gaga	Paparazzi	0	0	0	850	
+Dark rock	15	Malvina Reynolds	Morningtown Ride	0	0	0	0	
+Dark rock	16	Marilyn Manson	Rock Is Dead	0	650	650	650	
+Dark rock	147	Billie Eillish	Bellyache	0	0	0	850	After
+Dark rock	72	The Supremes	Love Is Like an Itching in My Heart	0	0	0	0	
+Dark rock	533	The Weeknd	Starboy	0	0	0	850	
+Dark rock	152	Olivia Newton-John	If You Love Me (Let Me Know)	0	0	0	0	
+Dark rock	119	Ed Sheeran	I See Fire	0	0	0	850	
+Dark rock	501	Gasolin'	Kvinde min	0	850	850	850	Before,Genre
+Dark rock	88	The Yardbirds	Happenings Ten Years Time Ago	1	850	850	850	
+Dark rock	432	Hank Williams	I Saw the Light	0	0	0	0	
+Dark rock	17	Soundgarden	Spoonman	1	850	850	850	
+Dark rock	327	Tate McRae	Exes	0	0	0	0	
+Dark rock	150	Faithless	Insomnia	0	0	0	0	
+Dark rock	110	George Michael	Spinning the Wheel	0	0	0	0	
+Dark rock	288	Mississippi John Hurt	Frankie and Johnny	0	0	0	0	
+Dark rock	360	BTS	Filter	0	0	0	0	
+Dark rock	50	Dire Straits	Romeo and Juliet	0	850	850	850	
+Dark rock	322	Jackie Brenston & His Delta Cats	Rocket 88	0	0	0	0	
+Dark rock	301	Joe Dassin	Et si tu n’existais pas	0	0	0	0	
+Dark rock	521	SZA	Kill Bill	0	0	0	0	
+Cheerful pop music	130	Babymetal	Megitsune	0	0	0	0	
+Cheerful pop music	337	Ed Sheeran	The A Team	0	0	0	0	
+Cheerful pop music	447	Simon & Garfunkel	The Sound of Silence	0	0	0	0	
+Cheerful pop music	80	Adele	Set Fire to the Rain	0	850	850	850	Before,Genre
+Cheerful pop music	339	Al Bano & Romina Power	Felicità	1	850	850	1700	After
+Cheerful pop music	384	Alan Stivell	Tri Martolod	0	0	0	0	
+Cheerful pop music	583	The Beatles	Yesterday	0	850	850	850	
+Cheerful pop music	480	Daler Mehndi	Tunak Tunak Tun	1	850	850	850	
+Cheerful pop music	164	The Crystals	Da Doo Ron Ron	0	425	425	1275	
+Cheerful pop music	590	Dolly Parton	9 to 5	0	0	0	0	
+Cheerful pop music	430	Tracy Chapman	Fast Car	0	0	0	0	
+Cheerful pop music	519	Johnny Cash and the Tennessee Two	Folsom Prison Blues	0	0	0	0	
+Cheerful pop music	102	Judas Priest	Dissident Aggressor	0	0	0	0	
+Cheerful pop music	48	Adele	Turning Tables	0	850	850	850	
+Cheerful pop music	386	Steppeulvene	Itsi-Bitsi	0	0	0	0	
+Cheerful pop music	401	Fall Out Boy	Sugar, We're Goin Down	0	0	0	0	
+Cheerful pop music	505	Suzanne Vega	Luka	0	0	0	0	
+Cheerful pop music	45	Khalid	Better	0	425	425	425	
+Cheerful pop music	310	Carmen Miranda	O Que É Que A Baiana Tem?	0	0	0	0	
+Cheerful pop music	283	Led Zeppelin	Whole Lotta Love	0	0	0	0	
+Low key pop	500	Metallica	Master of Puppets	0	0	0	0	
+Low key pop	405	Oasis	Don't Look Back in Anger	0	850	890	890	Before,Genre,After
+Low key pop	20	Ella Fitzgerald	Flying Home	0	0	0	0	
+Low key pop	532	Michael Jackson	Bad	0	850	850	850	
+Low key pop	517	Miles Davis	So What	0	0	40	850	
+Low key pop	529	Peter Gabriel	Sledgehammer	0	850	890	890	
+Low key pop	248	Passenger	Let Her Go	0	0	40	560	
+Low key pop	479	Kim Larsen	Midt om natten	0	850	890	850	
+Low key pop	85	Mihai Trăistariu	Tornerò	0	425	425	425	
+Low key pop	55	Chicago	Feelin' Stronger Every Day	0	0	0	0	
+Low key pop	498	Juanes	La Camisa Negra	0	850	890	850	
+Low key pop	158	Skid Row	18 and Life	0	0	0	0	
+Low key pop	32	Faith No More	Ashes to Ashes	0	0	0	0	
+Low key pop	131	Usher	My Way	0	425	465	465	
+Low key pop	284	Eddie Cochran	C'mon Everybody	0	0	0	0	
+Low key pop	301	Joe Dassin	Et si tu n’existais pas	0	850	890	890	
+Low key pop	26	Linkin Park	Somewhere I Belong	0	0	40	0	
+Low key pop	569	Spice Girls	Wannabe	0	850	850	850	
+Low key pop	526	Fleetwood Mac	Dreams	1	0	0	40	
+Low key pop	588	Lorde	Royals	1	0	0	40	
+Pop for a broken heart	330	Paramore	Misery Business	0	850	850	850	Before
+Pop for a broken heart	35	Rise Against	Give It All	0	0	0	0	
+Pop for a broken heart	593	The Sugarhill Gang	Rapper's Delight	0	0	0	0	
+Pop for a broken heart	292	Nine Inch Nails	Down in It	0	0	0	0	
+Pop for a broken heart	248	Passenger	Let Her Go	0	0	850	850	
+Pop for a broken heart	332	ABBA	Summer Night City	0	850	1700	850	Genre
+Pop for a broken heart	73	Coldplay	Talk	0	0	850	850	
+Pop for a broken heart	425	João Gilberto	Desafinado	0	0	0	0	
+Pop for a broken heart	502	Domenico Modugno	Nel blu dipinto di blu	0	850	1700	850	
+Pop for a broken heart	559	John Mogensen	Så længe jeg lever	1	850	1700	850	
+Pop for a broken heart	258	Iron Maiden	Aces High	0	0	0	0	
+Pop for a broken heart	372	Steppenwolf	Born to Be Wild	0	0	0	0	
+Pop for a broken heart	261	Dasha	Austin	0	0	850	850	
+Pop for a broken heart	430	Tracy Chapman	Fast Car	0	850	850	850	
+Pop for a broken heart	443	Sirusho	Qélé, Qélé	0	0	850	0	
+Pop for a broken heart	5	Howard Jones	What Is Love?	1	850	1700	1700	After
+Pop for a broken heart	599	Dr. Alban	It's My Life	0	425	425	425	
+Pop for a broken heart	312	Red Hot Chili Peppers	Scar Tissue	0	0	850	850	
+Pop for a broken heart	63	Frank Sinatra	I Only Have Eyes for You	0	0	0	0	
+Pop for a broken heart	399	Red Hot Chili Peppers	Californication	0	0	850	850	
+Fast paced pop	338	The Smiths	This Charming Man	1	850	890	1410	Before,Genre,After
+Fast paced pop	416	Kenny Rogers	Islands in the Stream	0	0	40	0	
+Fast paced pop	545	Charli XCX	360	0	0	0	0	
+Fast paced pop	32	Faith No More	Ashes to Ashes	0	0	40	0	
+Fast paced pop	387	Robbie Williams	Rock DJ	0	425	465	465	
+Fast paced pop	179	Niall Horan	Black and White	1	850	890	890	
+Fast paced pop	534	Dolly Parton	Jolene	0	0	40	40	
+Fast paced pop	327	Tate McRae	Exes	0	850	890	890	
+Fast paced pop	165	The Byrds	Wasn't Born to Follow	0	0	40	0	
+Fast paced pop	143	Jonatan Cerrada	À chaque pas	0	850	890	850	
+Fast paced pop	454	Teya Dora	Ramonda	0	850	890	850	
+Fast paced pop	107	Grace Jones	Slave to the Rhythm	0	850	890	890	
+Fast paced pop	322	Jackie Brenston & His Delta Cats	Rocket 88	0	425	465	985	
+Fast paced pop	172	Imagine Dragons	Thunder	0	850	890	890	
+Fast paced pop	513	The Police	Every Breath You Take	0	850	890	890	
+Fast paced pop	272	Kendji Girac	Andalouse	0	850	890	850	
+Fast paced pop	524	The Beach Boys	Good Vibrations	0	850	890	890	
+Fast paced pop	275	BTS	Intro : Boy Meets Evil	0	460	0	40	
+Fast paced pop	14	Hikaru Utada	Eternally	0	850	890	850	
+Fast paced pop	499	Backstreet Boys	I Want It That Way	0	850	890	890	
+Play some bouncy pop	258	Iron Maiden	Aces High	0	0	560	560	
+Play some bouncy pop	66	Hole	Teenage Whore	0	0	560	560	
+Play some bouncy pop	514	The Rolling Stones	Paint It Black	0	720	560	720	
+Play some bouncy pop	200	Michael Jackson	You Can't Win	0	425	465	465	
+Play some bouncy pop	209	Ed Sheeran	Thinking Out Loud	0	0	40	0	
+Play some bouncy pop	117	Madonna	Gambler	1	850	890	1410	After
+Play some bouncy pop	497	Liza Minnelli	Theme from New York, New York	0	0	40	560	
+Play some bouncy pop	364	Janet Jackson	Nasty	0	425	465	985	
+Play some bouncy pop	236	Céline Dion	My Heart Will Go On	0	890	890	890	Before
+Play some bouncy pop	218	Nelly Furtado	Hey, Man!	0	0	40	40	
+Play some bouncy pop	286	Chuck Berry	Run Rudolph Run	0	0	560	560	
+Play some bouncy pop	533	The Weeknd	Starboy	0	0	0	40	
+Play some bouncy pop	135	Christina Aguilera	Falsas esperanzas	1	850	890	1410	
+Play some bouncy pop	507	Billie Eilish	bad guy	0	0	0	0	
+Play some bouncy pop	65	Gipsy Kings	Bamboléo	0	0	0	560	
+Play some bouncy pop	385	Kendrick Lamar	Not Like Us	0	0	0	0	
+Play some bouncy pop	50	Dire Straits	Romeo and Juliet	0	0	560	40	
+Play some bouncy pop	214	Twenty One Pilots	Heathens	0	0	40	40	
+Play some bouncy pop	265	Miles Davis	Freddie Freeloader	0	0	40	0	
+Play some bouncy pop	387	Robbie Williams	Rock DJ	0	425	985	465	Genre
+Something playful and poppy	274	Lukas Graham	7 Years	0	850	850	850	Before,After
+Something playful and poppy	425	João Gilberto	Desafinado	0	0	0	0	
+Something playful and poppy	381	Lady Gaga	Paparazzi	0	0	0	0	
+Something playful and poppy	358	Johnny Cash	Hurt	0	0	0	0	
+Something playful and poppy	436	Johnny Cash	I Walk the Line	0	0	0	0	
+Something playful and poppy	316	Rage Against the Machine	Bulls on Parade	0	0	0	0	
+Something playful and poppy	14	Hikaru Utada	Eternally	0	850	850	850	
+Something playful and poppy	530	BTS	Dynamite	1	850	1700	850	Genre
+Something playful and poppy	503	Radiohead	Creep	0	0	0	0	
+Something playful and poppy	295	Kanye West	I Wonder	0	0	850	0	
+Something playful and poppy	420	Thomas Helmig	Stupid Man	1	850	850	850	
+Something playful and poppy	275	BTS	Intro : Boy Meets Evil	0	0	0	0	
+Something playful and poppy	173	will.i.am	#thatPOWER	0	0	0	0	
+Something playful and poppy	520	Prince	Purple Rain	0	0	0	0	
+Something playful and poppy	561	Boney M.	Daddy Cool	0	0	0	0	
+Something playful and poppy	402	Daft Punk	Digital Love	0	425	1275	425	
+Something playful and poppy	226	Shakira	Antes de las Seis	0	850	850	850	
+Something playful and poppy	432	Hank Williams	I Saw the Light	0	0	0	0	
+Something playful and poppy	479	Kim Larsen	Midt om natten	0	850	850	850	
+Something playful and poppy	3	John Lee Hooker	Boogie Chillen'	0	0	850	0	
+Pop on the darker side	475	TV-2	Bag duggede ruder	0	0	0	0	
+Pop on the darker side	138	N.W.A.	Express Yourself	0	0	0	0	
+Pop on the darker side	226	Shakira	Antes de las Seis	0	850	850	850	Before,Genre,After
+Pop on the darker side	261	Dasha	Austin	0	0	0	0	
+Pop on the darker side	234	Michael Jackson	We're Almost There	0	0	0	0	
+Pop on the darker side	423	The Kinks	You Really Got Me	0	0	0	0	
+Pop on the darker side	83	Twin Twin	Moustache	0	0	0	0	
+Pop on the darker side	269	Randy Newman	We Belong Together	0	0	0	0	
+Pop on the darker side	173	will.i.am	#thatPOWER	0	0	0	0	
+Pop on the darker side	515	BLACKPINK	How You Like That	0	850	850	850	
+Pop on the darker side	54	Speed	Body & Soul	0	850	850	850	
+Pop on the darker side	426	MØ	Kamikaze	0	850	850	850	
+Pop on the darker side	203	Whitney Houston	I Wanna Dance with Somebody (Who Loves Me)	0	0	0	0	
+Pop on the darker side	136	Leon Russell	A Song for You	0	0	0	0	
+Pop on the darker side	380	Sabrina Carpenter	Espresso	0	850	850	850	
+Pop on the darker side	237	Black Sabbath	Black Sabbath	0	0	0	850	
+Pop on the darker side	88	The Yardbirds	Happenings Ten Years Time Ago	0	0	0	0	
+Pop on the darker side	453	Tammy Wynette	Stand by Your Man	0	0	0	0	
+Pop on the darker side	479	Kim Larsen	Midt om natten	1	850	850	850	
+Pop on the darker side	587	Indila	Dernière danse	1	850	850	850	
+A slow pop song	65	Gipsy Kings	Bamboléo	0	0	0	40	
+A slow pop song	562	Rammstein	Du hast	0	0	40	0	
+A slow pop song	539	Shu-bi-dua	Vuffeli-vov	0	0	40	0	
+A slow pop song	405	Oasis	Don't Look Back in Anger	0	850	890	1410	Genre,After
+A slow pop song	147	Billie Eillish	Bellyache	0	850	890	890	
+A slow pop song	137	Twice	Cry for Me	0	0	0	40	
+A slow pop song	238	The Beatles	Here Comes the Sun	0	0	0	40	
+A slow pop song	17	Soundgarden	Spoonman	0	0	40	40	
+A slow pop song	172	Imagine Dragons	Thunder	1	850	890	890	
+A slow pop song	340	Beastie Boys	(You Gotta) Fight for Your Right	0	0	40	40	
+A slow pop song	181	The Orb	A Huge Ever Growing Pulsating Brain That Rules from the Centre of the Ultraworld	0	0	560	0	
+A slow pop song	166	Carrie Underwood	Last Name	0	0	40	40	
+A slow pop song	32	Faith No More	Ashes to Ashes	0	0	40	0	
+A slow pop song	83	Twin Twin	Moustache	0	0	560	0	
+A slow pop song	179	Niall Horan	Black and White	0	850	890	890	
+A slow pop song	226	Shakira	Antes de las Seis	1	850	890	1410	
+A slow pop song	599	Dr. Alban	It's My Life	0	425	465	425	
+A slow pop song	565	Aqua	Barbie Girl	0	850	890	850	
+A slow pop song	544	Luis Fonsi	Despacito	0	1070	890	1070	Before
+A slow pop song	524	The Beach Boys	Good Vibrations	0	850	890	890	
+Warm pop for dinner	507	Billie Eilish	bad guy	0	0	0	0	
+Warm pop for dinner	17	Soundgarden	Spoonman	0	0	0	0	
+Warm pop for dinner	441	Lars Lilholt Band	Kald det kærlighed	0	0	0	850	After
+Warm pop for dinner	49	The Smashing Pumpkins	Silvery Sometimes (Ghosts)	0	0	0	0	
+Warm pop for dinner	527	Otis Redding	(Sittin' On) The Dock of the Bay	0	0	0	0	
+Warm pop for dinner	138	N.W.A.	Express Yourself	0	0	0	0	
+Warm pop for dinner	203	Whitney Houston	I Wanna Dance with Somebody (Who Loves Me)	0	0	0	0	
+Warm pop for dinner	268	The Beatles	Norwegian Wood	1	850	850	850	Before,Genre
+Warm pop for dinner	474	The Supremes	You Can't Hurry Love	1	0	0	0	
+Warm pop for dinner	173	will.i.am	#thatPOWER	0	0	0	0	
+Warm pop for dinner	183	Billy Joel	Honesty	0	0	0	0	
+Warm pop for dinner	561	Boney M.	Daddy Cool	0	0	0	0	
+Warm pop for dinner	386	Steppeulvene	Itsi-Bitsi	0	0	0	0	
+Warm pop for dinner	366	Evanescence	Going Under	0	0	0	0	
+Warm pop for dinner	317	Taylor Swift	Back to December	0	0	0	0	
+Warm pop for dinner	146	2 Unlimited	Tribal Dance	0	425	425	425	
+Warm pop for dinner	513	The Police	Every Breath You Take	0	850	850	850	
+Warm pop for dinner	119	Ed Sheeran	I See Fire	0	0	0	0	
+Warm pop for dinner	187	Arthur Alexander	Soldier of Love (Lay Down Your Arms)	0	0	0	0	
+Warm pop for dinner	97	Evanescence	Lithium	0	0	0	0	
+Energetic dance music	238	The Beatles	Here Comes the Sun	0	0	0	0	
+Energetic dance music	577	Rema	Calm Down	0	0	0	0	
+Energetic dance music	364	Janet Jackson	Nasty	0	0	40	560	
+Energetic dance music	540	Andreas Odbjerg	Hjem fra fabrikken	0	140	40	140	
+Energetic dance music	533	The Weeknd	Starboy	0	0	0	40	
+Energetic dance music	283	Led Zeppelin	Whole Lotta Love	0	0	40	560	
+Energetic dance music	194	Richard Hewson	Clouds Across the Moon	0	0	40	0	
+Energetic dance music	526	Fleetwood Mac	Dreams	0	0	560	40	
+Energetic dance music	384	Alan Stivell	Tri Martolod	0	0	40	40	
+Energetic dance music	53	George Harrison	Love Comes to Everyone	0	0	560	40	
+Energetic dance music	600	Taylor Swift	Shake It Off	0	850	1410	1410	Before,Genre,After
+Energetic dance music	472	Nina Simone	Feeling Good	0	0	0	40	
+Energetic dance music	35	Rise Against	Give It All	0	0	560	560	
+Energetic dance music	361	Madonna	Like a Prayer	0	0	0	0	
+Energetic dance music	124	Kyū Sakamoto	Miagete Goran Yoru no Hoshi o	0	0	40	0	
+Energetic dance music	549	Tobias Rahim	Mucki Bar	0	20	40	20	
+Energetic dance music	559	John Mogensen	Så længe jeg lever	0	0	40	0	
+Energetic dance music	39	Fleetwood Mac	Tusk	0	0	560	560	
+Energetic dance music	221	Shania Twain	Giddy Up!	1	850	890	890	
+Energetic dance music	536	Sissal	Hallucination	1	850	1410	1410	
+Disco with a lot of energy	182	Global Deejays	The Sound of San Francisco	0	425	985	985	After
+Disco with a lot of energy	507	Billie Eilish	bad guy	0	0	0	0	
+Disco with a lot of energy	303	Big Ali	Rock This Party (Everybody Dance Now)	0	425	985	425	
+Disco with a lot of energy	66	Hole	Teenage Whore	0	0	560	560	
+Disco with a lot of energy	140	The Walter Murphy Band	A Fifth of Beethoven	1	850	1410	850	Before,Genre
+Disco with a lot of energy	112	Becky G	Shower	0	0	40	40	
+Disco with a lot of energy	16	Marilyn Manson	Rock Is Dead	0	0	560	560	
+Disco with a lot of energy	89	The Rasmus	Jezebel	0	0	560	560	
+Disco with a lot of energy	555	The Kingston Trio	Tom Dooley	0	0	40	0	
+Disco with a lot of energy	49	The Smashing Pumpkins	Silvery Sometimes (Ghosts)	0	0	560	0	
+Disco with a lot of energy	495	Los Del Río	Macarena	0	425	985	465	
+Disco with a lot of energy	577	Rema	Calm Down	0	0	0	0	
+Disco with a lot of energy	429	Nik & Jay	Boing!	0	0	0	0	
+Disco with a lot of energy	123	The Beatles	Helter Skelter	0	0	560	560	
+Disco with a lot of energy	222	Amy Winehouse	Tears Dry on Their Own	0	0	40	40	
+Disco with a lot of energy	241	Annie	The Greatest Hit	0	425	985	425	
+Disco with a lot of energy	546	Frank Ocean	Thinkin Bout You	0	0	40	0	
+Disco with a lot of energy	304	Claude	C'est la vie	0	425	985	465	
+Disco with a lot of energy	185	BTS	Magic Shop	0	0	0	40	
+Disco with a lot of energy	561	Boney M.	Daddy Cool	1	0	0	0	
+Fierce hip hop	319	The Everly Brothers	Wake Up Little Susie	0	0	0	0	
+Fierce hip hop	310	Carmen Miranda	O Que É Que A Baiana Tem?	0	0	0	0	
+Fierce hip hop	501	Gasolin'	Kvinde min	0	0	0	0	
+Fierce hip hop	345	Chvrches	The Mother We Share	0	0	0	0	
+Fierce hip hop	485	Hozier	Take Me to Church	0	0	0	0	
+Fierce hip hop	190	The Cascades	Rhythm of the Rain	0	0	0	0	
+Fierce hip hop	137	Twice	Cry for Me	0	0	0	0	
+Fierce hip hop	54	Speed	Body & Soul	0	0	0	0	
+Fierce hip hop	225	Mobb Deep	Outta Control	0	850	850	850	Before,Genre
+Fierce hip hop	85	Mihai Trăistariu	Tornerò	0	0	0	0	
+Fierce hip hop	121	Bon Jovi	You Give Love a Bad Name	0	0	0	850	
+Fierce hip hop	282	Kylie Minogue	Spinning Around	0	0	0	0	
+Fierce hip hop	223	Lou Rawls	You'll Never Find Another Love Like Mine	0	0	0	0	
+Fierce hip hop	63	Frank Sinatra	I Only Have Eyes for You	0	0	0	0	
+Fierce hip hop	390	Kanye West	Heartless	0	0	0	0	
+Fierce hip hop	78	Big Mama Thornton	Ball 'n' Chain	0	0	0	0	
+Fierce hip hop	584	Shu-bi-dua	Fed rock	0	0	0	0	
+Fierce hip hop	508	Boney M.	Rasputin	0	0	0	0	
+Fierce hip hop	531	Eminem	Lose Yourself	1	850	850	1700	After
+Fierce hip hop	122	N.W.A.	100 Miles and Runnin'	1	850	850	850	
+Heavy metal for a workout	538	Dr. Dre	Still D.R.E.	0	0	0	0	
+Heavy metal for a workout	170	Cliff Edwards	When You Wish Upon A Star	0	0	0	0	
+Heavy metal for a workout	52	Anita Ward	Ring My Bell	0	0	560	560	
+Heavy metal for a workout	143	Jonatan Cerrada	À chaque pas	0	0	40	0	
+Heavy metal for a workout	373	Toni Braxton	Un-Break My Heart	0	0	40	560	
+Heavy metal for a workout	48	Adele	Turning Tables	0	0	40	40	
+Heavy metal for a workout	558	Outkast	Hey Ya!	0	0	40	560	
+Heavy metal for a workout	530	BTS	Dynamite	0	600	40	600	
+Heavy metal for a workout	260	Tame Impala	Feels Like We Only Go Backwards	0	0	560	40	
+Heavy metal for a workout	288	Mississippi John Hurt	Frankie and Johnny	0	0	40	0	
+Heavy metal for a workout	556	Michael Jackson	Billie Jean	0	540	40	540	
+Heavy metal for a workout	573	Harry Styles	As It Was	0	500	40	500	
+Heavy metal for a workout	405	Oasis	Don't Look Back in Anger	0	0	40	40	
+Heavy metal for a workout	425	João Gilberto	Desafinado	0	0	0	0	
+Heavy metal for a workout	585	Coldplay	Clocks	0	0	40	40	
+Heavy metal for a workout	501	Gasolin'	Kvinde min	0	0	40	0	
+Heavy metal for a workout	77	Lana Del Rey	The Grants	0	0	40	40	
+Heavy metal for a workout	432	Hank Williams	I Saw the Light	0	0	40	0	
+Heavy metal for a workout	16	Marilyn Manson	Rock Is Dead	1	850	1410	1410	Before,Genre,After
+Heavy metal for a workout	243	Deep Purple	Fireball	1	850	1410	1410	
+Warm soul	358	Johnny Cash	Hurt	0	0	0	0	
+Warm soul	242	Sheryl Crow	All I Wanna Do	0	0	0	0	
+Warm soul	270	Mike Posner	I Took a Pill in Ibiza	0	0	0	0	
+Warm soul	434	Elvis Presley	Love Me Tender	0	0	0	850	
+Warm soul	471	Elvis Presley	Jailhouse Rock	0	0	0	0	
+Warm soul	389	Snow Patrol	Chasing Cars	0	0	0	850	
+Warm soul	447	Simon & Garfunkel	The Sound of Silence	0	0	0	0	
+Warm soul	288	Mississippi John Hurt	Frankie and Johnny	0	0	0	0	
+Warm soul	259	Sum 41	Still Waiting	0	0	0	0	
+Warm soul	262	Edward Sharpe & The Magnetic Zeros	Home	0	0	0	850	
+Warm soul	44	The Hollies	Sorry Suzanne	0	0	0	0	
+Warm soul	425	João Gilberto	Desafinado	0	0	0	0	
+Warm soul	416	Kenny Rogers	Islands in the Stream	0	0	0	0	
+Warm soul	178	Kendrick Lamar	Alright	0	425	425	425	
+Warm soul	540	Andreas Odbjerg	Hjem fra fabrikken	0	850	0	850	
+Warm soul	460	Daft Punk	Around the World	0	0	0	0	
+Warm soul	554	Beyoncé	Halo	0	1275	425	1275	Before
+Warm soul	415	The Beatles	Honey Pie	0	0	0	0	
+Warm soul	509	The Platters	Only You (And You Alone)	1	0	0	0	
+Warm soul	444	Al Green	Let's Stay Together	1	850	850	1700	Genre,After
+Intense R&B	452	Elvis Presley	Hound Dog	0	0	0	560	
+Intense R&B	78	Big Mama Thornton	Ball 'n' Chain	0	0	40	560	
+Intense R&B	80	Adele	Set Fire to the Rain	0	0	40	560	
+Intense R&B	159	Slipknot	Wait and Bleed	0	0	560	560	
+Intense R&B	348	Yeah Yeah Yeahs	Heads Will Roll	0	0	40	560	
+Intense R&B	339	Al Bano & Romina Power	Felicità	0	0	40	40	
+Intense R&B	103	Jackie Lomax	Sour Milk Sea	0	0	560	560	
+Intense R&B	403	Neutral Milk Hotel	Holland, 1945	0	0	0	560	
+Intense R&B	481	Gnarls Barkley	Crazy	0	850	890	890	Before,Genre
+Intense R&B	590	Dolly Parton	9 to 5	0	0	40	560	
+Intense R&B	236	Céline Dion	My Heart Will Go On	0	40	40	40	
+Intense R&B	426	MØ	Kamikaze	0	0	40	0	
+Intense R&B	534	Dolly Parton	Jolene	0	0	40	40	
+Intense R&B	287	Panic! at the Disco	High Hopes	0	0	40	560	
+Intense R&B	425	João Gilberto	Desafinado	0	0	0	0	
+Intense R&B	4	Lana Del Rey	Did You Know That There's a Tunnel Under Ocean Blvd	0	0	40	40	
+Intense R&B	197	Hailee Steinfeld	Rock Bottom	0	0	560	40	
+Intense R&B	16	Marilyn Manson	Rock Is Dead	0	0	560	560	
+Intense R&B	164	The Crystals	Da Doo Ron Ron	1	850	890	1410	After
+Intense R&B	336	Gladys Knight & the Pips	I Heard It Through the Grapevine	1	850	890	1410	
+Noget stille	211	Joss Stone	Free Me	0	0	40	0	Genre
+Noget stille	306	Alien Ant Farm	Smooth Criminal	0	0	0	0	
+Noget stille	575	Alex Warren	Ordinary	0	0	40	40	
+Noget stille	36	Taylor Swift	I Knew You Were Trouble	0	0	0	0	
+Noget stille	202	Radiohead	Idioteque	0	0	0	0	
+Noget stille	311	Adele	Someone Like You	0	600	40	600	Before,After
+Noget stille	523	Dean Martin	That's Amore	0	0	40	40	
+Noget stille	415	The Beatles	Honey Pie	0	0	40	40	
+Noget stille	179	Niall Horan	Black and White	0	0	40	40	
+Noget stille	238	The Beatles	Here Comes the Sun	1	0	0	560	
+Noget stille	340	Beastie Boys	(You Gotta) Fight for Your Right	0	0	40	0	
+Noget stille	218	Nelly Furtado	Hey, Man!	0	0	40	40	
+Noget stille	343	Coldplay	Don't Panic	1	0	0	560	
+Noget stille	334	Dionne Warwick	I Say a Little Prayer	0	0	40	40	
+Noget stille	303	Big Ali	Rock This Party (Everybody Dance Now)	0	0	0	0	
+Noget stille	484	James Brown & The Famous Flames	Please, Please, Please	0	0	40	0	
+Noget stille	188	Eminem	Love the Way You Lie	0	0	0	0	
+Noget stille	8	Sophie	Faceshopping	0	0	0	0	
+Noget stille	332	ABBA	Summer Night City	0	0	40	0	
+Noget stille	584	Shu-bi-dua	Fed rock	0	0	0	0	
+En trist sang	377	Tool	Parabola	0	0	0	0	
+En trist sang	234	Michael Jackson	We're Almost There	0	0	850	0	Genre
+En trist sang	79	James Brown	Out of Sight	0	0	850	0	
+En trist sang	206	Tracy Chapman	Talkin' 'bout a Revolution	0	0	850	0	
+En trist sang	549	Tobias Rahim	Mucki Bar	1	850	850	850	Before,After
+En trist sang	260	Tame Impala	Feels Like We Only Go Backwards	1	0	850	850	
+En trist sang	344	Paolo Conte	Via con me	0	0	0	0	
+En trist sang	235	D-A-D	Sleeping My Day Away	0	0	0	0	
+En trist sang	286	Chuck Berry	Run Rudolph Run	0	0	0	0	
+En trist sang	582	Diana Ross	Love Hangover	0	0	0	0	
+En trist sang	103	Jackie Lomax	Sour Milk Sea	0	0	850	0	
+En trist sang	364	Janet Jackson	Nasty	0	0	850	0	
+En trist sang	397	Manizha	Russian Woman	0	0	0	0	
+En trist sang	267	Gasolin’	Det bedste til mig og mine venner	0	0	850	0	
+En trist sang	252	Europe	Love Chaser	0	0	0	0	
+En trist sang	22	Lil' Kim	Magic Stick	0	0	0	0	
+En trist sang	543	Chuck Berry	Johnny B. Goode	0	0	0	0	
+En trist sang	43	Chesney Hawkes	The One and Only	0	0	850	0	
+En trist sang	282	Kylie Minogue	Spinning Around	0	0	0	0	
+En trist sang	279	Louis Armstrong	Die Moritat von Mackie Messer	0	0	0	0	
+Hurtig musik	396	Fall Out Boy	Centuries	0	0	40	0	Before,Genre
+Hurtig musik	17	Soundgarden	Spoonman	0	0	40	40	
+Hurtig musik	208	LiSA	Gurenge	1	0	40	560	After
+Hurtig musik	575	Alex Warren	Ordinary	0	0	40	0	
+Hurtig musik	513	The Police	Every Breath You Take	0	0	40	40	
+Hurtig musik	143	Jonatan Cerrada	À chaque pas	0	0	40	0	
+Hurtig musik	264	The Strokes	Reptilia	1	0	0	560	
+Hurtig musik	43	Chesney Hawkes	The One and Only	0	0	40	0	
+Hurtig musik	557	Jacques Brel	Ne me quitte pas	0	0	0	0	
+Hurtig musik	435	David Bowie	Ragazzo solo, ragazza sola	0	0	40	0	
+Hurtig musik	158	Skid Row	18 and Life	0	0	40	0	
+Hurtig musik	140	The Walter Murphy Band	A Fifth of Beethoven	0	0	40	0	
+Hurtig musik	321	Hank Williams With His Drifting Cowboys	Cold, Cold Heart	0	0	40	0	
+Hurtig musik	209	Ed Sheeran	Thinking Out Loud	0	0	40	0	
+Hurtig musik	425	João Gilberto	Desafinado	0	0	0	0	
+Hurtig musik	215	Marianne Faithfull	Yesterday	0	0	40	0	
+Hurtig musik	315	Patricia Kaas	Et s'il fallait le faire	0	0	40	0	
+Hurtig musik	405	Oasis	Don't Look Back in Anger	0	0	40	0	
+Hurtig musik	62	David Bowie	Starman	0	0	40	40	
+Hurtig musik	106	The Isley Brothers	Between the Sheets	0	0	0	0	
+En glad sang	157	Bilal Hassani	Roi	0	0	0	850	Before,After
+En glad sang	584	Shu-bi-dua	Fed rock	1	0	0	0	
+En glad sang	269	Randy Newman	We Belong Together	1	0	0	850	
+En glad sang	452	Elvis Presley	Hound Dog	0	0	0	0	
+En glad sang	490	Rasmus Seebach	I mine øjne	0	0	0	0	
+En glad sang	549	Tobias Rahim	Mucki Bar	0	0	0	0	
+En glad sang	32	Faith No More	Ashes to Ashes	0	0	0	0	
+En glad sang	325	Falco	Rock Me Amadeus	0	0	0	0	
+En glad sang	158	Skid Row	18 and Life	0	0	0	0	
+En glad sang	423	The Kinks	You Really Got Me	0	0	0	0	
+En glad sang	385	Kendrick Lamar	Not Like Us	0	0	0	0	
+En glad sang	389	Snow Patrol	Chasing Cars	0	0	0	0	
+En glad sang	470	Kim Larsen & Bellami	De smukke unge mennesker	0	0	0	0	
+En glad sang	499	Backstreet Boys	I Want It That Way	0	0	0	0	
+En glad sang	373	Toni Braxton	Un-Break My Heart	0	0	0	0	
+En glad sang	570	Aud Wilken	Fra Mols til Skagen	0	0	0	0	
+En glad sang	270	Mike Posner	I Took a Pill in Ibiza	0	0	850	0	Genre
+En glad sang	311	Adele	Someone Like You	0	0	0	0	
+En glad sang	207	Paul McCartney	Teddy Boy	0	0	0	0	
+En glad sang	604	Nirvana	Smells Like Teen Spirit	0	0	0	0	
+Noget sjovt	24	Hikaru Utada	Movin' on Without You	0	0	0	0	Before,After
+Noget sjovt	500	Metallica	Master of Puppets	0	0	0	0	
+Noget sjovt	446	Dexys Midnight Runners	Come On Eileen	1	0	0	0	
+Noget sjovt	261	Dasha	Austin	1	0	0	0	
+Noget sjovt	169	The Shangri-Las	Leader of the Pack	0	0	0	0	
+Noget sjovt	595	Kashmir	Rocket Brothers	0	0	0	0	
+Noget sjovt	317	Taylor Swift	Back to December	0	0	0	0	
+Noget sjovt	483	Gasolin’	Masser af succes	0	0	0	0	
+Noget sjovt	16	Marilyn Manson	Rock Is Dead	0	0	0	0	
+Noget sjovt	581	Kim Larsen & Bellami	Pianomand	0	0	0	0	
+Noget sjovt	191	Morning Musume	Seishun Collection	0	0	0	0	
+Noget sjovt	227	Hall & Oates	Out of Touch	0	0	850	0	Genre
+Noget sjovt	153	Misia	Aitakute Ima	0	0	0	0	
+Noget sjovt	78	Big Mama Thornton	Ball 'n' Chain	0	0	850	0	
+Noget sjovt	374	Paulo de Carvalho	E Depois do Adeus	0	0	0	0	
+Noget sjovt	75	Orchestral Manoeuvres in the Dark	Electricity	0	0	0	0	
+Noget sjovt	604	Nirvana	Smells Like Teen Spirit	0	0	0	0	
+Noget sjovt	132	Don Williams	I Wouldn't Want to Live If You Didn't Love Me	0	0	0	0	
+Noget sjovt	467	Cyndi Lauper	Time After Time	0	0	0	0	
+Noget sjovt	430	Tracy Chapman	Fast Car	0	0	0	0	
+En langsom sang	551	Green Day	Boulevard of Broken Dreams	1	0	40	560	After
+En langsom sang	343	Coldplay	Don't Panic	0	0	40	40	
+En langsom sang	602	Shu-bi-dua	Hvalborg	0	0	40	40	
+En langsom sang	305	Alan Walker	Faded	1	380	0	560	Before
+En langsom sang	339	Al Bano & Romina Power	Felicità	0	0	40	40	
+En langsom sang	402	Daft Punk	Digital Love	0	0	40	40	
+En langsom sang	587	Indila	Dernière danse	0	0	40	40	
+En langsom sang	521	SZA	Kill Bill	0	0	0	0	
+En langsom sang	269	Randy Newman	We Belong Together	0	0	560	40	Genre
+En langsom sang	545	Charli XCX	360	0	0	0	0	
+En langsom sang	283	Led Zeppelin	Whole Lotta Love	0	0	40	40	
+En langsom sang	461	Medina	Kun for mig	0	0	40	0	
+En langsom sang	150	Faithless	Insomnia	0	0	40	0	
+En langsom sang	567	Britney Spears	...Baby One More Time	0	320	40	40	
+En langsom sang	552	Beyoncé	Single Ladies (Put a Ring on It)	0	0	0	0	
+En langsom sang	71	Fergie	Fergalicious	0	0	40	0	
+En langsom sang	384	Alan Stivell	Tri Martolod	0	0	40	40	
+En langsom sang	369	Green Day	Holiday	0	0	40	0	
+En langsom sang	151	Hinatazaka46	Do Re Mi Sol La Si Do	0	0	40	0	
+En langsom sang	205	Ava Max	OMG What's Happening	0	0	40	40	
+Noget mørkt	492	ABBA	Dancing Queen	0	0	0	0	Before,Genre,After
+Noget mørkt	258	Iron Maiden	Aces High	0	0	0	0	
+Noget mørkt	131	Usher	My Way	0	0	0	0	
+Noget mørkt	536	Sissal	Hallucination	0	0	0	0	
+Noget mørkt	601	Grethe & Jørgen Ingmann	Dansevise	0	0	0	0	
+Noget mørkt	303	Big Ali	Rock This Party (Everybody Dance Now)	0	0	0	0	
+Noget mørkt	263	BTS	Moon	0	0	0	0	
+Noget mørkt	502	Domenico Modugno	Nel blu dipinto di blu	0	0	0	0	
+Noget mørkt	435	David Bowie	Ragazzo solo, ragazza sola	0	0	0	0	
+Noget mørkt	449	Britney Spears	Toxic	0	0	0	0	
+Noget mørkt	504	Shu-bi-dua	Den røde tråd	0	0	0	0	
+Noget mørkt	370	Pet Shop Boys	Was It Worth It?	0	0	0	0	
+Noget mørkt	24	Hikaru Utada	Movin' on Without You	0	0	0	0	
+Noget mørkt	556	Michael Jackson	Billie Jean	1	0	0	0	
+Noget mørkt	469	Fleetwood Mac	Go Your Own Way	0	0	0	0	
+Noget mørkt	59	David Bowie	TVC 15	0	0	0	0	
+Noget mørkt	475	TV-2	Bag duggede ruder	0	0	0	0	
+Noget mørkt	517	Miles Davis	So What	0	0	0	0	
+Noget mørkt	74	Lady Gaga	Abracadabra	1	0	0	0	
+Noget mørkt	44	The Hollies	Sorry Suzanne	0	0	0	0	
+En energisk sang	552	Beyoncé	Single Ladies (Put a Ring on It)	1	0	0	0	Before
+En energisk sang	251	Commodores	Nightshift	0	0	40	40	After
+En energisk sang	568	Toto	Rosanna	0	0	560	40	Genre
+En energisk sang	571	Modern Talking	You're My Heart, You're My Soul	1	0	0	40	
+En energisk sang	563	Amy Winehouse	Back to Black	0	0	40	40	
+En energisk sang	463	The Black Mamba	Love Is on My Side	0	0	40	40	
+En energisk sang	172	Imagine Dragons	Thunder	0	0	40	40	
+En energisk sang	289	ABBA	I Still Have Faith in You	0	0	0	40	
+En energisk sang	592	Joe Dassin	L'été indien	0	0	40	40	
+En energisk sang	310	Carmen Miranda	O Que É Que A Baiana Tem?	0	0	0	40	
+En energisk sang	161	Ariana Grande	We Can't Be Friends (Wait for Your Love)	0	0	40	40	
+En energisk sang	91	Genesis	The Silent Sun	0	0	40	40	
+En energisk sang	339	Al Bano & Romina Power	Felicità	0	0	40	40	
+En energisk sang	44	The Hollies	Sorry Suzanne	0	0	40	0	
+En energisk sang	240	Nat King Cole	L-O-V-E	0	0	40	40	
+En energisk sang	560	Shu-bi-dua	Danmark	0	0	40	40	
+En energisk sang	528	Taylor Swift	Anti-Hero	0	0	40	40	
+En energisk sang	191	Morning Musume	Seishun Collection	0	0	40	0	
+En energisk sang	25	Keane	A Bad Dream	0	0	40	40	
+En energisk sang	133	Earth and Fire	Weekend	0	0	560	40	
+Varm musik	573	Harry Styles	As It Was	0	0	0	0	Before,Genre
+Varm musik	465	Nephew	Igen & igen &	0	0	0	0	
+Varm musik	216	Édith Piaf	Non, je ne regrette rien	1	0	0	0	
+Varm musik	102	Judas Priest	Dissident Aggressor	0	0	0	0	
+Varm musik	490	Rasmus Seebach	I mine øjne	1	0	0	850	After
+Varm musik	305	Alan Walker	Faded	0	0	0	0	
+Varm musik	137	Twice	Cry for Me	0	0	0	0	
+Varm musik	584	Shu-bi-dua	Fed rock	0	0	0	0	
+Varm musik	399	Red Hot Chili Peppers	Californication	0	0	0	0	
+Varm musik	73	Coldplay	Talk	0	0	0	0	
+Varm musik	19	Melanie Martinez	Pity Party	0	0	0	0	
+Varm musik	22	Lil' Kim	Magic Stick	0	0	0	0	
+Varm musik	401	Fall Out Boy	Sugar, We're Goin Down	0	0	0	0	
+Varm musik	104	Anouk	Birds	0	0	0	0	
+Varm musik	178	Kendrick Lamar	Alright	0	0	0	0	
+Varm musik	47	Alice in Chains	Over Now	0	0	0	0	
+Varm musik	518	Tørfisk	VLTJ	0	0	0	0	
+Varm musik	556	Michael Jackson	Billie Jean	0	0	0	0	
+Varm musik	220	MGMT	Time to Pretend	0	0	0	0	
+Varm musik	135	Christina Aguilera	Falsas esperanzas	0	0	0	0	

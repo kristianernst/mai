@@ -1,0 +1,167 @@
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -1443,6 +1443,13 @@
+         // “Fast Car” is a song before it is fast music for the car.
+         if let name = NamedMusic.doubleMeaning(in: trimmed), await playKnown(name, utterance: trimmed, gen: gen) { return }
+         guard isCurrent(gen) else { return }
++
++        if let intent = ListenerRouter(trimmed),
++           !LocalHeuristicAgent.isPauseCommand(trimmed), !LocalHeuristicAgent.isResumeCommand(trimmed),
++           !Track.isAskedFor(in: trimmed) {
++            await respond(to: intent, said: trimmed, gen: gen)
++            return
++        }
+ 
+         // “Slower” or “no, the original” only make sense next to what came before.
+         let scene = FollowUp.Scene(playing: currentTrack, before: songBefore, direction: direction)
+@@ -1785,6 +1792,44 @@
+ 
+     // MARK: - The Player Itself
+ 
++    private func respond(to intent: ListenerRouter, said: String, gen: UInt64) async {
++        switch intent {
++        case .volume(let up):
++            if !(await carryOut(.volume(up: up), said: said, gen: gen)) {
++                acknowledge("Nothing’s playing right now.")
++            }
++        case .identify(.current):
++            history.begin(said)
++            await reply(currentTrack.map(DJLine.name) ?? "Nothing’s playing right now.", gen: gen)
++        case .identify(.next):
++            history.begin(said)
++            await carryOut(.nameNext, gen: gen)
++        case .identify(.previous):
++            history.begin(said)
++            if let songBefore { await carryOut(.name(songBefore), gen: gen) }
++            else { acknowledge("I don’t know what played before this.") }
++        case .skip, .pause, .resume:
++            history.begin(said)
++            guard currentTrack != nil else { return acknowledge("Nothing’s playing right now.") }
++            if intent == .skip { await skipAndPivot(gen: gen) }
++            else if intent == .pause { await explicitPause() }
++            else {
++                restorePreInterruptState()
++                await explicitPlay(gen: gen)
++            }
++        case .keepPlaying:
++            acknowledge("Okay, I’ll leave it as it is.")
++        case .muteUnavailable:
++            acknowledge("I can’t mute it. Use the volume buttons or ask me to pause.")
++        case .temporaryBlockUnavailable:
++            acknowledge("I can’t set a temporary block. I haven’t saved one.")
++        case .speechSettings:
++            acknowledge("Turn off Talk between songs in Profile.")
++        case .playbackProblem:
++            acknowledge("I can’t tell why. Check the connection to your music service.")
++        }
++    }
++
+     /// False when the words can't be about the player right now.
+     private func carryOut(_ command: PlayerCommand, said: String, gen: UInt64) async -> Bool {
+         guard currentTrack != nil else { return false }
+--- /dev/null
++++ b/Mai/Services/Agent/Router/ListenerRouter.swift
+@@ -0,0 +1,61 @@
++import Foundation
++
++/// A complete turn with no catalog argument. A miss belongs to the existing resolver.
++/// In particular, never extract commands by searching inside a title or a longer turn.
++enum ListenerRouter: Equatable, Sendable {
++    enum Reference: Sendable { case current, next, previous }
++    case identify(Reference)
++    case pause, resume, skip
++    case volume(up: Bool)
++    case keepPlaying, muteUnavailable, temporaryBlockUnavailable, speechSettings, playbackProblem
++
++    init?(_ utterance: String) {
++        guard utterance.utf8.prefix(257).count <= 256 else { return nil }
++        let text = utterance.lowercased()
++            .filter { $0 != "'" && $0 != "’" }
++            .split(whereSeparator: { $0.isWhitespace || ",.?!".contains($0) })
++            .joined(separator: " ")
++        guard !text.isEmpty else { return nil }
++        let range = NSRange(text.startIndex..., in: text)
++        guard let match = Self.turn.firstMatch(in: text, range: range) else { return nil }
++        guard let index = Self.patterns.indices.first(where: { match.range(at: $0 + 1).location != NSNotFound }) else { return nil }
++        self = Self.patterns[index].0
++    }
++
++    private static let patterns: [(Self, String)] = {
++        let thing = "(?:it|this|that|(?:the )?(?:music|volume|sound|audio)|lyden|lydstyrken|musikken|volumen)"
++        let level = "(?:volume|sound|audio|lyd|lyden|lydstyrke|lydstyrken|volumen)"
++        let step = "(?: a bit| a little| a notch| lidt| en smule)?"
++        let target = "(?: (?:for )?\(thing))?"
++        let title = "(?:song|track|tune|artist|band|singer)"
++        let piece = "(?:song|track|tune)"
++        let sang = "(?:sangen|nummeret|kunstneren|sangeren|bandet|den her sang|det her nummer)"
++        func volume(_ direction: String, _ verb: String) -> String {
++            let change = "(?:turn|skru|skrue)"
++            return "(?:\(change)\(step) \(direction)\(step)\(target)|\(change) \(thing) \(direction)\(step)|\(level) \(direction)|(?:\(verb)) (?:the )?\(level)\(step))"
++        }
++        return [
++            (.volume(up: true), volume("(?:up|op)", "raise|increase|boost|hæv|øg|forøg")),
++            (.volume(up: false), volume("(?:down|ned)", "lower|decrease|reduce|sænk|dæmp|reducer")),
++            (.muteUnavailable, "(?:mute(?: \(thing))?|(?:turn|switch) (?:the sound off|off the sound)|sluk (?:for )?lyden|slå lyden fra)"),
++            (.pause, "(?:pause(?: (?:the )?(?:music|song|track|playback|musikken|sangen|nummeret))?|stop (?:the music|playback|musikken|sangen)|(?:sæt|sætte) (?:den|det|sangen|musikken|nummeret) på pause|(?:lige )?en pause)"),
++            (.resume, "(?:resume (?:the )?(?:song|track|music|playback)|(?:fortsæt|genoptag)(?: (?:musikken|afspilningen|sangen))?|carry on (?:playing|where we left off))"),
++            (.skip, "(?:næste(?: sang| nummer)?|spring (?:den|den her|sangen|nummeret) over|gå (?:videre )?til næste (?:sang|nummer)|skip (?:this|the) (?:song|track))"),
++            (.identify(.next), "(?:(?:what|which) \(title) (?:is|comes|plays) next|hvad (?:kommer|spiller du) (?:bagefter|efter (?:den her|denne sang|det her nummer))|hvad er (?:den |det )?næste (?:sang|nummer))"),
++            (.identify(.previous), "(?:hvad (?:hed|var) (?:den forrige sang|det forrige nummer)|hvad (?:hørte vi|spillede du) lige før)"),
++            (.identify(.current), "(?:(?:what|which) \(title) (?:is (?:on|playing)|are we listening to)|(?:name|title) of (?:this|the current) \(piece)|who (?:is singing|sings|plays) (?:this|the current) \(piece)|what are we listening to)"),
++            (.identify(.current), "(?:hvad (?:er det for (?:en sang|et nummer)|hedder (?:den|det|\(sang))|spiller (?:du|der)|hører (?:jeg|vi)|lytter (?:jeg|vi) til)|hvem (?:er \(sang)|(?:er det der )?synger(?: (?:den|den her|\(sang)))?)|(?:hvilken sang|hvilket nummer) spiller (?:du|der))"),
++            (.keepPlaying, "(?:dont|do not) (?:skip|pause)(?: (?:this|it|this song|the music))?|spring ikke (?:den|sangen) over"),
++            (.speechSettings, "(?:no more|stop) (?:talking|speaking|announcements) between (?:songs|tracks)"),
++            (.temporaryBlockUnavailable, "(?:no more|dont play|do not play|stop playing|block) (?:of )?(?:this|that|them|these|him|her|this (?:song|track|artist|band)) (?:tonight|today|for now|for a while|this evening|this session)"),
++            (.playbackProblem, "(?:why|how come) (?:did|does|is) (?:the )?(?:music|playback|player|song) (?:keep |stop )?(?:buffering|stuttering|cutting out|crashing)(?: again)?")
++        ]
++    }()
++
++    private static let turn: NSRegularExpression = {
++        let start = "(?:(?:hey|okay|ok|hej|please|can you|could you|would you|kan du|vil du|gider du|lige|please just) )*"
++        let end = "(?: please| pls| thanks| thank you| now| right now| tak| nu| lige nu| for me| for mig)*"
++        let body = patterns.map { "(" + $0.1 + ")" }.joined(separator: "|")
++        return try! NSRegularExpression(pattern: "^" + start + "(?:" + body + ")" + end + "$")
++    }()
++}
+--- /dev/null
++++ b/MaiTests/ListenerRouterTests.swift
+@@ -0,0 +1,39 @@
++import XCTest
++@testable import Mai
++
++final class ListenerRouterTests: XCTestCase {
++    func testFramesAndReferences() {
++        let cases: [(ListenerRouter, [String])] = [
++            (.identify(.current), ["Hvem synger den her?", "hvad hedder nummeret", "which track is on?"]),
++            (.identify(.next), ["what track plays next?", "Hvad kommer efter den her?"]),
++            (.identify(.previous), ["hvad spillede du lige før?"]),
++            (.volume(up: true), ["could you raise the volume please", "skru lyden op"]),
++            (.volume(up: false), ["kan du skrue lidt ned for musikken?", "skru volume down en smule"]),
++            (.skip, ["næste tak", "spring sangen over"]),
++            (.pause, ["stop the music now", "kan du sætte den på pause?"]),
++            (.resume, ["fortsæt musikken", "resume the song"]),
++            (.muteUnavailable, ["mute the music", "sluk for lyden"]),
++            (.temporaryBlockUnavailable, ["no more of this artist tonight", "don't play him for now"]),
++            (.keepPlaying, ["please don't skip this", "spring ikke sangen over"]),
++            (.speechSettings, ["no more talking between tracks"]),
++            (.playbackProblem, ["why did playback stop buffering again?"])
++        ]
++        for (intent, samples) in cases {
++            for sample in samples { XCTAssertEqual(ListenerRouter(sample), intent, sample) }
++        }
++    }
++
++    func testNoPartialActionOrImplicitConsent() {
++        for text in ["play Stop by Spice Girls", "play Don't Stop Me Now", "play it louder", "play Pause",
++                     "spil sangen Skru op", "queue Next", "dance with me", "stop dancing", "why pause",
++                     "what if I say pause", "don't turn up the sound", "turn down the lights", "turn down for what",
++                     "don't stop after this", "stop in 20 minutes", "stop after this song", "turn it down and put on some soul",
++                     "lower volume to 30%", "raise volume by two", "harder not louder", "faster", "turn volume up down",
++                     "mute the microphone", "don't mute", "sæt Pause med Klovn på", "play the song called Jazz",
++                     "hvem synger den fra Titanic", "who sings the song that goes hello", "what did we play last week",
++                     "no more Coldplay", "no more of this artist", "skip no don't skip", "“næste”", "skru ikke ned",
++                     "play something instrumental", "slower", "den med hatten", "😶", "", String(repeating: "hey ", count: 100) + "pause"] {
++            XCTAssertNil(ListenerRouter(text), text)
++        }
++    }
++}

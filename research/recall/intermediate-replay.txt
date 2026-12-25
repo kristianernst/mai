@@ -1,0 +1,26 @@
+false or unrouted 133 that symphony from three weeks ago []
+false or unrouted 122 den der sang fra last year, slow jazz []
+miss 27 den jazz ting fra torsdag evening with horns expected 3 got [] routed false
+miss 87 den lidt triste pop song med klaver fra lørdag morgen expected 9 got [] routed false
+miss 64 I’m trying to find that loud rock track from Friday evening expected 4 got [] routed false
+miss 76 den acoustic indie song fra søndag morgen expected 7 got [] routed false
+miss 100 the dark one fra mandag aften med Metro Ferry expected 10 got [] routed false
+miss 54 that playful house one from Saturday night expected 2 got [] routed false
+miss 78 what was that indie pop song I went back to on Sunday? expected 7 got ["22", "149", "36"] routed true
+miss 90 what track had the word Kobber in it yesterday? expected 9 got [] routed false
+Most recent top1 0 top3 5 of 108 MRR@3 0.017
+Labels only top1 49 top3 66 of 108 MRR@3 0.522
+Recall top1 96 top3 100 of 108 MRR@3 0.907
+da top1 36 top3 37 of 37 MRR@3 0.986
+en top1 41 top3 44 of 48 MRR@3 0.885
+mix top1 19 top3 19 of 23 MRR@3 0.826
+Empty with explanation 34 of 36 unrouted 9 unwanted actions 0 unverified play IDs or empty reasons 0 clarifications 5
+Parse 144 p50 0.1011 p95 0.4147 max 2.5728 ms
+Lookup 135 p50 2.8777 p95 8.2948 max 29.5538 ms
+Year 16723968 bytes
+what was that soul pop one I liked last week 31 p50 33.9491 p95 63.6048 max 77.0748 ms
+den rolige fra i går aftes 31 p50 7.8253 p95 19.8654 max 22.4844 ms
+the one I loved on Thursday 31 p50 6.3256 p95 11.8318 max 12.0590 ms
+what was that song I asked for last week 31 p50 38.0770 p95 241.1119 max 245.6494 ms
+what did I hear last month 31 p50 144.8365 p95 316.2560 max 345.0700 ms
+that one I loved with piano 7 p50 515.3288 p95 549.9383 max 549.9383 ms

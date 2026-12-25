@@ -1,0 +1,136 @@
+--- a/Mai/Services/Music/YouTubeMusicProvider.swift
++++ b/Mai/Services/Music/YouTubeMusicProvider.swift
+@@ -55,6 +55,26 @@
+     }
+ 
+     nonisolated func searchTracks(query: String, limit: Int = 6) async throws -> [Track] {
++        let response = try await searchResponse(query: query, limit: limit)
++        let prefix = "mai:playlist:"
++        if query.hasPrefix(prefix), !response.exactCounts.isEmpty {
++            let terms = String(query.dropFirst(prefix.count))
++            let styles = StyleBook.find(in: terms.components(separatedBy: " "))
++            if styles.count == 1 { CatalogueEar.shared.observe(response.exactCounts, for: styles[0].style) }
++        }
++        return response.tracks.map { $0.toTrack() }
++    }
++
++    /// Inject this instance for a separate, deadline-bound style lookup when needed.
++    nonisolated func makeSongEar() -> CatalogueEar {
++        CatalogueEar { [weak self] style in
++            guard let self else { return [:] }
++            let response = try? await self.searchResponse(query: "mai:playlist:" + style, limit: 15)
++            return response?.exactCounts ?? [:]
++        }
++    }
++
++    private nonisolated func searchResponse(query: String, limit: Int) async throws -> YTMTrackListResponse {
+         guard let req = await authorizedRequest(
+             path: "/search",
+             queryItems: [
+@@ -66,8 +86,7 @@
+         }
+         let (data, response) = try await session.data(for: req)
+         try validate(response)
+-        let decoded = try JSONDecoder().decode(YTMTrackListResponse.self, from: data)
+-        return decoded.tracks.map { $0.toTrack() }
++        return try JSONDecoder().decode(YTMTrackListResponse.self, from: data)
+     }
+ 
+     nonisolated func fetchRelated(to track: Track, limit: Int = 6) async throws -> [Track] {
+@@ -304,12 +323,14 @@
+     let durationSeconds: Double?
+     let artworkURL: String?
+     let releaseYear: Int?
++    let exactListCount: Int?
+ 
+     enum CodingKeys: String, CodingKey {
+         case id, title, artist, album
+         case durationSeconds = "duration_seconds"
+         case artworkURL = "artwork_url"
+         case releaseYear = "release_year"
++        case exactListCount = "playlist_exact_count"
+     }
+ 
+     func toTrack() -> Track {
+@@ -343,4 +364,14 @@
+ 
+ private struct YTMTrackListResponse: Decodable {
+     let tracks: [YTMTrackDTO]
++
++    var exactCounts: [String: Int] {
++        var counts = [String: Int]()
++        for track in tracks {
++            if let count = track.exactListCount, (1...2).contains(count) {
++                counts[track.id] = max(counts[track.id] ?? 0, count)
++            }
++        }
++        return counts
++    }
+ }
+--- a/Mai/Services/Agent/RecordShop.swift
++++ b/Mai/Services/Agent/RecordShop.swift
+@@ -2,9 +2,20 @@
+ 
+ /// Knows a song the way someone behind the counter does: the song itself first,
+ /// and otherwise what its artist is known for.
+-struct RecordShop: SongKnowledge {
++struct RecordShop: SongKnowledge, SongEar {
+     private let artists = CrateKnowledge()
++    private let ear: any SongEar
+ 
++    init(ear: any SongEar = CatalogueEar.shared) {
++        self.ear = ear
++    }
++
++    func fit(of track: Track, to style: MusicStyle) -> Judgement? { ear.fit(of: track, to: style) }
++    func vocals(in track: Track) -> Judgement? { ear.vocals(in: track) }
++    func learn(about tracks: [Track], for style: MusicStyle, within limit: Duration) async {
++        await ear.learn(about: tracks, for: style, within: limit)
++    }
++
+     func facts(for track: Track) -> SongFacts? {
+         guard var song = SongLibrary.shared.facts(for: track) else { return artists.facts(for: track) }
+         if song.genres.isEmpty { song.genres = artists.facts(for: track)?.genres ?? [] }
+--- /dev/null
++++ b/MaiTests/EarProviderTests.swift
+@@ -0,0 +1,40 @@
++import Foundation
++import XCTest
++@testable import Mai
++
++final class EarProviderTests: XCTestCase {
++    @MainActor
++    func testStyleEvidenceStaysInMemoryAndRequiresExactVotes() async throws {
++        defer { MockURLProtocol.handler = nil }
++        MockURLProtocol.handler = { req in
++            let url = try XCTUnwrap(req.url)
++            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
++            XCTAssertEqual(query?.first { $0.name == "q" }?.value, "mai:playlist:hard rock")
++            let json = """
++            {"tracks":[
++              {"id":"ear00000001","title":"A","artist":"Unknown 101","playlist_exact_count":2},
++              {"id":"ear00000002","title":"B","artist":"Unknown 102","playlist_count":2,"playlist_exact_count":0},
++              {"id":"ear00000003","title":"C","artist":"Unknown 103"}
++            ]}
++            """
++            return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
++        }
++        let provider = YouTubeMusicProvider(baseURLProvider: { "https://example.invalid" },
++                                            tokenProvider: { "" }, audioDirector: AudioDirector(),
++                                            session: MockURLProtocol.makeSession())
++        let tracks = try await provider.searchPlaylists("hard rock", limit: 15)
++        XCTAssertEqual(tracks.count, 3)
++        let style = try XCTUnwrap(StyleBook.style(named: "hard rock"))
++        let ear = provider.makeSongEar()
++        let knowledge: any SongKnowledge = RecordShop(ear: ear)
++        let rankerEar = try XCTUnwrap(knowledge as? any SongEar)
++        await rankerEar.learn(about: tracks, for: style, within: .seconds(1))
++        XCTAssertEqual(rankerEar.fit(of: tracks[0], to: style), ear.fit(of: tracks[0], to: style))
++        XCTAssertNotNil(RecordShop().fit(of: tracks[0], to: style))
++        for instance in [CatalogueEar.shared, ear] {
++            XCTAssertEqual(instance.fitEvidence(of: tracks[0], to: style)?.sources, [.publicLists(2)])
++            XCTAssertNil(instance.fit(of: tracks[1], to: style))
++            XCTAssertNil(instance.fit(of: tracks[2], to: style))
++        }
++    }
++}

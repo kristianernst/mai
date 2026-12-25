@@ -1,0 +1,18 @@
+miss 78 what was that indie pop song I went back to on Sunday? expected 7 got ["22", "149", "36"] routed true
+Most recent top1 0 top3 5 of 108 MRR@3 0.017
+Labels only top1 52 top3 72 of 108 MRR@3 0.562
+Recall top1 101 top3 107 of 108 MRR@3 0.961
+da top1 36 top3 37 of 37 MRR@3 0.986
+en top1 43 top3 47 of 48 MRR@3 0.938
+mix top1 22 top3 23 of 23 MRR@3 0.971
+Empty with explanation 36 of 36 unrouted 0 unwanted actions 0 unsupported reasons 0 of 198 clarifications 6
+Parse 144 p50 0.1257 p95 0.4342 max 1.4835 ms
+Lookup 144 p50 3.6231 p95 10.0530 max 13.9873 ms
+Ordinary 1000 p50 0.0148 p95 0.0391 max 0.7313 ms
+Year 16752640 bytes
+what was that soul pop one I liked last week 31 p50 35.5554 p95 73.5394 max 364.2414 ms
+den rolige fra i går aftes 31 p50 7.2901 p95 10.7272 max 11.1983 ms
+the one I loved on Thursday 31 p50 8.0629 p95 13.0546 max 13.6188 ms
+what was that song I asked for last week 31 p50 20.4485 p95 28.5942 max 30.0484 ms
+what did I hear last month 31 p50 135.9294 p95 301.9786 max 832.3920 ms
+that one I loved with piano 7 p50 56.5293 p95 679.0776 max 679.0776 ms

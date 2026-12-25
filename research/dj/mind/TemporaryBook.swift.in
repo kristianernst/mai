@@ -1,0 +1,59 @@
+// Where the ear and the mind meet. Both build against this from the start.
+// 2026-12-23 08:15, lead: first version.
+
+/// A style people name, from “rock” to “liquid drum and bass”, and how it relates to others.
+struct MusicStyle: Sendable, Hashable {
+    /// Lower case, the way most people write it: “hard rock”.
+    let name: String
+    /// Wider styles it belongs to: “rock”.
+    let parents: [String]
+    /// Close enough to fill a queue when there isn't enough of the real thing, closest first.
+    let near: [String]
+    /// What makes it what it is. Lo-fi is instrumental, hard rock is loud. Empty when it varies.
+    let traits: [Trait]
+
+    struct Trait: Sendable, Hashable {
+        enum Kind: String, Sendable { case instrumental, vocal, intense, gentle, fast, slow, acoustic, electronic }
+        let kind: Kind
+        /// 1 when a song without it is simply wrong, 0.5 when it's typical.
+        let strength: Double
+    }
+}
+
+enum StyleBook {
+    static let other = ["hard rock","bebop","thrash metal","yacht rock","southern rock","boom bap","drill","chillhop","bluegrass","doom metal","melodic techno","pop punk","eurodance","a cappella","solo piano"]
+    static let known = Set(Direction.styles.map(\.name) + other + ["synth pop", "funky house"])
+    static let aliases = ["hård rock":"hard rock","melodisk techno":"melodic techno","poppunk":"pop punk","dub reggae":"dub"]
+    static func find(in words: [String]) -> [(style: MusicStyle, range: Range<Int>)] {
+        var result = [(MusicStyle, Range<Int>)]()
+        for i in words.indices {
+            for j in stride(from: min(words.endIndex, i+4), through: i+1, by: -1) {
+                if let s = style(named: words[i..<j].joined(separator: " ")) {
+                    result.append((s,i..<j))
+                    break
+                }
+            }
+        }
+        return result
+    }
+    static func style(named name: String) -> MusicStyle? {
+        let n = aliases[name] ?? name
+        guard known.contains(n) else { return nil }
+        return MusicStyle(name:n,parents:[],near:[],traits:["lo-fi","chillhop","solo piano"].contains(n) ? [.init(kind:.instrumental,strength:0.9)] : [])
+    }
+    static func artists(for style: MusicStyle) -> [String] { [] }
+}
+/// An answer and how sure it is, both from 0 to 1. No evidence means nil, never 0.
+struct Judgement: Sendable, Equatable {
+    var value: Double
+    var certainty: Double
+}
+
+protocol SongEar: Sendable {
+    /// At once, from what the phone knows.
+    func fit(of track: Track, to style: MusicStyle) -> Judgement?
+    /// 1 is sung or rapped from start to end, 0 is instrumental.
+    func vocals(in track: Track) -> Judgement?
+    /// Asks outside about songs the phone doesn't know. Returns what it has when the time is up.
+    func learn(about tracks: [Track], for style: MusicStyle, within limit: Duration) async
+}

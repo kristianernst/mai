@@ -1,0 +1,395 @@
+--- DJCandidateRanker.swift
++++ DJCandidateRanker.swift
+@@ -25,5 +25,4 @@
+         let candidate: CandidateTrack
+         let artist: String
+-        let cues: TasteCues
+         let bucket: SlotBucket
+         let baseScore: Double
+@@ -31,8 +30,7 @@
+         let originalIndex: Int
+ 
+-        init(candidate: CandidateTrack, artist: String, cues: TasteCues, baseScore: Double, originalIndex: Int) {
++        init(candidate: CandidateTrack, baseScore: Double, originalIndex: Int) {
+             self.candidate = candidate
+-            self.artist = artist
+-            self.cues = cues
++            self.artist = candidate.track.primaryArtistNormalized
+             self.bucket = SlotBucket.from(candidate)
+             self.baseScore = baseScore
+@@ -124,7 +122,5 @@
+         targetCount: Int = 8,
+         pinDirectRequestFirst: Bool = false,
+-        now: Date = Date(),
+-        knowledge: (any SongKnowledge)? = nil,
+-        firstMix: Bool = false
++        now: Date = Date()
+     ) -> RankedSetResult {
+         guard targetCount > 0, !candidates.isEmpty else {
+@@ -143,19 +139,14 @@
+         let skippedDedupKey = skipped?.normalizedDedupKey
+ 
+-        // The same recording key and exposure date are needed for filtering
+-        // and scoring. Compute them once, especially for titles with editions.
+-        typealias Exposure = (candidate: CandidateTrack, lastPlayed: Date?)
+-        var freshCandidates: [Exposure] = []
+-        var reserveCandidates: [Exposure] = []
+-
+-        for (candidate, dedupKey) in deduplicated {
++        var freshCandidates: [CandidateTrack] = []
++        var reserveCandidates: [CandidateTrack] = []
++
++        for candidate in deduplicated {
+             if banned.matches(candidate.track) {
+                 continue
+             }
+ 
+-            let byID = context.taste.recentPlayedTrackDates[candidate.track.id]
+-            let byName = context.taste.recentPlayedRecordingDates[dedupKey]
+-            let lastPlayed = byName.map { max(byID ?? $0, $0) } ?? byID
+             if !candidate.isDirectRequest {
++                let dedupKey = candidate.track.normalizedDedupKey
+                 if let currentTrackID, candidate.track.id == currentTrackID || dedupKey == currentDedupKey {
+                     continue
+@@ -164,8 +155,8 @@
+                     continue
+                 }
+-                if let lastPlayed {
++                if let lastPlayed = context.taste.lastPlayed(candidate.track) {
+                     let hoursSince = max(0.0, now.timeIntervalSince(lastPlayed) / 3600.0)
+                     if hoursSince < softCooldownHours {
+-                        reserveCandidates.append((candidate, lastPlayed))
++                        reserveCandidates.append(candidate)
+                         continue
+                     }
+@@ -173,5 +164,5 @@
+             }
+ 
+-            freshCandidates.append((candidate, lastPlayed))
++            freshCandidates.append(candidate)
+         }
+ 
+@@ -186,24 +177,10 @@
+         let currentYear = Calendar.current.component(.year, from: now)
+ 
+-        let moment = TasteMoment(context.multimodal, timeOfDay: context.timeOfDayLabel)
+-        let useFacts = firstMix || pinDirectRequestFirst || reason == .refill || context.taste.localModel.usesFacts
+-        let currentArtist = context.currentTrack?.primaryArtistNormalized
+-        let skippedArtist = skipped?.primaryArtistNormalized
+-        func scorePool(_ pool: [Exposure], indexOffset: Int) -> [ScoredCandidate] {
+-            pool.enumerated().map { idx, entry in
+-                let candidate = entry.candidate
+-                let artist = candidate.track.primaryArtistNormalized
+-                let facts = useFacts && candidate.track.provider.allowsLearning ? knowledge?.facts(for: candidate.track) : nil
+-                let cues = TasteCues(facts)
+-                return ScoredCandidate(
+-                    candidate: candidate, artist: artist, cues: cues,
++        func scorePool(_ pool: [CandidateTrack], indexOffset: Int) -> [ScoredCandidate] {
++            pool.enumerated().map { idx, candidate in
++                ScoredCandidate(
++                    candidate: candidate,
+                     baseScore: scoreCandidate(
+                         candidate,
+-                        artist: artist,
+-                        lastPlayed: entry.lastPlayed,
+-                        currentArtist: currentArtist,
+-                        skippedArtist: skippedArtist,
+-                        cues: cues,
+-                        moment: moment,
+                         context: context,
+                         reason: reason,
+@@ -242,46 +219,18 @@
+         )
+ 
+-        if context.taste.localModel.tiredOfDiscovery, reason != .discoverFresh {
+-            let explore = min(quotas.discovery + quotas.fresh, (effectiveTarget + 3) / 4)
+-            quotas = BucketQuotas(core: effectiveTarget - explore, discovery: (explore + 1) / 2, fresh: explore / 2)
+-        }
+-
+         var artistCounts: [String: Int] = [:]
+-        var opening: [ScoredCandidate] = []
++        var pinnedFirst: ScoredCandidate?
+         var selectedPool: [ScoredCandidate] = []
+ 
+-        func take(_ index: Int) {
+-            let item = remainingFresh.remove(at: index)
+-            if !item.artist.isEmpty { artistCounts[item.artist, default: 0] += 1 }
++        if pinDirectRequestFirst, let pinnedIdx = bestDirectRequestIndex(in: remainingFresh) {
++            let item = remainingFresh.remove(at: pinnedIdx)
++            if !item.artist.isEmpty {
++                artistCounts[item.artist, default: 0] += 1
++            }
+             quotas.consume(bucket: item.bucket)
+-            opening.append(item)
+-        }
+-
+-        let introduce = firstMix && reason == .autonomous && !context.taste.isStagnating
+-            && context.activeDirection == nil && context.direction == nil
+-        if pinDirectRequestFirst, let pinned = bestDirectRequestIndex(in: remainingFresh) {
+-            take(pinned)
+-        } else if introduce, let familiar = familiarIndex(in: remainingFresh, taste: context.taste) {
+-            take(familiar)
+-        }
+-
+-        // Match the request itself, even when the provider calls an unrelated
+-        // novelty track its best neighbour. Leave the regular arc alone on a miss.
+-        if let knowledge, opening.count < effectiveTarget {
+-            var anchor = opening.first?.cues
+-            if anchor == nil, reason == .refill, let seed = context.currentTrack, seed.provider.allowsLearning {
+-                anchor = TasteCues(knowledge.facts(for: seed))
+-            }
+-            if let anchor, !anchor.values.isEmpty,
+-               let near = neighbour(in: remainingFresh, of: anchor, avoiding: opening.first?.artist ?? currentArtist) {
+-                take(near)
+-                if introduce, opening.count < effectiveTarget,
+-                   let change = neighbour(in: remainingFresh, of: anchor, avoiding: opening.last?.artist, contrast: true),
+-                   artistCounts[remainingFresh[change].artist, default: 0] < hardArtistCap {
+-                    take(change)
+-                }
+-            }
+-        }
+-        let picksNeeded = effectiveTarget - opening.count
++            pinnedFirst = item
++        }
++
++        let picksNeeded = effectiveTarget - (pinnedFirst == nil ? 0 : 1)
+         for _ in 0..<picksNeeded {
+             let pick: ScoredCandidate?
+@@ -311,6 +260,6 @@
+         }
+ 
+-        let sequenced = opening.dropLast() + sequenceArc(
+-            pinnedFirst: opening.last,
++        let sequenced = sequenceArc(
++            pinnedFirst: pinnedFirst,
+             selected: selectedPool,
+             context: context,
+@@ -332,7 +281,6 @@
+     // MARK: - Stage 1 Helpers
+ 
+-    private static func deduplicate(_ candidates: [CandidateTrack]) -> [(CandidateTrack, String)] {
+-        var result: [(CandidateTrack, String)] = []
+-        result.reserveCapacity(candidates.count)
++    private static func deduplicate(_ candidates: [CandidateTrack]) -> [CandidateTrack] {
++        var result: [CandidateTrack] = []
+         var indexByTrackID: [String: Int] = [:]
+         var indexByDedupKey: [String: Int] = [:]
+@@ -343,13 +291,15 @@
+ 
+             if let existingIdx = indexByTrackID[id] ?? indexByDedupKey[dedupKey] {
+-                let merged = mergeDuplicate(existing: result[existingIdx].0, incoming: incoming)
+-                result[existingIdx] = (merged, merged.track.normalizedDedupKey)
++                let merged = mergeDuplicate(existing: result[existingIdx], incoming: incoming)
++                result[existingIdx] = merged
+                 indexByTrackID[id] = existingIdx
+                 indexByDedupKey[dedupKey] = existingIdx
++                indexByTrackID[merged.track.id] = existingIdx
++                indexByDedupKey[merged.track.normalizedDedupKey] = existingIdx
+             } else {
+                 let idx = result.count
+                 indexByTrackID[id] = idx
+                 indexByDedupKey[dedupKey] = idx
+-                result.append((incoming, dedupKey))
++                result.append(incoming)
+             }
+         }
+@@ -452,10 +402,4 @@
+     private static func scoreCandidate(
+         _ candidate: CandidateTrack,
+-        artist: String,
+-        lastPlayed: Date?,
+-        currentArtist: String?,
+-        skippedArtist: String?,
+-        cues: TasteCues,
+-        moment: TasteMoment,
+         context: DJContext,
+         reason: SetPlanReason,
+@@ -465,4 +409,6 @@
+         now: Date
+     ) -> Double {
++        let artist = candidate.track.primaryArtistNormalized
++
+         // 1. Taste Affinity
+         let rawLove = max(0.0, context.taste.artistLoveAffinities[artist] ?? 0.0)
+@@ -497,4 +443,6 @@
+ 
+         let artistPlayCount = context.taste.recentPlayedArtistCounts[artist] ?? 0
++        let currentArtist = context.currentTrack?.primaryArtistNormalized
++        let skippedArtist = skippedTrack(from: reason)?.primaryArtistNormalized
+         let isCurrentOrSkippedArtist = !artist.isEmpty && (artist == currentArtist || artist == skippedArtist)
+ 
+@@ -509,4 +457,5 @@
+             noveltyAndFatigue += 0.38 * curiosityBoost * proximityGate
+         }
++        let lastPlayed = context.taste.lastPlayed(candidate.track)
+         if lastPlayed == nil {
+             noveltyAndFatigue += 0.18 * proximityGate
+@@ -602,8 +551,10 @@
+ 
+         // 6. On-Device Fine-Tuned Local Taste Model Adjustment
+-        let rawLocalAdjustment = candidate.track.provider.allowsLearning && !candidate.isDirectRequest
+-            ? context.taste.localModel.adjustment(for: candidate, cues: cues, moment: moment) : 0
++        let rawLocalAdjustment = context.taste.localModel.adjustment(for: candidate)
+         let localModelAdjustment: Double
+-        if candidate.source.isDiscovery && candidate.tasteProximity < minReservedExplorationProximity {
++        if candidate.isDirectRequest {
++            // Explicit user requests are never demoted by learned taste adjustments.
++            localModelAdjustment = max(0.0, rawLocalAdjustment)
++        } else if candidate.source.isDiscovery && candidate.tasteProximity < minReservedExplorationProximity {
+             // Below-floor exploration tracks can never be lifted by learned boosts.
+             localModelAdjustment = min(0.0, rawLocalAdjustment)
+@@ -704,31 +655,4 @@
+             fresh: exploreTarget - discoveryTarget
+         )
+-    }
+-
+-    private static func familiarIndex(in pool: [ScoredCandidate], taste: TasteSnapshot) -> Int? {
+-        let eligible = pool.indices.filter {
+-            pool[$0].bucket == .core && pool[$0].candidate.tasteProximity >= minReservedExplorationProximity
+-        }
+-        for library in [taste.likedTracks, taste.recentTracks] {
+-            let known = Set(library.filter { $0.provider.allowsLearning }.map(\.primaryArtistNormalized))
+-            let familiar = eligible.filter { known.contains(pool[$0].artist) }
+-            if let index = bestCandidateIndex(in: pool, indices: familiar, artistCounts: [:]) { return index }
+-        }
+-        return bestCandidateIndex(in: pool, indices: eligible, artistCounts: [:])
+-    }
+-
+-    private static func neighbour(in pool: [ScoredCandidate], of anchor: TasteCues,
+-                                  avoiding artist: String?, contrast: Bool = false) -> Int? {
+-        var best: Int?, score = -Double.infinity
+-        for (index, item) in pool.enumerated() where item.artist != artist
+-            && item.candidate.tasteProximity >= minReservedExplorationProximity {
+-            guard let match = anchor.match(item.cues, contrast: contrast) else { continue }
+-            let value = match + item.baseScore * 0.25
+-            if value > score {
+-                score = value
+-                best = index
+-            }
+-        }
+-        return best
+     }
+ 
+@@ -862,5 +786,5 @@
+         if let pinnedFirst {
+             sequenced.append(pinnedFirst)
+-            openingBucket = pinnedFirst.bucket
++            openingBucket = .core
+         } else if let opener = popOpener(from: &buckets, context: context, reason: reason) {
+             sequenced.append(opener)
+--- LocalTasteModel.swift
++++ LocalTasteModel.swift
+@@ -1,6 +1,6 @@
+ import Foundation
+ 
+-/// The song-aware fit uses hearts and early skips. The existing metadata-only fit
+-/// stays available as the control until the planning budget has been verified.
++/// Compact, deterministic on-device online recommendation model fine-tuned from recent
++/// listening signals (`completed`, `earlySkip`, `loved`).
+ ///
+ /// Uses L1/L2-regularized FTRL-Proximal online logistic regression over sparse,
+@@ -64,15 +64,6 @@
+ 
+     private var activeWeight: Double = 0
+-    var isNeutral: Bool { activeWeight == 0 && !profile.hasPreferences && corrections.isEmpty }
++    var isNeutral: Bool { activeWeight == 0 }
+     var storedFeatureCount: Int { weights.count }
+-
+-    private var profile = TasteProfile()
+-    var insights: [TasteInsight] { profile.insights }
+-    var usesFacts: Bool { profile.hasPreferences || !corrections.isEmpty }
+-    var tiredOfDiscovery: Bool { profile.tiredOfDiscovery }
+-    var corrections: [TastePattern: TasteCorrection] {
+-        get { profile.corrections }
+-        set { profile.corrections = newValue }
+-    }
+ 
+     init() {}
+@@ -85,20 +76,4 @@
+         let discovery: Bool
+         let date: Date
+-        var moment = TasteMoment()
+-    }
+-
+-    /// The ledger is oldest first. Rebuild derived data after deletion or unheart.
+-    /// Pass the same knowledge to rankAndMix. Nil preserves the control arm.
+-    static func fit(_ examples: [Example], now: Date, knowledge: (any SongKnowledge)? = nil,
+-                    corrections: [TastePattern: TasteCorrection] = [:]) -> Self {
+-        let eligible = examples.filter {
+-            $0.track.provider.allowsLearning && $0.date <= now && now.timeIntervalSince($0.date) < 14 * 86400
+-        }.suffix(200)
+-        let votes = knowledge == nil ? Array(eligible) : eligible.filter { $0.kind != .completed }
+-        var model = fitMetadata(votes, now: now, activeOnly: knowledge != nil)
+-        model.updateCount = eligible.count
+-        if let knowledge { model.profile.fit(Array(eligible), now: now, knowledge: knowledge) }
+-        model.corrections = corrections
+-        return model
+     }
+ 
+@@ -106,5 +81,5 @@
+     /// score predates the outcome it is tested against. Ordering matters more
+     /// than absolute probabilities for the ranker.
+-    private static func fitMetadata(_ examples: [Example], now: Date, activeOnly: Bool) -> Self {
++    static func fit(_ examples: [Example], now: Date) -> Self {
+         var model = Self()
+         // A quiet night should not move the boundary without a new outcome.
+@@ -113,15 +88,7 @@
+         let start = recent ?? examples.endIndex
+         var positives = [Double](), skips = [Double]()
+-        var all = TasteProfile.Predictions()
+-        // When only a minority of positive choices are marked with a heart,
+-        // restore some of their weight without treating autoplay as approval.
+-        func strength(_ example: Example) -> Double {
+-            activeOnly && example.kind == .loved ? 2 : 1
+-        }
+         for (i, example) in examples.enumerated() {
+             let prediction = model.learn(track: example.track, kind: example.kind,
+-                                         wasDiscovery: example.discovery, ageDays: now.timeIntervalSince(example.date) / 86400,
+-                                         weight: strength(example))
+-            if activeOnly { all.add(example.kind, prediction) }
++                                         wasDiscovery: example.discovery, ageDays: now.timeIntervalSince(example.date) / 86400)
+             guard i >= start else { continue }
+             if example.kind == .earlySkip { skips.append(prediction) }
+@@ -129,12 +96,7 @@
+         }
+ 
+-        if activeOnly, examples.count >= 24, let accuracy = all.accuracy, accuracy < 0.56 {
+-            model.activeWeight = 0
+-        }
+-
+         // Discount the older history only when at least two thirds of
+         // skip/positive pairs contradict its predictions. Ties never count.
+-        guard start > 0, skips.count >= 3, positives.count >= (activeOnly ? 2 : 3),
+-              examples.count - start >= (activeOnly ? 8 : 10) else { return model }
++        guard start > 0, skips.count >= 3, positives.count >= 3, examples.count - start >= 10 else { return model }
+         let reversedPairs = skips.reduce(0) { count, skip in
+             count + positives.filter { $0 < skip }.count
+@@ -144,5 +106,5 @@
+         for (i, example) in examples.enumerated() {
+             adapted.learn(track: example.track, kind: example.kind, wasDiscovery: example.discovery,
+-                          ageDays: now.timeIntervalSince(example.date) / 86400, weight: strength(example) * (i < start ? 0.05 : 1))
++                          ageDays: now.timeIntervalSince(example.date) / 86400, weight: i < start ? 0.05 : 1)
+         }
+         return adapted
+@@ -166,5 +128,4 @@
+         weight: Double = 1
+     ) -> Double {
+-        guard track.provider.allowsLearning else { return 0 }
+         let safeAgeDays = ageDays.isFinite ? max(0.0, ageDays) : 0.0
+         let recencyWeight = exp(-safeAgeDays / Self.recencyTauDays) * weight
+@@ -235,13 +196,6 @@
+     /// cold-start confidence ramp and `tanh` saturation so unseen tracks with no matching learned
+     /// features remain neutral (`0.0`).
+-    func adjustment(for candidate: CandidateTrack, facts: SongFacts? = nil,
+-                    moment: TasteMoment = .init()) -> Double {
+-        return adjustment(for: candidate, cues: TasteCues(facts), moment: moment)
+-    }
+-
+-    func adjustment(for candidate: CandidateTrack, cues: TasteCues, moment: TasteMoment) -> Double {
+-        guard candidate.track.provider.allowsLearning else { return 0 }
+-        if let score = profile.score(cues, in: moment) { return score }
+-        guard activeWeight > 0, !weights.isEmpty else {
++    func adjustment(for candidate: CandidateTrack) -> Double {
++        guard !isNeutral, !weights.isEmpty else {
+             return 0.0
+         }

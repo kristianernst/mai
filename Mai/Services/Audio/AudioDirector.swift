@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import MediaPlayer
+import Synchronization
 import UIKit
 import os
 
@@ -77,28 +78,37 @@ private final class AmbientSynthParameters: Sendable {
 }
 #endif
 
-/// Owns iOS background audio sessions, gapless `AVQueuePlayer` streaming, Spotify Connect
-/// inaudible keep-alive, Lock Screen Now Playing artwork/scrubbing, remote commands,
+/// Owns iOS background audio sessions, gapless `AVQueuePlayer` streaming, the inaudible
+/// keep-alive beside another player, Lock Screen Now Playing artwork/scrubbing, remote commands,
 /// and interruption / route-change / media-reset recovery.
 @MainActor
 final class AudioDirector: NSObject {
-    // Gapless YouTube Music stream queue
+    // Gapless queue of the songs Juju plays itself
     private var streamPlayer: AVQueuePlayer?
     private var localPlaybackToken: UInt64 = 0
     private var itemTrackIDs = NSMapTable<AVPlayerItem, NSString>.weakToStrongObjects()
+    private let meters = NSMapTable<AVPlayerItem, PlaybackMeter>.weakToStrongObjects()
+    #if DEBUG
+    private weak var loggedMeter: PlaybackMeter?
+    #endif
     private var timeControlObserver: NSKeyValueObservation?
     private var currentItemObserver: NSKeyValueObservation?
     private var currentItemStatusObserver: NSKeyValueObservation?
+    private var nextItemStatusObserver: NSKeyValueObservation?
     private var itemEndObserver: Any?
     private var itemFailObserver: Any?
+    private weak var reportedFailure: AVPlayerItem?
+    /// A song that is over while the player hasn't moved on to the next one yet.
+    /// Held on to, because the player lets go of it as soon as it moves on.
+    private var endedItem: AVPlayerItem?
 
     // Voice TTS audio playback
     private var voicePlayer: AVAudioPlayer?
     private var voiceDelegate: VoicePlayerDelegate?
     private var voiceContinuation: CheckedContinuation<Void, Error>?
 
-    // Inaudible 8kHz keep-alive player (strictly active while Spotify DJ session is playing)
-    private var keepAlivePlayer: AVAudioPlayer?
+    // Inaudible 8kHz keep-alive player (only while a service's own player plays)
+    private nonisolated let keepAlivePlayer = Mutex<AVAudioPlayer?>(nil)
     private var externalKeepAliveDesired = false
 
     // Session & system observers
@@ -120,15 +130,20 @@ final class AudioDirector: NSObject {
     private var synthIsActive = false
     #endif
 
+    /// Who plays the songs. It decides how to share the sound.
+    var player = MusicService.Player.juju
     private(set) var isDucking = false
+    private var fade: Task<Void, Never>?
     private(set) var isAppActive = true
 
     var onStreamItemAutoAdvanced: (@MainActor (_ finishedTrackID: String?, _ nowPlayingTrackID: String) -> Void)?
     var onStreamQueueExhausted: (@MainActor (_ finishedTrackID: String?) -> Void)?
-    var onStreamTrackFailed: (@MainActor (String) -> Void)?
+    var onStreamTrackFailed: (@MainActor (_ trackID: String) -> Void)?
     var onPlaybackRateOrStallChanged: (@MainActor () -> Void)?
     var onArtworkImageLoaded: (@MainActor (_ trackID: String, _ image: UIImage) -> Void)?
     var shouldResumeAfterInterruption: (@MainActor () -> Bool)?
+    /// A call or Siri is done, and the song was playing before it.
+    var onInterruptionEnded: (@MainActor () -> Void)?
 
     var onRemotePlay: (@MainActor () -> Void)?
     var onRemotePause: (@MainActor () -> Void)?
@@ -147,7 +162,7 @@ final class AudioDirector: NSObject {
         isAppActive = active
     }
 
-    // MARK: - Audio Session Lifecycle (Off-Main-Thread Serial Queue — Zero UI Hang Risk)
+    // MARK: - Audio Session Lifecycle
 
     private nonisolated static let audioSessionQueue = DispatchQueue(label: "com.mai.audio.session", qos: .userInitiated)
 
@@ -163,13 +178,20 @@ final class AudioDirector: NSObject {
         }
     }
 
-    private nonisolated static func performSessionOp(_ work: @escaping @Sendable () -> Void) async {
+    private nonisolated static func performSessionOp<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
         await withCheckedContinuation { cont in
-            audioSessionQueue.async {
-                work()
-                cont.resume()
-            }
+            audioSessionQueue.async { cont.resume(returning: work()) }
         }
+    }
+
+    /// Somebody films a dance with sound, so the microphone stays on through every song and every word Juju says.
+    private(set) var hearsRoom = false
+
+    /// The music goes on, and the phone's own microphone hears it together with everybody in the room.
+    func hearRoom(_ isOn: Bool) async {
+        guard hearsRoom != isOn else { return }
+        hearsRoom = isOn
+        await withCheckedContinuation { done in configureSessionForPlayback(mixWithOthers: player != .juju) { done.resume() } }
     }
 
     func configureSessionForPlayback(
@@ -177,9 +199,11 @@ final class AudioDirector: NSObject {
         mixWithOthers: Bool = false,
         onReady: (@MainActor () -> Void)? = nil
     ) {
+        let hearsRoom = hearsRoom
         Self.runSessionOp({
             let session = AVAudioSession.sharedInstance()
             var options: AVAudioSession.CategoryOptions = [.allowBluetoothA2DP, .allowAirPlay]
+            if hearsRoom { options.insert(.defaultToSpeaker) }
             if mixWithOthers || duckOthers {
                 options.insert(.mixWithOthers)
             }
@@ -187,7 +211,12 @@ final class AudioDirector: NSObject {
                 options.insert(.duckOthers)
             }
             do {
-                try session.setCategory(.playback, mode: .default, options: options)
+                try session.setCategory(hearsRoom ? .playAndRecord : .playback, mode: hearsRoom ? .videoRecording : .default, options: options)
+                if hearsRoom {
+                    // The music belongs in the film.
+                    if session.isEchoCancelledInputAvailable { try? session.setPrefersEchoCancelledInput(false) }
+                    try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+                }
                 try session.setActive(true)
             } catch {
                 var fallback: AVAudioSession.CategoryOptions = []
@@ -199,48 +228,60 @@ final class AudioDirector: NSObject {
         }, completion: onReady)
     }
 
-    func configureSessionForListening() async {
-        await Self.performSessionOp {
-            let session = AVAudioSession.sharedInstance()
-            do {
-                try session.setCategory(
-                    .playAndRecord,
-                    mode: .voiceChat,
-                    options: [.defaultToSpeaker, .allowBluetoothHFP, .duckOthers]
-                )
-                try session.setActive(true)
-            } catch {
-                try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .duckOthers])
-                try? session.setActive(true)
-            }
-        }
+    /// Until an app says otherwise, iOS silences it with the ringer switch. Mai
+    /// can speak before any song has played.
+    func prepareSessionForSpeech() async {
+        guard await Self.performSessionOp({ AVAudioSession.sharedInstance().category != .playback }) else { return }
+        await withCheckedContinuation { done in configureSessionForPlayback { done.resume() } }
     }
 
-    func restoreSessionAfterListening(forExternalApp: Bool) {
-        isDucking = false
-        if forExternalApp {
-            unduckExternalAppAndRestoreKeepAlive()
+    /// Record with the phone's own microphone. A headset's would drop the music
+    /// to call quality and take about a second to switch.
+    func configureSessionForListening() async {
+        let player = player
+        // From the loudspeaker, lyrics would reach the microphone as well.
+        let speaker = await Self.performSessionOp {
+            let session = AVAudioSession.sharedInstance()
+            var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay]
+            switch player {
+            case .juju: break
+            case .beside: options.insert(.mixWithOthers)
+            case .elsewhere: options.insert(.duckOthers)
+            }
+            do {
+                try session.setCategory(.playAndRecord, mode: .default, options: options)
+            } catch {
+                try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+            }
+            if session.isEchoCancelledInputAvailable {
+                try? session.setPrefersEchoCancelledInput(true)
+            }
+            // iOS silences haptics while recording unless an app asks to keep them.
+            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+            try? session.setActive(true)
+            return session.currentRoute.outputs.contains { $0.portType == .builtInSpeaker }
+        }
+        if isDucking, player == .juju { fadeMusic(to: speaker ? 0.05 : 0.2, over: 0.2) }
+    }
+
+    /// Give the microphone back. The music stays low until Mai has answered.
+    func restoreSessionAfterListening() {
+        if player != .juju {
+            isDucking = false
+            endDucking()
         } else {
             configureSessionForPlayback(duckOthers: false, mixWithOthers: false)
-            streamPlayer?.volume = 1.0
-            #if DEBUG
-            if synthIsActive {
-                synthParams.update(targetGain: 0.24)
-            }
-            #endif
+            if isDucking { fadeMusic(to: 0.3, over: 0.5) }
         }
     }
 
-    func setDucking(_ ducked: Bool, forExternalApp: Bool) {
+    func setDucking(_ ducked: Bool) {
         isDucking = ducked
-        if forExternalApp {
-            if ducked {
-                configureSessionForPlayback(duckOthers: true, mixWithOthers: true)
-            } else {
-                unduckExternalAppAndRestoreKeepAlive()
-            }
+        if player != .juju {
+            if ducked { configureSessionForPlayback(duckOthers: player == .elsewhere, mixWithOthers: true) } else { endDucking() }
         } else {
-            streamPlayer?.volume = ducked ? 0.18 : 1.0
+            // Get out of the way quickly, then let the song swell back in.
+            fadeMusic(to: ducked ? 0.18 : 1, over: ducked ? 0.25 : 0.9)
             #if DEBUG
             if synthIsActive {
                 synthParams.update(targetGain: ducked ? 0.07 : 0.24)
@@ -249,59 +290,117 @@ final class AudioDirector: NSObject {
         }
     }
 
-    // MARK: - Spotify Connect Background Keep-Alive (0% Idle Drain When Paused)
+    /// How loud “normal” is, for people who ask instead of pressing a button.
+    private var loudness: Float = 1
+
+    /// False when it can't go any further.
+    func changeVolume(up: Bool) -> Bool {
+        let wanted = min(1, max(0.12, loudness * (up ? 1.6 : 0.6)))
+        guard abs(wanted - loudness) > 0.01 else { return false }
+        loudness = wanted
+        fadeMusic(to: isDucking ? 0.18 : 1, over: 0.4)
+        return true
+    }
+
+    /// “Volume at thirty percent.” Zero is nearly silent, because silence is what pause is for.
+    func setVolume(_ level: Double) {
+        loudness = Float(min(1, max(0.04, level)))
+        fadeMusic(to: isDucking ? 0.18 : 1, over: 0.4)
+    }
+
+    var isTurnedDown: Bool { loudness < 0.5 }
+
+    /// The song drifts off instead of stopping dead.
+    func fadeOut(over seconds: Double) async {
+        fadeMusic(to: 0.02, over: seconds)
+        try? await Task.sleep(for: .seconds(seconds))
+    }
+
+    func restoreVolume() {
+        fade?.cancel()
+        streamPlayer?.volume = (isDucking ? 0.18 : 1) * loudness
+    }
+
+    /// Every fade starts from the volume being heard, so a change of mind
+    /// halfway through never jumps.
+    private func fadeMusic(to target: Float, over duration: Double) {
+        fade?.cancel()
+        guard let player = streamPlayer else { return }
+        let target = target * loudness, from = max(player.volume, 0.02)
+        guard player.timeControlStatus != .paused, abs(from - target) > 0.01 else {
+            player.volume = target
+            return
+        }
+        fade = Task { [weak player] in
+            let start = ContinuousClock.now
+            while !Task.isCancelled, let player {
+                let progress = min(1, start.duration(to: .now) / .seconds(duration))
+                // Equal steps in decibels sound even to the ear.
+                player.volume = from * pow(target / from, Float(progress))
+                if progress >= 1 { return }
+                try? await Task.sleep(for: .milliseconds(12))
+            }
+        }
+    }
+
+    // MARK: - Staying Awake Beside Another Player
 
     func setExternalKeepAlive(active: Bool) {
+        // A local handoff can still be waiting for setActive(true) to finish.
+        // A redundant teardown must not deactivate that session.
+        if !active && !externalKeepAliveDesired { return }
         externalKeepAliveDesired = active
         if active {
             stopAllLocalPlayback()
-            if keepAlivePlayer == nil, let player = try? AVAudioPlayer(data: Self.silentKeepAliveWAV) {
-                player.numberOfLoops = -1
-                player.volume = 0.01 // -130 dBFS effective output; keeps session warm in mediaserverd
-                player.prepareToPlay()
-                keepAlivePlayer = player
-            }
-            configureSessionForPlayback(duckOthers: isDucking, mixWithOthers: true) { [weak self] in
-                guard let self, self.externalKeepAliveDesired else { return }
-                if self.keepAlivePlayer?.isPlaying == false {
-                    self.keepAlivePlayer?.play()
-                }
-            }
+            startExternalKeepAlive()
         } else {
-            keepAlivePlayer?.stop()
-            keepAlivePlayer = nil
-            if !isLocalPlaying && voicePlayer == nil {
-                Self.runSessionOp {
+            let deactivate = !isLocalPlaying && voicePlayer == nil && !hearsRoom && player != .beside
+            Self.runSessionOp { [weak self] in
+                self?.keepAlivePlayer.withLock { player in
+                    player?.stop()
+                    player = nil
+                }
+                if deactivate {
                     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
                 }
             }
         }
     }
 
-    private func unduckExternalAppAndRestoreKeepAlive() {
-        keepAlivePlayer?.pause()
-        Self.runSessionOp({
+    private func startExternalKeepAlive() {
+        // AVAudioPlayer can synchronously activate the session even on play().
+        // Serialize it with activation, pause, stop and reset on the session queue.
+        configureSessionForPlayback(duckOthers: isDucking && player == .elsewhere, mixWithOthers: true)
+        Self.runSessionOp { [weak self] in
+            self?.keepAlivePlayer.withLock { player in
+                if player == nil {
+                    player = try? AVAudioPlayer(data: Self.silentKeepAliveWAV)
+                    player?.numberOfLoops = -1
+                    player?.volume = 0.01
+                }
+                if let player, !player.isPlaying { player.play() }
+            }
+        }
+    }
+
+    private func endDucking() {
+        // Switching the session off gives another app its volume back. It would take the microphone away
+        // from a film, and the sound from a player inside this app.
+        guard !hearsRoom, player == .elsewhere else { return configureSessionForPlayback(mixWithOthers: true) }
+        Self.runSessionOp({ [weak self] in
+            self?.keepAlivePlayer.withLock { $0?.pause() }
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }, completion: { [weak self] in
             guard let self, self.externalKeepAliveDesired else { return }
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(45))
                 guard let self, self.externalKeepAliveDesired, !self.isDucking else { return }
-                if self.keepAlivePlayer == nil, let player = try? AVAudioPlayer(data: Self.silentKeepAliveWAV) {
-                    player.numberOfLoops = -1
-                    player.volume = 0.01
-                    player.prepareToPlay()
-                    self.keepAlivePlayer = player
-                }
-                self.configureSessionForPlayback(duckOthers: false, mixWithOthers: true) { [weak self] in
-                    guard let self, self.externalKeepAliveDesired, !self.isDucking else { return }
-                    self.keepAlivePlayer?.play()
-                }
+                self.startExternalKeepAlive()
             }
         })
     }
 
-    private static let silentKeepAliveWAV: Data = {
+    private nonisolated static let silentKeepAliveWAV: Data = {
         let sampleRate: UInt32 = 8000
         let sampleCount: UInt32 = 16000 // 2.0s mono 16-bit PCM
         let dataBytes = sampleCount * 2
@@ -330,7 +429,55 @@ final class AudioDirector: NSObject {
         return data
     }()
 
-    // MARK: - Gapless AVQueuePlayer Streaming (YouTube Music)
+    // MARK: - Gapless AVQueuePlayer Streaming
+
+    #if DEBUG
+    private var requestStart: ContinuousClock.Instant?
+    private var requestHandoff: ContinuousClock.Instant?
+    private weak var measuredItem: AVPlayerItem?
+    private var measurementKind = "request"
+    private var sawPlaying = false
+    private var stallObserver: NSObjectProtocol?
+    private let startupLog = Logger(subsystem: "com.mai.agent", category: "Startup")
+
+    var pendingSkipStart: ContinuousClock.Instant? {
+        measurementKind == "next" || measurementKind == "next-recovery" ? requestStart : nil
+    }
+
+    func beginPlaybackMeasurement(kind: String = "request", start: ContinuousClock.Instant = .now) {
+        guard requestStart == nil else { return }
+        requestStart = start
+        measurementKind = kind
+        requestHandoff = nil
+        sawPlaying = false
+        measuredItem = nil
+    }
+
+    func cancelPlaybackMeasurement() {
+        requestStart = nil
+        measuredItem = nil
+    }
+
+    private func recordStreamStart(pcm: Bool = false) {
+        guard let start = requestStart, let handoff = requestHandoff, let measuredItem,
+              let player = streamPlayer, player.currentItem === measuredItem,
+              measuredItem.status == .readyToPlay, player.timeControlStatus == .playing else { return }
+        let now = ContinuousClock.now
+        func milliseconds(_ since: ContinuousClock.Instant) -> Int {
+            let parts = since.duration(to: now).components
+            return Int(parts.seconds * 1000 + parts.attoseconds / 1_000_000_000_000_000)
+        }
+        let total = milliseconds(start), media = milliseconds(handoff)
+        if !sawPlaying {
+            sawPlaying = true
+            startupLog.notice("Request to playing ms=\(total, privacy: .public) media ms=\(media, privacy: .public) action=\(self.measurementKind, privacy: .public)")
+        }
+        if pcm {
+            startupLog.notice("Request to PCM ms=\(total, privacy: .public) media ms=\(media, privacy: .public) action=\(self.measurementKind, privacy: .public)")
+            cancelPlaybackMeasurement()
+        }
+    }
+    #endif
 
     func playStreamQueue(_ items: [QueuedStreamItem]) {
         guard !items.isEmpty else { return }
@@ -338,10 +485,17 @@ final class AudioDirector: NSObject {
         stopSynth()
         #endif
         setExternalKeepAlive(active: false)
+        endedItem = nil
         localPlaybackToken &+= 1
         let token = localPlaybackToken
 
         let playerItems = items.map(makePlayerItem)
+        #if DEBUG
+        if requestStart != nil {
+            requestHandoff = .now
+            measuredItem = playerItems.first
+        }
+        #endif
         if let existing = streamPlayer {
             existing.removeAllItems()
             for item in playerItems {
@@ -357,7 +511,7 @@ final class AudioDirector: NSObject {
             attachStreamObservers(to: player)
         }
 
-        streamPlayer?.volume = isDucking ? 0.18 : 1.0
+        restoreVolume()
         configureSessionForPlayback(duckOthers: false, mixWithOthers: false) { [weak self] in
             guard let self, self.localPlaybackToken == token else { return }
             self.streamPlayer?.play()
@@ -370,9 +524,10 @@ final class AudioDirector: NSObject {
         if player.canInsert(avItem, after: nil) {
             player.insert(avItem, after: nil)
         }
+        observeNextItem()
     }
 
-    /// Advances instantly to a pre-buffered next track in `AVQueuePlayer` if it matches `trackID`.
+    /// Keep any buffering already done for the chosen track.
     func advanceToQueuedItemIfMatching(trackID: String) -> Bool {
         guard let player = streamPlayer,
               let nextItem = player.items().dropFirst().first,
@@ -380,8 +535,18 @@ final class AudioDirector: NSObject {
               nextID == trackID else {
             return false
         }
+        #if DEBUG
+        if requestStart != nil {
+            requestHandoff = .now
+            measuredItem = nextItem
+            startupLog.notice("Advancing queued item ready=\(nextItem.status == .readyToPlay, privacy: .public)")
+        }
+        #endif
+        let wasPaused = player.timeControlStatus == .paused
+        endedItem = nil
         player.advanceToNextItem()
-        player.play()
+        if wasPaused { resumeStream() }
+        else { player.play() }
         return true
     }
 
@@ -407,6 +572,7 @@ final class AudioDirector: NSObject {
                 player.insert(avItem, after: nil)
             }
         }
+        observeNextItem()
     }
 
     func seekStream(to seconds: Double) {
@@ -441,6 +607,7 @@ final class AudioDirector: NSObject {
 
     func stopAllLocalPlayback() {
         localPlaybackToken &+= 1
+        endedItem = nil
         streamPlayer?.pause()
         streamPlayer?.removeAllItems()
         #if DEBUG
@@ -458,9 +625,79 @@ final class AudioDirector: NSObject {
         return max(0, CMTimeGetSeconds(duration))
     }
 
+    /// Whatever moves to the sound right now. With nobody watching, nothing is measured.
+    enum SoundWatcher { case tabletop, companion, dance }
+    private var soundWatchers: Set<SoundWatcher> = []
+    private var visualizerEnabled: Bool { !soundWatchers.isEmpty }
+
+    func watchSound(_ watcher: SoundWatcher, isOn: Bool) {
+        let wasEnabled = visualizerEnabled
+        if isOn { soundWatchers.insert(watcher) } else { soundWatchers.remove(watcher) }
+        if wasEnabled != visualizerEnabled { updateVisualizer() }
+    }
+
+    private func updateVisualizer() {
+        // Hooking into a song that is already sounding might be heard. A dancing
+        // companion can wait for the next one.
+        let isUnderway = streamPlayer?.timeControlStatus == .playing && streamCurrentTime > 0.3
+        let canWait = isUnderway && soundWatchers == [.companion]
+        for item in streamPlayer?.items().prefix(2) ?? [] {
+            if let meter = meters.object(forKey: item) {
+                meter.isEnabled = visualizerEnabled
+                continue
+            }
+            // A ready progressive stream already exposes its tracks. Read those
+            // on the main actor without fetching any of the upcoming assets.
+            guard visualizerEnabled, item.status == .readyToPlay, !(canWait && item === streamPlayer?.currentItem),
+                  let track = item.tracks.lazy.compactMap(\.assetTrack).first(where: { $0.mediaType == .audio }) else { continue }
+            let meter = PlaybackMeter()
+            meter.isEnabled = true
+            if meter.attach(to: item, track: track) { meters.setObject(meter, forKey: item) }
+        }
+    }
+
+    /// Get the next song ready to be measured before it starts, so its sound
+    /// never changes hands while someone is listening.
+    private func observeNextItem() {
+        nextItemStatusObserver?.invalidate()
+        nextItemStatusObserver = streamPlayer?.items().dropFirst().first?.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
+            guard item.status == .readyToPlay else { return }
+            Task { @MainActor [weak self] in self?.updateVisualizer() }
+        }
+    }
+
+    var visualizerLevels: SIMD3<Float>? {
+        guard visualizerEnabled, let player = streamPlayer, player.timeControlStatus == .playing,
+              let item = player.currentItem, let meter = meters.object(forKey: item),
+              let levels = meter.levels(at: item.currentTime().seconds) else { return nil }
+        #if DEBUG
+        if loggedMeter !== meter, levels.max() > 0 {
+            recordStreamStart(pcm: true)
+            loggedMeter = meter
+            Logger(subsystem: "com.mai.agent", category: "Visualizer")
+                .notice("Matched live PCM levels to playback: \(levels.x), \(levels.y), \(levels.z)")
+        }
+        #endif
+        return levels
+    }
+
+    var currentStreamID: String? {
+        guard let item = streamPlayer?.currentItem else { return nil }
+        return itemTrackIDs.object(forKey: item) as String?
+    }
+
+    var isWaitingForStream: Bool {
+        streamPlayer?.currentItem != nil && streamPlayer?.timeControlStatus == .waitingToPlayAtSpecifiedRate
+    }
+
+    var currentStreamFailed: Bool {
+        guard let item = streamPlayer?.currentItem else { return false }
+        return item.status == .failed || item === reportedFailure
+    }
+
     var isStreamActivelyRendering: Bool {
         if let player = streamPlayer, player.currentItem != nil {
-            return player.timeControlStatus == .playing
+            return player.currentItem?.status == .readyToPlay && player.timeControlStatus == .playing
         }
         #if DEBUG
         if synthIsActive { return true }
@@ -492,6 +729,9 @@ final class AudioDirector: NSObject {
         timeControlObserver?.invalidate()
         timeControlObserver = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
             Task { @MainActor [weak self] in
+                #if DEBUG
+                self?.recordStreamStart()
+                #endif
                 self?.onPlaybackRateOrStallChanged?()
             }
         }
@@ -499,7 +739,10 @@ final class AudioDirector: NSObject {
         currentItemObserver?.invalidate()
         currentItemObserver = player.observe(\.currentItem, options: [.initial, .new]) { [weak self] player, _ in
             Task { @MainActor [weak self] in
-                self?.observeCurrentItemStatus(player.currentItem)
+                guard let self else { return }
+                self.observeCurrentItemStatus(player.currentItem)
+                self.observeNextItem()
+                if player.currentItem !== self.endedItem { self.reportEnd(before: player.currentItem) }
             }
         }
 
@@ -511,19 +754,14 @@ final class AudioDirector: NSObject {
         ) { [weak self] note in
             guard let finishedItem = note.object as? AVPlayerItem else { return }
             Task { @MainActor [weak self] in
-                guard let self,
-                      let finishedID = self.itemTrackIDs.object(forKey: finishedItem) as String? else {
-                    return
-                }
-                // Let AVQueuePlayer finish its internal advance to the next pre-buffered item
-                await Task.yield()
-                if let nextItem = self.streamPlayer?.currentItem,
-                   nextItem !== finishedItem,
-                   let nextID = self.itemTrackIDs.object(forKey: nextItem) as String? {
-                    self.onStreamItemAutoAdvanced?(finishedID, nextID)
-                } else {
-                    self.onStreamQueueExhausted?(finishedID)
-                }
+                guard let self, let player = self.streamPlayer,
+                      self.itemTrackIDs.object(forKey: finishedItem) != nil else { return }
+                // The player says a song is over before it moves on, and on a busy
+                // phone that takes a while. Calling the queue empty in between would
+                // start the next song twice.
+                if self.endedItem !== finishedItem { self.reportEnd(before: finishedItem) }
+                self.endedItem = finishedItem
+                if player.currentItem !== finishedItem || player.items().count < 2 { self.reportEnd(before: player.currentItem) }
             }
         }
 
@@ -533,32 +771,67 @@ final class AudioDirector: NSObject {
             object: nil,
             queue: .main
         ) { [weak self] note in
-            let msg = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)?.localizedDescription
-                ?? "Audio stream failed."
+            guard let item = note.object as? AVPlayerItem else { return }
             Task { @MainActor [weak self] in
-                self?.onStreamTrackFailed?(msg)
+                self?.reportFailure(of: item)
             }
         }
     }
 
+    private func reportEnd(before next: AVPlayerItem?) {
+        guard let finished = endedItem, let finishedID = itemTrackIDs.object(forKey: finished) as String? else { return }
+        endedItem = nil
+        if let next, next !== finished, let nextID = itemTrackIDs.object(forKey: next) as String? {
+            onStreamItemAutoAdvanced?(finishedID, nextID)
+        } else {
+            onStreamQueueExhausted?(finishedID)
+        }
+    }
+
+    private func reportFailure(of item: AVPlayerItem) {
+        guard item === streamPlayer?.currentItem, item !== reportedFailure, let id = currentStreamID else { return }
+        reportedFailure = item
+        onStreamTrackFailed?(id)
+    }
+
     private func observeCurrentItemStatus(_ item: AVPlayerItem?) {
+        #if DEBUG
+        if let stallObserver { NotificationCenter.default.removeObserver(stallObserver) }
+        stallObserver = nil
+        if let item {
+            recordStreamStart()
+            stallObserver = NotificationCenter.default.addObserver(
+                forName: .AVPlayerItemPlaybackStalled, object: item, queue: .main
+            ) { [startupLog] _ in startupLog.notice("Current stream stalled") }
+        }
+        #endif
         currentItemStatusObserver?.invalidate()
         currentItemStatusObserver = nil
         guard let item else { return }
-        currentItemStatusObserver = item.observe(\.status, options: [.new]) { [weak self] observed, _ in
+        currentItemStatusObserver = item.observe(\.status, options: [.initial, .new]) { [weak self] observed, _ in
+            if observed.status == .readyToPlay {
+                Task { @MainActor [weak self] in
+                    guard let self, self.streamPlayer?.currentItem === observed else { return }
+                    #if DEBUG
+                    self.recordStreamStart()
+                    #endif
+                    self.updateVisualizer()
+                }
+                return
+            }
             guard observed.status == .failed else { return }
-            let message = observed.error?.localizedDescription ?? "Audio stream couldn't load."
             Task { @MainActor [weak self] in
-                self?.onStreamTrackFailed?(message)
+                self?.reportFailure(of: observed)
             }
         }
+        updateVisualizer()
     }
 
     // MARK: - Voice Audio Playback (Cloud TTS)
 
     func playVoiceAudioData(
         _ data: Data,
-        onAmplitude: @escaping @Sendable (Float) -> Void
+        onProgress: @escaping @MainActor @Sendable (SpeechProgress) -> Void
     ) async throws {
         stopVoiceAudio()
         let player = try AVAudioPlayer(data: data)
@@ -570,14 +843,14 @@ final class AudioDirector: NSObject {
             self.voiceContinuation = continuation
             let delegate = VoicePlayerDelegate { [weak self] in
                 Task { @MainActor [weak self] in
-                    self?.finishVoicePlayback(onAmplitude: onAmplitude)
+                    self?.finishVoicePlayback(onProgress: onProgress)
                 }
             }
             self.voiceDelegate = delegate
             player.delegate = delegate
 
             guard player.play() else {
-                self.finishVoicePlayback(onAmplitude: onAmplitude)
+                self.finishVoicePlayback(onProgress: onProgress)
                 return
             }
 
@@ -587,8 +860,8 @@ final class AudioDirector: NSObject {
                         activePlayer.updateMeters()
                         let db = activePlayer.averagePower(forChannel: 0)
                         let linear = max(0, min(1, pow(10, db / 24)))
-                        onAmplitude(linear)
-                        try? await Task.sleep(for: .milliseconds(45))
+                        onProgress(SpeechProgress(level: linear, fraction: activePlayer.currentTime / max(0.1, activePlayer.duration)))
+                        try? await Task.sleep(for: .milliseconds(16))
                     } else {
                         try? await Task.sleep(for: .milliseconds(250))
                     }
@@ -607,10 +880,10 @@ final class AudioDirector: NSObject {
         }
     }
 
-    private func finishVoicePlayback(onAmplitude: @escaping @Sendable (Float) -> Void) {
+    private func finishVoicePlayback(onProgress: @MainActor @Sendable (SpeechProgress) -> Void) {
         voicePlayer = nil
         voiceDelegate = nil
-        onAmplitude(0)
+        onProgress(SpeechProgress(level: 0, fraction: 1))
         if let cont = voiceContinuation {
             voiceContinuation = nil
             cont.resume()
@@ -770,7 +1043,7 @@ final class AudioDirector: NSObject {
 
         // Report rate 1.0 only when audio is actively rendering (prevents Lock Screen drift while buffering)
         let effectiveRate: Double
-        if track.provider == .spotify {
+        if track.provider.service.hasOwnPlayer {
             effectiveRate = isPlaying ? 1.0 : 0.0
         } else {
             effectiveRate = (isPlaying && isStreamActivelyRendering) ? 1.0 : 0.0
@@ -788,6 +1061,12 @@ final class AudioDirector: NSObject {
         if let album = track.album {
             info[MPMediaItemPropertyAlbumTitle] = album
         }
+
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            info[MPNowPlayingInfoPropertyAppEntityIdentifiers] = NowPlayingEntity.identifiers(for: track)
+        }
+        #endif
 
         // Attach cached artwork or instant CPU-rendered sleeve fallback (zero Metal background crash risk)
         if let cached = cachedArtwork, cached.trackID == track.id {
@@ -882,7 +1161,7 @@ final class AudioDirector: NSObject {
                     let shouldResume = self.wasPlayingBeforeInterruption && shouldResumeOpt
                     self.wasPlayingBeforeInterruption = false
                     if shouldResume {
-                        self.onRemotePlay?()
+                        self.onInterruptionEnded?()
                     }
                 @unknown default:
                     break
@@ -932,7 +1211,7 @@ final class AudioDirector: NSObject {
 
     private func handleMediaServicesReset() {
         stopVoiceAudio()
-        keepAlivePlayer = nil
+        Self.runSessionOp { [weak self] in self?.keepAlivePlayer.withLock { $0 = nil } }
         configureRemoteCommands()
 
         #if DEBUG

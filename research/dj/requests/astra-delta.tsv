@@ -1,0 +1,19 @@
+id	before	after	trackBefore	trackAfter	playingBefore	playingAfter	bansBefore	bansAfter	callsBefore	callsAfter
+A058	fallback:play	router:identify(next)	(same)	(same)	1	1			4	0
+A068	fallback:play	router:pause	(same)	(same)	1	0			4	0
+A069	fallback:play	router:pause	(same)	(same)	1	0			4	0
+A072	fallback:play	router:pause	(same)	(same)	1	0			4	0
+A074	fallback:play	router:resume	(same)	(same)	0	1			4	0
+A075	fallback:play	router:resume	(same)	(same)	0	1			4	0
+A076	fallback:play	router:resume	(same)	(same)	0	1			4	0
+A083	fallback:play	router:skip	(same)	Dreams — Fleetwood Mac	1	1			4	0
+A109	fallback:play	router:muteUnavailable	(same)	(same)	1	1			4	0
+A139	fallback:play	router:identify(current)	(same)	(same)	1	1			4	0
+A141	fallback:play	router:identify(current)	(same)	(same)	1	1			4	0
+A142	fallback:play	router:identify(current)	(same)	(same)	1	1			4	0
+A233	ban	router:temporaryBlockUnavailable	(same)	(same)	1	1	this artist tonight		0	0
+A240	ban	router:temporaryBlockUnavailable	(same)	(same)	1	1	these for a while		0	0
+A361	fallback:play	router:keepPlaying	(same)	(same)	1	1			4	0
+A380	fallback:play	router:volume(up: false) > cmd:volume(up: false)	(same)	(same)	1	1			4	0
+A405	ban	router:speechSettings	(same)	(same)	1	1	talking between tracks		0	0
+A416	follow:skip	router:playbackProblem	Dreams — Fleetwood Mac	(same)	1	1			0	0

@@ -1,0 +1,55 @@
+--- a/Mai/Services/Motion/LeadReader.swift
++++ b/Mai/Services/Motion/LeadReader.swift
+@@ -234,7 +234,7 @@
+             guard abs(turned) > 0.4, abs(turned) > all * 0.8 else { continue }
+             hasBegun = true
+             pace = abs(turned) / Float(points[points.count - 1].time - points[0].time)
+-            if abs(turned) > 0.72, size.max() > 0.24, pace > 0.5, middle.y > 0.5 || size.min() > 0.6 { isTurning = true; return }
++            if abs(turned) > 0.72, size.max() > 0.24, pace > 0.5, middle.y > 0.5 || size.min() > 0.6 && middle.y > -0.05 { isTurning = true; return }
+         }
+     }
+ }
+--- a/Mai/Services/Motion/ScriptedDancer.swift
++++ b/Mai/Services/Motion/ScriptedDancer.swift
+@@ -9,6 +9,8 @@
+         case stand, nod, groove, party, jump, hops, spin, claps, wave, squat, armsUp, freeze, walk, sitDown, standUp, leave, away, back
+         /// Things to lead with. `lasso` circles above the head, flat, and `circle` towards the camera.
+         case circle, lasso, slide, robot, scratch, armWave, hips, kicks, highKicks, bow, openTurn, headbang, point, sprinkler, chicken
++        /// An arm held out and swept across to the next world, or the other arm to the one before.
++        case sweep, sweepBack
+ 
+         /// What Mai should make of it.
+         var lead: DanceLead.Kind? {
+@@ -50,11 +52,19 @@
+     /// Leads with everything there is, with a bit of ordinary dancing in between.
+     static let leading = ScriptedDancer(parts: [Part(act: .stand, seconds: 2)] + [Act.lasso, .slide, .robot, .scratch, .armWave, .hips, .kicks, .highKicks, .bow, .openTurn, .headbang, .point, .sprinkler, .chicken]
+         .flatMap { [Part(act: .groove, seconds: 3), Part(act: $0, seconds: 4.5)] } + [Part(act: .groove, seconds: 4)])
++
++    /// Tries a few worlds from across the room.
++    static let choosing = ScriptedDancer(parts: [
++        Part(act: .stand, seconds: 2), Part(act: .groove, seconds: 7), Part(act: .sweep, seconds: 2.6), Part(act: .groove, seconds: 3),
++        Part(act: .sweep, seconds: 2.6), Part(act: .sweep, seconds: 2.6), Part(act: .groove, seconds: 5), Part(act: .sweepBack, seconds: 2.6),
++        Part(act: .party, seconds: 5), Part(act: .sweepBack, seconds: 2.6), Part(act: .groove, seconds: 8)
++    ])
+ 
+     /// For the simulator and the benches: the show, somebody who leads, or two minutes of one thing.
+     static func named(_ name: String) -> ScriptedDancer {
+         switch name {
+         case "lead": return .leading
++        case "choose": return .choosing
+         case "seated", "child":
+             var dancer = ScriptedDancer(parts: [Part(act: .stand, seconds: 2), Part(act: .groove, seconds: 118)])
+             if name == "seated" { (dancer.distance, dancer.isSeated) = (1.5, true) } else { (dancer.distance, dancer.height) = (2.2, 1.15) }
+@@ -230,6 +240,12 @@
+             f.leftElbow = SIMD3(1, -0.45 + 0.75 * flap, 0)
+             f.rightElbow = f.leftElbow
+             f.crouch = 0.10 + 0.08 * flap
++        case .sweep, .sweepBack:
++            // Out to the side, a moment, across in front of the chest, and down.
++            bob(0.05, 0.07, arms: 0, up: -0.8)
++            let across = 2.15 * ease(t, 1.05, 1.5), up = ease(t, 0.05, 0.42) - ease(t, 1.6, 2.1), long = 0.95 - 0.14 * ease(t, 1.25, 1.5)
++            let hand = SIMD3(long * cos(across), 0.02 - 0.05 * sin(across), long * sin(across) + 0.06)
++            if act == .sweep { f.right += (hand - f.right) * up } else { f.left += (hand - f.left) * up }
+         case .back: f.x = 2.6 * (1 - ease(t, 0, seconds))
+         }
+         return f

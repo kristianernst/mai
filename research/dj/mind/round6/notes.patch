@@ -1,0 +1,28 @@
+--- a/Mai/Services/Agent/Mix/MixTaste.swift
++++ b/Mai/Services/Agent/Mix/MixTaste.swift
+@@ -67,7 +67,10 @@
+             let text = SongTitle.fold(wish)
+             let words = text.components(separatedBy: " ")
+             guard Set(words).isDisjoint(with: ["no","not","never","avoid","hate","dislike","dont","ikke","aldrig"]) else { continue }
+-            if feel == nil, let quality = Direction.understand(text)?.qualities.first {
++            let prefixes = ["i love ", "i like ", "i prefer ", "i really like ", "i really love ", "always play ", "jeg elsker "]
++            let prefix = prefixes.first(where: text.hasPrefix)
++            let music = String(text.dropFirst(prefix?.count ?? 0))
++            if feel == nil, let quality = Direction.understand(music)?.qualities.first {
+                 var wanted = Direction()
+                 wanted.qualities = [quality]
+                 feel = DirectionFit(wanted)
+@@ -77,11 +80,8 @@
+             for hit in StyleBook.find(in: words) where !styles.contains(hit.style.name) {
+                 styles.append(hit.style.name)
+             }
+-            for start in ["i love ", "i like ", "i prefer ", "i really like ", "i really love ", "always play ", "jeg elsker "] where text.hasPrefix(start) {
+-                let name = String(text.dropFirst(start.count))
+-                if Crate.entry(for: name) != nil || CatalogueEar.shared.knows(artist: name) {
+-                    names[name] = name
+-                }
++            if prefix != nil, Crate.entry(for: music) != nil || CatalogueEar.shared.knows(artist: music) {
++                names[music] = music
+             }
+         }
+         if let follows {

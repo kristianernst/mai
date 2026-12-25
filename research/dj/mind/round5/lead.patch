@@ -1,0 +1,86 @@
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -2729,33 +2729,24 @@
+     /// Nil when there are too few to speak of.
+     private func songs(about topic: Topic, for occasion: Occasion? = nil, isGeneral: Bool = false, from era: String? = nil) async -> [Track]? {
+         if topicsWithout.contains(topic.words) { return nil }
+-        let found = (try? await activeProvider.fetchTopic(topic.words)) ?? []
++        let queries = topic.searches(for: occasion, general: isGeneral)
++        let found = await Topic.pool(queries, from: activeProvider)
++        guard !Task.isCancelled else { return nil }
+         let bans = DJCandidateRanker.BanFilter(memory.bannedArtists())
+         var fitting = limits.filter(found.filter { !bans.matches($0) && !(occasion?.isForKids == true && $0.isExplicit == true) }, knowledge: knowledge)
+         // “Shape of You” is on lists of the 2020s, and it's from 2017.
+         if let span = era.flatMap(Years.span) { fitting.removeAll { song in knowledge.facts(for: song)?.year.map { !span.contains($0) } ?? false } }
+         let taste = makeContext(library: ([], [])).taste, love = taste.artistLoveAffinities, today = Date() - 8 * 3600
+-        func arrange(_ songs: [Track]) -> [Track] {
+-            Topic.arrange(songs, loving: love, isFestive: SongTitle.isChristmas(topic.phrase) || topic.phrase.contains("jule"), isSound: occasion?.isSound == true, hasHeard: { taste.lastPlayed($0).map { $0 > today } ?? false })
+-        }
+-        var known: [Track] = []
+-        // Lists by the same name come from all over the world. What people here know goes first,
+-        // unless the list is about somewhere: “dansk fest” knows best itself.
+-        if occasion?.isSound != true, occasion?.isForKids != true, topic.phrase.range(of: #"\b(?:dansk\w*|børn\w*|jule?\w*|nytår\w*|fest|fredagsbar|music from|from)\b"#, options: .regularExpression) == nil {
++        let local = occasion?.isSound != true && occasion?.isForKids != true && topic.phrase.range(of: #"\b(?:dansk\w*|børn\w*|jule?\w*|nytår\w*|fest|fredagsbar|music from|from)\b"#, options: .regularExpression) == nil
++        if local {
+             fitting = Crowd.near(fitting, loving: love.filter { $0.value > 0 }.map(\.key), isAboutAnything: isGeneral || occasion != nil)
+-            // One fan's list has the same band on it twenty times.
+-            var count: [String: Int] = [:]
+-            known = arrange(fitting.filter { song in
+-                guard NamedMusic.isWellKnown(song) || Crate.entry(for: song.leadArtist) != nil else { return false }
+-                count[song.leadArtist, default: 0] += 1
+-                return count[song.leadArtist, default: 0] <= 2
+-            })
+-        }
+-        if known.count < 8 { known = [] }
+-        let taken = Set(known.map(\.normalizedDedupKey))
+-        var others = arrange(fitting.filter { !taken.contains($0.normalizedDedupKey) })
+-        if let last = known.last, let other = others.firstIndex(where: { $0.leadArtist != last.leadArtist }) { others.insert(others.remove(at: other), at: 0) }
+-        let songs = known + others
++        }
++        let festive = SongTitle.isChristmas(topic.phrase) || topic.phrase.contains("jule")
++        let familiar = occasion?.label == "songs everyone knows"
++        let songs = Topic.arrange(fitting, loving: love, isFestive: festive, isSound: occasion?.isSound == true,
++                                  familiarOnly: familiar, preferKnown: local,
++                                  hasHeard: { taste.lastPlayed($0).map { $0 > today } ?? false })
++        if (festive || familiar) && !songs.isEmpty { return songs }
+         guard songs.count >= 8 else { topicsWithout.insert(topic.words); return nil }
+         return songs
+     }
+@@ -2965,7 +2956,10 @@
+     private func songs(in years: Years) async -> [Track] {
+         let provider = activeProvider, wanted = years.lists
+         var lists = await withTaskGroup(of: (Int, [Track]).self) { group in
+-            for (index, list) in wanted.enumerated() { group.addTask { (index, (try? await provider.fetchTopic(list.name)) ?? []) } }
++            for (index, list) in wanted.enumerated() {
++                let queries = Topic.yearQueries(list.name, listCount: wanted.count)
++                group.addTask { (index, await Topic.pool(queries, from: provider)) }
++            }
+             var lists = [[Track]](repeating: [], count: wanted.count)
+             for await (index, songs) in group { lists[index] = songs }
+             return lists
+@@ -2977,10 +2971,8 @@
+                 .filter { !bans.matches($0) && !$0.artist.contains(String(list.span.lowerBound)) && years.fits(knowledge.facts(for: $0)?.year ?? $0.releaseYear, on: list.span) }
+         }
+         // One from each in turn, and not always the sixties first.
+-        lists.shuffle()
+-        var mixed: [Track] = []
+-        for index in 0..<(lists.map(\.count).max() ?? 0) { mixed += lists.compactMap { index < $0.count ? $0[index] : nil } }
+-        return Topic.arrange(mixed, loving: love, hasHeard: { taste.lastPlayed($0).map { $0 > today } ?? false })
++        if years.range.count > 1 { lists.shuffle() }
++        return Topic.arrange(Topic.interleave(lists), loving: love, hasHeard: { taste.lastPlayed($0).map { $0 > today } ?? false })
+     }
+ 
+     // MARK: - A set in parts
+--- a/Mai/Services/Music/YouTubeMusicProvider.swift
++++ b/Mai/Services/Music/YouTubeMusicProvider.swift
+@@ -121,7 +121,9 @@
+ 
+     nonisolated func fetchAlbum(_ query: String) async throws -> [Track] { try await lookUp("/album", query) }
+     nonisolated func fetchTopSongs(by artist: String) async throws -> [Track] { try await lookUp("/artist", artist) }
+-    nonisolated func fetchTopic(_ topic: String) async throws -> [Track] { try await lookUp("/topic", topic) }
++    nonisolated func fetchTopic(_ topic: String) async throws -> [Track] {
++        try await lookUp("/topic", topic, [URLQueryItem(name: "limit", value: "60")])
++    }
+ 
+     nonisolated func fetchLatest(by artist: String, _ kind: Release) async throws -> [Track] {
+         try await lookUp("/artist", artist, [URLQueryItem(name: "new", value: kind.rawValue)])

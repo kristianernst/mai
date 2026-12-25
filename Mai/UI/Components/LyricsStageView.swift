@@ -1,133 +1,148 @@
 import SwiftUI
 
-/// Full-bleed Apple Music-style synced lyrics panel shown in-place inside Now Playing:
-/// Crisp active line, progressive depth-of-field blur on surrounding lines, tap any line to seek.
+/// The panel can share the stage with the record or take its place on a smaller display.
 struct LyricsStageView: View {
-    @Bindable var orchestrator: MaiOrchestrator
-    @Environment(\.colorScheme) private var colorScheme
+    let orchestrator: MaiOrchestrator
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var browsing = false
 
     var body: some View {
-        lyricsBody
-            .mask(
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.0),
-                        .init(color: .black, location: 0.09),
-                        .init(color: .black, location: 0.85),
-                        .init(color: .clear, location: 1.0)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-    }
-
-    @ViewBuilder
-    private var lyricsBody: some View {
-        if orchestrator.currentTrack == nil {
-            emptyState(symbol: "quote.bubble", title: "Press play to follow along")
-        } else if orchestrator.isLoadingLyrics {
-            VStack {
-                Spacer()
+        Group {
+            if orchestrator.currentTrack == nil {
+                emptyState(symbol: "quote.bubble", title: "Press play to follow along")
+            } else if let song = orchestrator.currentTrack, !song.provider.service.terms.lyrics {
+                VStack(spacing: 18) {
+                    emptyState(symbol: "quote.bubble", title: "The words are in \(song.provider.displayName)").fixedSize(horizontal: false, vertical: true)
+                    if let link = song.link {
+                        Link(destination: link) { InkLabel(title: "Open the song", symbol: "arrow.up.forward") }.buttonStyle(PressStyle(depth: 0.97))
+                    }
+                }
+            } else if orchestrator.isLoadingLyrics {
                 ProgressView()
                     .tint(orchestrator.vibe.primaryColor)
-                Spacer()
+                    .accessibilityLabel("Loading lyrics")
+            } else if let lyrics = orchestrator.currentLyrics, !lyrics.isEmpty {
+                GeometryReader { geometry in
+                    lyricsScroll(lyrics, size: geometry.size)
+                }
+                .id(orchestrator.currentTrack?.id)
+            } else if orchestrator.currentLyrics?.isInstrumental == true {
+                emptyState(symbol: "music.quarternote.3", title: "Instrumental")
+            } else {
+                emptyState(symbol: "music.note.list", title: "Lyrics unavailable for this track")
             }
-        } else if let lyrics = orchestrator.currentLyrics, lyrics.hasSynced {
-            syncedLyricsScroll(lines: lyrics.syncedLines)
-        } else if let lyrics = orchestrator.currentLyrics, !lyrics.plainLines.isEmpty {
-            plainLyricsScroll(lines: lyrics.plainLines)
-        } else if orchestrator.currentLyrics?.isInstrumental == true {
-            emptyState(symbol: "music.quarternote.3", title: "Instrumental")
-        } else {
-            emptyState(symbol: "music.note.list", title: "Lyrics unavailable for this track")
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func syncedLyricsScroll(lines: [LyricLine]) -> some View {
-        let activeIdx = orchestrator.currentLyrics?.activeLineIndex(at: orchestrator.elapsedSeconds) ?? 0
+    private func lyricsScroll(_ lyrics: TrackLyrics, size: CGSize) -> some View {
+        let compact = size.width < 300 || size.height < 270
+        let active = lyrics.activeLineIndex(at: orchestrator.elapsedSeconds)
+        let anchor = typeSize.isAccessibilitySize ? UnitPoint.top : UnitPoint(x: 0.5, y: 0.34)
 
         return ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 22) {
-                    Color.clear.frame(height: 28)
-
-                    ForEach(Array(lines.enumerated()), id: \.element.id) { idx, line in
-                        let distance = abs(idx - activeIdx)
-                        let isActive = idx == activeIdx
-                        let opacity: Double = isActive ? 1.0 : (distance == 1 ? 0.36 : 0.20)
-                        let blurRadius: CGFloat = isActive ? 0 : (distance == 1 ? 0.7 : 1.7)
-
-                        Button {
-                            orchestrator.send(.seek(line.timeSeconds))
-                        } label: {
-                            Text(line.text)
-                                .font(isActive ? MaiTaste.Typography.lyricActive : MaiTaste.Typography.lyricInactive)
-                                .foregroundStyle(.primary.opacity(opacity))
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .scaleEffect(isActive ? 1.02 : 0.98, anchor: .leading)
-                                .blur(radius: blurRadius)
-                                .shadow(
-                                    color: isActive ? orchestrator.vibe.primaryColor.opacity(colorScheme == .dark ? 0.32 : 0.16) : .clear,
-                                    radius: 14
-                                )
-                                .animation(MaiTaste.Motion.lyricScroll, value: activeIdx)
+                LazyVStack(alignment: .leading, spacing: compact ? 8 : 16) {
+                    if let active {
+                        ForEach(lyrics.syncedLines.indices, id: \.self) { index in
+                            lyricButton(lyrics.syncedLines[index], distance: abs(index - active))
+                                .id(index)
                         }
-                        .buttonStyle(.plain)
-                        .id(line.id)
+                    } else {
+                        ForEach(lyrics.plainLines.indices, id: \.self) { index in
+                            Text(lyrics.plainLines[index])
+                                .foregroundStyle(.primary.opacity(0.9))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
-
-                    Color.clear.frame(height: 80)
                 }
-                .padding(.horizontal, 6)
+                .font(.system(compact ? .title3 : .title2, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.leading)
+                .padding(.horizontal, 4)
+                .padding(.top, lyrics.hasSynced ? size.height * anchor.y : 24)
+                .padding(.bottom, lyrics.hasSynced ? max(0, size.height - 44) * (1 - anchor.y) : 24)
             }
-            .onChange(of: activeIdx) { _, newIdx in
-                guard lines.indices.contains(newIdx) else { return }
-                withAnimation(MaiTaste.Motion.lyricScroll) {
-                    proxy.scrollTo(lines[newIdx].id, anchor: UnitPoint(x: 0.5, y: 0.30))
+            .mask(edgeFade(height: size.height))
+            .onScrollPhaseChange { _, phase in
+                browsing = phase == .interacting || phase == .decelerating
+            }
+            .onDisappear { browsing = false }
+            .onChange(of: active, initial: true) { previous, current in
+                guard let current, !browsing else { return }
+                let animate = !reduceMotion && previous != current
+                withAnimation(animate ? MaiTaste.Motion.lyricScroll : nil) {
+                    proxy.scrollTo(current, anchor: anchor)
                 }
             }
-            .onChange(of: orchestrator.currentTrack?.id) { _, _ in
-                guard let first = lines.first else { return }
-                withAnimation(MaiTaste.Motion.lyricScroll) {
-                    proxy.scrollTo(first.id, anchor: UnitPoint(x: 0.5, y: 0.30))
-                }
+            // Folding and Dynamic Type both rewrap lines even with playback paused.
+            .onChange(of: size) {
+                if let active { proxy.scrollTo(active, anchor: anchor) }
             }
-            .onAppear {
-                guard lines.indices.contains(activeIdx) else { return }
-                proxy.scrollTo(lines[activeIdx].id, anchor: UnitPoint(x: 0.5, y: 0.30))
+            .onChange(of: typeSize) {
+                if let active { proxy.scrollTo(active, anchor: anchor) }
             }
         }
     }
 
-    private func plainLyricsScroll(lines: [String]) -> some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                Color.clear.frame(height: 20)
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(line)
-                        .font(.system(size: 22, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.primary.opacity(0.84))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+    private func lyricButton(_ line: LyricLine, distance: Int) -> some View {
+        let current = distance == 0
+        let inactiveOpacity = contrast == .increased ? 0.8 : (distance == 1 ? 0.62 : 0.48)
+
+        return Button {
+            orchestrator.send(.seek(line.timeSeconds))
+        } label: {
+            // Reserve the marker gutter so changing the active line never reflows text.
+            Text(line.text)
+                .foregroundStyle(.primary.opacity(current ? 1 : inactiveOpacity))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.leading, 14)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(orchestrator.vibe.primaryColor)
+                        .frame(width: 4, height: 22)
+                        .opacity(current ? 1 : 0)
                 }
-                Color.clear.frame(height: 70)
-            }
-            .padding(.horizontal, 6)
+                .contentShape(Rectangle())
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: distance)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(current ? .isSelected : [])
+        .accessibilityHint("Seek to this line")
+    }
+
+    @ViewBuilder
+    private func edgeFade(height: CGFloat) -> some View {
+        if typeSize.isAccessibilitySize || contrast == .increased {
+            Rectangle()
+        } else {
+            let fade = min(0.08, 24 / max(height, 1))
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .black, location: fade),
+                    .init(color: .black, location: 1 - fade),
+                    .init(color: .clear, location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
     }
 
-    private func emptyState(symbol: String, title: String) -> some View {
-        VStack(spacing: 12) {
-            Spacer()
-            Image(systemName: symbol)
-                .font(.system(size: 32, weight: .light))
-                .foregroundStyle(.secondary.opacity(0.75))
-            Text(title)
-                .font(.system(size: 16, weight: .medium, design: .rounded))
-                .foregroundStyle(.secondary)
-            Spacer()
+    private func emptyState(symbol: String, title: LocalizedStringKey) -> some View {
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.title)
+                    .accessibilityHidden(true)
+                Text(title)
+            }
+            ScrollView { Text(title).frame(maxWidth: .infinity) }
         }
-        .frame(maxWidth: .infinity)
+        .font(.system(.body, design: .rounded, weight: .medium))
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
     }
 }

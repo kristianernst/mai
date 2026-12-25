@@ -1,0 +1,55 @@
+track RR??E??E
+artist ?R?C???E
+album RECCCWEC
+edition EEEEEECW
+literal REWRRRRW
+queueAdd RWWC?WCW
+queueEdit CCCCCCCW
+inspectQueue RFCCCCCC
+pause RRFFFFFF
+resume RFFFFFFF
+advance RRFFFFCF
+back R?ERRFCF
+seek RRRRC CWE
+volume RRRCC CFC
+mode RRFCCCCC
+sleep RRRCECCC
+timedMix RRRFC RWR
+identify RRFRFFFR
+facts RRRRCCCC
+analyze CCCCCCCC
+lyricsView CCCCCCCW
+clueWords RRFRFFFR
+clueScene RFFFFFFF
+clueSound FCFCCCCS
+recent REFCFCEF
+historyFind RRRCR EFE
+historyPlay FWRERFWW
+likeSet RFRRRCFR
+likeUse RCRWCECW
+avoid WFWR CFFW
+privacy RCFCSSFS
+explain CCCCC CWF
+pick RRRFFCRS
+undo R RFFFFRF
+correct RFFWFEFW
+refine RFFFFFEE
+similar RRFFFEFF
+delegate R??????F
+style W?F??WFE
+situation ????????
+constraints ECCCCCEW
+sequence CCCCCCCW
+mixTechnique CCCCCCCC
+compound C WCCCCCC
+revise WSFFFWSS
+noncommand SSSSSSSS
+clarify SRSSSSSS
+language FFFFWFFF
+inputNoise FFFFFWSS
+companion RRCCRSCC
+assistant FFFCWCFF
+source CCC CSFCW
+otherMedia CCCCCCCC
+outside CCCCCCCC
+boundary SSSSSSSS

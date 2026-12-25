@@ -1,0 +1,28 @@
+--- a/Mai/Services/Music/YouTubeMusicProvider.swift
++++ b/Mai/Services/Music/YouTubeMusicProvider.swift
+@@ -333,6 +333,7 @@
+     let artworkURL: String?
+     let releaseYear: Int?
+     let exactListCount: Int?
++    let isExplicit: Bool?
+ 
+     enum CodingKeys: String, CodingKey {
+         case id, title, artist, album
+@@ -340,6 +341,7 @@
+         case artworkURL = "artwork_url"
+         case releaseYear = "release_year"
+         case exactListCount = "playlist_exact_count"
++        case isExplicit = "explicit"
+     }
+ 
+     func toTrack() -> Track {
+@@ -352,7 +354,8 @@
+             durationSeconds: durationSeconds,
+             provider: .youtubeMusic,
+             artworkURL: artworkURL.flatMap(URL.init(string:)),
+-            releaseYear: releaseYear
++            releaseYear: releaseYear,
++            isExplicit: isExplicit
+         )
+     }
+ }

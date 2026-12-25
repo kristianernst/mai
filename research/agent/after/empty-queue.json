@@ -1,0 +1,16 @@
+[
+ {
+  "said": "Play Imagine by John Lennon >> I want the last song in the queue to be Africa by Toto",
+  "seconds": 4.656088948249817,
+  "queue": [
+   "Africa – Toto (1982)"
+  ],
+  "reply": "Okay, Africa comes last.",
+  "song": "Imagine – John Lennon (1971)",
+  "state": "playing",
+  "steps": [
+   "add(\"Africa by Toto\", howMuch: \"1\", Mai.QueueTool.Place.end) → Done, 1 songs added. The queue has 1 songs now."
+  ],
+  "minutes": 4
+ }
+]

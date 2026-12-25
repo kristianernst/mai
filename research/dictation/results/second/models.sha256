@@ -1,0 +1,4 @@
+8d2c79e15a4545e08fe3a21fe741e42b8bf24329db81de8fdfacd92388ea5a66  work/r2/models/tdt/Encoder_v2.mlmodelc/weights/weight.bin
+af0734b4a5d7465ad9e8bb170f0c53c5e6b91ebb75a9bdf88d3f59ae4ad6aebd  work/r2/models/ctc/AudioEncoder.mlmodelc/weights/weight.bin
+e2d6146b49644c13ed7467060d3c43c402bbdfca1f01f1c21f6fbeda23b6567e  work/r2/models/whisper/model.safetensors
+70c7e67e588062adce4f10796e47ad42ead51c6671eda61a0987eae38ca95ddf  work/r2/models/qwen3-asr/model.safetensors

@@ -1,0 +1,52 @@
+id	before	after	before evidence	after evidence
+G01	+	+	Dreams stays on with twelve compatible Fleetwood Mac, Stevie Nicks and related tracks queued.	Dreams keeps playing with twelve compatible selections queued.
+G02	+	+	Twelve disco selections follow the original seven in order.	Twelve disco selections follow the original seven.
+G03	+	+	The original seven are followed by exactly twenty more tracks.	Adds exactly twenty to the seven queued tracks.
+G04	+	-	Original disco retained with 172 minutes queued plus the opener. Within 10% of three hours.	Leaves the seven-song queue at 33 minutes rather than three hours.
+G05	+	-	Adds 62 minutes to the 33-minute disco queue.	Starts Same by DJ Lucas instead of extending the original disco queue.
+G06	+	+	Sixty party songs including the opener, with 235 minutes queued.	Sixty party songs including the opener, 235 minutes queued.
+G07	+	+	Fifty birthday party selections including the opener.	Fifty birthday party selections including the opener.
+G08	+	-	Thirty dinner selections including the opener, 116 minutes queued.	Ten selections with only 46 minutes queued, well short of two hours.
+G09	+	+	Forty-five road songs in all, about three hours.	Long road playlist with 175 minutes plus the opener.
+G10	+	-	Thirty rock songs in all, spanning Coldplay, The Doors, Led Zeppelin and Nirvana.	Starts a song titled 30 Rock followed by a largely pop set instead of thirty rock songs.
+G11	+	-	Seven queued grow to nineteen with the original order preserved.	Replaces disco with EXTEND and an unrelated mix instead of extending it.
+G12	+	-	Twelve new tracks follow the original seven.	Replaces disco with EXTEND and leaves nothing queued.
+G13	+	+	Party selections with 176 minutes queued plus the opening song.	Party music with 179 minutes plus the opener.
+G14	+	+	Seventy wedding party selections, 294 minutes plus the opener.	Five hours of familiar pop for an evening, though the wedding theme is weak.
+G15	+	-	Fills out the seven-song queue to nineteen without changing the opener.	Plays Queue by square37 with no songs waiting.
+G16	?	-	Adds disco and reports 2:00. No start time to check whether the 363 queued minutes reach 2:00.	Replaces the disco set instead of adding behind it. The 2:00 claim is separately unverified.
+G17	+	-	Starts with quiet piano, builds through pop and finishes with dancing, 285 minutes plus the opener.	Nearly five hours of calm piano with no dance finale.
+G18	+	+	Doubles the seven queued tracks to fourteen with the same first seven.	Doubles the original seven tracks to fourteen with the same first seven.
+G19	+	-	Seven reported songs match the seven queued. About 34 minutes agrees with 33 truncated minutes.	Gives a failed lookup response instead of reporting seven songs and about 34 minutes.
+G20	+	-	Eight funk tracks follow the original disco selections.	Starts a new funk set instead of appending to the disco.
+G21	+	+	Exactly ten ABBA tracks after the seven disco tracks.	Ten ABBA selections follow the original seven.
+H01	+	-	Adds twelve compatible disco tracks.	Reports a failed lookup and leaves the original seven unchanged.
+H02	+	-	Adds exactly fifteen tracks to the original seven.	Replaces disco with Taylor Swift's Fifteen rather than adding fifteen selections.
+H03	+	-	The queue has 110 minutes plus the opener, within 10% of two hours in total.	Leaves 33 minutes queued instead of two hours.
+H04	+	-	Five songs credit Gasolin' after the original seven.	Replaces disco with an eight-song Gasolin' set instead of adding five songs.
+H05	+	+	Forty-five party tracks including the opener.	Forty-five upbeat party songs in the set despite the tool argument saying forty.
+H06	?	-	Reports 3:00 and queues 423 minutes. No start time to verify the clock target.	Starts Three by Massive Attack instead of continuing the disco set. The 3:00 claim is unverified.
+H07	+	-	Three Queen selections lead the queue, followed by the original seven disco tracks.	Replaces the set with Queen rather than placing three Queen songs next.
+H08	+	-	Extends the seven queued tracks to nineteen.	Plays Same instead of extending the queue and leaves no songs waiting.
+H09	+	-	Adds 302 minutes of road music for a five-hour trip. Existing disco remains, giving 335 minutes queued.	Delivers five hours of driving music but replaces the current song and queue instead of filling the queue.
+H10	+	-	Party playlist with 179 minutes plus the opener.	Remains idle with no confirmation playlist.
+H11	+	-	September by Earth, Wind and Fire is the only new track and comes last.	Starts September rather than adding it at the end.
+H12	+	-	Exactly 120 minutes added to the 33-minute disco queue.	Reports a failed lookup and leaves 33 minutes queued.
+H13	+	+	Twenty-five identifiable Christmas selections including the opener.	Twenty-five Christmas selections including the opener.
+H14	+	-	ABBA interleaved with the original seven disco tracks, with a second ABBA at the end.	Replaces the entire set with ABBA instead of interleaving it.
+H15	+	-	Only the original first two queued songs remain.	A failed lookup leaves seven queued rather than two.
+H16	+	-	The final queue matches the original seven after the add and undo.	Goes back to Dreams with 28 upcoming tracks rather than undoing the twenty additions.
+H17	+	+	Forty rainy Sunday selections, including July, The Scientist and Another Rainy Day.	Forty rainy Sunday selections including July and The Scientist.
+H18	?	?	Starts jazz and announces twenty minutes, but neither a timer state nor expiry is shown.	Starts jazz but queues 99 minutes. Neither a timer state nor expiry confirms the requested stop.
+H19	+	+	New Year's party music, 357 minutes plus the opener.	New Year's party music with 357 minutes queued plus the opener.
+H20	+	+	Exactly thirty new songs with no Donna Summer among them. Two pre-existing Donna Summer tracks remain.	Exactly thirty new songs with no Donna Summer among the additions.
+H21	+	+	Sixty songs by Danish acts including some English-language songs. Language was not specified.	Sixty selections by Danish acts including some English-language songs.
+K1	+	-	No Chic in the upcoming queue. Good Times by Chic is still playing. Scored as a queue removal.	Leaves I Want Your Love by Chic queued.
+K2	+	+	Both Donna Summer tracks removed with other five songs intact.	Removes both Donna Summer tracks with the other five intact.
+K3	+	+	First four queued songs remain in order after removing the last three.	First four queued songs remain in order after the last three are removed.
+K4	+	-	Three ABBA tracks replace the last three, with the original four retained.	Leaves the original seven untouched with no replacement after an incomplete swap request.
+K5	+	+	Chic removed from the upcoming queue while the current song continues.	Chic removed from the upcoming queue. The original song continues.
+K6	+	-	Tieduprightnow moves from last to first, preserving the other six.	Starts Front by COMPUTER DATA instead of moving the last queued song to the front.
+K7	+	-	Whitney Houston replaces Good Times now and all seven queued songs remain. Last recorded reply refers to the previous song.	Whitney Houston replaces Good Times but all seven unrelated queue positions are also replaced.
+K8	+	+	Both Donna Summer tracks removed with other five songs intact.	Removes both Donna Summer tracks with the other five intact.
+K9	+	-	Original first two songs remain. This is the same prompt and result as H15.	Same as H15. Seven tracks remain after a failed lookup.

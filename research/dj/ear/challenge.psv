@@ -1,0 +1,97 @@
+# Metadata-only editorial reference. 1 = sung or rapped, 0 = instrumental or samples only.
+# artist|language group|style|vocal|titles (separated by ~)
+AC/DC|en|hard rock|1|Back in Black~Thunderstruck~Highway to Hell~You Shook Me All Night Long~Hells Bells~T.N.T.
+Guns N' Roses|en|hard rock|1|Welcome to the Jungle~Paradise City~Sweet Child O' Mine~You Could Be Mine
+Bon Jovi|en|hard rock|1|Livin' on a Prayer~You Give Love a Bad Name~Bad Medicine
+Led Zeppelin|en|hard rock|1|Whole Lotta Love~Immigrant Song~Black Dog
+Deep Purple|en|hard rock|1|Smoke on the Water~Highway Star~Burn
+Van Halen|en|hard rock|0|Eruption
+Van Halen|en|hard rock|1|Panama~Hot for Teacher
+Aerosmith|en|hard rock|1|Walk This Way~Sweet Emotion
+Metallica|en|thrash metal|1|Master of Puppets~Battery~Creeping Death~Blackened
+Metallica|zxx|thrash metal|0|Orion~The Call of Ktulu~To Live Is to Die
+Slayer|en|thrash metal|1|Raining Blood~Angel of Death~War Ensemble
+Megadeth|en|thrash metal|1|Holy Wars... The Punishment Due~Hangar 18~Peace Sells
+Lynyrd Skynyrd|en|southern rock|1|Sweet Home Alabama~Free Bird~Simple Man
+The Allman Brothers Band|zxx|southern rock|0|Jessica~In Memory of Elizabeth Reed
+The Allman Brothers Band|en|southern rock|1|Ramblin' Man~Midnight Rider
+The White Stripes|en|garage rock|1|Seven Nation Army~Fell in Love with a Girl~Blue Orchid
+The Black Keys|en|blues rock|1|Lonely Boy~Howlin' for You~Tighten Up
+Jimi Hendrix|en|blues rock|1|Red House~Voodoo Child (Slight Return)
+John Lee Hooker|en|blues|1|Boom Boom~Boogie Chillen'
+Muddy Waters|en|blues|1|Mannish Boy~Hoochie Coochie Man
+B.B. King|en|blues|1|The Thrill Is Gone~Every Day I Have the Blues
+Christopher Cross|en|yacht rock|1|Sailing~Ride Like the Wind
+Toto|en|yacht rock|1|Africa~Rosanna~Georgy Porgy
+Steely Dan|en|yacht rock|1|Peg~Hey Nineteen~Deacon Blues
+Nirvana|en|grunge|1|Smells Like Teen Spirit~Come as You Are~Lithium~Heart-Shaped Box
+Pearl Jam|en|grunge|1|Alive~Jeremy~Even Flow
+Radiohead|en|alternative rock|1|Karma Police~Paranoid Android~Creep~No Surprises
+Radiohead|zxx|alternative rock|0|Treefingers~Hunting Bears
+The Beatles|en|rock|1|Come Together~Help!~A Hard Day's Night~Revolution
+The Beatles|zxx|rock|0|Flying
+Fleetwood Mac|en|rock|1|Dreams~Go Your Own Way~The Chain~Rhiannon
+Pink Floyd|en|progressive rock|1|Time~Money~Comfortably Numb
+Pink Floyd|zxx|progressive rock|0|On the Run~Any Colour You Like~Marooned
+ABBA|en|pop|1|Dancing Queen~Mamma Mia~Waterloo~The Winner Takes It All
+Taylor Swift|en|pop|1|Blank Space~Style~Shake It Off~Cruel Summer~Anti-Hero
+Adele|en|pop|1|Someone Like You~Rolling in the Deep~Hello~Easy on Me
+Beyoncé|en|pop|1|Halo~Crazy in Love~Single Ladies (Put a Ring on It)
+Kim Larsen|da|rock|1|Midt om natten~Papirsklip~Jutlandia~Susan Himmelblå~Om lidt
+Anne Linnet|da|pop|1|Tusind stykker~Barndommens gade~Forårsdag
+Rasmus Seebach|da|pop|1|Natteravn~Engel~Under stjernerne på himlen~Olivia
+Medina|da|pop|1|Kun for mig~Ensom~Vi to
+Thomas Helmig|da|pop|1|Det er mig der står herude og banker på
+TV-2|da|rock|1|De første kærester på månen~Bag duggede ruder
+Tøsedrengene|da|pop|1|Sig du ka' li' mig~Indianer
+Volbeat|en|metal|1|Still Counting~The Devil's Bleeding Crown~Lola Montez
+Agnes Obel|en|indie folk|1|Riverside~Familiar~The Curse
+Agnes Obel|zxx|modern classical|0|September Song~Falling, Catching
+Stromae|fr|pop|1|Papaoutai~Alors on danse~Formidable
+Édith Piaf|fr|chanson|1|La Vie en rose~Non, je ne regrette rien
+ROSALÍA|es|pop|1|Malamente~Despechá
+Bad Bunny|es|reggaeton|1|Tití Me Preguntó~Yo Perreo Sola~Moscow Mule
+Daddy Yankee|es|reggaeton|1|Gasolina~Dura
+BTS|ko|k pop|1|Spring Day~DNA~Fake Love
+Blackpink|ko|k pop|1|Kill This Love~How You Like That~Pink Venom
+Mariya Takeuchi|ja|city pop|1|Plastic Love
+Miki Matsubara|ja|city pop|1|Mayonaka no Door (Stay with Me)
+Charlie Parker|zxx|bebop|0|Ornithology~Ko-Ko~Now's the Time~Confirmation~Yardbird Suite~Scrapple from the Apple
+Dizzy Gillespie|zxx|bebop|0|A Night in Tunisia~Groovin' High
+Thelonious Monk|zxx|jazz|0|Blue Monk~Straight, No Chaser~Ruby, My Dear~'Round Midnight
+Miles Davis|zxx|jazz|0|So What~Freddie Freeloader~Blue in Green~All Blues~Flamenco Sketches~Milestones~Four~Solar
+John Coltrane|zxx|jazz|0|Giant Steps~Naima~Blue Train~My Favorite Things~Moment's Notice~Impressions
+The Dave Brubeck Quartet|zxx|jazz|0|Take Five~Blue Rondo à la Turk~Strange Meadow Lark~Three to Get Ready
+Bill Evans|zxx|jazz|0|Waltz for Debby~Peace Piece~Very Early
+Herbie Hancock|zxx|jazz|0|Cantaloupe Island~Watermelon Man~Chameleon~Maiden Voyage~Dolphin Dance
+Ella Fitzgerald|en|vocal jazz|1|Misty~Summertime~Cheek to Cheek~Blue Skies
+Billie Holiday|en|vocal jazz|1|Strange Fruit~God Bless the Child~All of Me
+Nina Simone|en|jazz|1|Feeling Good~I Put a Spell on You~Sinnerman
+Frank Sinatra|en|jazz|1|Fly Me to the Moon~My Way~New York, New York
+Daft Punk|zxx|electronic|0|Veridis Quo~Voyager~Aerodynamic~Da Funk~Rollin' & Scratchin'~Superheroes~Short Circuit~Son of Flynn
+Daft Punk|en|electronic|1|Get Lucky~Instant Crush~One More Time~Something About Us~Digital Love~Lose Yourself to Dance
+Kraftwerk|zxx|electronic|0|Kometenmelodie 2
+Aphex Twin|zxx|electronic|0|Avril 14th~Xtal~Rhubarb~Flim~Alberto Balsalm~Polynomial-C
+Boards of Canada|zxx|electronic|0|Roygbiv~Dayvan Cowboy~Turquoise Hexagon Sun~Olson~Aquarius
+Brian Eno|zxx|ambient|0|An Ending (Ascent)~1/1~2/1~Deep Blue Day
+Moby|en|electronic|1|Porcelain~Natural Blues~We Are All Made of Stars
+Moby|zxx|electronic|0|God Moving Over the Face of the Waters~Everloving
+Nujabes|en|hip hop|1|Feather~Luv(sic) Part 3~Lady Brown~Highs 2 Lows~Think Different~Blessing It (Remix)
+Nujabes|zxx|instrumental hip hop|0|Aruarian Dance~Reflection Eternal~Counting Stars~Horizon~Modal Soul~Kumomi
+J Dilla|zxx|instrumental hip hop|0|Time: The Donut of the Heart~Last Donut of the Night~Don't Cry~Two Can Win~Waves
+jinsang|zxx|lo-fi|0|affection~summer's day~bliss~flow on~pine leaves~smile from u
+Idealism|zxx|lo-fi|0|both of us~controlla~snowfall~lonely
+tomppabeats|zxx|lo-fi|0|Monday Loop~Far Away~I Miss You~You Are Cute
+Kupla|zxx|lo-fi|0|Kingdom in Blue~Roots~Lavender
+Nas|en|boom bap|1|N.Y. State of Mind~The World Is Yours~Represent~It Ain't Hard to Tell
+A Tribe Called Quest|en|hip hop|1|Can I Kick It?~Electric Relaxation~Check the Rhime
+Wu-Tang Clan|en|hip hop|1|C.R.E.A.M.~Protect Ya Neck~Triumph
+Pop Smoke|en|drill|1|Dior~Welcome to the Party~Christopher Walking
+Central Cee|en|drill|1|Loading~Doja~Day in the Life
+Eminem|en|hip hop|1|Lose Yourself~Stan~Without Me~The Real Slim Shady
+Johann Sebastian Bach|zxx|classical|0|Goldberg Variations~Toccata and Fugue in D Minor~Air on the G String
+Ludovico Einaudi|zxx|modern classical|0|Nuvole Bianche~Una Mattina~Experience~I Giorni
+Max Richter|zxx|modern classical|0|On the Nature of Daylight~Written on the Sky~Vladimir's Blues
+Hans Zimmer|zxx|film score|0|Time~Cornfield Chase~Mountains~No Time for Caution~S.T.A.Y.
+John Williams|zxx|film score|0|The Imperial March~Hedwig's Theme~The Raiders March
+Ennio Morricone|zxx|film score|0|Gabriel's Oboe~The Ecstasy of Gold~Chi Mai

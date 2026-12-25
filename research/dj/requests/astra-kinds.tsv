@@ -1,0 +1,56 @@
+kind	expected	reason
+track	frequent	People arrive with a particular recording in mind
+artist	frequent	Artist name is a short reliable seed
+album	regular	Intentional listening depends on release order
+edition	regular	Results often include multiple recordings
+literal	regular	Names resemble actions, a direction or a time
+queueAdd	regular	People share a turn without interrupting
+queueEdit	occasional	A visible queue invites edits
+inspectQueue	regular	People plan before skipping
+pause	frequent	Interruptions require immediate silence
+resume	frequent	People return after interruption
+advance	frequent	Skipping is a cheap way to reject one choice
+back	regular	Listeners miss beginnings or skip accidentally
+seek	regular	Listeners revisit moments within a track
+volume	frequent	Hands busy and competing noise
+mode	regular	Favorite loops and album order are common goals
+sleep	regular	People wind down with music
+timedMix	regular	Cooking and workouts have real endpoints
+identify	frequent	Discovery invites a name check
+facts	regular	A listener wants more about a track
+analyze	occasional	Players and students listen analytically
+lyricsView	regular	Singing along or checking a word
+clueWords	regular	Partial lines survive forgotten titles
+clueScene	occasional	Screens and places cue memories
+clueSound	occasional	An earworm can lack searchable words
+recent	regular	Short conversational references use recent turns
+historyFind	occasional	Remembered time often replaces a name
+historyPlay	regular	People return to a previous session
+likeSet	regular	Explicit saving should outlast a session
+likeUse	regular	People expect a personal library
+avoid	regular	Scope of negative feedback matters
+privacy	occasional	Guests and shared devices prompt privacy changes
+explain	occasional	Unexpected recommendations need repair
+pick	regular	A list of alternatives creates short replies
+undo	regular	People change their minds mid-turn
+correct	regular	Speech errors and collisions demand slot repair
+refine	frequent	Small changes are cheaper than restarting
+similar	frequent	A good example is easier than describing sound
+delegate	frequent	Low effort start without a stated title
+style	frequent	Style names are compact specifications
+situation	regular	A desired activity can stand in for music properties
+constraints	regular	Multiple audible attributes matter at once
+sequence	occasional	Hosts care about progression across the queue
+mixTechnique	rare	Working DJs may ask for unavailable playback features
+compound	regular	A single voice turn can contain several tasks
+revise	regular	Spoken instructions often self-correct
+noncommand	regular	Conversation includes mentions, jokes and hypotheticals
+clarify	regular	Short or contradictory turns may lack a referent
+language	occasional	Families switch languages and keyboard conventions
+inputNoise	occasional	Speech recognition and touch keyboards lose information
+companion	occasional	A visible character invites direct interaction
+assistant	regular	First-time listeners explore the interface
+source	occasional	People expect different libraries and output devices
+otherMedia	occasional	A music assistant may be mistaken for a general player
+outside	occasional	Smart speaker habits carry over
+boundary	rare	High impact even when uncommon

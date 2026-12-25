@@ -1,0 +1,20 @@
+#!/bin/zsh
+set -eu
+project=${0:A:h:h:h}
+if [[ ${1:-} == pi ]]; then
+    # The connected loop and its resources ship in the app.
+    shift
+    cd "$project"
+    if (( $# == 0 )); then set -- ChatGPTAgentTests ChatGPTRoutingTests; fi
+    exec ./verify "$@"
+fi
+
+# Rebuild the earlier all-agent experiment on its original base.
+destination=$(mktemp -d "${TMPDIR:-/tmp}/juju-agent.XXXXXXXX")
+printf 'Working copy in %s\n' "$destination"
+rsync -a --exclude .git --exclude build --exclude bridge --exclude Mai.xcodeproj \
+    --exclude '/Mai/Resources/PhonePi*.txt' "$project/" "$destination/"
+cd "$destination"
+git apply research/agent/agent.patch
+if (( $# == 0 )); then set -- all; fi
+exec ./verify "$@"

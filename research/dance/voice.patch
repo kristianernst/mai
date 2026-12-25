@@ -1,0 +1,100 @@
+--- a/Mai/Services/Agent/SmallTalk.swift
++++ b/Mai/Services/Agent/SmallTalk.swift
+@@ -268,6 +268,7 @@
+         add(.sing, "(?:(?:will you|you) )?sing(?: (?:for|to|with|me|us|a|something|song|along|it|for me))*|(?:make|write|compose|invent) (?:me )?(?:up )?(?:a |an |your own )(?:(?:bedtime|new|little|love) )*(?:song|tune|beat|lullaby)(?: .+)?", "(?:kan du |vil du )?(?:syng|synge)(?: (?:for|med|mig|os|en|et|sang|noget|på))*")
+         add(.trick, "(?:do|show me|show us|make|give me|bust) (?:(?:a|an|your|some|another|the|best) )*(?:back ?flip|flip|tricks?|spin|cartwheel|somersault|handstand|dance moves?|moves?|jump|pirouette|moonwalk)(?: for (?:me|us))?|(?:jump|spin)(?: around)? for (?:me|us)",
+             "(?:lav|vis mig|vis os) (?:(?:et|en|dine|dit) )*(?:trick|tricks|saltomortale|baglæns saltomortale|piruet|hop|moves)")
++        CompanionStep.requests.forEach { add(.trick, $0) }
+         add(.life, "whats the meaning of life|what is the meaning of life|hvad er meningen med livet")
+ 
+         add(.humming, "can i (?:hum|whistle|sing)(?: .+)?|(?:kan|må) jeg (?:nynne|fløjte|synge)(?: .+)?|let me hum(?: .+)?")
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -151,6 +151,7 @@
+     /// A person to talk to, after something that a DJ can't help with.
+     private(set) var careCard: CareCard?
+     private(set) var trickCount = 0
++    private(set) var trick = CompanionStep.somersault
+     /// Between two wishes in one sentence the conversation goes on.
+     private var isMidway = false
+     /// When the music stops by itself, because someone asked.
+@@ -1974,8 +1975,9 @@
+             // Up, around and down again first. Talking takes another shape.
+             isMidway = true
+             restorePreInterruptState()
++            trick = CompanionStep(spoken: said) ?? .surprise(bird: false)
+             trickCount += 1
+-            try? await Task.sleep(for: .seconds(CompanionMotion.trickLength + 0.1))
++            try? await Task.sleep(for: .seconds(trick.seconds + 0.1))
+             isMidway = false
+             guard isCurrent(gen) else { return }
+         case .again: line = history.exchanges.dropLast().last { $0.reply != nil }?.reply ?? line
+--- a/Mai/UI/Components/MaiCompanionView.swift
++++ b/Mai/UI/Components/MaiCompanionView.swift
+@@ -8,6 +8,7 @@
+     var attentionPulseCount: Int = 0
+     /// Goes up when someone asks for a trick.
+     var trickCount: Int = 0
++    var trick = CompanionStep.somersault
+     var isCovered: Bool = false
+ 
+     let onTap: () -> Void
+@@ -36,7 +37,7 @@
+         switch reaction {
+         case .love: pose.isLoving = true
+         case .attention: pose.isUneasy = true
+-        case .trick(let count): pose.trick = count
++        case .trick(let count): (pose.trick, pose.trickStep) = (count, trick)
+         case nil: break
+         }
+         return pose
+@@ -68,7 +69,7 @@
+         .task(id: reaction) {
+             guard reaction != nil else { return }
+             var length = 1.25
+-            if case .trick = reaction { length = CompanionMotion.trickLength }
++            if case .trick = reaction { length = trick.seconds }
+             try? await Task.sleep(for: .seconds(length))
+             guard !Task.isCancelled else { return }
+             reaction = nil
+--- a/Mai/UI/Views/MainStageView.swift
++++ b/Mai/UI/Views/MainStageView.swift
+@@ -410,6 +410,7 @@
+                 lovePulseCount: orchestrator.lovePulseCount,
+                 attentionPulseCount: orchestrator.attentionPulseCount,
+                 trickCount: orchestrator.trickCount,
++                trick: orchestrator.trick,
+                 isCovered: covered,
+                 onTap: {
+                     let talking = orchestrator.state == .listening && !orchestrator.isListeningKeyboardMode
+--- a/Mai/UI/Companion/CompanionFrame.swift
++++ b/Mai/UI/Companion/CompanionFrame.swift
+@@ -18,6 +18,8 @@
+     var partner: DancePartner?
+     /// How far a trick someone asked for has come. 1 is no trick.
+     var trick: Float = 1
++    /// Which trick that is. A somersault if nobody said.
++    var trickStep: CompanionStep?
+     /// Turned by hand in the studio, in radians.
+     var turn: Float = 0
+ }
+@@ -39,7 +41,7 @@
+         isSpeaking = pose?.state == .speaking
+         isPaused = pose?.state == .paused
+         isUneasy = pose?.isUneasy ?? false
+-        trick = Float(m.trick)
++        (trick, trickStep) = (Float(m.trick), m.trickStep)
+         self.isDark = isDark
+         self.turn = Float(turn)
+         // Keep the record colour even when love or worry changes the tint.
+--- a/Mai/UI/Companion/CompanionRig.swift
++++ b/Mai/UI/Companion/CompanionRig.swift
+@@ -79,7 +79,7 @@
+         if let partner = f.partner {
+             d = duet.sample(partner, genre: f.genre, blink: f.blink, bird: bird, dt: dt, snap: snap)
+         } else if f.trick < 1, !still {
+-            d = CompanionStep.somersault.pose(f.trick, bird: bird, mirror: 1, style: f.genre)
++            d = (f.trickStep ?? .somersault).suited(bird: bird).pose(f.trick, bird: bird, mirror: 1, style: f.genre)
+             d.mix = DancePose.ramp(f.trick, 0, 0.07) * DancePose.ramp(f.trick, 1, 0.93)
+         }
+         /// What the pair leaves of a soloist's own beat.

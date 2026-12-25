@@ -1,0 +1,170 @@
+rows 29057 genres 21385 accepted 21885 named 21885 accepted style 15870
+any sound 8038 accepted 4254
+slow 3143 accepted 826
+upbeat 2783 accepted 1564
+calm 1280 accepted 475
+fun 2724 accepted 2584
+soul 402 replayed genre 279
+metal 1148 replayed genre 551
+folk 523 replayed genre 315
+country 629 replayed genre 533
+jazz 184 replayed genre 153
+lo-fi 238 replayed genre 0
+children's music 12 replayed genre 0
+base 27001
+soul 30 first 5 true day 5 true 18 stale 0 dull 0 other 0
+soul 60 first 5 true day 5 true 31 stale 1 dull 0 other 0
+soul 90 first 5 true day 5 true 55 stale 1 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["5 You asked for soul on 5 evenings.", "50 You asked for folk on 4 different days."]
+metal 30 first 4 true day 4 true 20 stale 0 dull 0 other 0
+metal 60 first 4 true day 4 true 45 stale 0 dull 0 other 0
+metal 90 first 4 true day 4 true 49 stale 2 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["4 You asked for metal on 4 evenings.", "65 You asked for country on 4 different days."]
+loFi 30 first 4 true day 4 true 27 stale 0 dull 0 other 0
+loFi 60 first 4 true day 4 true 57 stale 0 dull 0 other 0
+loFi 90 first 4 true day 4 true 87 stale 0 dull 0 other 0
+  asks 77 named 0 hearts 0 skips 45 passive 1575
+  mornings ["4 You asked for lo-fi on 4 evenings."]
+  extra 21 You picked fun songs on 4 evenings.
+family 30 first 7 true day 7 true 11 stale 0 dull 0 other 1
+  extra 31 You picked fun songs on 4 evenings.
+family 60 first 7 true day 7 true 18 stale 0 dull 0 other 2
+family 90 first 7 true day 7 true 35 stale 0 dull 0 other 2
+  asks 51 named 34 hearts 17 skips 45 passive 1524
+  mornings ["7 You asked for jazz on 4 evenings."]
+passive 30 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 60 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 90 first 0 true day 0 true 0 stale 0 dull 0 other 0
+  asks 6 named 6 hearts 0 skips 45 passive 1569
+  mornings []
+hearts 30 first 22 true day 22 true 7 stale 0 dull 0 other 0
+hearts 60 first 22 true day 22 true 20 stale 0 dull 0 other 0
+hearts 90 first 22 true day 22 true 29 stale 0 dull 0 other 0
+  asks 0 named 0 hearts 77 skips 45 passive 1498
+  mornings ["22 You picked metal on 6 evenings."]
+base 148368
+soul 30 first 4 true day 4 true 20 stale 0 dull 0 other 0
+soul 60 first 4 true day 4 true 37 stale 1 dull 0 other 0
+soul 90 first 4 true day 4 true 60 stale 1 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["4 You asked for soul on 4 evenings.", "51 You asked for folk on 5 different days."]
+metal 30 first 4 true day 4 true 23 stale 0 dull 0 other 0
+metal 60 first 4 true day 4 true 46 stale 0 dull 0 other 0
+metal 90 first 4 true day 4 true 50 stale 2 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["4 You asked for metal on 4 evenings.", "65 You asked for country on 4 different days."]
+loFi 30 first 4 true day 4 true 27 stale 0 dull 0 other 0
+loFi 60 first 4 true day 4 true 57 stale 0 dull 0 other 0
+loFi 90 first 4 true day 4 true 87 stale 0 dull 0 other 0
+  asks 77 named 0 hearts 0 skips 45 passive 1575
+  mornings ["4 You asked for lo-fi on 4 evenings."]
+family 30 first 7 true day 7 true 5 stale 0 dull 0 other 0
+family 60 first 7 true day 7 true 12 stale 0 dull 0 other 0
+family 90 first 7 true day 7 true 12 stale 0 dull 0 other 0
+  asks 51 named 34 hearts 17 skips 45 passive 1524
+  mornings ["7 You asked for jazz on 4 evenings."]
+passive 30 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 60 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 90 first 0 true day 0 true 0 stale 0 dull 0 other 0
+  asks 6 named 6 hearts 0 skips 45 passive 1569
+  mornings []
+hearts 30 first 11 true day 11 true 10 stale 0 dull 0 other 0
+hearts 60 first 11 true day 11 true 21 stale 0 dull 0 other 0
+hearts 90 first 11 true day 11 true 31 stale 0 dull 0 other 0
+  asks 0 named 0 hearts 77 skips 45 passive 1498
+  mornings ["11 You picked metal on 5 evenings."]
+base 159435
+soul 30 first 5 true day 5 true 12 stale 0 dull 0 other 0
+soul 60 first 5 true day 5 true 27 stale 1 dull 0 other 0
+soul 90 first 5 true day 5 true 41 stale 1 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["5 You asked for soul on 5 evenings.", "51 You asked for folk on 5 different days."]
+metal 30 first 4 true day 4 true 19 stale 0 dull 0 other 0
+metal 60 first 4 true day 4 true 44 stale 0 dull 0 other 0
+metal 90 first 4 true day 4 true 51 stale 2 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["4 You asked for metal on 4 evenings.", "65 You asked for country on 4 different days."]
+loFi 30 first 4 true day 4 true 27 stale 0 dull 0 other 0
+loFi 60 first 4 true day 4 true 57 stale 0 dull 0 other 0
+loFi 90 first 4 true day 4 true 87 stale 0 dull 0 other 0
+  asks 77 named 0 hearts 0 skips 45 passive 1575
+  mornings ["4 You asked for lo-fi on 4 evenings."]
+family 30 first 7 true day 7 true 2 stale 0 dull 0 other 0
+family 60 first 7 true day 7 true 13 stale 0 dull 0 other 0
+family 90 first 7 true day 7 true 29 stale 0 dull 0 other 0
+  asks 51 named 34 hearts 17 skips 45 passive 1524
+  mornings ["7 You asked for jazz on 4 evenings."]
+passive 30 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 60 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 90 first 0 true day 0 true 0 stale 0 dull 0 other 0
+  asks 6 named 6 hearts 0 skips 45 passive 1569
+  mornings []
+hearts 30 first 4 true day 4 true 15 stale 0 dull 0 other 0
+hearts 60 first 4 true day 4 true 31 stale 0 dull 0 other 0
+hearts 90 first 4 true day 4 true 49 stale 0 dull 0 other 0
+  asks 0 named 0 hearts 77 skips 45 passive 1498
+  mornings ["4 You picked metal on 4 evenings."]
+base 130209
+soul 30 first 5 true day 5 true 17 stale 0 dull 0 other 0
+soul 60 first 5 true day 5 true 34 stale 1 dull 0 other 0
+soul 90 first 5 true day 5 true 57 stale 1 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["5 You asked for soul on 5 evenings.", "51 You asked for folk on 5 different days."]
+metal 30 first 5 true day 5 true 20 stale 0 dull 0 other 0
+metal 60 first 5 true day 5 true 44 stale 0 dull 0 other 0
+metal 90 first 5 true day 5 true 55 stale 2 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["5 You asked for metal on 5 evenings.", "65 You asked for country on 4 different days."]
+loFi 30 first 4 true day 4 true 27 stale 0 dull 0 other 0
+loFi 60 first 4 true day 4 true 57 stale 0 dull 0 other 0
+loFi 90 first 4 true day 4 true 87 stale 0 dull 0 other 0
+  asks 77 named 0 hearts 0 skips 45 passive 1575
+  mornings ["4 You asked for lo-fi on 4 evenings."]
+family 30 first 7 true day 7 true 12 stale 0 dull 0 other 0
+family 60 first 7 true day 7 true 21 stale 0 dull 0 other 0
+family 90 first 7 true day 7 true 36 stale 0 dull 0 other 0
+  asks 51 named 34 hearts 17 skips 45 passive 1524
+  mornings ["7 You asked for jazz on 4 evenings."]
+passive 30 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 60 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 90 first 0 true day 0 true 0 stale 0 dull 0 other 0
+  asks 6 named 6 hearts 0 skips 45 passive 1569
+  mornings []
+hearts 30 first 0 true day 0 true 0 stale 0 dull 0 other 0
+hearts 60 first 0 true day 0 true 0 stale 0 dull 0 other 0
+hearts 90 first 74 true day 74 true 6 stale 0 dull 0 other 0
+  asks 0 named 0 hearts 77 skips 45 passive 1498
+  mornings ["74 You picked metal on 7 evenings."]
+base 156183
+soul 30 first 5 true day 5 true 15 stale 0 dull 0 other 0
+soul 60 first 5 true day 5 true 29 stale 1 dull 0 other 0
+soul 90 first 5 true day 5 true 52 stale 1 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["5 You asked for soul on 5 evenings.", "51 You asked for folk on 5 different days."]
+metal 30 first 4 true day 4 true 20 stale 0 dull 0 other 0
+metal 60 first 4 true day 4 true 38 stale 0 dull 0 other 0
+metal 90 first 4 true day 4 true 48 stale 2 dull 0 other 0
+  asks 77 named 52 hearts 25 skips 45 passive 1498
+  mornings ["4 You asked for metal on 4 evenings.", "65 You asked for country on 4 different days."]
+loFi 30 first 4 true day 4 true 27 stale 0 dull 0 other 0
+loFi 60 first 4 true day 4 true 57 stale 0 dull 0 other 0
+loFi 90 first 4 true day 4 true 87 stale 0 dull 0 other 0
+  asks 77 named 0 hearts 0 skips 45 passive 1575
+  mornings ["4 You asked for lo-fi on 4 evenings."]
+family 30 first 7 true day 7 true 7 stale 0 dull 0 other 0
+family 60 first 7 true day 7 true 16 stale 0 dull 0 other 0
+family 90 first 7 true day 7 true 35 stale 0 dull 0 other 0
+  asks 51 named 34 hearts 17 skips 45 passive 1524
+  mornings ["7 You asked for jazz on 4 evenings."]
+passive 30 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 60 first 0 true day 0 true 0 stale 0 dull 0 other 0
+passive 90 first 0 true day 0 true 0 stale 0 dull 0 other 0
+  asks 6 named 6 hearts 0 skips 45 passive 1569
+  mornings []
+hearts 30 first 7 true day 7 true 14 stale 0 dull 0 other 0
+hearts 60 first 7 true day 7 true 24 stale 0 dull 0 other 0
+hearts 90 first 7 true day 7 true 24 stale 0 dull 0 other 0
+  asks 0 named 0 hearts 77 skips 45 passive 1498
+  mornings ["7 You picked metal on 4 evenings."]

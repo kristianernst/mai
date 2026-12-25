@@ -1,0 +1,72 @@
+# Original queue and dream requests. Replies to suggestions need an actual suggestion.
+Q001|Nightcall / Kavinsky|make the queue longer|extend
+Q002|Nightcall / Kavinsky|add 20 more songs|extend by 20 songs
+Q003|Nightcall / Kavinsky|make it longer|extend
+Q004|Nightcall / Kavinsky|add some funk|add funk
+Q005|Nightcall / Kavinsky|can you extend the playlist|extend
+Q006|Nightcall / Kavinsky|gør køen længere|extend
+Q007|Nightcall / Kavinsky|fill it up|extend
+Q008|Nightcall / Kavinsky|we need more music|extend
+Q009||I need 50 songs for a birthday party|birthday set, 50 songs
+Q010|Nightcall / Kavinsky|keep the first two and throw out the rest|keep only first two
+Q011||a party until 2|party until 2
+Q012||music for a wedding, 5 hours|wedding, 5 hours
+Q013||lav en playliste til en fest|party playlist
+Q014|Nightcall / Kavinsky|double it|double length
+Q015|Nightcall / Kavinsky|swap the last three for abba|replace last three with ABBA
+Q016|Nightcall / Kavinsky|more|extend
+Q017|Nightcall / Kavinsky|tilføj 5 sange med gasolin|add five by Gasolin
+Q018|Nightcall / Kavinsky|keep going until three|keep playing until three
+Q019|Nightcall / Kavinsky|make it 3 hours long|total three hours
+Q020|Nightcall / Kavinsky|add another hour|extend by an hour
+Q021|Nightcall / Kavinsky|den skal vare to timer i alt|total two hours
+Q022|Nightcall / Kavinsky|it should last three hours|total three hours
+Q023|Nightcall / Kavinsky|add ten abba songs|add ten ABBA songs
+Q024|Nightcall / Kavinsky|put three songs by queen up next|three by Queen next
+Q025|Nightcall / Kavinsky|add september by earth wind and fire|queue September by Earth Wind and Fire
+Q026||jeg skal bruge 25 julesange til i aften|25 Christmas songs
+Q027||play some jazz|jazz
+Q028||play jazz for 20 minutes|jazz for twenty minutes
+Q029|Nightcall / Kavinsky|add this to my liked songs|heart the current song
+Q030||play dreams by fleetwood mac|play Dreams by Fleetwood Mac
+Q031|Nightcall / Kavinsky|make a playlist called sunday|save playlist Sunday
+Q032||something calm|calm music
+Q033|Nightcall / Kavinsky|more jazz|more jazz
+Q034|Nightcall / Kavinsky|more like this|similar music
+Q035|Nightcall / Kavinsky|louder|volume up
+Q036|Nightcall / Kavinsky|one more song|one extra song
+Q037|Nightcall / Kavinsky|make it louder|volume up
+Q038|Nightcall / Kavinsky|make it jazz|change to jazz
+Q039|Nightcall / Kavinsky|keep playing for 25 minutes|continue for 25 minutes
+Q040||play my mix|personal mix
+Q041||play thriller|play Thriller
+Q042||longing for you|music request
+Q043||what did you dream about|answer about dreams
+Q044||What did you dream last night?|answer about dreams
+Q045||did you dream about me|answer about dreams
+Q046||do you dream|answer about dreams
+Q047||tell me your dreams|answer about dreams
+Q048||hvad drømte du i nat|answer about dreams
+Q049||drømmer du|answer about dreams
+Q050||how did you sleep|answer about dreams
+Q051||play your dream mix|play the dream mix
+Q052||play my dream mix|play the dream mix
+Q053||dream mix|play the dream mix
+Q054||play what you dreamt about|play the dream mix
+Q055||spil din drøm|play the dream mix
+Q056||spil drømmemix|play the dream mix
+Q057||play dreams|music request, no dream mix
+Q058||play dream by priscilla ahn|music request, no dream mix
+Q059||play sweet dreams|music request, no dream mix
+Q060||dream pop|music request, no dream mix
+Q061||play dream on|music request, no dream mix
+Q062||play a dream within a dream|music request, no dream mix
+Q063||what is your favourite song >> yes|accept a prior suggestion
+Q064||what is your favourite song >> yes please|accept a prior suggestion
+Q065||what is your favourite song >> ja tak|accept a prior suggestion
+Q066||what is your favourite song >> sure, go on|accept a prior suggestion
+Q067||what is your favourite song >> ok play it|accept a prior suggestion
+Q068||what is your favourite song >> no|decline a prior suggestion
+Q069||yes by lmfao|music request
+Q070||play yes|music request
+Q071||please play jazz|music request

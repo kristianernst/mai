@@ -1,0 +1,20 @@
+# Optional integrations for a developer's personal copy.
+include: project.yml
+targets:
+  Mai:
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PERSONAL"
+        INFOPLIST_FILE: build/Personal-Info.plist
+        SPOTIFY_APP_ID: "991e34da7c21405f848a4e51c1676db5"
+      configs:
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: "$(inherited)"
+    info:
+      path: build/Personal-Info.plist
+      properties:
+        MaiSpotifyAppID: $(SPOTIFY_APP_ID)
+        LSApplicationQueriesSchemes: [spotify]
+        NSLocalNetworkUsageDescription: "Juju connects to your local YouTube Music bridge over your network."
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

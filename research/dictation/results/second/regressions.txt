@@ -1,0 +1,12 @@
+work/hidden-061.wav: OK
+work/hidden-096.wav: OK
+work/hidden-237.wav: OK
+work/hidden-383.wav: OK
+[{"confidence":0.582759033203125,"alternatives":["Spill boutini."],"text":"Spell Houdini"},{"confidence":0.26792758178710935,"alternatives":["Spil HD 9","Spil HD","Spil H9","Spil 9"],"text":"Spil Hot ni"}]
+hidden-061	0.9755	0.0932	0.2497	0.5358	-0.2560	Spil Hot ni
+[{"alternatives":["Still knows."],"text":"Spell lollipop","confidence":0.526294189453125},{"alternatives":["Spil Morten pop","Spil MortenBar","Spil","Spil morfar"],"text":"Spil Morten","confidence":0.43869140625}]
+hidden-096	0.8984	0.0821	0.2240	0.3621	-0.3525	Spil Morten
+[{"text":"Thoughtless","alternatives":["George Leslie.","Thoughtlessly","Thought Lele"],"confidence":0.0341160888671875},{"text":"Sort slim","alternatives":["Stort slim"],"confidence":0.2058819580078125}]
+hidden-237	1.3426	0.0838	0.2186	0.4049	-0.7528	Thoughtless
+[{"text":"Spell long","alternatives":["Still no evil.","Spell lawn","Spell lol","Spell loan","Spell"],"confidence":0.11349954986572265},{"text":"Spil Morten","alternatives":["Til Morten","Spil Morten Dahl","Spil Morten Münster","Morten"],"confidence":0.39598223876953126}]
+hidden-383	1.1048	0.1035	0.2473	0.5027	-0.4171	Spil Morten

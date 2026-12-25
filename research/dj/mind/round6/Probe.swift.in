@@ -1,0 +1,157 @@
+import Foundation
+import Synchronization
+struct Play:Decodable {
+    let song:YTMTrackDTO, day:Int, hour:Int, requested:Bool, skip:Bool
+}
+struct Person:Decodable {
+    let name:String, likes:[YTMTrackDTO], plays:[Play], request:YTMTrackDTO, danish:Bool
+    func scene(_ day:Int) -> (DJContext,[RecallPlay]) {
+        let c = Calendar.current
+        let date = c.date(bySettingHour:20, minute:30, second:0, of:Date())!
+        let rows = plays.map { p in
+            RecallPlay(id:UUID(),track:p.song.toTrack(),startedAt:c.date(bySettingHour:p.hour, minute:0, second:0, of:date.addingTimeInterval(-86400 * Double(p.day+day)))!,
+                       session:nil, position:nil, requested:p.requested, heard:p.skip ? 7 : p.song.durationSeconds, end:p.skip ? .skipped : .completed)
+        }
+        let ledger = rows.filter{date.timeIntervalSince($0.startedAt) < 14*86400}
+        let fav = likes.map{$0.toTrack()}
+        var taste=TasteSnapshot(recentTracks:ledger.prefix(18).map(\.track),likedTracks:fav,preferenceNotes:[],bannedArtists:[],
+                                recentlySkipped:ledger.filter{$0.end == .skipped}.prefix(15).map(\.track.summaryLine),
+                                recentlyLoved:fav.prefix(8).map(\.summaryLine),recentlyCompleted:ledger.filter{$0.end == .completed}.prefix(15).map(\.track.summaryLine))
+        for s in ledger.reversed() {
+            let t=s.track, a=t.primaryArtistNormalized
+            taste.recentPlayedTrackDates[t.id]=s.startedAt
+            taste.recentPlayedRecordingDates[t.normalizedDedupKey]=s.startedAt
+            taste.recentPlayedArtistCounts[a, default:0]+=1
+            if s.end == .skipped { taste.artistSkipPenalties[a]=1 }
+            _=taste.localModel.learn(track:t,kind:s.end == .skipped ? .earlySkip : .completed,wasDiscovery:false,ageDays:date.timeIntervalSince(s.startedAt)/86400)
+        }
+        for t in fav { taste.artistLoveAffinities[t.primaryArtistNormalized]=1.4 }
+        var scene=DJContext(currentTrack:nil,recentQueueHistory:[],taste:taste,currentVibe:.sereneSky,activeDirection:nil,timeOfDayLabel:"evening")
+        scene.knowledge=RecordShop(ear:CatalogueEar())
+        scene.isFirstMix=true
+        return (scene,rows)
+    }
+}
+actor Answers {
+    var rows:[String:[Track]]
+    let path:String,live:Bool, fresh:Bool
+    var first:Date?
+    func reset(){first=nil}
+    var extra = [String:[Track]](), missing=Set<String>()
+    init(_ folder:String, live:Bool,fresh:Bool) throws {
+        self.fresh=fresh
+        self.live=live
+        path=folder+"/extra.json"
+        let data = try Data(contentsOf:URL(fileURLWithPath:".lab/music.json"))
+        rows = try JSONDecoder().decode([String:[YTMTrackDTO]].self,from:data).mapValues{$0.map{$0.toTrack()}}
+        let credits = try Data(contentsOf:URL(fileURLWithPath:".lab/credits.json"))
+        rows.merge(try JSONDecoder().decode([String:[YTMTrackDTO]].self,from:credits).mapValues{$0.map{$0.toTrack()}}){a,_ in a}
+        if let more=try? Data(contentsOf:URL(fileURLWithPath:path)){extra=try JSONDecoder().decode([String:[Track]].self,from:more)}
+    }
+    func query(_ q:String, _ count:Int) async throws -> [Track] {
+        if !fresh,let a=rows[q] ?? extra[q] {return Array(a.prefix(count))}
+        guard live else { missing.insert(q);return [] }
+        var url=URLComponents(string:"http://127.0.0.1:18766/"+(q.first=="@" ? "related/"+q.dropFirst() : q=="!" ? "explore/new" : "search"))!
+        var items=[URLQueryItem(name:"limit",value:q.first=="@" ? "20":"15")]
+        if q.first != "@",q != "!" {items.append(URLQueryItem(name:"q",value:q))}
+        url.queryItems=items
+        var a=[Track]()
+        do {
+            let (data,_)=try await URLSession.shared.data(for: URLRequest(url:url.url!,timeoutInterval:8))
+            a=try JSONDecoder().decode(YTMTrackListResponse.self,from:data).tracks.map{$0.toTrack()}
+        } catch { }
+        if fresh {
+            if first == nil && !a.isEmpty {first=Date()}
+            return Array(a.prefix(count))
+        }
+        extra[q]=a
+        try JSONEncoder().encode(extra).write(to:URL(fileURLWithPath:path),options:.atomic)
+        return Array(a.prefix(count))
+    }
+}
+struct Output:Encodable {
+    let who:String, scenario:String, page:Int, ms:Int, engine:String, tracks:[Track], reasons:[String]
+}
+@main struct Probe {
+    static func main() async throws {
+        let args=CommandLine.arguments, side=args[1],mode=args[2], folder=".lab/"+side
+        let now=mode=="live", rolling=mode=="rolling"
+        let capture=mode=="apple" || mode=="fallback" || now
+        if capture {
+            let (data,_) = try await URLSession.shared.data(from:URL(string:"http://127.0.0.1:18766/health")!)
+            guard (try JSONSerialization.jsonObject(with:data) as? [String:Any])?["authenticated"] as? Bool == false else{fatalError("Guest required")}
+        }
+        let input=try Data(contentsOf:URL(fileURLWithPath:folder+"/panel.json"))
+        let people=try JSONDecoder().decode([Person].self,from:input)
+        let db=try Answers(folder,live:capture,fresh:now)
+        let tools=DJTools(searchCatalog:{try await db.query($0,$1)},fetchRelated:{try await db.query("@"+$0.id,$1)},fetchNewReleases:{try await db.query("!",$0)},searchPlaylists:{try await db.query("mai:playlist:"+$0,$1)},saveTasteNote:{_,_ in})
+        let apple=OnDeviceFoundationAgent(), dj=LocalHeuristicAgent()
+        var past=[String:[(Int,Track)]]()
+        for scenario in ["day0","skip","after","surprise","day1","day2","day3","day4"] {
+            if now && scenario != "day0" {continue}
+            if rolling && !scenario.hasPrefix("day") {continue}
+            for p in people {
+                let key=folder+"/"+mode+"-"+p.name+"-"+scenario+".json"
+                if capture && !now && FileManager.default.fileExists(atPath:key) {continue}
+                let day=Int(scenario.suffix(1)) ?? 0
+                var (scene,rows)=p.scene(day)
+                if rolling {
+                    for (n,t) in past[p.name,default:[]] {
+                        let stamp=Date().addingTimeInterval(-86400*Double(day-n))
+                        scene.taste.recentPlayedTrackDates[t.id]=stamp
+                        scene.taste.recentPlayedRecordingDates[t.normalizedDedupKey]=stamp
+                    }
+                }
+                var reason:SetPlanReason = scenario=="surprise" ? .discoverFresh : .autonomous
+                if scenario=="skip" || scenario=="after" {
+                    let t = (scenario=="skip" ? p.likes.first ?? p.plays.first?.song : nil)?.toTrack() ?? p.request.toTrack()
+                    scene.currentTrack=t
+                    scene.recentQueueHistory=[t]
+                    scene.isFirstMix=false
+                    reason = scenario=="after" ? .refill : .earlySkip(t)
+                    if scenario=="skip" { scene.taste.recentlySkipped.insert(t.summaryLine,at:0) }
+                }
+                var out=[Output](), seconds=0.0
+                for page in 0..<(scenario=="skip" || scenario=="after" ? 4 : 1) {
+                    await db.reset()
+                    let start=Date()
+                    var engine=mode, why=[String]()
+                    let plan:DJPlan
+                    #if EARLIER
+                    let radio:RankedSetResult?
+                    if reason == .refill, let seed=scene.currentTrack {
+                        radio=LocalHeuristicAgent.radioTracks(after:seed, related:try await db.query("@"+seed.id,16), context:scene)
+                    } else {radio=nil}
+                    if let radio,radio.tracks.count>=3 {
+                        engine="radio";plan=DJPlan(tracks:radio.tracks,spokenIntro:nil,mood:.golden,updatedDirection:nil)
+                    } else if mode=="apple",let first=try? await apple.planNextSet(reason:reason,context:scene,tools:tools),!first.tracks.isEmpty {plan=first}
+                    else {engine="fallback";plan=try await dj.planNextSet(reason:reason,context:scene,tools:tools)}
+                    #else
+                    let follow = scenario=="after" && page==0 ? p.request.toTrack() : nil
+                    let history=MixHistory(plays:rows,following:follow,danish:p.danish,turn:day+page+7)
+                    let result=try await PersonalMix.make(reason,context:scene,tools:tools,history:history)
+                    plan=result.plan
+                    why=result.picks.map{$0.reason.line}
+                    #endif
+                    out.append(Output(who:p.name,scenario:scenario,page:page,ms:Int(-start.timeIntervalSinceNow*1000),engine:engine,tracks:plan.tracks,reasons:why))
+                    if now {
+                        let since=await db.first.map{Int(-$0.timeIntervalSinceNow*1000)} ?? -1
+                        print(p.name,out.last!.ms,since,plan.tracks.count)
+                    }
+                    if rolling {
+                        for t in plan.tracks { past[p.name,default:[]].append((day,t)) }
+                    }
+                    if plan.tracks.isEmpty {break}
+                    seconds+=plan.tracks.reduce(0){$0+($1.durationSeconds ?? 210)}
+                    if seconds>=3600 {break}
+                    scene.currentTrack=plan.tracks.last
+                    scene.recentQueueHistory.insert(contentsOf:plan.tracks.reversed(),at:0)
+                    for t in plan.tracks { scene.taste.recentPlayedTrackDates[t.id]=Date() }
+                    reason = .refill
+                }
+                try JSONEncoder().encode(out).write(to:URL(fileURLWithPath:key),options:.atomic)
+            }
+        }
+        print("Missing lookups",await db.missing.count)
+    }
+}

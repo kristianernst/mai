@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "source": "synthetic",
+  "harness": "pi",
+  "model": "faux",
+  "turns": [
+    {
+      "listener": "Play song two by Skip Parade, then song one by Blue Maps.",
+      "steps": [
+        {
+          "name": "search_catalog",
+          "args": {
+            "query": "Skip Parade"
+          },
+          "result": {
+            "matches": [
+              {
+                "ref": "1",
+                "artist": "Skip Parade",
+                "title": "Song 1"
+              },
+              {
+                "ref": "2",
+                "artist": "Skip Parade",
+                "title": "Song 2"
+              },
+              {
+                "ref": "3",
+                "artist": "Skip Parade",
+                "title": "Song 3"
+              },
+              {
+                "ref": "4",
+                "artist": "Skip Parade",
+                "title": "Song 4"
+              }
+            ]
+          }
+        },
+        {
+          "name": "search_catalog",
+          "args": {
+            "query": "Blue Maps"
+          },
+          "result": {
+            "matches": [
+              {
+                "ref": "5",
+                "artist": "Blue Maps",
+                "title": "Song 1"
+              },
+              {
+                "ref": "6",
+                "artist": "Blue Maps",
+                "title": "Song 2"
+              },
+              {
+                "ref": "7",
+                "artist": "Blue Maps",
+                "title": "Song 3"
+              },
+              {
+                "ref": "8",
+                "artist": "Blue Maps",
+                "title": "Song 4"
+              }
+            ]
+          }
+        },
+        {
+          "name": "put_songs",
+          "args": {
+            "songs": [
+              "2",
+              "5"
+            ],
+            "place": "now"
+          },
+          "result": {
+            "staged": 2
+          }
+        }
+      ],
+      "expected": [
+        "Skip Parade-2",
+        "Blue Maps-1"
+      ],
+      "reviewOnly": false
+    },
+    {
+      "listener": "Vent, spil nummer tre fra Blue Maps som det næste.",
+      "steps": [
+        {
+          "name": "search_catalog",
+          "args": {
+            "query": "Blue Maps"
+          },
+          "result": {
+            "matches": [
+              {
+                "ref": "1",
+                "artist": "Blue Maps",
+                "title": "Song 1"
+              },
+              {
+                "ref": "2",
+                "artist": "Blue Maps",
+                "title": "Song 2"
+              },
+              {
+                "ref": "3",
+                "artist": "Blue Maps",
+                "title": "Song 3"
+              },
+              {
+                "ref": "4",
+                "artist": "Blue Maps",
+                "title": "Song 4"
+              }
+            ]
+          }
+        },
+        {
+          "name": "put_songs",
+          "args": {
+            "songs": [
+              "3"
+            ],
+            "place": "next"
+          },
+          "result": {
+            "staged": 1
+          }
+        }
+      ],
+      "expected": [
+        "Skip Parade-2",
+        "Blue Maps-3",
+        "Blue Maps-1"
+      ],
+      "reviewOnly": false
+    },
+    {
+      "listener": "Put number three on again.",
+      "steps": [
+        {
+          "name": "put_songs",
+          "args": {
+            "songs": [
+              "3"
+            ],
+            "place": "next"
+          },
+          "result": {
+            "rejected": true
+          }
+        }
+      ],
+      "expected": [
+        "Skip Parade-2",
+        "Blue Maps-3",
+        "Blue Maps-1"
+      ],
+      "reviewOnly": true
+    }
+  ]
+}

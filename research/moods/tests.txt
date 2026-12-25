@@ -1,0 +1,69 @@
+Frozen shelf
+Test Suite 'BlindProbe' passed at 2026-12-23 06:14:35.121.
+Test Suite 'ConversationTests' passed at 2026-12-23 06:14:46.670.
+Test Suite 'DJCandidateRankerTests' passed at 2026-12-23 06:14:46.803.
+Test Suite 'LocalAgentEvaluationTests' passed at 2026-12-23 06:14:48.233.
+Test Suite 'LocalDJIntegrationTests' passed at 2026-12-23 06:14:49.501.
+Test Suite 'LocalTasteModelTests' passed at 2026-12-23 06:14:50.190.
+Test Suite 'MoodShelfTests' passed at 2026-12-23 06:14:52.328.
+Test Suite 'PlanningBenchmarks' passed at 2026-12-23 06:14:55.683.
+Test Suite 'RecommendationSafetyTests' passed at 2026-12-23 06:14:56.176.
+** TEST SUCCEEDED **
+Executed 100 tests, with 0 failures (0 unexpected) in 144.035 (144.077) seconds
+
+Album and clue smoke
+Test Suite 'ConversationTests' passed at 2026-12-23 06:16:25.391.
+Test Suite 'MoodShelfTests' passed at 2026-12-23 06:16:27.520.
+Test Suite 'PlanningBenchmarks' passed at 2026-12-23 06:16:30.385.
+Test Suite 'SongClueTests' passed at 2026-12-23 06:16:30.460.
+** TEST SUCCEEDED **
+Executed 56 tests, with 0 failures (0 unexpected) in 14.147 (14.169) seconds
+
+First expanded-table run
+Test Suite 'ConversationTests' passed at 2026-12-23 06:45:22.338.
+Test Suite 'DJCandidateRankerTests' passed at 2026-12-23 06:45:26.345.
+Test Suite 'LocalAgentEvaluationTests' passed at 2026-12-23 06:45:29.637.
+Test Suite 'LocalDJIntegrationTests' passed at 2026-12-23 06:45:31.349.
+Test Suite 'LocalTasteModelTests' passed at 2026-12-23 06:45:33.290.
+Test Suite 'MoodShelfTests' passed at 2026-12-23 06:45:35.500.
+Test Suite 'PlanningBenchmarks' failed at 2026-12-23 06:45:40.297.
+Test Suite 'RecallTests' passed at 2026-12-23 06:45:40.456.
+Test Suite 'RecommendationSafetyTests' passed at 2026-12-23 06:45:42.382.
+Test Suite 'SongClueTests' passed at 2026-12-23 06:45:42.711.
+Test Suite 'SongFactsTests' passed at 2026-12-23 06:45:42.940.
+Test Suite 'SongIdentityTests' passed at 2026-12-23 06:45:43.821.
+Test Suite 'SongLibraryTests' passed at 2026-12-23 06:45:43.936.
+** TEST FAILED **
+Test Case '-[MaiTests.PlanningBenchmarks testLocalHeuristicAutonomousPlanningBenchmarks]' failed (0.924 seconds).
+XCTAssertEqual failed: ("1") is not equal to ("0") - [local_agent_autonomous_realistic] Adjacent artist repeat violated.
+XCTAssertTrue failed - [local_agent_autonomous_realistic] Anchor quality check failed.
+Executed 127 tests, with 2 failures (0 unexpected) in 24.415 (34.263) seconds
+
+Final expanded-table run
+Test Suite 'BlindProbe' passed at 2026-12-23 06:55:34.302.
+Test Suite 'ConversationTests' passed at 2026-12-23 06:55:40.831.
+Test Suite 'DJCandidateRankerTests' passed at 2026-12-23 06:55:41.236.
+Test Suite 'LocalAgentEvaluationTests' failed at 2026-12-23 06:55:50.490.
+Test Suite 'LocalDJIntegrationTests' passed at 2026-12-23 06:55:53.162.
+Test Suite 'LocalTasteModelTests' passed at 2026-12-23 06:55:53.883.
+Test Suite 'MoodPools' passed at 2026-12-23 06:55:53.943.
+Test Suite 'MoodShelfTests' passed at 2026-12-23 06:55:56.083.
+Test Suite 'PlanningBenchmarks' passed at 2026-12-23 06:55:59.136.
+Test Suite 'RecallTests' passed at 2026-12-23 06:55:59.489.
+Test Suite 'RecommendationSafetyTests' passed at 2026-12-23 06:56:02.506.
+Test Suite 'SongClueTests' passed at 2026-12-23 06:56:03.097.
+Test Suite 'SongFactsTests' passed at 2026-12-23 06:56:03.229.
+Test Suite 'SongIdentityTests' passed at 2026-12-23 06:56:03.256.
+Test Suite 'SongLibraryTests' passed at 2026-12-23 06:56:03.330.
+** TEST FAILED **
+Test Case '-[MaiTests.LocalAgentEvaluationTests testFallbackRecoveryOnSparseCatalogAndSlowNewReleasesLatencyBound]' failed (6.121 seconds).
+XCTAssertLessThan failed: ("1981.8464589999999") is not less than ("800.0") - Mood curation must stay bounded even when newReleases takes 900ms (actual: 1981.8464589999999ms).
+Executed 129 tests, with 1 failure (0 unexpected) in 55.643 (58.924) seconds
+
+Isolated latency retest
+Test Suite 'LocalAgentEvaluationTests' passed at 2026-12-23 06:57:46.829.
+** TEST EXECUTE SUCCEEDED **
+Test Case '-[MaiTests.LocalAgentEvaluationTests testFallbackRecoveryOnSparseCatalogAndSlowNewReleasesLatencyBound]' passed (0.853 seconds).
+Test Case '-[MaiTests.LocalAgentEvaluationTests testFallbackRecoveryOnSparseCatalogAndSlowNewReleasesLatencyBound]' passed (0.830 seconds).
+Test Case '-[MaiTests.LocalAgentEvaluationTests testFallbackRecoveryOnSparseCatalogAndSlowNewReleasesLatencyBound]' passed (0.829 seconds).
+Executed 3 tests, with 0 failures (0 unexpected) in 2.511 (2.515) seconds

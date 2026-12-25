@@ -1,0 +1,27 @@
+Revised candidate, iOS 27.2 Simulator, silent test runner
+Test Suite 'ConversationTests' passed at 2026-12-23 08:54:24.955.
+Executed 4 tests, with 0 failures (0 unexpected) in 0.298 (1.021) seconds
+Test Suite 'EverydayRequestsTests' passed at 2026-12-23 08:54:34.303.
+Executed 13 tests, with 0 failures (0 unexpected) in 9.285 (9.349) seconds
+Test Suite 'ListenerRouterTests' passed at 2026-12-23 08:54:34.306.
+Executed 2 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'PlayerCommandTests' passed at 2026-12-23 08:54:34.848.
+Executed 5 tests, with 0 failures (0 unexpected) in 0.006 (0.542) seconds
+Test Suite 'UseCaseProbe' passed at 2026-12-23 08:55:19.085.
+Test Suite 'MaiTests.xctest' passed at 2026-12-23 08:55:19.085.
+Executed 25 tests, with 0 failures (0 unexpected) in 53.827 (55.151) seconds
+Test Suite 'Selected tests' passed at 2026-12-23 08:55:19.085.
+Executed 25 tests, with 0 failures (0 unexpected) in 53.827 (55.152) seconds
+** TEST SUCCEEDED **
+
+Post-score diagnostics on the four extra synthetic turns in timed.txt
+before-duration T1 ['timed:lower the volume', 'router:volume(up: false)', 'cmd:volume(up: false)'] (same) playing True bans [] provider calls 0
+before-duration T2 ['timed:raise the volume', 'router:volume(up: true)', 'cmd:volume(up: true)'] (same) playing True bans [] provider calls 0
+before-duration T3 ['timed:næste sang', 'router:skip'] Dreams — Fleetwood Mac playing True bans [] provider calls 0
+before-duration T4 ['timed:mute the music', 'router:muteUnavailable'] (same) playing True bans [] provider calls 0
+checked T1 ['timed:lower the volume', 'router:volume(up: false)'] (same) playing True bans [] provider calls 0
+checked T2 ['timed:raise the volume', 'router:volume(up: true)'] (same) playing True bans [] provider calls 0
+checked T3 ['timed:næste sang', 'router:skip'] (same) playing True bans [] provider calls 0
+checked T4 ['timed:mute the music', 'router:muteUnavailable'] (same) playing True bans [] provider calls 0
+Recorded route sequences equal on all 1085 initial turns.
+Router alone compiled for iOS arm64 with -Osize. Object file size in bytes 36416

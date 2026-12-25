@@ -1,0 +1,3456 @@
+[
+ {
+  "minutes": 0,
+  "queue": [],
+  "steps": [],
+  "seconds": 0.33316802978515625,
+  "said": "what's that song that goes duh duh duh duuuh",
+  "state": "idle",
+  "reply": "That’s Duh Duh Duh, by Dom Corleo.",
+  "song": ""
+ },
+ {
+  "song": "",
+  "minutes": 0,
+  "said": "that song with the really long guitar solo at the end, about a hotel",
+  "reply": "I can’t place that one. Do you remember any of the words?",
+  "queue": [],
+  "steps": [],
+  "seconds": 0.0650780200958252,
+  "state": "idle"
+ },
+ {
+  "reply": "I can’t place that one. Do you remember any of the words?",
+  "seconds": 0.060737013816833496,
+  "song": "",
+  "minutes": 0,
+  "queue": [],
+  "said": "that 80s song with the saxophone, something about whispering",
+  "steps": [],
+  "state": "idle"
+ },
+ {
+  "steps": [],
+  "reply": "I can’t place that one. Do you remember any of the words?",
+  "queue": [],
+  "song": "",
+  "said": "the song that plays at the end of the breakfast club",
+  "state": "idle",
+  "minutes": 0,
+  "seconds": 0.06548690795898438
+ },
+ {
+  "song": "",
+  "minutes": 0,
+  "reply": "That could be Someone Like You, by Adele.",
+  "state": "idle",
+  "queue": [],
+  "said": "that french song about regretting nothing",
+  "steps": [],
+  "seconds": 0.3945920467376709
+ },
+ {
+  "minutes": 70,
+  "queue": [
+   "Archangel – Burial (2007)",
+   "Let Down – Radiohead (1997)",
+   "New Love – Burial (2022)",
+   "No Surprises – Radiohead (1997)",
+   "Ghost Hardware – Burial (2007)",
+   "Weird Fishes / Arpeggi – Radiohead (2007)",
+   "Endorphin – Burial (2007)",
+   "Fake Plastic Trees – Radiohead (1995)",
+   "In McDonalds – Burial (2007)",
+   "Karma Police – Radiohead (1997)",
+   "Night Train – Burial (2005)",
+   "Everything In Its Right Place – Radiohead (2000)",
+   "Phoneglow – Burial (2024)",
+   "Exit Music (For a Film) – Radiohead (1997)",
+   "Near Dark – Burial (2007)"
+  ],
+  "steps": [],
+  "seconds": 0.755391001701355,
+  "said": "something between radiohead and burial",
+  "state": "playing",
+  "reply": "Radiohead and Burial, taking turns.",
+  "song": "Creep – Radiohead (1992)"
+ },
+ {
+  "song": "Comforting Sounds – Mew (2003)",
+  "minutes": 24,
+  "said": "the danish answer to the strokes",
+  "reply": "Danish indie rock it is. This is Mew, with Comforting Sounds.",
+  "queue": [
+   "Under Din Sne – The Minds Of 99 (2021)",
+   "Love In a Trashcan – The Raveonettes (2005)",
+   "Splittet Til Atomer – Kashmir (2011)",
+   "You Are a Knife – VETO (2006)",
+   "Special – Mew (2001)",
+   "9mm – The Minds Of 99 (2026)",
+   "Last Dance – The Raveonettes (2009)"
+  ],
+  "steps": [],
+  "seconds": 1.91655695438385,
+  "state": "playing"
+ },
+ {
+  "said": "metal but no screaming",
+  "minutes": 33,
+  "queue": [
+   "Future World – Helloween (1987)",
+   "Crazy Train – Ozzy Osbourne (1980)",
+   "You've Got Another Thing Comin' – Judas Priest (1982)",
+   "Bark at the Moon – Ozzy Osbourne (1983)",
+   "Turbo Lover – Judas Priest (1986)",
+   "Mr. Crowley – Ozzy Osbourne (1980)",
+   "Peace Sells – Megadeth (1986)"
+  ],
+  "reply": "Okay, let’s do that. Here’s Breaking the Law by Judas Priest.",
+  "steps": [],
+  "seconds": 1.7912839651107788,
+  "song": "Breaking the Law – Judas Priest (1980)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "I couldn’t find anything for that on Apple Music.",
+  "queue": [],
+  "song": "",
+  "said": "trap but make it christmas",
+  "state": "idle",
+  "minutes": 0,
+  "seconds": 2.1652899980545044
+ },
+ {
+  "song": "Memory One – Ludovico Einaudi (2026)",
+  "minutes": 22,
+  "reply": "Okay, calm songs. This is Ludovico Einaudi, with Memory One.",
+  "state": "playing",
+  "queue": [
+   "Brussel – Guy Van Nueten (2025)",
+   "saman – Ólafur Arnalds (2018)",
+   "Rhubarb Rose – Nils Holst (2026)",
+   "Barcelona – Sergio Díaz De Rojas (2025)",
+   "Helios (Andante Piano Sessions) – Tommaso Farinetti (2026)",
+   "The Nature of Chiron – Lindsey Ray (2026)",
+   "Solace – Vivian Roost (2026)",
+   "We Contain Multitudes – John Lenehan (2026)",
+   "Candleverse – Luna Acantha (2026)"
+  ],
+  "said": "i'm so hungover",
+  "steps": [],
+  "seconds": 6.591753005981445
+ },
+ {
+  "minutes": 29,
+  "queue": [
+   "Una Mattina – Ludovico Einaudi (2004)",
+   "Thanksgiving – George Winston (1982)",
+   "Kiss the Rain – Yiruma (2003)",
+   "My Friend the Forest – Nils Frahm (2018)",
+   "saman – Ólafur Arnalds (2018)",
+   "Nuvole Bianche – Ludovico Einaudi (2004)",
+   "May Be – Yiruma (2001)"
+  ],
+  "steps": [],
+  "seconds": 6.165626049041748,
+  "said": "i'm nervous, i have an exam in an hour",
+  "state": "playing",
+  "reply": "Okay, solo piano. This one’s Near Light, by Ólafur Arnalds.",
+  "song": "Near Light – Ólafur Arnalds (2011)"
+ },
+ {
+  "song": "I Love You, I'm Sorry – Gracie Abrams (2024)",
+  "minutes": 31,
+  "said": "make me cry but in a good way",
+  "reply": "Sad songs. Got it. Here’s I Love You, I'm Sorry by Gracie Abrams.",
+  "queue": [
+   "stupid song – Olivia Rodrigo (2026)",
+   "chaotic – Tate McRae (2022)",
+   "Hit the Wall – Gracie Abrams (2026)",
+   "Revolving door – Tate McRae (2025)",
+   "Die On This Hill – SIENNA SPIRO (2025)",
+   "Mr. Know It All – Teddy Swims (2026)",
+   "Patient Zero – Taylor Swift (2026)",
+   "hate that i made you love me – Ariana Grande (2026)",
+   "the cure – Olivia Rodrigo (2026)"
+  ],
+  "steps": [],
+  "seconds": 1.488095998764038,
+  "state": "playing"
+ },
+ {
+  "song": "I'm Not Okay (I Promise) – My Chemical Romance (2004)",
+  "minutes": 39,
+  "seconds": 0.07638800144195557,
+  "said": "i'm furious",
+  "reply": "Something to let it out. Got it. Here’s I'm Not Okay by My Chemical Romance.",
+  "queue": [
+   "Nothing Else Matters – Metallica (1991)",
+   "One Armed Scissor – At the Drive-In (2000)",
+   "Wasted Time – Skid Row (1991)",
+   "Bleed American – Jimmy Eat World (2001)",
+   "Salvation – Rancid (1994)",
+   "Love Bites – Def Leppard (1987)",
+   "So Cold – Breaking Benjamin (2004)",
+   "Party Hard – Andrew W.K. (2001)",
+   "The State Of Massachusetts – Dropkick Murphys (2007)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "steps": [],
+  "reply": "",
+  "queue": [],
+  "song": "Main Character Energy – Moonlight Scorpio (2022)",
+  "said": "main character energy",
+  "state": "playing",
+  "minutes": 0,
+  "seconds": 0.7186470031738281
+ },
+ {
+  "song": "Dirty Paws – Of Monsters and Men (2011)",
+  "minutes": 23,
+  "reply": "That sounds heavy. I’ll keep it gentle. If it stays like this, tell someone you trust.",
+  "state": "playing",
+  "queue": [
+   "Between the Bars – Elliott Smith (1997)",
+   "Mountain Sound – Of Monsters and Men (2011)",
+   "the outside – Phoebe Bridgers (2026)",
+   "Crystals – Of Monsters and Men (2015)",
+   "Not About Angels – Birdy (2014)",
+   "Alameda – Elliott Smith (1997)",
+   "The Governor’s Waltz – Phoebe Bridgers (2026)"
+  ],
+  "said": "i feel nothing today",
+  "steps": [],
+  "seconds": 1.8415579795837402
+ },
+ {
+  "minutes": 27,
+  "queue": [
+   "Journey Inwards – LTJ Bukem (2000)",
+   "Shotgun Mouthwash – High Contrast (2017)",
+   "Bigger Man Sound (London Bars, Vol. IV) [feat. Novelist] – Chase & Status (2015)",
+   "Baianá – Nia Archives (2022)",
+   "TIUATI – GOLDIE (2024)",
+   "Atlantis (I Need You) – LTJ Bukem (2001)",
+   "Liquor & Cigarettes (feat. ArrDee) – Chase & Status, Hedex (2023)"
+  ],
+  "steps": [],
+  "seconds": 1.988792061805725,
+  "said": "running at 170 bpm",
+  "state": "playing",
+  "reply": "I’ve got something for that. Here’s Remind Me by High Contrast.",
+  "song": "Remind Me – High Contrast (2016)"
+ },
+ {
+  "song": "Lay Low – Tiësto (2023)",
+  "minutes": 27,
+  "said": "long drive at night, alone",
+  "reply": "A night drive, coming up. This one’s Lay Low, by Tiësto.",
+  "queue": [
+   "Get With Nobody (feat. Baimz) – KSHMR (2022)",
+   "I Can’t Wait (feat. Poppy Baskcomb) – Tiësto, Solardo (2022)",
+   "Is Someone Looking for Me (feat. Ace Paloma) – NERVO (2022)",
+   "Round My Head (Kohen & LIVA Remix) – Yves V, Bhaskar (2022)",
+   "Keep Me Around (feat. RIELL) – GRY (2022)",
+   "Together (Radio - Edit) – Diego Miranda, Massivedrum (2022)",
+   "Sunflower (Spider-Man: Into the Spider-Verse) – Post Malone, Swae Lee (2018)",
+   "Fool (feat. Betty Bloom) – Mr. Belt & Wezol, Millean. (2023)",
+   "Dirty Thoughts – Ilkay Sencan (2023)"
+  ],
+  "steps": [],
+  "seconds": 1.2731889486312866,
+  "state": "playing"
+ },
+ {
+  "reply": "Songs for the whole car. Got it. Here’s Choosin' Texas by Ella Langley.",
+  "seconds": 0.6177290678024292,
+  "song": "Choosin' Texas – Ella Langley (2025)",
+  "minutes": 29,
+  "queue": [
+   "Save Your Tears (Remix) – The Weeknd, Ariana Grande (2021)",
+   "Meant to Be – Bebe Rexha, Florida Georgia Line (2017)",
+   "Heat Waves – Glass Animals (2020)",
+   "WHERE IS MY HUSBAND! – RAYE (2025)",
+   "Stargazing – Myles Smith (2024)",
+   "Beautiful Things – Benson Boone (2024)",
+   "Boston – STELLA LEFTY (2026)",
+   "Love Story (Taylor’s Version) – Taylor Swift (2021)",
+   "BIRDS OF A FEATHER – Billie Eilish (2024)"
+  ],
+  "said": "road trip with two kids under ten",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "Okay, music for company. This is Olivia Dean, with Nice To Each Other.",
+  "queue": [
+   "That's the Way Love Goes – Janet Jackson (1993)",
+   "Material Lover – SIENNA SPIRO (2025)",
+   "You Know I'm No Good – Amy Winehouse (2006)",
+   "Cherry Blossom Girl – Air (2004)",
+   "By Your Side – Sade (2000)",
+   "I Feel It Coming (feat. Daft Punk) – The Weeknd (2016)",
+   "Such Great Heights – The Postal Service (2003)",
+   "Come Away with Me – Norah Jones (2002)",
+   "Chain of Fools – Aretha Franklin (1967)"
+  ],
+  "song": "Nice To Each Other – Olivia Dean (2025)",
+  "said": "dinner with my in-laws, nothing weird",
+  "state": "playing",
+  "minutes": 34,
+  "seconds": 0.9643269777297974
+ },
+ {
+  "song": "Desert – Luca (2020)",
+  "minutes": 21,
+  "reply": "Yoga. Got it. Here’s Desert by Luca.",
+  "state": "playing",
+  "queue": [
+   "foraging – jaackson, fnonose (2025)",
+   "Astray – Pool Blue (2020)",
+   "Echoes of Calm – Turquoise Mountain (2025)",
+   "Swim – COLIN (2020)",
+   "Juniper – Nevar (2026)",
+   "Glow – SRTW (2022)",
+   "sakura – Cephas Azariah (2026)",
+   "Loving You – mitty (2022)",
+   "No Rush – Floating Under (2025)"
+  ],
+  "said": "yoga, but not that spa stuff",
+  "steps": [],
+  "seconds": 0.8596950769424438
+ },
+ {
+  "minutes": 30,
+  "queue": [
+   "A Walk – Tycho (2011)",
+   "My Friend the Forest – Nils Frahm (2018)",
+   "Awake – Tycho (2014)",
+   "Don't Cry – J Dilla (2006)",
+   "20:17 – Ólafur Arnalds, Nils Frahm (2016)",
+   "Ombelico – Hania Rani (2020)",
+   "Ambre – Nils Frahm (2009)"
+  ],
+  "steps": [],
+  "seconds": 1.813884973526001,
+  "said": "coding all night",
+  "state": "playing",
+  "reply": "Okay, music for focus. This one’s Riksarkivet, by Hania Rani.",
+  "song": "Riksarkivet – Hania Rani (2026)"
+ },
+ {
+  "song": "Weak – SWV (1992)",
+  "minutes": 42,
+  "said": "sex",
+  "reply": "Okay, slow jams. This is SWV, with Weak.",
+  "queue": [
+   "Nice & Slow – USHER (1997)",
+   "I'll Make Love to You – Boyz II Men (1995)",
+   "The Lady in My Life – Michael Jackson (1982)",
+   "For You I Will – Monica (1998)",
+   "At Your Best (You Are Love) – Aaliyah (1994)",
+   "Sweet Love – Anita Baker (1986)",
+   "Thinkin Bout You – Frank Ocean (2012)",
+   "That's the Way Love Goes – Janet Jackson (1993)",
+   "No Ordinary Love – Sade (1992)"
+  ],
+  "steps": [],
+  "seconds": 1.3685030937194824,
+  "state": "playing"
+ },
+ {
+  "reply": "Soft rock and reggae, then. One study found that calms dogs a little better than the rest. This is Olivia Newton-John, with Magic.",
+  "seconds": 0.9087550640106201,
+  "song": "Magic (Remastered 2022) – Olivia Newton-John (1980)",
+  "minutes": 38,
+  "queue": [
+   "Chase The Devil – Max Romeo, The Upsetters (1976)",
+   "Valerie (Remix) – Steve Winwood (1982)",
+   "Last War – Beres Hammond, Zap Pow (1977)",
+   "Nothing Compares 2 U – Sinéad O'Connor (1990)",
+   "Ark of Covenant – The Congos (1977)",
+   "I'm On Fire – Bruce Springsteen (1984)",
+   "You Are My Angel – Horace Andy (1973)",
+   "You Get What You Give – New Radicals (1998)",
+   "You Can Get It If You Really Want – Jimmy Cliff (1972)"
+  ],
+  "said": "my dog is home alone",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "Something to get you going. Got it. Here’s A Bar Song by Shaboozey.",
+  "queue": [
+   "Lush Life – Zara Larsson (2017)",
+   "Kickstarts – Example (2009)",
+   "Man I Need – Olivia Dean (2025)",
+   "Stargazing – Myles Smith (2024)",
+   "Ordinary – Alex Warren (2024)",
+   "Lil Boo Thang – Paul Russell (2023)",
+   "Bulletproof – La Roux, GAMPER & DADONI (2021)",
+   "Taste – Sabrina Carpenter (2024)",
+   "Run – OneRepublic (2021)"
+  ],
+  "song": "A Bar Song (Tipsy) – Shaboozey (2024)",
+  "said": "i'm about to go on stage",
+  "state": "playing",
+  "minutes": 25,
+  "seconds": 0.9766939878463745
+ },
+ {
+  "song": "You're Welcome – Dwayne Johnson (2026)",
+  "minutes": 29,
+  "reply": "Songs for kids, coming up. This one’s You're Welcome, by Dwayne Johnson.",
+  "state": "playing",
+  "queue": [
+   "Zoo – Shakira (2025)",
+   "We Don't Talk About Bruno – Carolina Gaitán - La Gaita, Mauro Castillo, Adassa, Rhenzy Feliz, Diane Guerrero, Stephanie Beatriz, Encanto - Cast (2021)",
+   "Surface Pressure – Jessica Darrow (2021)",
+   "How Far I'll Go (From \"Moana\"/Soundtrack Version) – Auli'i Cravalho (2016)",
+   "Friend Like Me – Will Smith (2019)",
+   "Part of Your World (Soundtrack Version) – Jodi Benson (1989)",
+   "The Family Madrigal – Stephanie Beatriz, Olga Merediz, Encanto - Cast (2021)",
+   "Let It Go – Idina Menzel (2013)",
+   "When Will My Life Begin – Mandy Moore (2010)"
+  ],
+  "said": "for a six year old who loves dinosaurs",
+  "steps": [],
+  "seconds": 1.1793090105056763
+ },
+ {
+  "minutes": 34,
+  "queue": [
+   "That's the Way Love Goes – Janet Jackson (1993)",
+   "Material Lover – SIENNA SPIRO (2025)",
+   "You Know I'm No Good – Amy Winehouse (2006)",
+   "Cherry Blossom Girl – Air (2004)",
+   "By Your Side – Sade (2000)",
+   "I Feel It Coming (feat. Daft Punk) – The Weeknd (2016)",
+   "Such Great Heights – The Postal Service (2003)",
+   "Come Away with Me – Norah Jones (2002)",
+   "Chain of Fools – Aretha Franklin (1967)"
+  ],
+  "steps": [],
+  "seconds": 0.926550030708313,
+  "said": "my boss is coming over",
+  "state": "playing",
+  "reply": "Okay, music for company. This is Olivia Dean, with Nice To Each Other.",
+  "song": "Nice To Each Other – Olivia Dean (2025)"
+ },
+ {
+  "song": "It's All Coming Back to Me Now – Céline Dion (1996)",
+  "minutes": 29,
+  "said": "nothing with swearing, my kids are here",
+  "reply": "I’ll skip songs marked explicit. Labels can miss things. This one’s It's All Coming Back to Me Now, by Céline Dion.",
+  "queue": [
+   "My Heart Will Go On (Love Theme from \"Titanic\") – James Horner, Céline Dion (1997)",
+   "Beat It – Michael Jackson (1982)",
+   "Dancing Queen – ABBA (1976)",
+   "Here Comes the Sun – The Beatles (1969)",
+   "I'm Alive – Céline Dion (2002)",
+   "They Don't Care About Us – Michael Jackson (1995)",
+   "Gimme! Gimme! Gimme! (A Man After Midnight) – ABBA (1979)"
+  ],
+  "steps": [],
+  "seconds": 1.8123281002044678,
+  "state": "playing"
+ },
+ {
+  "reply": "Nothing newer than 1990 from now on. This one’s Video Killed the Radio Star, by The Buggles.",
+  "seconds": 0.49681198596954346,
+  "song": "Video Killed the Radio Star – The Buggles (1980)",
+  "minutes": 30,
+  "queue": [
+   "Sweet Home Alabama – Lynyrd Skynyrd (1974)",
+   "She Loves You – The Beatles (1963)",
+   "Everywhere (2017 Remaster) – Fleetwood Mac (1987)",
+   "Jolene – Dolly Parton (1973)",
+   "These Boots Are Made for Walkin' – Nancy Sinatra (1966)",
+   "Summer of '69 – Bryan Adams (1984)",
+   "Go Your Own Way – Fleetwood Mac (1976)",
+   "What's New Pussycat? – Tom Jones (1965)",
+   "Running Up That Hill (A Deal With God) [2018 Remaster] – Kate Bush (1985)"
+  ],
+  "said": "only songs from before i was born, 1991",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "Kun sange, jeg ved er på dansk. This is Benny Jamz, with Topspiller.",
+  "queue": [
+   "Sidste Timer – Sivas (2017)",
+   "Frit Land – Cæcilie Norby (2019)",
+   "Det Er Mig Der Står Herude Og Banker På – Thomas Helmig (1988)",
+   "Vilde Kaniner – Gnags (1984)",
+   "Alt Hvad Hun Ville Var At Danse – TV-2 (1988)",
+   "Tusind Stykker – Anne Linnet (1988)",
+   "Kom Tilbage Nu – Danseorkestret (2014)"
+  ],
+  "song": "Topspiller – Benny Jamz, MAS (2025)",
+  "said": "kun sange på dansk",
+  "state": "playing",
+  "minutes": 26,
+  "seconds": 2.180509090423584
+ },
+ {
+  "song": "Here Comes the Sun – The Beatles (1969)",
+  "minutes": 13,
+  "reply": "",
+  "state": "playing",
+  "queue": [
+   "Save the Last Dance for Me – The Drifters (1960)",
+   "Crying In the Rain – The Everly Brothers (1961)",
+   "Only the Lonely – Roy Orbison (1960)",
+   "Yesterday – The Beatles (1965)",
+   "Rave On – Buddy Holly (1958)",
+   "Lonesome Town – Ricky Nelson (1959)"
+  ],
+  "said": "one song from every decade since the fifties",
+  "steps": [],
+  "seconds": 9.500908970832825
+ },
+ {
+  "minutes": 43,
+  "queue": [
+   "Fredes Sang – Alberte Winding (1993)",
+   "Spørge-Jørgen – Kim Larsen (2008)",
+   "Habba Habba Zoot Zoot – Mek Pek, Habbasutterne (2001)",
+   "Jeg Er En Glad Lille Cowboy – Titterne (2023)",
+   "Aben – Mek Pek And The Pek A Bil (1993)",
+   "Stop Den Lille Kænguru – Mek Pek, Habbasutterne (2003)",
+   "Hjulene På Bussen – Malene Fra Villa Violvej (2023)",
+   "Bim Bam Busse – Alberte Winding (2008)",
+   "Tingelingelater – Titterne (2023)",
+   "Cykelsang – Malene Fra Villa Violvej (2023)",
+   "Min Kat Den Danser Tango – Monique Steyn, Åh Abe! (1995)",
+   "Nu er junglen død – Laurids Skovgaard Andersen, Jungledyret Hugo (2022)",
+   "Regnsangen (feat. Christian Damsgaard) – DR Big Band (1998)",
+   "Mariehønen Evigglad – Trine Therkelsen (2026)",
+   "Tusindben – Doktor Phil (1998)",
+   "Der Sad To Katte På Et Bord (Radio Edit) – Kaya, Åh Abe! (2025)",
+   "Jeg Er En Papegøje Fra Amerika (Radio Edit) – Sanne Salomonsen, Åh Abe! (2025)",
+   "Kaj Og Andreas' Duet – Kaj og Andrea (1974)",
+   "Den Lille Frække Frederik – The Pek'a'Billies, Mek Pek (1993)"
+  ],
+  "steps": [],
+  "seconds": 1.365859031677246,
+  "said": "play music until the kids are asleep",
+  "state": "playing",
+  "reply": "Songs for kids. Got it. I’ll stop in 45 minutes. Sleep well. Here’s Kajs Sang by Kaj og Andrea.",
+  "song": "Kajs Sang – Kaj og Andrea (1974)"
+ },
+ {
+  "song": "Smells Like Teen Spirit – Nirvana (1991)",
+  "minutes": 30,
+  "said": "three songs, that's all i have time for",
+  "reply": "Let’s start here. I’ll stop after 3 songs. Here’s Smells Like Teen Spirit by Nirvana.",
+  "queue": [
+   "Killing In the Name – Rage Against the Machine (1992)",
+   "Self Esteem – The Offspring (1994)",
+   "Santeria – Sublime (1996)",
+   "Closer – Nine Inch Nails (1994)",
+   "Wonderwall (Remastered) – Oasis (1995)",
+   "Daughter (Remastered) – Pearl Jam (1993)",
+   "Hard To Handle – The Black Crowes (1990)"
+  ],
+  "steps": [],
+  "seconds": 0.9287519454956055,
+  "state": "playing"
+ },
+ {
+  "reply": "Okay, something sadder. This is Radiohead, with Let Down.",
+  "seconds": 3.8718889951705933,
+  "song": "Let Down – Radiohead (1997)",
+  "minutes": 31,
+  "queue": [
+   "Rocket Brothers – Kashmir (2003)",
+   "Apocalypse – Cigarettes After Sex (2017)",
+   "No Surprises – Radiohead (1997)",
+   "Black Swan – Thom Yorke (2006)",
+   "Splittet Til Atomer – Kashmir (2011)",
+   "The Smoke – The Smile (2022)",
+   "Before Your Very Eyes... – Atoms for Peace (2013)"
+  ],
+  "said": "play Dreams by Fleetwood Mac >> same but sadder",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "Okay, no more Coldplay. This one’s I.G.Y., by Donald Fagen.",
+  "queue": [
+   "Vertigo / Relight My Fire – Dan Hartman (1979)",
+   "Mysterious Vibes – The Blackbyrds (1977)",
+   "Dance (Disco Heat) – Sylvester (1989)",
+   "Chic Cheer (2018 Remaster) – Chic (1978)",
+   "Be Thankful for What You've Got (David Todd Remix) – William DeVaughn (1974)",
+   "Long Distance Love Affair – Young Gun Silver Fox (2020)",
+   "Missing Love – Tom Coppola, Googie (1980)"
+  ],
+  "song": "I.G.Y. – Donald Fagen (1982)",
+  "said": "play Yellow by Coldplay >> skip everything by them from now on",
+  "state": "playing",
+  "minutes": 41,
+  "seconds": 0.9194619655609131
+ },
+ {
+  "song": "Nightcall – Kavinsky (2010)",
+  "minutes": 8,
+  "reply": "Okay, Dreams and Yellow after this.",
+  "state": "playing",
+  "queue": [
+   "Dreams – Fleetwood Mac (1977)",
+   "Yellow – Coldplay (2000)"
+  ],
+  "said": "play Nightcall by Kavinsky >> after this play dreams and then yellow",
+  "steps": [],
+  "seconds": 0.2284780740737915
+ },
+ {
+  "minutes": 0,
+  "queue": [],
+  "steps": [],
+  "seconds": 0.01801300048828125,
+  "said": "play Nightcall by Kavinsky >> stop talking and play the music",
+  "state": "playing",
+  "reply": "",
+  "song": "Nightcall – Kavinsky (2010)"
+ },
+ {
+  "song": "",
+  "minutes": 0,
+  "said": "forget that i like coldplay",
+  "reply": "Okay. I hadn’t written Coldplay down anyway.",
+  "queue": [],
+  "steps": [],
+  "seconds": 0.011577010154724121,
+  "state": "idle"
+ },
+ {
+  "reply": "",
+  "seconds": 1.4818220138549805,
+  "song": "",
+  "minutes": 0,
+  "queue": [],
+  "said": "make a mix of only my liked songs, but upbeat",
+  "steps": [],
+  "state": "idle"
+ },
+ {
+  "steps": [],
+  "reply": "Unknown album it is. This is Kendrick Lamar, with Not Like Us.",
+  "queue": [
+   "Janice STFU – Drake (2026)",
+   "All My Life (feat. J. Cole) – Lil Durk (2023)",
+   "Crazy in Love (feat. JAŸ-Z) – Beyoncé (2003)",
+   "THank god 4 me – ScHoolboy Q (2024)",
+   "HUMBLE. – Kendrick Lamar (2017)",
+   "Halo – Beyoncé (2008)",
+   "No Church in the Wild (feat. Frank Ocean & The-Dream) – JAŸ-Z, Kanye West (2011)"
+  ],
+  "song": "Not Like Us – Kendrick Lamar (2024)",
+  "said": "the best album you think i've never heard",
+  "state": "playing",
+  "minutes": 26,
+  "seconds": 6.066367030143738
+ },
+ {
+  "song": "Happy Birthday – Stevie Wonder (1980)",
+  "minutes": 0,
+  "reply": "Happy birthday, Sofie!",
+  "state": "playing",
+  "queue": [],
+  "said": "happy birthday for sofie",
+  "steps": [],
+  "seconds": 0.270940899848938
+ },
+ {
+  "minutes": 22,
+  "queue": [
+   "Brussel – Guy Van Nueten (2025)",
+   "saman – Ólafur Arnalds (2018)",
+   "Rhubarb Rose – Nils Holst (2026)",
+   "Barcelona – Sergio Díaz De Rojas (2025)",
+   "Helios (Andante Piano Sessions) – Tommaso Farinetti (2026)",
+   "The Nature of Chiron – Lindsey Ray (2026)",
+   "Solace – Vivian Roost (2026)",
+   "We Contain Multitudes – John Lenehan (2026)",
+   "Candleverse – Luna Acantha (2026)"
+  ],
+  "steps": [],
+  "seconds": 0.6955260038375854,
+  "said": "spiel etwas ruhiges",
+  "state": "playing",
+  "reply": "Calm songs, coming up. This one’s Memory One, by Ludovico Einaudi.",
+  "song": "Memory One – Ludovico Einaudi (2026)"
+ },
+ {
+  "song": "Bohemian Rhapsody – Queen (1975)",
+  "minutes": 32,
+  "said": "🔥🎸",
+  "reply": "Okay, upbeat rock. This one’s Bohemian Rhapsody, by Queen.",
+  "queue": [
+   "Whole Lotta Love – Led Zeppelin (1969)",
+   "Glory Days – Bruce Springsteen (1984)",
+   "Paint It Black – The Rolling Stones (1966)",
+   "Angel – Jimi Hendrix (1971)",
+   "We Will Rock You – Queen (1977)",
+   "Kashmir – Led Zeppelin (1975)",
+   "Dancing In the Dark – Bruce Springsteen (1984)"
+  ],
+  "steps": [],
+  "seconds": 2.458083987236023,
+  "state": "playing"
+ },
+ {
+  "reply": "Sure, coming right up. This one’s Riksarkivet, by Hania Rani.",
+  "seconds": 2.0620179176330566,
+  "song": "Riksarkivet – Hania Rani (2026)",
+  "minutes": 30,
+  "queue": [
+   "A Walk – Tycho (2011)",
+   "My Friend the Forest – Nils Frahm (2018)",
+   "Awake – Tycho (2014)",
+   "Don't Cry – J Dilla (2006)",
+   "20:17 – Ólafur Arnalds, Nils Frahm (2016)",
+   "Ombelico – Hania Rani (2020)",
+   "Ambre – Nils Frahm (2009)"
+  ],
+  "said": "☔️☕️📖",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "Upbeat songs. Got it. Here’s Man I Need by Olivia Dean.",
+  "queue": [
+   "Feel It Still – Portugal. The Man (2017)",
+   "Rolling In the Deep – Adele (2010)",
+   "Babydoll – Jamie Miller (2026)",
+   "A Bar Song (Tipsy) – Shaboozey (2024)",
+   "I Ain't Worried – OneRepublic (2022)",
+   "Lush Life – Zara Larsson (2017)",
+   "Remember – Becky Hill, David Guetta (2021)",
+   "High Hopes – Panic! At the Disco (2018)",
+   "Stargazing – Myles Smith (2024)"
+  ],
+  "song": "Man I Need – Olivia Dean (2025)",
+  "said": "noget der rykker",
+  "state": "playing",
+  "minutes": 26,
+  "seconds": 1.383908987045288
+ },
+ {
+  "song": "Dreams – Fleetwood Mac (1977)",
+  "minutes": 22,
+  "reply": "Dreams first, then something like it. Here’s Dreams by Fleetwood Mac.",
+  "state": "playing",
+  "queue": [
+   "Go Your Own Way – Fleetwood Mac (1977)",
+   "Edge of Seventeen – Stevie Nicks (1981)",
+   "Hotel California – Eagles (1976)",
+   "Barracuda – Heart (1977)",
+   "Rich Girl – Daryl Hall & John Oates (1976)"
+  ],
+  "said": "play dreams, then something like it, and stop at 11",
+  "steps": [],
+  "seconds": 2.2852059602737427
+ },
+ {
+  "minutes": 25,
+  "queue": [
+   "Thong Song – Sisqó (1999)",
+   "The Subway – Chappell Roan (2025)",
+   "Bye Bye Bye – *NSYNC (2000)",
+   "Music – Madonna (2000)",
+   "Sports car – Tate McRae (2025)",
+   "Oops!…I Did It Again – Britney Spears (2000)",
+   "DtMF – Bad Bunny (2025)"
+  ],
+  "steps": [],
+  "seconds": 0.7669039964675903,
+  "said": "play Nightcall by Kavinsky >> skip this and turn it up a bit",
+  "state": "playing",
+  "reply": "Let’s start here. Here’s Say My Name by Destiny's Child.",
+  "song": "Say My Name – Destiny's Child (1999)"
+ },
+ {
+  "song": "Best Friend – Toy-Box (1999)",
+  "minutes": 24,
+  "said": "90s danish pop for a party but nothing by aqua",
+  "reply": "Good call. Here’s Best Friend by Toy-Box.",
+  "queue": [
+   "Dub-I-Dub – Me & My (1995)",
+   "Superhero – Daze (1997)",
+   "Witch Doctor – Cartoons (1998)",
+   "Stand By You – S.O.A.P. (1998)",
+   "Super-Duper-Man – Toy-Box (1999)",
+   "Toy Boy – Daze (1997)",
+   "Fly High – Me & My (1996)"
+  ],
+  "steps": [],
+  "seconds": 2.1387439966201782,
+  "state": "playing"
+ },
+ {
+  "reply": "Okay, calm songs. A party in 30 minutes. This is Ludovico Einaudi, with Memory One.",
+  "seconds": 0.5402390956878662,
+  "song": "Memory One – Ludovico Einaudi (2026)",
+  "minutes": 22,
+  "queue": [
+   "Brussel – Guy Van Nueten (2025)",
+   "saman – Ólafur Arnalds (2018)",
+   "Rhubarb Rose – Nils Holst (2026)",
+   "Barcelona – Sergio Díaz De Rojas (2025)",
+   "Helios (Andante Piano Sessions) – Tommaso Farinetti (2026)",
+   "The Nature of Chiron – Lindsey Ray (2026)",
+   "Solace – Vivian Roost (2026)",
+   "We Contain Multitudes – John Lenehan (2026)",
+   "Candleverse – Luna Acantha (2026)"
+  ],
+  "said": "something calm now and in half an hour something for the party",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "",
+  "queue": [],
+  "song": "Happy? – Mudvayne (2005)",
+  "said": "play happy",
+  "state": "playing",
+  "minutes": 0,
+  "seconds": 0.2492220401763916
+ },
+ {
+  "steps": [],
+  "song": "Lovely Day – Bill Withers (1977)",
+  "state": "playing",
+  "reply": "Let’s start here. Here’s Lovely Day by Bill Withers.",
+  "said": "play something",
+  "minutes": 24,
+  "queue": [
+   "My Girl – The Temptations (1964)",
+   "I Heard It Through the Grapevine – Marvin Gaye (1968)",
+   "Superstition – Stevie Wonder (1972)",
+   "I'll Be Around – The Spinners (1972)",
+   "Family Affair – Sly & The Family Stone (1971)",
+   "I Can't Help Myself (Sugar Pie, Honey Bunch) – Four Tops (1965)",
+   "Can't Get Enough of Your Love, Babe – Barry White (1974)"
+  ],
+  "seconds": 0.8020690679550171
+ },
+ {
+  "queue": [],
+  "said": "fødselsdagssangen",
+  "song": "Fødselsdagssangen – Søren Hauch-Fausbøll (1990)",
+  "state": "playing",
+  "steps": [],
+  "seconds": 0.23021996021270752,
+  "minutes": 0,
+  "reply": "Happy birthday!"
+ },
+ {
+  "song": "Højt Fra Træets Grønne Top – Poul Reichardt (2008)",
+  "minutes": 0,
+  "said": "højt fra træets grønne top",
+  "reply": "",
+  "queue": [],
+  "steps": [],
+  "seconds": 0.530656099319458,
+  "state": "playing"
+ },
+ {
+  "reply": "Melodi Grand Prix. Got it. Here’s Two Spirits by Sander Sanchez.",
+  "seconds": 0.7454789876937866,
+  "song": "Two Spirits – Sander Sanchez (2026)",
+  "minutes": 20,
+  "queue": [
+   "Can U Feel It? – Late Runner (2026)",
+   "Før Vi Går Hjem (naughty version) – Søren Torpegaard Lund (2026)",
+   "Infinity – Sissal (2026)",
+   "Copenhagen Noir – Emil Otto (2026)",
+   "Touch My Love And Die – Myrkur (2026)",
+   "Roaring Heart – Lasse Skriver (2026)",
+   "Death Of Me – Ericka Jane (2026)"
+  ],
+  "said": "vindere af melodi grand prix",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "",
+  "queue": [],
+  "song": "Re-Sepp-Ten – VM Holdet (1986)",
+  "said": "re-sepp-ten",
+  "state": "playing",
+  "minutes": 0,
+  "seconds": 0.4812600612640381
+ },
+ {
+  "queue": [
+   "Hvalborg – Shu-bi-dua (1975)",
+   "Fed Rock – Shu-bi-dua (2010)",
+   "Den Røde Tråd – Shu-bi-dua (1990)",
+   "Står På En Alpetop – Shu-bi-dua (2010)",
+   "Minus Til Plus – Shu-bi-dua (1975)",
+   "Danmark – Shu-bi-dua (1990)",
+   "Sexchikane – Shu-bi-dua (1992)"
+  ],
+  "song": "Costa Kalundborg – Shu-bi-dua (1981)",
+  "reply": "Okay, Shu-bi-dua.",
+  "said": "shu-bi-dua men ikke vuggevise",
+  "minutes": 23,
+  "steps": [],
+  "seconds": 1.167214035987854,
+  "state": "playing"
+ },
+ {
+  "queue": [
+   "Danmark Det Er Jul – Nordstrøm (2008)",
+   "Muligvisvej – Bamse (2002)",
+   "Vi lover hinanden – Sanne Salomonsen, Nikolaj Steen (2005)",
+   "Vi Er Nissebanden – Nissebanden (2004)",
+   "Jul i Valhal – Martin Brygmann, Sarah West (2005)",
+   "Ludvig Og Julemanden – Søs Fenger (2011)",
+   "Så' Det Jul – Kim Larsen (2004)",
+   "Julefeber – Oh Land (2020)",
+   "Lille Messias – Anne Linnet (1989)"
+  ],
+  "said": "hvad skal vi høre til flæskesteg",
+  "song": "Når Sneen Falder – Thomas Helmig, Søs Fenger (1988)",
+  "state": "playing",
+  "steps": [],
+  "seconds": 0.888841986656189,
+  "minutes": 31,
+  "reply": "Something Christmassy, coming up. This one’s Når Sneen Falder, by Thomas Helmig."
+ },
+ {
+  "song": "Kajs Sang – Kaj og Andrea (1974)",
+  "minutes": 19,
+  "said": "godnatsang til min datter",
+  "reply": "Songs for kids, coming up. This one’s Kajs Sang, by Kaj og Andrea.",
+  "queue": [
+   "Fredes Sang – Alberte Winding (1993)",
+   "Spørge-Jørgen – Kim Larsen (2008)",
+   "Habba Habba Zoot Zoot – Mek Pek, Habbasutterne (2001)",
+   "Jeg Er En Glad Lille Cowboy – Titterne (2023)",
+   "Aben – Mek Pek And The Pek A Bil (1993)",
+   "Stop Den Lille Kænguru – Mek Pek, Habbasutterne (2003)",
+   "Hjulene På Bussen – Malene Fra Villa Violvej (2023)",
+   "Bim Bam Busse – Alberte Winding (2008)",
+   "Tingelingelater – Titterne (2023)"
+  ],
+  "steps": [],
+  "seconds": 1.4984999895095825,
+  "state": "playing"
+ },
+ {
+  "reply": "",
+  "seconds": 0.3076239824295044,
+  "song": "DER ER ET YNDIGT LAND (feat. Mumle & Saveus) – SIMON SIGER (2026)",
+  "minutes": 0,
+  "queue": [],
+  "said": "den danske nationalsang",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "Okay, jazz. This one’s So What, by Miles Davis.",
+  "queue": [
+   "I Fall In Love Too Easily – Chet Baker (1954)",
+   "Milestones – Miles Davis (1958)",
+   "Blue Train – John Coltrane (1958)",
+   "That Old Feeling – Chet Baker (1954)",
+   "Peace Piece – Bill Evans (1959)",
+   "The Girl from Ipanema – Stan Getz, João Gilberto (1964)",
+   "In a Sentimental Mood – Duke Ellington, John Coltrane (1963)"
+  ],
+  "song": "So What – Miles Davis (1959)",
+  "said": "play Nightcall by Kavinsky >> why are you playing this, i asked for jazz",
+  "state": "playing",
+  "minutes": 39,
+  "seconds": 3.5835609436035156
+ },
+ {
+  "queue": [],
+  "song": "",
+  "reply": "I’m here.",
+  "said": "hello? is this on?",
+  "minutes": 0,
+  "steps": [],
+  "seconds": 0.014222979545593262,
+  "state": "idle"
+ },
+ {
+  "queue": [],
+  "said": "please play 99 Luftballons in German",
+  "song": "99 Luftballons – Nena (1983)",
+  "state": "playing",
+  "steps": [],
+  "seconds": 0.25178003311157227,
+  "minutes": 0,
+  "reply": ""
+ },
+ {
+  "song": "WILDFLOWER – Billie Eilish (2024)",
+  "minutes": 28,
+  "said": "noget Billie Eilish måske?",
+  "reply": "Okay, Billie Eilish.",
+  "queue": [
+   "THE DINER – Billie Eilish (2024)",
+   "i love you – Billie Eilish (2019)",
+   "everything i wanted – Billie Eilish (2019)",
+   "CHIHIRO – Billie Eilish (2024)",
+   "bad guy – Billie Eilish (2019)",
+   "What Was I Made For? (From The Motion Picture \"Barbie\") – Billie Eilish (2023)",
+   "Your Power – Billie Eilish (2021)"
+  ],
+  "steps": [],
+  "seconds": 1.5761569738388062,
+  "state": "playing"
+ },
+ {
+  "reply": "Good call. This is Phillipa Soo, with The Schuyler Sisters.",
+  "seconds": 9.518846988677979,
+  "song": "The Schuyler Sisters – Phillipa Soo, Jasmine Cephas Jones, Leslie Odom, Jr., Original Broadway Cast of \"Hamilton\", Renée Elise Goldsberry (2015)",
+  "minutes": 25,
+  "queue": [
+   "Wait For It – Leslie Odom, Jr., Original Broadway Cast of \"Hamilton\" (2015)",
+   "Stay Alive (Reprise) – Lin-Manuel Miranda, Anthony Ramos, Phillipa Soo, Original Broadway Cast of \"Hamilton\" (2015)",
+   "You'll Be Back – Jonathan Groff, Original Broadway Cast of \"Hamilton\" (2015)",
+   "Farmer Refuted – Thayne Jasperson, Lin-Manuel Miranda, Original Broadway Cast of \"Hamilton\" (2015)",
+   "Yorktown (The World Turned Upside Down) – Original Broadway Cast of \"Hamilton\" (2015)",
+   "Helpless – Phillipa Soo, Original Broadway Cast of \"Hamilton\" (2015)",
+   "Non-Stop – Leslie Odom, Jr., Lin-Manuel Miranda, Phillipa Soo, Christopher Jackson, Original Broadway Cast of \"Hamilton\" & Renée Elise Goldsberry (2015)"
+  ],
+  "said": "the original cast recording of Hamilton please",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "",
+  "queue": [],
+  "song": "Dancing on My Own (Piano Version) – Flying Fingers (2022)",
+  "said": "Dancing On My Own piano version please",
+  "state": "playing",
+  "minutes": 0,
+  "seconds": 0.26663196086883545
+ },
+ {
+  "song": "Take Five – Dave Brubeck (1959)",
+  "reply": "Got it. One is next.",
+  "said": "play Take Five by Dave Brubeck >> after this play One by Metallica",
+  "minutes": 7,
+  "queue": [
+   "One – Metallica (1988)"
+  ],
+  "steps": [],
+  "state": "playing",
+  "seconds": 0.21336591243743896
+ },
+ {
+  "queue": [
+   "drikker med mig selv – Mille (2025)",
+   "La Danza – Branco, Gilli (2020)",
+   "Hørt Det Før – Anton Westerlin, Pil, Annika, Mille & Medina (2025)",
+   "Stolt – Annika, Lamin (2025)"
+  ],
+  "said": "play Dreams by Fleetwood Mac >> læg Vågner i nat på som den næste",
+  "song": "Dreams – Fleetwood Mac (1987)",
+  "state": "playing",
+  "steps": [],
+  "seconds": 3.2606550455093384,
+  "minutes": 12,
+  "reply": "drikker med mig selv is up next."
+ },
+ {
+  "song": "Dreams – Fleetwood Mac (1987)",
+  "minutes": 18,
+  "said": "play Dreams by Fleetwood Mac >> up next can we have some Outkast",
+  "reply": "Hey Ya! is up next.",
+  "queue": [
+   "Hey Ya! – Outkast (2003)",
+   "Money Trees (feat. Jay Rock) – Kendrick Lamar (2012)",
+   "Lost – Frank Ocean (2012)",
+   "Get Rich to This (feat. Big Boi & Backbone) – Goodie Mob (1999)"
+  ],
+  "steps": [],
+  "seconds": 3.7608420848846436,
+  "state": "playing"
+ },
+ {
+  "reply": "Got it. Hello is next.",
+  "seconds": 4.252767086029053,
+  "song": "Take Five – Dave Brubeck (1959)",
+  "minutes": 17,
+  "queue": [
+   "Hello – Adele (2015)",
+   "I'm Not The Only One – Sam Smith (2014)",
+   "Hello – Rockabye Baby! (2016)",
+   "Thinking Out Loud – Ed Sheeran (2014)"
+  ],
+  "said": "play Take Five by Dave Brubeck >> spil så Hello med Adele bagefter",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "Let’s start here. Here’s Do the Bossa Nova by Vapour Trails.",
+  "queue": [
+   "Dance (Disco Heat) – Sylvester (1989)",
+   "Mysterious Vibes – The Blackbyrds (1977)",
+   "Chic Cheer (2018 Remaster) – Chic (1978)",
+   "Vertigo / Relight My Fire – Dan Hartman (1979)",
+   "I.G.Y. – Donald Fagen (1982)",
+   "All the Small Things – blink-182 (1999)",
+   "Thunderstruck – AC/DC (1990)"
+  ],
+  "song": "Do the Bossa Nova – Vapour Trails (1979)",
+  "said": "play Fast Car by Tracy Chapman (paused) >> play",
+  "state": "playing",
+  "minutes": 38,
+  "seconds": 0.47502803802490234
+ },
+ {
+  "song": "Do the Bossa Nova – Vapour Trails (1979)",
+  "reply": "Let’s start here. Here’s Do the Bossa Nova by Vapour Trails.",
+  "said": "play Fast Car by Tracy Chapman (paused) >> fortsæt",
+  "minutes": 46,
+  "queue": [
+   "Move On Up – Destination (1979)",
+   "Dance (Disco Heat) – Sylvester (1989)",
+   "Mysterious Vibes – The Blackbyrds (1977)",
+   "Chic Cheer (2018 Remaster) – Chic (1978)",
+   "Vertigo / Relight My Fire – Dan Hartman (1979)",
+   "I.G.Y. – Donald Fagen (1982)",
+   "Be Thankful for What You've Got (David Todd Remix) – William DeVaughn (1974)"
+  ],
+  "steps": [],
+  "state": "playing",
+  "seconds": 0.8643929958343506
+ },
+ {
+  "queue": [
+   "All the Small Things – blink-182 (1999)",
+   "Thunderstruck – AC/DC (1990)",
+   "Would? – Alice In Chains (1992)",
+   "Self Esteem – The Offspring (1994)",
+   "Smells Like Teen Spirit – Nirvana (1991)",
+   "Killing In the Name – Rage Against the Machine (1992)",
+   "Everlong – Foo Fighters (1997)"
+  ],
+  "said": "play Fast Car by Tracy Chapman (paused) >> carry on where we left off",
+  "song": "Mr. Jones – Counting Crows (1993)",
+  "state": "playing",
+  "steps": [],
+  "seconds": 0.7528650760650635,
+  "minutes": 29,
+  "reply": "Let’s start here. This is Counting Crows, with Mr. Jones."
+ },
+ {
+  "reply": "Let’s start here. This is The Offspring, with Self Esteem.",
+  "seconds": 0.8597660064697266,
+  "minutes": 27,
+  "steps": [],
+  "state": "playing",
+  "queue": [
+   "Thunderstruck – AC/DC (1990)",
+   "Mr. Jones – Counting Crows (1993)",
+   "Celebrity Skin – Hole (1998)",
+   "All the Small Things – blink-182 (1999)",
+   "Everlong – Foo Fighters (1997)",
+   "Smells Like Teen Spirit – Nirvana (1991)",
+   "Hard To Handle – The Black Crowes (1990)"
+  ],
+  "said": "play Fast Car by Tracy Chapman (paused) >> okay we're back keep playing",
+  "song": "Self Esteem – The Offspring (1994)"
+ },
+ {
+  "reply": "Italian pop for cooking it is. I’ll stop in 11 minutes. This is Toto Cutugno, with L'italiano.",
+  "seconds": 3.554076075553894,
+  "song": "L'italiano – Toto Cutugno (1982)",
+  "minutes": 6,
+  "queue": [
+   "Love In Portofino – Fred Buscaglione (1955)",
+   "Tanti Auguri – Raffaella Carrà (1993)"
+  ],
+  "said": "eleven minutes of Italian pop for the pasta",
+  "steps": [],
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "reply": "Okay, jazz. I’ll stop at 8:10. This one’s So What, by Miles Davis.",
+  "queue": [
+   "St. Thomas – Sonny Rollins (1956)",
+   "Milestones – Miles Davis (1958)",
+   "I Fall In Love Too Easily – Chet Baker (1954)",
+   "That Old Feeling – Chet Baker (1954)",
+   "Bouncin' With Bud – Bud Powell (1951)"
+  ],
+  "song": "So What – Miles Davis (1959)",
+  "said": "jazz until 8:10",
+  "state": "playing",
+  "minutes": 22,
+  "seconds": 1.5710968971252441
+ },
+ {
+  "said": "en halv times stille klavermusik",
+  "minutes": 28,
+  "state": "playing",
+  "reply": "Okay, mellow piano. I’ll stop in 30 minutes. This one’s Nun ruhen alle Wälder, BWV 392, by Víkingur Ólafsson.",
+  "queue": [
+   "Adieux – Ludovico Einaudi (2024)",
+   "Air on the G String (Arr. Ólafsson for Piano from Orchestral Suite No. 3, BWV 1068) – Víkingur Ólafsson (2026)",
+   "My Friend the Forest – Nils Frahm (2018)",
+   "Near Light – Ólafur Arnalds (2011)",
+   "Peace Piece – Bill Evans (1959)",
+   "The Avenue – Harold Budd (2003)",
+   "C-Jam Blues – Oscar Peterson (1963)"
+  ],
+  "song": "Nun ruhen alle Wälder, BWV 392 (Performed on Piano) – Víkingur Ólafsson (2026)",
+  "steps": [],
+  "seconds": 1.7600109577178955
+ },
+ {
+  "said": "rolig musik indtil jeg sover",
+  "queue": [
+   "Brussel – Guy Van Nueten (2025)",
+   "saman – Ólafur Arnalds (2018)",
+   "Rhubarb Rose – Nils Holst (2026)",
+   "Barcelona – Sergio Díaz De Rojas (2025)",
+   "Helios (Andante Piano Sessions) – Tommaso Farinetti (2026)",
+   "The Nature of Chiron – Lindsey Ray (2026)",
+   "Solace – Vivian Roost (2026)",
+   "We Contain Multitudes – John Lenehan (2026)",
+   "Candleverse – Luna Acantha (2026)",
+   "Passing Light – Eldrin (2026)",
+   "Celeste Divine – Martes Fiore (2026)",
+   "Gardenia – The Piano Herbarium (2026)",
+   "Zephyr – Quentin Noire (2026)",
+   "Echo Eyes – Solus Vir, Piano Spells (2026)",
+   "The Space Between – Les Moray (2026)",
+   "Rained – Empty Portraits (2026)"
+  ],
+  "steps": [],
+  "seconds": 0.10860300064086914,
+  "reply": "Calm songs. Got it. I’ll stop in 45 minutes. Sleep well. Here’s Memory One by Ludovico Einaudi.",
+  "song": "Memory One – Ludovico Einaudi (2026)",
+  "state": "playing",
+  "minutes": 40
+ },
+ {
+  "reply": "Some film score, then. I’ll stop in 9 minutes. Here’s The Hanging Tree by James Newton Howard.",
+  "seconds": 2.092298984527588,
+  "minutes": 5,
+  "steps": [],
+  "state": "playing",
+  "queue": [
+   "Mary's Theme – Stelvio Cipriani (1969)",
+   "American Beauty – Thomas Newman (2000)"
+  ],
+  "said": "I have nine minutes until the train play something cinematic",
+  "song": "The Hanging Tree – James Newton Howard (2014)"
+ },
+ {
+  "reply": "That’s Hello, by Adele.",
+  "seconds": 0.2683069705963135,
+  "song": "",
+  "minutes": 0,
+  "queue": [],
+  "said": "what song goes hello from the other side",
+  "steps": [],
+  "state": "idle"
+ },
+ {
+  "steps": [],
+  "reply": "It’s “kiss the sky”, but I like yours better. Here’s Purple Haze by The Jimi Hendrix Experience.",
+  "queue": [],
+  "song": "Purple Haze – The Jimi Hendrix Experience (1967)",
+  "said": "play the song that goes excuse me while I kiss this guy",
+  "state": "playing",
+  "minutes": 0,
+  "seconds": 0.21354198455810547
+ },
+ {
+  "said": "the words sound like hold me closer Tony Danza what is it",
+  "minutes": 0,
+  "state": "idle",
+  "reply": "It’s “tiny dancer”, but I like yours better. That’s Tiny Dancer, by Elton John.",
+  "queue": [],
+  "song": "",
+  "steps": [],
+  "seconds": 0.2183830738067627
+ },
+ {
+  "said": "find the one with mama just killed a man in it",
+  "queue": [],
+  "steps": [],
+  "seconds": 0.24080204963684082,
+  "reply": "That’s Bohemian Rhapsody, by Queen.",
+  "song": "",
+  "state": "idle",
+  "minutes": 0
+ },
+ {
+  "reply": "I can’t follow a hum yet. Tell me a few of the words, or where you heard it.",
+  "seconds": 0.013990998268127441,
+  "minutes": 0,
+  "steps": [],
+  "state": "idle",
+  "queue": [],
+  "said": "daaaaa da da dum da dum what's that",
+  "song": ""
+ },
+ {
+  "queue": [],
+  "said": "it goes 🥁🥁👏 🥁🥁👏",
+  "song": "We Will Rock You – Queen (1977)",
+  "state": "playing",
+  "reply": "",
+  "minutes": 0,
+  "steps": [],
+  "seconds": 0.28755807876586914
+ },
+ {
+  "steps": [],
+  "reply": "There was nothing before this.",
+  "queue": [],
+  "song": "Dreams – Fleetwood Mac (1987)",
+  "said": "play Dreams by Fleetwood Mac >> which one did I just skip",
+  "state": "playing",
+  "minutes": 0,
+  "seconds": 0.015252947807312012
+ },
+ {
+  "said": "what did we listen to last Christmas",
+  "minutes": 0,
+  "state": "idle",
+  "reply": "That’s not in what I’ve kept. I only know what played here, for as long as you let me keep it.",
+  "queue": [],
+  "song": "",
+  "steps": [],
+  "seconds": 0.012320995330810547
+ },
+ {
+  "said": "play liked songs starting at Dreams",
+  "queue": [],
+  "steps": [],
+  "seconds": 0.01736605167388916,
+  "reply": "I can’t find that one among your liked songs.",
+  "song": "",
+  "state": "idle",
+  "minutes": 0
+ },
+ {
+  "reply": "Okay, no Fleetwood Mac for now. This is *NSYNC, with Bye Bye Bye.",
+  "seconds": 0.5278940200805664,
+  "minutes": 24,
+  "steps": [],
+  "state": "playing",
+  "queue": [
+   "Music – Madonna (2000)",
+   "Sports car – Tate McRae (2025)",
+   "Oops!…I Did It Again – Britney Spears (2000)",
+   "DtMF – Bad Bunny (2025)",
+   "Ordinary – Alex Warren (2024)",
+   "Santeria – Sublime (1996)",
+   "Wonderwall (Remastered) – Oasis (1995)"
+  ],
+  "said": "play Dreams by Fleetwood Mac >> no more of this artist tonight",
+  "song": "Bye Bye Bye – *NSYNC (2000)"
+ },
+ {
+  "queue": [
+   "What's Going On – Marvin Gaye (1971)",
+   "(Sittin' on) The Dock of the Bay [2020 Remaster] – Otis Redding (1968)",
+   "Let's Stay Together – Al Green (1971)",
+   "Lovely Day – Bill Withers (1977)",
+   "Superstition – Stevie Wonder (1972)",
+   "I Heard It Through the Grapevine – Marvin Gaye (1968)",
+   "My Girl – The Temptations (1964)"
+  ],
+  "said": "play Take Five by Dave Brubeck >> never play this track again",
+  "song": "I'll Be Around – The Spinners (1972)",
+  "state": "playing",
+  "reply": "Okay, no more Take Five. This one’s I'll Be Around, by The Spinners.",
+  "minutes": 24,
+  "steps": [],
+  "seconds": 0.8713910579681396
+ },
+ {
+  "steps": [],
+  "reply": "Okay, no more Fleetwood Mac. This is Alex Warren, with Ordinary.",
+  "queue": [
+   "DtMF – Bad Bunny (2025)",
+   "Man I Need – Olivia Dean (2025)",
+   "Sports car – Tate McRae (2025)",
+   "Oops!…I Did It Again – Britney Spears (2000)",
+   "Bye Bye Bye – *NSYNC (2000)",
+   "Music – Madonna (2000)",
+   "Messy – ROSÉ (2025)"
+  ],
+  "song": "Ordinary – Alex Warren (2024)",
+  "said": "play Dreams by Fleetwood Mac >> block this artist",
+  "state": "playing",
+  "minutes": 23,
+  "seconds": 0.7345370054244995
+ },
+ {
+  "said": "play Take Five by Dave Brubeck >> nej den med Dave Brubeck",
+  "minutes": 0,
+  "state": "playing",
+  "reply": "",
+  "queue": [],
+  "song": "Take Five – Dave Brubeck (1959)",
+  "steps": [],
+  "seconds": 0.01927506923675537
+ },
+ {
+  "said": "play Dreams by Fleetwood Mac >> the album, not the song",
+  "queue": [
+   "Don't Stop – Fleetwood Mac (1976)",
+   "Go Your Own Way – Fleetwood Mac (1977)",
+   "Hold Me – Fleetwood Mac (1982)",
+   "Everywhere – Fleetwood Mac (1987)",
+   "Gypsy – Fleetwood Mac (1982)",
+   "You Make Loving Fun – Fleetwood Mac (1977)",
+   "As Long As You Follow – Fleetwood Mac (1988)",
+   "Dreams – Fleetwood Mac (1987)",
+   "Say You Love Me – Fleetwood Mac (1975)",
+   "Tusk – Fleetwood Mac (1979)",
+   "Little Lies – Fleetwood Mac (1987)",
+   "Sara – Fleetwood Mac (1979)",
+   "Big Love – Fleetwood Mac (1987)",
+   "Over My Head – Fleetwood Mac (1975)",
+   "No Questions Asked – Fleetwood Mac (1988)"
+  ],
+  "steps": [],
+  "seconds": 0.5566949844360352,
+  "reply": "This is Greatest Hits, by Fleetwood Mac.",
+  "song": "Rhiannon – Fleetwood Mac (1975)",
+  "state": "playing",
+  "minutes": 60
+ },
+ {
+  "reply": "Close to Enjoy the Silence, then. This one’s Policy of Truth, by Depeche Mode.",
+  "seconds": 1.3901070356369019,
+  "minutes": 40,
+  "steps": [],
+  "state": "playing",
+  "queue": [
+   "Dirty Sticky Floors – Dave Gahan (2003)",
+   "In a Manner of Speaking – Martin Gore (1989)",
+   "Lullaby – The Cure (1989)",
+   "Bizarre Love Triangle – New Order (1986)",
+   "Serious – Duran Duran (1990)",
+   "Domino Dancing – Pet Shop Boys (1988)",
+   "Blue Savannah – Erasure (1990)",
+   "Woman In Chains (feat. Oleta Adams) – Tears for Fears (1989)",
+   "Crying In the Rain (2015 Remastered) – a-ha (1990)"
+  ],
+  "said": "songs like Enjoy the Silence but don't play it",
+  "song": "Policy of Truth – Depeche Mode (1990)"
+ },
+ {
+  "queue": [
+   "Celebrity Skin – Hole (1998)",
+   "All the Small Things – blink-182 (1999)",
+   "Thunderstruck – AC/DC (1990)",
+   "Would? – Alice In Chains (1992)",
+   "Self Esteem – The Offspring (1994)",
+   "Smells Like Teen Spirit – Nirvana (1991)",
+   "Killing In the Name – Rage Against the Machine (1992)"
+  ],
+  "said": "play music",
+  "song": "Mr. Jones – Counting Crows (1993)",
+  "state": "playing",
+  "reply": "Let’s start here. Here’s Mr. Jones by Counting Crows.",
+  "minutes": 28,
+  "steps": [],
+  "seconds": 1.4288270473480225
+ },
+ {
+  "song": "Vertigo / Relight My Fire – Dan Hartman (1979)",
+  "steps": [],
+  "said": "overrask mig",
+  "state": "playing",
+  "seconds": 0.4640439748764038,
+  "reply": "Let’s start here. This one’s Vertigo / Relight My Fire, by Dan Hartman.",
+  "queue": [
+   "Dance (Disco Heat) – Sylvester (1989)",
+   "Mysterious Vibes – The Blackbyrds (1977)",
+   "Chic Cheer (2018 Remaster) – Chic (1978)",
+   "Be Thankful for What You've Got (David Todd Remix) – William DeVaughn (1974)",
+   "I.G.Y. – Donald Fagen (1982)",
+   "Everlong – Foo Fighters (1997)",
+   "Thunderstruck – AC/DC (1990)"
+  ],
+  "minutes": 37
+ },
+ {
+  "said": "what should we listen to",
+  "minutes": 29,
+  "state": "playing",
+  "reply": "Let’s start here. Here’s Wonderwall by Oasis.",
+  "queue": [
+   "Closer – Nine Inch Nails (1994)",
+   "Self Esteem – The Offspring (1994)",
+   "Thunderstruck – AC/DC (1990)",
+   "Mr. Jones – Counting Crows (1993)",
+   "Celebrity Skin – Hole (1998)",
+   "All the Small Things – blink-182 (1999)",
+   "Everlong – Foo Fighters (1997)"
+  ],
+  "song": "Wonderwall (Remastered) – Oasis (1995)",
+  "steps": [],
+  "seconds": 0.7616699934005737
+ },
+ {
+  "said": "instrumental samba with no percussion solos",
+  "queue": [
+   "Casa de Bamba – Martinho da Vila (1996)",
+   "Coisinha do Pai – Beth Carvalho (1979)",
+   "Tudo É Magnífico – Elizeth Cardoso (1972)",
+   "Tudo Está No Seu Lugar – Benito Di Paula (1998)",
+   "Figa De Guiné – Alcione (1978)",
+   "Agoniza Mas Não Morre – Beth Carvalho (1978)",
+   "Canta Canta, Minha Gente – Martinho da Vila (1974)"
+  ],
+  "steps": [],
+  "seconds": 2.4785150289535522,
+  "reply": "I couldn’t find any without singing. This is samba all the same. This one’s Não Deixe O Samba Morrer, by Alcione.",
+  "song": "Não Deixe O Samba Morrer – Alcione (1975)",
+  "state": "playing",
+  "minutes": 20
+ },
+ {
+  "state": "playing",
+  "song": "Warrior//Worrier – Outlandish (2012)",
+  "said": "dansk rap uden bandeord",
+  "reply": "Danish hip hop it is. This is Outlandish, with Warrior//Worrier.",
+  "minutes": 25,
+  "seconds": 2.0385689735412598,
+  "queue": [
+   "Tidligt Op – Gilli (2016)",
+   "Ibiza (feat. B.O.C) – Benny Jamz, Gilli, Kesi (2021)",
+   "Hensigt – Artigeardit (2022)",
+   "Tænker Ik På Andre – Suspekt, Uro (2024)",
+   "Aicha – Outlandish (2002)",
+   "Knokler Hårdt – Gilli (2014)",
+   "Ivrig – Artigeardit (2026)"
+  ],
+  "steps": []
+ },
+ {
+  "queue": [
+   "Rylynn – Andy McKee (2006)",
+   "It's Never Too Late – Tommy Emmanuel (2015)",
+   "Game of Thrones Theme – Sungha Jung (2019)",
+   "Hide and Seek – Antoine Dufour (2010)",
+   "Grace – Calum Graham, Antoine Dufour (2019)",
+   "For My Father – Andy McKee (2006)",
+   "Story of My Life – Sungha Jung (2019)"
+  ],
+  "said": "guitar music with zero drums or vocals",
+  "song": "Classical Gas (Live) – Tommy Emmanuel (2005)",
+  "state": "playing",
+  "reply": "Here’s guitar. I don’t think anybody sings on it. This one’s Classical Gas, by Tommy Emmanuel.",
+  "minutes": 31,
+  "steps": [],
+  "seconds": 3.040776014328003
+ },
+ {
+  "song": "Memory One – Ludovico Einaudi (2026)",
+  "steps": [],
+  "said": "something calm",
+  "state": "playing",
+  "seconds": 0.45863497257232666,
+  "reply": "Okay, calm songs. This is Ludovico Einaudi, with Memory One.",
+  "queue": [
+   "Brussel – Guy Van Nueten (2025)",
+   "saman – Ólafur Arnalds (2018)",
+   "Rhubarb Rose – Nils Holst (2026)",
+   "Barcelona – Sergio Díaz De Rojas (2025)",
+   "Helios (Andante Piano Sessions) – Tommaso Farinetti (2026)",
+   "The Nature of Chiron – Lindsey Ray (2026)",
+   "Solace – Vivian Roost (2026)",
+   "We Contain Multitudes – John Lenehan (2026)",
+   "Candleverse – Luna Acantha (2026)"
+  ],
+  "minutes": 22
+ },
+ {
+  "said": "happy music",
+  "minutes": 26,
+  "state": "playing",
+  "reply": "Happy songs, coming up. This one’s Man I Need, by Olivia Dean.",
+  "queue": [
+   "Feel It Still – Portugal. The Man (2017)",
+   "Rolling In the Deep – Adele (2010)",
+   "Babydoll – Jamie Miller (2026)",
+   "A Bar Song (Tipsy) – Shaboozey (2024)",
+   "I Ain't Worried – OneRepublic (2022)",
+   "Lush Life – Zara Larsson (2017)",
+   "Remember – Becky Hill, David Guetta (2021)",
+   "High Hopes – Panic! At the Disco (2018)",
+   "Stargazing – Myles Smith (2024)"
+  ],
+  "song": "Man I Need – Olivia Dean (2025)",
+  "steps": [],
+  "seconds": 0.7448899745941162
+ },
+ {
+  "said": "noget glad musik",
+  "queue": [
+   "Feel It Still – Portugal. The Man (2017)",
+   "Rolling In the Deep – Adele (2010)",
+   "Babydoll – Jamie Miller (2026)",
+   "A Bar Song (Tipsy) – Shaboozey (2024)",
+   "I Ain't Worried – OneRepublic (2022)",
+   "Lush Life – Zara Larsson (2017)",
+   "Remember – Becky Hill, David Guetta (2021)",
+   "High Hopes – Panic! At the Disco (2018)",
+   "Stargazing – Myles Smith (2024)"
+  ],
+  "steps": [],
+  "seconds": 1.3797730207443237,
+  "reply": "Okay, happy songs. This is Olivia Dean, with Man I Need.",
+  "song": "Man I Need – Olivia Dean (2025)",
+  "state": "playing",
+  "minutes": 26
+ },
+ {
+  "state": "playing",
+  "song": "I Love You, I'm Sorry – Gracie Abrams (2024)",
+  "said": "play something sad",
+  "reply": "Sad songs. Got it. Here’s I Love You, I'm Sorry by Gracie Abrams.",
+  "minutes": 31,
+  "seconds": 0.10977602005004883,
+  "queue": [
+   "stupid song – Olivia Rodrigo (2026)",
+   "chaotic – Tate McRae (2022)",
+   "Hit the Wall – Gracie Abrams (2026)",
+   "Revolving door – Tate McRae (2025)",
+   "Die On This Hill – SIENNA SPIRO (2025)",
+   "Mr. Know It All – Teddy Swims (2026)",
+   "Patient Zero – Taylor Swift (2026)",
+   "hate that i made you love me – Ariana Grande (2026)",
+   "the cure – Olivia Rodrigo (2026)"
+  ],
+  "steps": []
+ },
+ {
+  "queue": [
+   "Summer of '69 – Bryan Adams (1984)",
+   "Sweet Child O' Mine – Guns N' Roses (1987)",
+   "Where the Streets Have No Name – U2 (1987)",
+   "Livin' On a Prayer – Bon Jovi (1986)",
+   "Pour Some Sugar On Me – Def Leppard (1987)",
+   "Back In Black – AC/DC (1980)",
+   "Wanted Dead or Alive – Bon Jovi (1986)",
+   "Dude (Looks Like a Lady) – Aerosmith (1987)",
+   "Little Lies (2017 Remaster) – Fleetwood Mac (1987)"
+  ],
+  "said": "music from the 80s",
+  "song": "Don't Stop Believin'  (2022 Remaster) – Journey (1981)",
+  "state": "playing",
+  "reply": "Okay, 80s hits. This is Journey, with Don't Stop Believin'.",
+  "minutes": 41,
+  "steps": [],
+  "seconds": 1.2227219343185425
+ },
+ {
+  "state": "playing",
+  "said": "danish music",
+  "song": "Det Er Mig Der Står Herude Og Banker På – Thomas Helmig (1988)",
+  "queue": [
+   "Vilde Kaniner – Gnags (1984)",
+   "Jeg Vil La' Lyset Brænde – Ray Dee Ohh (1990)",
+   "Alt Hvad Hun Ville Var At Danse – TV-2 (1988)",
+   "Tusind Stykker – Anne Linnet (1988)",
+   "Magi I Luften – Halberg - Larsen (1984)",
+   "Dagen Før – Kim Larsen (1988)",
+   "Kom Tilbage Nu – Danseorkestret (2014)"
+  ],
+  "minutes": 28,
+  "reply": "Some Danish music, then. This is Thomas Helmig.",
+  "steps": [],
+  "seconds": 1.3954739570617676
+ },
+ {
+  "said": "something upbeat",
+  "minutes": 26,
+  "state": "playing",
+  "reply": "Okay, upbeat songs. This is Olivia Dean, with Man I Need.",
+  "queue": [
+   "Feel It Still – Portugal. The Man (2017)",
+   "Rolling In the Deep – Adele (2010)",
+   "Babydoll – Jamie Miller (2026)",
+   "A Bar Song (Tipsy) – Shaboozey (2024)",
+   "I Ain't Worried – OneRepublic (2022)",
+   "Lush Life – Zara Larsson (2017)",
+   "Remember – Becky Hill, David Guetta (2021)",
+   "High Hopes – Panic! At the Disco (2018)",
+   "Stargazing – Myles Smith (2024)"
+  ],
+  "song": "Man I Need – Olivia Dean (2025)",
+  "steps": [],
+  "seconds": 0.3492649793624878
+ },
+ {
+  "said": "shu-bi-dua",
+  "queue": [
+   "Krig og Fred – Shu-bi-dua (1975)",
+   "Stærk Tobak – Shu-bi-dua (2010)",
+   "Askepot – Shu-bi-dua (1975)",
+   "Fed Rock – Shu-bi-dua (2010)",
+   "Sexchikane – Shu-bi-dua (1992)",
+   "Vuffeli-Vov – Shu-bi-dua (1975)",
+   "Mary Boy Child – Shu-bi-dua (1993)"
+  ],
+  "steps": [],
+  "seconds": 0.9673929214477539,
+  "reply": "Okay, Shu-bi-dua.",
+  "song": "Costa Kalundborg – Shu-bi-dua (1981)",
+  "state": "playing",
+  "minutes": 24
+ },
+ {
+  "state": "playing",
+  "song": "Little Things – ABBA (2021)",
+  "said": "abba",
+  "reply": "Okay, ABBA.",
+  "minutes": 27,
+  "seconds": 1.5413569211959839,
+  "queue": [
+   "Under Attack – ABBA (1982)",
+   "Mamma Mia – ABBA (1975)",
+   "Thank You for the Music – ABBA (1977)",
+   "Fernando – ABBA (1976)",
+   "Super Trouper – ABBA (1980)",
+   "Angel Eyes – ABBA (1979)",
+   "SOS – ABBA (1975)"
+  ],
+  "steps": []
+ },
+ {
+  "queue": [
+   "Links 2 3 4 – Rammstein (2001)",
+   "Zeit – Rammstein (2022)",
+   "Dicke Titten – Rammstein (2022)",
+   "Amerika – Rammstein (2004)",
+   "Mein Teil – Rammstein (2004)",
+   "Sehnsucht (Live in Mexico City) – Rammstein (2026)",
+   "Deutschland – Rammstein (2019)"
+  ],
+  "said": "rammstein",
+  "song": "Mein Herz brennt – Rammstein (2001)",
+  "state": "playing",
+  "reply": "Okay, Rammstein.",
+  "minutes": 30,
+  "steps": [],
+  "seconds": 1.1003259420394897
+ },
+ {
+  "state": "playing",
+  "said": "songs like nightcall",
+  "song": "Pacific Coast Highway – Kavinsky (2010)",
+  "queue": [
+   "Moth To A Flame – Swedish House Mafia, The Weeknd (2021)",
+   "Get Lucky – Daft Punk, Pharrell Williams, Nile Rodgers (2013)",
+   "Neverender – Justice, Tame Impala (2024)",
+   "A Real Hero (feat. Electric Youth) – College (2010)",
+   "Redline – Lazerhawk (2010)",
+   "Opr – Gesaffelstein (2011)",
+   "Le Perv – Carpenter Brut (2013)",
+   "Fall (Remixed by M83 vs. Big Black Delta) – M83, Big Black Delta, Daft Punk (2011)",
+   "Tech Noir – GUNSHIP (2015)"
+  ],
+  "minutes": 40,
+  "reply": "Close to Nightcall, then. This is Kavinsky, with Pacific Coast Highway.",
+  "steps": [],
+  "seconds": 0.47922492027282715
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "something like bohemian rhapsody",
+  "song": "Killer Queen – Queen (1974)",
+  "seconds": 0.9114170074462891,
+  "reply": "Close to Bohemian Rhapsody, then. This one’s Killer Queen, by Queen.",
+  "queue": [
+   "Love Me Like There's No Tomorrow (Special Edition) – Freddie Mercury (1985)",
+   "Goodbye Yellow Brick Road (2014 Remaster) – Elton John (1973)",
+   "Let It Be – The Beatles (1970)",
+   "Sweet Emotion – Aerosmith (1975)",
+   "T.N.T. – AC/DC (1975)",
+   "Driven By You – Brian May (1991)",
+   "Sweet Child O' Mine – Guns N' Roses (1987)",
+   "Piano Man – Billy Joel (1973)",
+   "Life On Mars? – David Bowie (1971)"
+  ],
+  "minutes": 38
+ },
+ {
+  "said": "it's my birthday",
+  "queue": [],
+  "steps": [],
+  "seconds": 0.21821105480194092,
+  "reply": "Happy birthday!",
+  "song": "Happy Birthday – Stevie Wonder (1980)",
+  "state": "playing",
+  "minutes": 0
+ },
+ {
+  "state": "playing",
+  "song": "Du Gamla, Du Fria - National Anthem of the Kingdom of Sweden – Berlin Philharmonic, Herbert von Karajan (2004)",
+  "said": "the swedish national anthem",
+  "reply": "",
+  "minutes": 0,
+  "seconds": 0.3054490089416504,
+  "queue": [],
+  "steps": []
+ },
+ {
+  "queue": [],
+  "said": "dancing in the dark",
+  "song": "Dancing In the Dark – Bruce Springsteen (1984)",
+  "state": "playing",
+  "reply": "",
+  "minutes": 0,
+  "steps": [],
+  "seconds": 0.3107180595397949
+ },
+ {
+  "state": "idle",
+  "said": "godt nytår",
+  "song": "",
+  "queue": [],
+  "minutes": 0,
+  "reply": "Happy New Year. What’s the first song going to be?",
+  "steps": [],
+  "seconds": 0.009190082550048828
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "noget til nytårsaften",
+  "song": "APT. – ROSÉ, Bruno Mars (2024)",
+  "seconds": 1.0214020013809204,
+  "reply": "Okay, New Year’s Eve. This is ROSÉ, with APT.",
+  "queue": [
+   "A Bar Song (Tipsy) – Shaboozey (2024)",
+   "Don't Stop The Music – Rihanna (2007)",
+   "Uptown Funk (feat. Bruno Mars) – Mark Ronson (2014)",
+   "No Scrubs – TLC (1999)",
+   "Good Luck, Babe! – Chappell Roan (2024)",
+   "Younger (Kygo Remix / Bonus Track) – Seinabo Sey (2013)",
+   "Lil Boo Thang – Paul Russell (2023)",
+   "Dance The Night – Dua Lipa (2023)",
+   "Water – Tyla (2023)"
+  ],
+  "minutes": 33
+ },
+ {
+  "said": "play Yellow by Coldplay >> i don't like coldplay anymore",
+  "queue": [],
+  "steps": [],
+  "seconds": 0.016301989555358887,
+  "reply": "Okay, I’ve forgotten that you like Coldplay.",
+  "song": "Yellow – Coldplay (2000)",
+  "state": "playing",
+  "minutes": 0
+ },
+ {
+  "queue": [
+   "We Don't Talk About Bruno – Carolina Gaitán - La Gaita, Mauro Castillo, Adassa, Rhenzy Feliz, Diane Guerrero, Stephanie Beatriz, Encanto - Cast (2021)",
+   "Try Everything – Shakira (2016)",
+   "De Skøre Knogler – Popsi og Krelle (2023)",
+   "If You're Happy And You Know It – Peachy Keen (2022)",
+   "Fredes Sang – Alberte Winding (1993)",
+   "Zoo – Shakira (2025)",
+   "Head, Shoulders, Knees And Toes – CoComelon (2025)",
+   "Nana (Remastered) – Sebastian (1987)",
+   "ABC's Song – Mellodees (2020)"
+  ],
+  "song": "You're Welcome – Dwayne Johnson (2026)",
+  "said": "kids disco",
+  "steps": [],
+  "state": "playing",
+  "minutes": 24,
+  "seconds": 1.0487079620361328,
+  "reply": "A party for the kids, coming up. This one’s You're Welcome, by Dwayne Johnson."
+ },
+ {
+  "queue": [
+   "Olivia – Rasmus Seebach (2013)",
+   "Alle Mine Veninder – Rune Rask, Medina (2026)",
+   "Lille Store Verden – Rasmus Seebach (2015)",
+   "Málaga – Thomas Helmig (2006)",
+   "Kun For Mig – Medina (2008)",
+   "Er der nogen i himlen? – Danser Med Drenge (2000)",
+   "Jeg Ka' Rigtig Godt Li' Dig – Ida Laurberg, andreas odbjerg (2023)"
+  ],
+  "said": "🇩🇰",
+  "song": "den lørdag nat – andreas odbjerg, Søren Torpegaard Lund (2026)",
+  "state": "playing",
+  "reply": "Some Danish music, then. Here’s den lørdag nat by andreas odbjerg.",
+  "minutes": 27,
+  "steps": [],
+  "seconds": 0.8965349197387695
+ },
+ {
+  "state": "playing",
+  "said": "🎄",
+  "song": "All I Want for Christmas Is You – Mariah Carey (1994)",
+  "queue": [
+   "Underneath the Tree – Kelly Clarkson (2013)",
+   "Last Christmas – Wham! (1984)",
+   "Santa Tell Me – Ariana Grande (2013)",
+   "It's Beginning to Look a Lot like Christmas – Michael Bublé (2011)",
+   "Feliz Navidad – José Feliciano (2018)",
+   "Merry Christmas Everyone – Shakin' Stevens (1985)",
+   "My Only Wish (This Year) – Britney Spears (2000)",
+   "Snowman – Sia (2017)",
+   "Merry Xmas Everybody – Slade (1973)"
+  ],
+  "minutes": 32,
+  "reply": "Christmas songs. Got it. Here’s All I Want for Christmas Is You by Mariah Carey.",
+  "steps": [],
+  "seconds": 0.9825989007949829
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "play Nightcall by Kavinsky >> ⏭️",
+  "song": "Say My Name – Destiny's Child (1999)",
+  "seconds": 0.48682701587677,
+  "reply": "Let’s start here. This one’s Say My Name, by Destiny's Child.",
+  "queue": [
+   "Thong Song – Sisqó (1999)",
+   "Country Grammar (Hot Shit) – Nelly (2000)",
+   "Golden – HUNTR/X, EJAE, AUDREY NUNA, REI AMI, KPop Demon Hunters Cast (2025)",
+   "Music – Madonna (2000)",
+   "Bye Bye Bye – *NSYNC (2000)",
+   "Self Esteem – The Offspring (1994)",
+   "Mr. Jones – Counting Crows (1993)"
+  ],
+  "minutes": 28
+ },
+ {
+  "said": "one song from every decade since the sixties",
+  "queue": [
+   "American Pie (Single Version) – Don Mclean (1971)",
+   "Don't Stop Believin'  (2022 Remaster) – Journey (1981)",
+   "I Want It That Way – Backstreet Boys (1999)",
+   "Praying – Kesha (2017)"
+  ],
+  "steps": [],
+  "seconds": 1.0373679399490356,
+  "reply": "One from every decade, starting in the 60s. This one’s Last Train to Clarksville, by The Monkees.",
+  "song": "Last Train to Clarksville – The Monkees (1966)",
+  "state": "playing",
+  "minutes": 20
+ },
+ {
+  "queue": [
+   "I Fall In Love Too Easily – Chet Baker (1954)",
+   "Milestones – Miles Davis (1958)",
+   "Blue Train – John Coltrane (1958)",
+   "That Old Feeling – Chet Baker (1954)",
+   "Born Slippy (Nuxx) – Underworld (2003)",
+   "Low Life – Robert Hood (2018)",
+   "At Les – Carl Craig (1997)",
+   "The Bells – Jeff Mills (2012)",
+   "Spastik – Plastikman (1994)",
+   "Science Fiction – Carl Craig (2005)",
+   "SH-101 – Robert Hood (1994)"
+  ],
+  "song": "So What – Miles Davis (1959)",
+  "said": "start with jazz and end with techno",
+  "steps": [],
+  "state": "playing",
+  "minutes": 66,
+  "seconds": 3.024214029312134,
+  "reply": "Jazz first, then techno. Here’s So What by Miles Davis."
+ },
+ {
+  "queue": [
+   "\"Heroes\" (2017 Remaster) – David Bowie (1977)",
+   "Under Pressure (feat. David Bowie) – Queen (1981)",
+   "Starman (2012 Remaster) – David Bowie (1972)",
+   "Another One Bites The Dust – Queen (1980)",
+   "Space Oddity (2015 Remaster) – David Bowie (1969)",
+   "Don't Stop Me Now – Queen (1978)",
+   "Life On Mars? – David Bowie (1971)",
+   "We Are The Champions – Queen (1977)",
+   "Modern Love – David Bowie (1983)",
+   "We Will Rock You – Queen (1977)",
+   "Lazarus – David Bowie (2015)",
+   "Radio Ga Ga – Queen (1984)",
+   "Ziggy Stardust (2012 Remaster) – David Bowie (1972)",
+   "Crazy Little Thing Called Love – Queen (1980)",
+   "Let's Dance – David Bowie (1983)"
+  ],
+  "said": "a mix of queen and david bowie",
+  "song": "Bohemian Rhapsody – Queen (1975)",
+  "state": "playing",
+  "reply": "Queen and David Bowie, taking turns.",
+  "minutes": 66,
+  "steps": [],
+  "seconds": 1.1894780397415161
+ },
+ {
+  "state": "playing",
+  "said": "music for a rainy sunday",
+  "song": "July – Noah Cyrus, Leon Bridges (2019)",
+  "queue": [
+   "Dumb Love – Mimi Webb (2021)",
+   "The Scientist – Coldplay (2002)",
+   "cardigan – Taylor Swift (2020)",
+   "Rainbow – Kacey Musgraves (2018)",
+   "Paris in the Rain – LAUV (2017)",
+   "It'll Be Okay – Shawn Mendes (2021)",
+   "ocean eyes – Billie Eilish (2016)",
+   "Pluto Projector – Rex Orange County (2019)",
+   "chaotic – Tate McRae (2022)"
+  ],
+  "minutes": 34,
+  "reply": "A rainy day, coming up. This one’s July, by Noah Cyrus.",
+  "steps": [],
+  "seconds": 0.9717080593109131
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "noget hyggeligt",
+  "song": "Come Away with Me – Norah Jones (2002)",
+  "seconds": 1.0416029691696167,
+  "reply": "Warm music it is. This is Norah Jones, with Come Away with Me.",
+  "queue": [
+   "Better Together – Jack Johnson (2005)",
+   "Don't Know Why – Norah Jones (2002)",
+   "Heartbeats – José González (2002)",
+   "Texas Sun – Khruangbin, Leon Bridges (2019)",
+   "River – Leon Bridges (2015)",
+   "Banana Pancakes – Jack Johnson (2005)",
+   "Stay Alive – José González (2013)"
+  ],
+  "minutes": 25
+ },
+ {
+  "said": "play some rock but no metal",
+  "queue": [
+   "Everlong – Foo Fighters (1997)",
+   "Celebrity Skin – Hole (1998)",
+   "Mr. Jones – Counting Crows (1993)",
+   "Would? – Alice In Chains (1992)",
+   "Wonderwall (Remastered) – Oasis (1995)",
+   "Daughter (Remastered) – Pearl Jam (1993)",
+   "Santeria – Sublime (1996)"
+  ],
+  "steps": [],
+  "seconds": 0.7510719299316406,
+  "reply": "Rock without metal it is. This is Nirvana, with Smells Like Teen Spirit.",
+  "song": "Smells Like Teen Spirit – Nirvana (1991)",
+  "state": "playing",
+  "minutes": 26
+ },
+ {
+  "queue": [
+   "Cool Down the Pace – Gregory Isaacs (1982)",
+   "Is This Love – Bob Marley & The Wailers (1984)",
+   "Not The Way – Gregory Isaacs (1982)",
+   "54-46 Was My Number – Toots & The Maytals (1973)",
+   "Who Knows – Protoje, Chronixx (2014)",
+   "Skankin' Sweet – Chronixx (2017)",
+   "Pressure Drop – Toots & The Maytals (1973)"
+  ],
+  "song": "Buffalo Soldier – Bob Marley & The Wailers (1984)",
+  "said": "reggae for the beach",
+  "steps": [],
+  "state": "playing",
+  "minutes": 27,
+  "seconds": 2.10296094417572,
+  "reply": "Okay, reggae. This one’s Buffalo Soldier, by Bob Marley & The Wailers."
+ },
+ {
+  "queue": [
+   "The Silver Ball – Brian Eno, Harold Budd (1984)",
+   "Ten Thousand Years Won't Save Your Life – Hammock (2012)",
+   "November Day – Robin Guthrie, Harold Budd (2020)",
+   "Requiem for Dying Mothers, Pt. 2 – Stars of the Lid (2001)",
+   "Juno – Harold Budd (1978)",
+   "Cmon – Fred again.., Brian Eno (2023)",
+   "Afraid to Forget – Hammock (2019)"
+  ],
+  "said": "something to fall asleep to",
+  "song": "The Avenue – Harold Budd (2003)",
+  "state": "playing",
+  "reply": "Okay, music for sleep. This one’s The Avenue, by Harold Budd.",
+  "minutes": 42,
+  "steps": [],
+  "seconds": 1.7519519329071045
+ },
+ {
+  "state": "playing",
+  "said": "swedish pop",
+  "song": "Call Your Girlfriend – Robyn (2010)",
+  "queue": [
+   "Måndagsbarn – Veronica Maggio (2008)",
+   "The Winner Takes It All – ABBA (1980)",
+   "Svag – Victor Leksell (2020)",
+   "Hang with Me – Robyn (2010)",
+   "Jag Kommer – Veronica Maggio (2011)",
+   "Take a Chance On Me – ABBA (1977)",
+   "Vi ska aldrig gå hem – Molly Sandén (2021)"
+  ],
+  "minutes": 26,
+  "reply": "Swedish pop it is. This is Robyn, with Call Your Girlfriend.",
+  "steps": [],
+  "seconds": 0.3454580307006836
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "pop sung in swedish",
+  "song": "Svag – Victor Leksell (2020)",
+  "seconds": 1.618514060974121,
+  "reply": "Some vocal pop in Swedish, then. Here’s Svag by Victor Leksell.",
+  "queue": [
+   "Måndagsbarn – Veronica Maggio (2008)",
+   "Tills mitt hjärta går under – Myra Granberg (2018)",
+   "Jag Kommer – Veronica Maggio (2011)",
+   "Vi ska aldrig gå hem – Molly Sandén (2021)",
+   "Slå mig hårt i ansiktet – Thomas Stenström (2014)",
+   "Vänner – Newkid, Myra Granberg (2022)",
+   "Tänk om – Victor Leksell, Molly Sandén (2026)"
+  ],
+  "minutes": 23
+ },
+ {
+  "said": "norwegian rock",
+  "seconds": 1.3699699640274048,
+  "reply": "Norwegian rock it is. This is Turbonegro, with Rock Against Ass.",
+  "minutes": 31,
+  "steps": [],
+  "queue": [
+   "Do Ya Wanna Taste It – Wig Wam (2009)",
+   "Face the Truth – John Norum (1992)",
+   "City of Satan – Turbonegro (2005)",
+   "In My Dreams – Wig Wam (2004)",
+   "In Your Eyes – John Norum (1992)",
+   "Ompa til du dør – Kaizers Orchestra (2001)",
+   "A. S. F. E. – Motorpsycho (2017)"
+  ],
+  "song": "Rock Against Ass – Turbonegro (1998)",
+  "state": "playing"
+ },
+ {
+  "queue": [
+   "Lady (Hear Me Tonight) – Modjo (2000)",
+   "One More Time – Daft Punk (2000)",
+   "Music Sounds Better with You – Stardust (1998)",
+   "Chillin' – Modjo (2001)",
+   "Feeling for You – Cassius (1999)",
+   "World Hold On (feat. Steve Edwards) [FISHER Rework] – Bob Sinclar (2022)",
+   "I <3 U So – Cassius (2010)"
+  ],
+  "song": "Around the World – Daft Punk (1997)",
+  "said": "french house",
+  "steps": [],
+  "state": "playing",
+  "minutes": 33,
+  "seconds": 1.7688530683517456,
+  "reply": "French house it is. This is Daft Punk, with Around the World."
+ },
+ {
+  "state": "playing",
+  "said": "danish music",
+  "song": "Det Er Mig Der Står Herude Og Banker På – Thomas Helmig (1988)",
+  "queue": [
+   "Vilde Kaniner – Gnags (1984)",
+   "Jeg Vil La' Lyset Brænde – Ray Dee Ohh (1990)",
+   "Alt Hvad Hun Ville Var At Danse – TV-2 (1988)",
+   "Tusind Stykker – Anne Linnet (1988)",
+   "Magi I Luften – Halberg - Larsen (1984)",
+   "Dagen Før – Kim Larsen (1988)",
+   "Kom Tilbage Nu – Danseorkestret (2014)"
+  ],
+  "minutes": 28,
+  "reply": "Some Danish music, then. This is Thomas Helmig.",
+  "steps": [],
+  "seconds": 1.3954739570617676
+ },
+ {
+  "state": "playing",
+  "said": "1950s jazz",
+  "song": "So What – Miles Davis (1959)",
+  "queue": [
+   "St. Thomas – Sonny Rollins (1956)",
+   "Milestones – Miles Davis (1958)",
+   "Take Five – Dave Brubeck (1959)",
+   "Weird-O – Art Blakey (1956)",
+   "In the Wee Small Hours of the Morning – Oscar Peterson, Ben Webster (1959)",
+   "On The Sunny Side Of The Street – Dizzy Gillespie, Sonny Stitt, Sonny Rollins (1959)",
+   "Tell Me When – Gerry Mulligan, Ben Webster (1959)"
+  ],
+  "minutes": 39,
+  "reply": "Some jazz from the 50s, then. Here’s So What by Miles Davis.",
+  "steps": [],
+  "seconds": 1.5488539934158325
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "jazz from the 50s without vocals",
+  "song": "So What – Miles Davis (1959)",
+  "seconds": 1.5624040365219116,
+  "reply": "I’ve got something for that. This is Miles Davis, with So What.",
+  "queue": [
+   "St. Thomas – Sonny Rollins (1956)",
+   "Milestones – Miles Davis (1958)",
+   "Take Five – Dave Brubeck (1959)",
+   "Bouncin' With Bud – Bud Powell (1951)",
+   "Weird-O – Art Blakey (1956)",
+   "Solitude – Sonny Rollins (1957)",
+   "Monopoly – Bud Powell (1958)"
+  ],
+  "minutes": 40
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "german techno",
+  "song": "Hyper Hyper – Scooter (1994)",
+  "seconds": 1.5255939960479736,
+  "reply": "Okay, German techno. This one’s Hyper Hyper, by Scooter.",
+  "queue": [
+   "The Winter Hymn (Ambient Version Instrumental) – Pantha du Prince (2017)",
+   "Subzero – Ben Klock (2009)",
+   "Quicksand – Marcel Dettmann (2006)",
+   "Turbo Dreams – Ellen Allien, Apparat (2006)",
+   "Lay in a Shimmer – Pantha du Prince (2010)",
+   "Napoleon Hill – Ben Klock (2009)",
+   "Linux – Marcel Dettmann (2013)"
+  ],
+  "minutes": 41
+ },
+ {
+  "queue": [
+   "Caruso – Lucio Dalla (1979)",
+   "I giardini di marzo – Lucio Battisti (1972)",
+   "Pedro – Raffaella Carrà (1980)",
+   "Tu vuò fà l'Americano – Renato Carosone (1956)",
+   "Musetto – Domenico Modugno (1999)",
+   "Con il nastro rosa – Lucio Battisti (1980)",
+   "Canzone (Remastered) – Lucio Dalla (1979)"
+  ],
+  "song": "Tanti Auguri – Raffaella Carrà (1993)",
+  "said": "italian pop",
+  "steps": [],
+  "state": "playing",
+  "minutes": 31,
+  "seconds": 2.02544903755188,
+  "reply": "Some Italian pop, then. Here’s Tanti Auguri by Raffaella Carrà."
+ },
+ {
+  "song": "Thunderstruck – AC/DC (1990)",
+  "minutes": 36,
+  "steps": [],
+  "said": "hard rock",
+  "reply": "Some hard rock, then. Here’s Thunderstruck by AC/DC.",
+  "queue": [
+   "Paradise City – Guns N' Roses (1987)",
+   "Immigrant Song – Led Zeppelin (1970)",
+   "Welcome To The Jungle – Guns N' Roses (1987)",
+   "Back In Black – AC/DC (1980)",
+   "Smoke on the Water (Remastered) – Deep Purple (1972)",
+   "Dream On – Aerosmith (1973)",
+   "Stairway to Heaven – Led Zeppelin (1971)"
+  ],
+  "state": "playing",
+  "seconds": 1.7440869808197021
+ },
+ {
+  "state": "playing",
+  "said": "lofi without any singing",
+  "song": "Soft to Touch – Kupla (2020)",
+  "queue": [
+   "Far Away – tomppabeats (2016)",
+   "Japanese Delight – Saib (2020)",
+   "Egyptian Pools – Jinsang (2015)",
+   "Watch Over – Idealism (2019)",
+   "Serenity – Kupla (2020)",
+   "Darling – tomppabeats (2016)",
+   "Vibes – Saib (2020)"
+  ],
+  "minutes": 16,
+  "reply": "Okay, instrumental lo-fi. This one’s Soft to Touch, by Kupla.",
+  "steps": [],
+  "seconds": 1.53854501247406
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "jazz without vocals",
+  "song": "So What – Miles Davis (1959)",
+  "seconds": 1.525143027305603,
+  "reply": "Some instrumental jazz, then. Here’s So What by Miles Davis.",
+  "queue": [
+   "Over the Rainbow – Ben Webster (1964)",
+   "Naima (2020 Remaster) – John Coltrane (1960)",
+   "Milestones – Miles Davis (1958)",
+   "Blue Train – John Coltrane (1958)",
+   "Peace Piece – Bill Evans (1959)",
+   "Fools Rush In (Where Angels Fear to Tread) – Stan Getz (1951)",
+   "Love Is Here to Stay – Ben Webster (1955)"
+  ],
+  "minutes": 38
+ },
+ {
+  "said": "90s hip hop",
+  "seconds": 1.5563039779663086,
+  "reply": "Good call. Here’s Nas Is Like by Nas.",
+  "minutes": 29,
+  "steps": [],
+  "queue": [
+   "Can I Kick It? – A Tribe Called Quest (1991)",
+   "Protect Ya Neck – Wu-Tang Clan (1992)",
+   "Big Poppa – The Notorious B.I.G. (1994)",
+   "Life's a Bitch (feat. AZ & Olu Dara) – Nas (1994)",
+   "Mo Money Mo Problems (feat. Ma$e & Puff Daddy) – The Notorious B.I.G. (1997)",
+   "Phony Rappers (feat. Consequence) – A Tribe Called Quest (1996)",
+   "Hit 'Em Up (feat. Outlawz) – 2Pac (1998)"
+  ],
+  "song": "Nas Is Like – Nas (1999)",
+  "state": "playing"
+ },
+ {
+  "queue": [
+   "Comfortably Numb – Pink Floyd (1979)",
+   "Life On Mars? – David Bowie (1971)",
+   "Dreams – Fleetwood Mac (1977)",
+   "Bohemian Rhapsody – Queen (1975)",
+   "\"Heroes\" (2017 Remaster) – David Bowie (1977)",
+   "Black Dog – Led Zeppelin (1971)",
+   "We Will Rock You – Queen (1977)"
+  ],
+  "song": "Stairway to Heaven – Led Zeppelin (1971)",
+  "said": "1970s rock",
+  "steps": [],
+  "state": "playing",
+  "minutes": 33,
+  "seconds": 1.7921090126037598,
+  "reply": "Okay, rock from the 70s. This one’s Stairway to Heaven, by Led Zeppelin."
+ },
+ {
+  "song": "Smells Like Teen Spirit – Nirvana (1991)",
+  "minutes": 30,
+  "steps": [],
+  "said": "rock but no live recordings",
+  "reply": "Okay, rock without live recordings. This one’s Smells Like Teen Spirit, by Nirvana.",
+  "queue": [
+   "Everlong – Foo Fighters (1997)",
+   "Celebrity Skin – Hole (1998)",
+   "Mr. Jones – Counting Crows (1993)",
+   "Thunderstruck – AC/DC (1990)",
+   "Would? – Alice In Chains (1992)",
+   "Closer – Nine Inch Nails (1994)",
+   "Wonderwall (Remastered) – Oasis (1995)"
+  ],
+  "state": "playing",
+  "seconds": 1.4940071105957031
+ },
+ {
+  "said": "metal but no screaming",
+  "minutes": 33,
+  "queue": [
+   "Future World – Helloween (1987)",
+   "Crazy Train – Ozzy Osbourne (1980)",
+   "You've Got Another Thing Comin' – Judas Priest (1982)",
+   "Bark at the Moon – Ozzy Osbourne (1983)",
+   "Turbo Lover – Judas Priest (1986)",
+   "Mr. Crowley – Ozzy Osbourne (1980)",
+   "Peace Sells – Megadeth (1986)"
+  ],
+  "reply": "Okay, let’s do that. Here’s Breaking the Law by Judas Priest.",
+  "steps": [],
+  "seconds": 1.7912839651107788,
+  "song": "Breaking the Law – Judas Priest (1980)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "solo piano",
+  "song": "Near Light – Ólafur Arnalds (2011)",
+  "seconds": 1.527387022972107,
+  "reply": "Okay, solo piano. This one’s Near Light, by Ólafur Arnalds.",
+  "queue": [
+   "Una Mattina – Ludovico Einaudi (2004)",
+   "Thanksgiving – George Winston (1982)",
+   "Kiss the Rain – Yiruma (2003)",
+   "My Friend the Forest – Nils Frahm (2018)",
+   "saman – Ólafur Arnalds (2018)",
+   "Nuvole Bianche – Ludovico Einaudi (2004)",
+   "May Be – Yiruma (2001)"
+  ],
+  "minutes": 29
+ },
+ {
+  "said": "string quartets",
+  "seconds": 1.6005939245224,
+  "reply": "Okay, let’s do that. This is Emerson String Quartet, with String Quartet, K. 589: Larghetto.",
+  "minutes": 43,
+  "steps": [],
+  "queue": [
+   "String Quartet No. 13 in B-Flat Major, Op. 130: V. Cavatina. Adagio molto espressivo – Takács Quartet (2004)",
+   "String Quartet No. 2 in D, K. 155: I. Allegro – Hagen Quartett (1991)",
+   "String Quartet No. 16 in F Major, Op. 135: I. Allegretto – Tokyo String Quartet (2010)",
+   "String Quartet No. 2 in G, Op. 18 No. 2: I. Allegro – Quartetto Italiano, Paolo Borciani, Elisa Pegreffi, Piero Farulli, Franco Rossi (1996)",
+   "String Quartet No. 2 in G, Op. 18 No. 2: II. Adagio cantabile - Allegro - Tempo I – Quartetto Italiano, Paolo Borciani, Elisa Pegreffi, Piero Farulli, Franco Rossi (1996)",
+   "String Quartet No. 2 in G, Op. 18 No. 2: III. Scherzo (Allegro) – Quartetto Italiano, Paolo Borciani, Elisa Pegreffi, Piero Farulli, Franco Rossi (1996)",
+   "String Quartet No. 2 in G, Op. 18 No. 2: IV. Allegro molto, quasi presto – Quartetto Italiano, Paolo Borciani, Elisa Pegreffi, Piero Farulli, Franco Rossi (1996)"
+  ],
+  "song": "String Quartet, K. 589: Larghetto – Emerson String Quartet (2011)",
+  "state": "playing"
+ },
+ {
+  "queue": [
+   "One Note Samba – Dizzy Gillespie (2002)",
+   "Just Friends – Charlie Parker (1957)",
+   "Salt Peanuts – Dizzy Gillespie (1955)",
+   "Koko – Charlie Parker (1945)",
+   "Bouncin' With Bud – Bud Powell (1951)",
+   "Stardust (With Strings) – Clifford Brown (1955)",
+   "Monopoly – Bud Powell (1958)"
+  ],
+  "song": "Caravan – Thelonious Monk (1955)",
+  "said": "bebop",
+  "steps": [],
+  "state": "playing",
+  "minutes": 26,
+  "seconds": 1.7379419803619385,
+  "reply": "Bebop it is. This is Thelonious Monk, with Caravan."
+ },
+ {
+  "song": "Reposado – Benny Jamz, Gilli (2024)",
+  "minutes": 21,
+  "seconds": 1.744150996208191,
+  "said": "danish hip hop",
+  "reply": "Danish hip hop it is. This is Benny Jamz, with Reposado.",
+  "queue": [
+   "d.a.u.d.a (feat. Gilli) – Sivas (2013)",
+   "Kinky Fætter – Suspekt (2003)",
+   "Tidligt Op – Gilli (2016)",
+   "Er Her – Artigeardit, Kesi (2021)",
+   "La Danza – Branco, Gilli (2020)",
+   "VI VARME – Benny Jamz (2022)",
+   "Gonzo – Suspekt (2019)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "said": "french chanson",
+  "minutes": 23,
+  "queue": [
+   "Milord – Edith PIAF (1987)",
+   "Mistral gagnant – Renaud (1985)",
+   "Hier encore – Charles Aznavour (1964)",
+   "Non, je ne regrette rien – Edith PIAF (1960)",
+   "Love in Portofino – Dalida (1959)",
+   "Quelque chose de Tennessee – Johnny Hallyday (2019)",
+   "La bohème – Charles Aznavour (1965)"
+  ],
+  "reply": "Okay, French chanson. This one’s Pardonne-moi ce caprice d'enfant, by Mireille Mathieu.",
+  "steps": [],
+  "seconds": 1.9986119270324707,
+  "song": "Pardonne-moi ce caprice d'enfant – Mireille Mathieu (2014)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "k-pop",
+  "song": "BOOMBAYAH – BLACKPINK (2016)",
+  "seconds": 1.5566200017929077,
+  "reply": "K pop it is. This is BLACKPINK, with BOOMBAYAH.",
+  "queue": [
+   "Bad Boy – Red Velvet (2018)",
+   "Sugar Free – T-ara (2014)",
+   "IDOL – BTS (2018)",
+   "Monster – EXO (2016)",
+   "How You Like That – BLACKPINK (2020)",
+   "Tempo – EXO (2018)",
+   "Psycho – Red Velvet (2019)"
+  ],
+  "minutes": 25
+ },
+ {
+  "said": "spanish guitar",
+  "seconds": 0.646651029586792,
+  "reply": "Spanish guitar. Got it. Here’s The Magic of You by Jacob Gurevitsch.",
+  "minutes": 24,
+  "steps": [],
+  "queue": [
+   "Os dias do abandono – Alessandro Butera (2026)",
+   "The Poet from Paris – Armand de Paris (2026)",
+   "Evocación – Aire Andaluz (2026)",
+   "Otra Vez – Aurélien Trigo (2026)",
+   "Prelude of Six – Erik Borelius (2026)",
+   "Traveling out of Town – Velvet Haze (2024)",
+   "Mirando a Tu Orilla – Pablo Donaldo (2026)",
+   "Se Ela Perguntar – Luis Leite (2023)",
+   "Pascua en Lima – Jonathan Crow (2026)"
+  ],
+  "song": "The Magic of You – Jacob Gurevitsch (2026)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 27,
+  "reply": "I’ve got something for that. This one’s Don't Know Why, by Norah Jones.",
+  "said": "female jazz singers",
+  "state": "playing",
+  "song": "Don't Know Why – Norah Jones (2002)",
+  "queue": [
+   "Solitude – Billie Holiday (1941)",
+   "Turn Me On – Norah Jones (2002)",
+   "I Put a Spell On You – Nina Simone (1965)",
+   "Good Morning Heartache – Billie Holiday (1946)",
+   "Mr. Bojangles – Nina Simone (2005)",
+   "April in Paris (2007 - Remaster) – Sarah Vaughan (1995)",
+   "They Can't Take That Away from Me – Ella Fitzgerald, Louis Armstrong (1956)"
+  ],
+  "seconds": 2.104235887527466
+ },
+ {
+  "song": "Born Slippy (Nuxx) – Underworld (2003)",
+  "minutes": 42,
+  "seconds": 1.7345069646835327,
+  "said": "techno",
+  "reply": "Some techno, then. Here’s Born Slippy by Underworld.",
+  "queue": [
+   "Low Life – Robert Hood (2018)",
+   "At Les – Carl Craig (1997)",
+   "The Bells – Jeff Mills (2012)",
+   "Spastik – Plastikman (1994)",
+   "Science Fiction – Carl Craig (2005)",
+   "SH-101 – Robert Hood (1994)",
+   "Gamma Player – Jeff Mills (2012)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "said": "dansk pop fra 90erne",
+  "minutes": 24,
+  "queue": [
+   "Best Friend – Toy-Box (1999)",
+   "Turn Back Time – Aqua (1997)",
+   "Dub-I-Dub – Me & My (1995)",
+   "Superhero – Daze (1997)",
+   "Witch Doctor – Cartoons (1998)",
+   "Super-Duper-Man – Toy-Box (1999)",
+   "Toy Boy – Daze (1997)"
+  ],
+  "reply": "I’ve got something for that. Here’s Barbie Girl by Aqua.",
+  "steps": [],
+  "seconds": 1.6445709466934204,
+  "song": "Barbie Girl – Aqua (1997)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "instrumental hip hop",
+  "song": "Affection – Jinsang (2016)",
+  "seconds": 1.7755600214004517,
+  "reply": "Some instrumental hip hop, then. Here’s Affection by Jinsang.",
+  "queue": [
+   "A Moment of Silence – Idealism (2016)",
+   "Far Away – tomppabeats (2016)",
+   "Soft to Touch – Kupla (2020)",
+   "Bright. – Jinsang (2016)",
+   "Midnight, Somewhere – Idealism (2017)",
+   "Darling – tomppabeats (2016)",
+   "Japanese Delight – Saib (2020)"
+  ],
+  "minutes": 14
+ },
+ {
+  "said": "swedish house",
+  "minutes": 28,
+  "queue": [
+   "Greyhound – Swedish House Mafia (2012)",
+   "Words – Alesso, Zara Larsson (2022)",
+   "Waiting For Love – Avicii (2015)",
+   "Generate (MORTEN Remix) [Mixed] – Eric Prydz (2026)",
+   "Miami 2 Ibiza – Swedish House Mafia, Tinie Tempah (2010)",
+   "Dopamine (feat. Barns Courtney) – Steve Angello (2017)",
+   "Calling (Lose My Mind) [Radio Edit] [feat. Ryan Tedder] – Sebastian Ingrosso, Alesso (2012)"
+  ],
+  "reply": "Okay, Swedish house. This one’s Wake Me Up, by Avicii.",
+  "steps": [],
+  "seconds": 1.5575850009918213,
+  "song": "Wake Me Up – Avicii (2013)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 22,
+  "reply": "Irish folk it is. This is The Dubliners, with The Wild Rover.",
+  "said": "irish folk",
+  "state": "playing",
+  "song": "The Wild Rover – The Dubliners (1964)",
+  "queue": [
+   "The Men Behind the Wire – The Wolfe Tones (1963)",
+   "Planxty Irwin – Planxty (1973)",
+   "Rifles of the I.R.A. – The Wolfe Tones (1969)",
+   "The Good Ship Kangaroo (Remastered 2020) – Planxty (1979)",
+   "Whiskey In the Jar – The Dubliners (1993)",
+   "Come out Ye Black and Tans – The Wolfe Tones (2009)",
+   "Raggle Taggle Gypsy - Tabhair Dom Do Lamh – Planxty (1973)"
+  ],
+  "seconds": 2.0611220598220825
+ },
+ {
+  "song": "(You Make Me Feel Like) A Natural Woman – Aretha Franklin (1967)",
+  "minutes": 19,
+  "seconds": 2.069486975669861,
+  "said": "60s soul",
+  "reply": "Okay, soul from the 60s. Here’s Aretha Franklin.",
+  "queue": [
+   "My Girl – The Temptations (1964)",
+   "Where Did Our Love Go – The Supremes (1964)",
+   "Think – Aretha Franklin (1968)",
+   "Ain't Too Proud To Beg – The Temptations (1966)",
+   "Try a Little Tenderness – Otis Redding (1966)",
+   "I Just Want to Make Love to You – Etta James (1960)",
+   "Baby Love – The Supremes (1964)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "said": "swedish house",
+  "minutes": 28,
+  "queue": [
+   "Greyhound – Swedish House Mafia (2012)",
+   "Words – Alesso, Zara Larsson (2022)",
+   "Waiting For Love – Avicii (2015)",
+   "Generate (MORTEN Remix) [Mixed] – Eric Prydz (2026)",
+   "Miami 2 Ibiza – Swedish House Mafia, Tinie Tempah (2010)",
+   "Dopamine (feat. Barns Courtney) – Steve Angello (2017)",
+   "Calling (Lose My Mind) [Radio Edit] [feat. Ryan Tedder] – Sebastian Ingrosso, Alesso (2012)"
+  ],
+  "reply": "Okay, Swedish house. This one’s Wake Me Up, by Avicii.",
+  "steps": [],
+  "seconds": 1.5575850009918213,
+  "song": "Wake Me Up – Avicii (2013)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "german techno",
+  "song": "Hyper Hyper – Scooter (1994)",
+  "seconds": 1.5255939960479736,
+  "reply": "Okay, German techno. This one’s Hyper Hyper, by Scooter.",
+  "queue": [
+   "The Winter Hymn (Ambient Version Instrumental) – Pantha du Prince (2017)",
+   "Subzero – Ben Klock (2009)",
+   "Quicksand – Marcel Dettmann (2006)",
+   "Turbo Dreams – Ellen Allien, Apparat (2006)",
+   "Lay in a Shimmer – Pantha du Prince (2010)",
+   "Napoleon Hill – Ben Klock (2009)",
+   "Linux – Marcel Dettmann (2013)"
+  ],
+  "minutes": 41
+ },
+ {
+  "said": "norwegian rock",
+  "seconds": 1.3699699640274048,
+  "reply": "Norwegian rock it is. This is Turbonegro, with Rock Against Ass.",
+  "minutes": 31,
+  "steps": [],
+  "queue": [
+   "Do Ya Wanna Taste It – Wig Wam (2009)",
+   "Face the Truth – John Norum (1992)",
+   "City of Satan – Turbonegro (2005)",
+   "In My Dreams – Wig Wam (2004)",
+   "In Your Eyes – John Norum (1992)",
+   "Ompa til du dør – Kaizers Orchestra (2001)",
+   "A. S. F. E. – Motorpsycho (2017)"
+  ],
+  "song": "Rock Against Ass – Turbonegro (1998)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 24,
+  "reply": "Some Icelandic jazz, then. Here’s Garden Party by Mezzoforte.",
+  "said": "icelandic jazz",
+  "state": "playing",
+  "song": "Garden Party – Mezzoforte (1983)",
+  "queue": [
+   "From The Start – Laufey (2023)",
+   "Nightfall – Mezzoforte (2004)",
+   "Pizza – ADHD (2019)",
+   "Lover Girl – Laufey (2025)",
+   "Four Corners – Mezzoforte (2004)",
+   "Vodkafjæs – ADHD (2016)",
+   "Promise – Laufey (2023)"
+  ],
+  "seconds": 1.7957329750061035
+ },
+ {
+  "song": "The First Cut Is the Deepest – Papa Dee (1994)",
+  "minutes": 7,
+  "seconds": 2.120666027069092,
+  "said": "sad 90s swedish reggae for the gym",
+  "reply": "I’ve got something for that. Here’s The First Cut Is the Deepest by Papa Dee.",
+  "queue": [
+   "Off the Record – Promoe (1999)",
+   "The Tide Is High – Papa Dee (1996)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "said": "music from mali",
+  "minutes": 33,
+  "queue": [
+   "Diaraby (with Ry Cooder) [with Ry Cooder] – Ali Farka Touré (1984)",
+   "Copines – Aya Nakamura (2018)",
+   "Sastanàqqàm – Tinariwen (2016)",
+   "Sabali – Amadou & Mariam (2008)",
+   "Jarabi – Toumani Diabate (1988)",
+   "Ai Du (with Ry Cooder) [with Ry Cooder] – Ali Farka Touré (1984)",
+   "Tiwàyyen (feat. Kurt Vile & Matt Sweeney) – Tinariwen (2017)"
+  ],
+  "reply": "Malian music it is. This is Aya Nakamura, with Sexy Nana.",
+  "steps": [],
+  "seconds": 1.5406800508499146,
+  "song": "Sexy Nana – Aya Nakamura, La Rvfleuze (2025)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "austrian pop",
+  "song": "That's What I Am – Conchita Wurst (2012)",
+  "seconds": 1.7781800031661987,
+  "reply": "Austrian pop it is. This is Conchita Wurst, with That's What I Am.",
+  "queue": [
+   "Shine – Natália Kelly (2013)",
+   "Heroes – Conchita Wurst (2014)",
+   "Der Junge von St. Pauli – Freddy Quinn (1991)",
+   "Wir leben den Moment – Christina Stürmer (2010)",
+   "Tirol – DJ Ötzi (2012)",
+   "Mehlspeis – Peter Alexander (1972)",
+   "Junge, komm bald wieder – Freddy Quinn (1982)"
+  ],
+  "minutes": 22
+ },
+ {
+  "said": "musik fra island",
+  "seconds": 1.5585700273513794,
+  "reply": "Some Icelandic music, then. Here’s Madwoman by Laufey.",
+  "minutes": 39,
+  "steps": [],
+  "queue": [
+   "Looped – Kiasmos (2014)",
+   "Lover Girl – Laufey (2025)",
+   "Hoppípolla – Sigur Rós (2005)",
+   "Near Light – Ólafur Arnalds (2011)",
+   "It's Oh so Quiet – Björk (1995)",
+   "Thrown – Kiasmos (2014)",
+   "Svefn-G-Englar – Sigur Rós (1999)"
+  ],
+  "song": "Madwoman – Laufey (2026)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 38,
+  "reply": "Okay, Faroese music. This one’s Brostnar Borgir, by Eivør Palsdottír.",
+  "said": "færøsk musik",
+  "state": "playing",
+  "song": "Brostnar Borgir – Eivør Palsdottír (2005)",
+  "queue": [
+   "Ormurin Langi – Týr (2002)",
+   "Arrival – Yggdrasil, Eivør Pálsdóttir (2007)",
+   "Ábær – Hamferð (2024)",
+   "Dance in the Pale Moonlight – Boys in a Band (2008)",
+   "Skirvin Flá (Live) – Clickhaze (2002)",
+   "Blood of Heroes – Týr (2013)",
+   "Harra Guð, Títt Dýra Navn Og Æra – Hamferð (2010)"
+  ],
+  "seconds": 1.80479896068573
+ },
+ {
+  "song": "O.S.T.R. – O.S.T.R. (2001)",
+  "minutes": 26,
+  "seconds": 2.0609759092330933,
+  "said": "polish hip hop",
+  "reply": "Okay, Polish hip hop. This one’s O.S.T.R., by O.S.T.R.",
+  "queue": [
+   "Ostatnia Noc – Tede, Sir Mich (2015)",
+   "BUBBLETEA – Quebonafide, Duit, Daria Zawiałow (2020)",
+   "Z Samym Sobą (feat. Sokol) – Donatan (2012)",
+   "Z Tobą – Sokół (2019)",
+   "Wygladasz Tak Pięknie – Sobel (2019)",
+   "Kochana Polsko – O.S.T.R. (2002)",
+   "Drin za Drinem – Tede (2014)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "reply": "Some pop in Swedish, then. Here’s Svag by Victor Leksell.",
+  "queue": [
+   "Måndagsbarn – Veronica Maggio (2008)",
+   "Tills mitt hjärta går under – Myra Granberg (2018)",
+   "Jag Kommer – Veronica Maggio (2011)",
+   "Vi ska aldrig gå hem – Molly Sandén (2021)",
+   "Slå mig hårt i ansiktet – Thomas Stenström (2014)",
+   "Vänner – Newkid, Myra Granberg (2022)",
+   "Tänk om – Victor Leksell, Molly Sandén (2026)"
+  ],
+  "song": "Svag – Victor Leksell (2020)",
+  "steps": [],
+  "state": "playing",
+  "minutes": 23,
+  "said": "pop in swedish",
+  "seconds": 1.5884490013122559
+ },
+ {
+  "steps": [],
+  "state": "playing",
+  "said": "instrumental samba",
+  "song": "Não Deixe O Samba Morrer – Alcione (1975)",
+  "seconds": 2.3574970960617065,
+  "reply": "I couldn’t find any without singing. This is samba all the same. Here’s Não Deixe O Samba Morrer by Alcione.",
+  "queue": [
+   "Casa de Bamba – Martinho da Vila (1996)",
+   "Coisinha do Pai – Beth Carvalho (1979)",
+   "Tudo É Magnífico – Elizeth Cardoso (1972)",
+   "Tudo Está No Seu Lugar – Benito Di Paula (1998)",
+   "Figa De Guiné – Alcione (1978)",
+   "Agoniza Mas Não Morre – Beth Carvalho (1978)",
+   "Canta Canta, Minha Gente – Martinho da Vila (1974)"
+  ],
+  "minutes": 20
+ },
+ {
+  "said": "indian music",
+  "seconds": 1.561310052871704,
+  "reply": "Okay, Indian music. This one’s Jab Dil Mile, by Asha Bhosle.",
+  "minutes": 35,
+  "steps": [],
+  "queue": [
+   "Pehli Nazar Mein – Lata Mangeshkar, Udit Narayan, Shyam Raj, Aadesh Shrivastava (2001)",
+   "Ishq Kameena 2.0 (From \"Baby Do Die Do\") – Alka Yagnik, Lijo George, Anu Malik, Dee MC, Sonu Nigam, Akasa, Sameer Anjaan, Mohsin Shaikh (2026)",
+   "Dil To Pagal Hai – Lata Mangeshkar, Udit Narayan (1997)",
+   "Zindagi Kaisi Hai Paheli – Manna Dey (1971)",
+   "Ladki Gori Ya Kaali-Ladki Chahe Jo Bole – Sonu Nigam, Sunidhi Chauhan, Sameer, Jatin (2020)",
+   "Kehdoon Tumhen – Kishore Kumar, Asha Bhosle (1975)",
+   "Ladka Kunwara – Asha Bhosle, Anand Bakshi (2020)"
+  ],
+  "song": "Jab Dil Mile – Asha Bhosle, Sunidhi Chauhan, Sukhwinder Singh, Udit Narayan (2026)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 26,
+  "reply": "Canadian indie it is. This is Arcade Fire, with Wake Up.",
+  "said": "canadisk indie",
+  "state": "playing",
+  "song": "Wake Up – Arcade Fire (2004)",
+  "queue": [
+   "My Moon My Man – Feist (2007)",
+   "Rebellion (Lies) – Arcade Fire (2004)",
+   "1234 – Feist (2007)",
+   "How Far I'll Go (Alessia Cara Version) – Alessia Cara (2016)",
+   "Hallelujah – Rufus Wainwright (2001)",
+   "A Lovely Night – Ryan Gosling, Emma Stone (2016)",
+   "Out of Love – Alessia Cara (2018)"
+  ],
+  "seconds": 1.7979270219802856
+ },
+ {
+  "song": "Around the World – Daft Punk (1997)",
+  "minutes": 35,
+  "seconds": 1.7773550748825073,
+  "said": "music at 128 bpm",
+  "reply": "House it is. This is Daft Punk, with Around the World.",
+  "queue": [
+   "Your Love – Frankie Knuckles (1987)",
+   "Harder Better Faster Stronger – Daft Punk (2001)",
+   "Latch – Disclosure, Sam Smith (2012)",
+   "YOU'RE THE ONE (feat. Syd) – KAYTRANADA (2016)",
+   "The Whistle Song – Frankie Knuckles (1991)",
+   "Pick Up – DJ Koze (2018)",
+   "Intimidated (feat. H.E.R.) – KAYTRANADA (2021)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "steps": [],
+  "reply": "Okay, hip hop. This one’s I Can, by Nas.",
+  "song": "I Can – Nas (2002)",
+  "seconds": 1.563066005706787,
+  "said": "something around 95 bpm please",
+  "queue": [
+   "Mo Money Mo Problems (feat. Ma$e & Puff Daddy) – The Notorious B.I.G. (1997)",
+   "Can I Kick It? – A Tribe Called Quest (1991)",
+   "Feel Good Inc. (feat. David Jolicoeur, Kelvin Mercer & Vincent Mason) – Gorillaz, De La Soul (2005)",
+   "Nas Is Like – Nas (1999)",
+   "Big Poppa – The Notorious B.I.G. (1994)",
+   "Phony Rappers (feat. Consequence) – A Tribe Called Quest (1996)",
+   "Hit 'Em Up (feat. Outlawz) – 2Pac (1998)"
+  ],
+  "state": "playing",
+  "minutes": 28
+ },
+ {
+  "steps": [],
+  "song": "Born Slippy (Nuxx) – Underworld (2003)",
+  "state": "playing",
+  "reply": "Okay, techno. This one’s Born Slippy, by Underworld.",
+  "said": "techno at 130 bpm",
+  "minutes": 42,
+  "queue": [
+   "Low Life – Robert Hood (2018)",
+   "At Les – Carl Craig (1997)",
+   "The Bells – Jeff Mills (2012)",
+   "Spastik – Plastikman (1994)",
+   "Science Fiction – Carl Craig (2005)",
+   "SH-101 – Robert Hood (1994)",
+   "Gamma Player – Jeff Mills (2012)"
+  ],
+  "seconds": 1.7791410684585571
+ },
+ {
+  "said": "something calm at 80 bpm",
+  "seconds": 1.7678680419921875,
+  "reply": "Mellow hip hop it is. This is A Tribe Called Quest, with Can I Kick It?",
+  "minutes": 22,
+  "steps": [],
+  "queue": [
+   "Feather (feat. Cise Star & Akin Yai) – Nujabes (2005)",
+   "Phony Rappers (feat. Consequence) – A Tribe Called Quest (1996)",
+   "Lady Brown (feat. Cise Star) – Nujabes (2003)",
+   "Don't Cry – J Dilla (2006)",
+   "Wat's Wrong (feat. Zacari & Kendrick Lamar) – Isaiah Rashad (2016)",
+   "Ain't Nothing Changed – Loyle Carner (2015)",
+   "Time: The Donut of the Heart – J Dilla (2006)"
+  ],
+  "song": "Can I Kick It? – A Tribe Called Quest (1991)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 35,
+  "reply": "A wedding. Got it. Here’s I'm Coming Out by Diana Ross.",
+  "said": "wedding",
+  "state": "playing",
+  "song": "I'm Coming Out – Diana Ross (1980)",
+  "queue": [
+   "Wannabe (Radio Edit) – Spice Girls (1996)",
+   "All Around the World – Lisa Stansfield (1989)",
+   "Never Gonna Give You Up (2022 Remaster) – Rick Astley (1987)",
+   "Celebration (Single Version) – Kool & The Gang (1980)",
+   "Believe – Cher (1998)",
+   "Just Can't Get Enough – Depeche Mode (1981)",
+   "We Are Family (1995 Remaster) – Sister Sledge (1979)",
+   "Barbie Girl – Aqua (1997)",
+   "I Wanna Dance with Somebody (Who Loves Me) – Whitney Houston (1987)"
+  ],
+  "seconds": 1.6649969816207886
+ },
+ {
+  "song": "I'm Not Okay (I Promise) – My Chemical Romance (2004)",
+  "minutes": 39,
+  "seconds": 0.07638800144195557,
+  "said": "i'm furious",
+  "reply": "Something to let it out. Got it. Here’s I'm Not Okay by My Chemical Romance.",
+  "queue": [
+   "Nothing Else Matters – Metallica (1991)",
+   "One Armed Scissor – At the Drive-In (2000)",
+   "Wasted Time – Skid Row (1991)",
+   "Bleed American – Jimmy Eat World (2001)",
+   "Salvation – Rancid (1994)",
+   "Love Bites – Def Leppard (1987)",
+   "So Cold – Breaking Benjamin (2004)",
+   "Party Hard – Andrew W.K. (2001)",
+   "The State Of Massachusetts – Dropkick Murphys (2007)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "steps": [],
+  "reply": "Let’s start here. Here’s I Heard It Through the Grapevine by Marvin Gaye.",
+  "song": "I Heard It Through the Grapevine – Marvin Gaye (1968)",
+  "seconds": 1.2448539733886719,
+  "said": "play my mix",
+  "queue": [
+   "Lovely Day – Bill Withers (1977)",
+   "Superstition – Stevie Wonder (1972)",
+   "My Girl – The Temptations (1964)",
+   "Chain of Fools – Aretha Franklin (1967)",
+   "A Change Is Gonna Come – Sam Cooke (1964)",
+   "Can't Get Enough of Your Love, Babe – Barry White (1974)",
+   "Family Affair – Sly & The Family Stone (1971)"
+  ],
+  "state": "playing",
+  "minutes": 25
+ },
+ {
+  "steps": [],
+  "song": "Lovely Day – Bill Withers (1977)",
+  "state": "playing",
+  "reply": "Let’s start here. Here’s Lovely Day by Bill Withers.",
+  "said": "play something",
+  "minutes": 24,
+  "queue": [
+   "My Girl – The Temptations (1964)",
+   "I Heard It Through the Grapevine – Marvin Gaye (1968)",
+   "Superstition – Stevie Wonder (1972)",
+   "I'll Be Around – The Spinners (1972)",
+   "Family Affair – Sly & The Family Stone (1971)",
+   "I Can't Help Myself (Sugar Pie, Honey Bunch) – Four Tops (1965)",
+   "Can't Get Enough of Your Love, Babe – Barry White (1974)"
+  ],
+  "seconds": 0.8020690679550171
+ },
+ {
+  "said": "surprise me",
+  "seconds": 0.8040969371795654,
+  "reply": "Let’s start here. This is Otis Redding.",
+  "minutes": 25,
+  "steps": [],
+  "queue": [
+   "What's Going On – Marvin Gaye (1971)",
+   "Let's Stay Together – Al Green (1971)",
+   "Lovely Day – Bill Withers (1977)",
+   "Superstition – Stevie Wonder (1972)",
+   "My Girl – The Temptations (1964)",
+   "I Heard It Through the Grapevine – Marvin Gaye (1968)",
+   "A Change Is Gonna Come – Sam Cooke (1964)"
+  ],
+  "song": "(Sittin' on) The Dock of the Bay [2020 Remaster] – Otis Redding (1968)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 42,
+  "reply": "Okay, music for sleep. This one’s The Avenue, by Harold Budd.",
+  "said": "sleep music",
+  "state": "playing",
+  "song": "The Avenue – Harold Budd (2003)",
+  "queue": [
+   "The Silver Ball – Brian Eno, Harold Budd (1984)",
+   "Ten Thousand Years Won't Save Your Life – Hammock (2012)",
+   "November Day – Robin Guthrie, Harold Budd (2020)",
+   "Requiem for Dying Mothers, Pt. 2 – Stars of the Lid (2001)",
+   "Juno – Harold Budd (1978)",
+   "Cmon – Fred again.., Brian Eno (2023)",
+   "Afraid to Forget – Hammock (2019)"
+  ],
+  "seconds": 1.7076210975646973
+ },
+ {
+  "song": "The Avenue – Harold Budd (2003)",
+  "minutes": 42,
+  "seconds": 1.4923689365386963,
+  "said": "noget at falde i søvn til",
+  "reply": "Okay, music for sleep. This one’s The Avenue, by Harold Budd.",
+  "queue": [
+   "The Silver Ball – Brian Eno, Harold Budd (1984)",
+   "Ten Thousand Years Won't Save Your Life – Hammock (2012)",
+   "November Day – Robin Guthrie, Harold Budd (2020)",
+   "Requiem for Dying Mothers, Pt. 2 – Stars of the Lid (2001)",
+   "Juno – Harold Budd (1978)",
+   "Cmon – Fred again.., Brian Eno (2023)",
+   "Afraid to Forget – Hammock (2019)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "steps": [],
+  "reply": "Okay, music for sleep. This one’s The Avenue, by Harold Budd.",
+  "song": "The Avenue – Harold Budd (2003)",
+  "seconds": 0.29226505756378174,
+  "said": "help me fall asleep",
+  "queue": [
+   "The Silver Ball – Brian Eno, Harold Budd (1984)",
+   "Ten Thousand Years Won't Save Your Life – Hammock (2012)",
+   "November Day – Robin Guthrie, Harold Budd (2020)",
+   "Requiem for Dying Mothers, Pt. 2 – Stars of the Lid (2001)",
+   "Juno – Harold Budd (1978)",
+   "Cmon – Fred again.., Brian Eno (2023)",
+   "Afraid to Forget – Hammock (2019)"
+  ],
+  "state": "playing",
+  "minutes": 42
+ },
+ {
+  "steps": [],
+  "song": "Desert – Luca (2020)",
+  "state": "playing",
+  "reply": "Yoga, coming up. This one’s Desert, by Luca.",
+  "said": "yoga",
+  "minutes": 21,
+  "queue": [
+   "foraging – jaackson, fnonose (2025)",
+   "Astray – Pool Blue (2020)",
+   "Echoes of Calm – Turquoise Mountain (2025)",
+   "Swim – COLIN (2020)",
+   "Juniper – Nevar (2026)",
+   "Glow – SRTW (2022)",
+   "sakura – Cephas Azariah (2026)",
+   "Loving You – mitty (2022)",
+   "No Rush – Floating Under (2025)"
+  ],
+  "seconds": 0.11396503448486328
+ },
+ {
+  "said": "date night",
+  "seconds": 0.37436091899871826,
+  "reply": "Okay, date night. This is Frank Ocean, with Thinkin Bout You.",
+  "minutes": 34,
+  "steps": [],
+  "queue": [
+   "Man I Need – Olivia Dean (2025)",
+   "Love on the Brain – Rihanna (2016)",
+   "Coming Up Roses – Harry Styles (2026)",
+   "Lose Control – Teddy Swims (2005)",
+   "Saving All My Love for You – Whitney Houston (1985)",
+   "Halo – Beyoncé (2008)",
+   "You Make Me Wanna... – USHER (1997)",
+   "Sure Thing – Miguel (2010)",
+   "The Lady in My Life – Michael Jackson (1982)"
+  ],
+  "song": "Thinkin Bout You – Frank Ocean (2012)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 31,
+  "reply": "Okay, a party. This is Diana Ross, with I'm Coming Out.",
+  "said": "some party music",
+  "state": "playing",
+  "song": "I'm Coming Out – Diana Ross (1980)",
+  "queue": [
+   "Wannabe (Radio Edit) – Spice Girls (1996)",
+   "Lil Boo Thang – Paul Russell (2023)",
+   "Dancing Queen – ABBA (1976)",
+   "Everybody (Backstreet's Back) [Radio Edit] – Backstreet Boys (1997)",
+   "Dracula (with JENNIE) – Tame Impala (2026)",
+   "All Around the World – Lisa Stansfield (1989)",
+   "A Bar Song (Tipsy) – Shaboozey (2024)",
+   "Never Gonna Give You Up (2022 Remaster) – Rick Astley (1987)",
+   "Celebration (Single Version) – Kool & The Gang (1980)"
+  ],
+  "seconds": 1.1154640913009644
+ },
+ {
+  "song": "Flowers – Miley Cyrus (2023)",
+  "minutes": 29,
+  "seconds": 1.0045990943908691,
+  "said": "bbq with friends",
+  "reply": "Okay, a barbecue. This is Miley Cyrus, with Flowers.",
+  "queue": [
+   "Heat Waves – Glass Animals (2020)",
+   "American Girls – Harry Styles (2026)",
+   "Dog Days Are Over – Florence + the Machine (2008)",
+   "Ho Hey – The Lumineers (2012)",
+   "The Door – Teddy Swims (2024)",
+   "Nice To Each Other – Olivia Dean (2025)",
+   "Babydoll – Jamie Miller (2026)",
+   "Stargazing – Myles Smith (2024)",
+   "I Ain't Worried – OneRepublic (2022)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "steps": [],
+  "reply": "Okay, love songs. This is Frank Ocean, with Thinkin Bout You.",
+  "song": "Thinkin Bout You – Frank Ocean (2012)",
+  "seconds": 0.8324120044708252,
+  "said": "love songs",
+  "queue": [
+   "Love on the Brain – Rihanna (2016)",
+   "Slow Hands – Niall Horan (2017)",
+   "Halo – Beyoncé (2008)",
+   "Talk (feat. Disclosure) – Khalid (2019)",
+   "Die With A Smile – Lady Gaga, Bruno Mars (2024)",
+   "YUKON – Justin Bieber (2025)",
+   "Endless Love (Endless Love Soundtrack Version) – Lionel Richie, Diana Ross (1981)",
+   "No One – Alicia Keys (2007)",
+   "Just the Way You Are – Bruno Mars (2010)"
+  ],
+  "state": "playing",
+  "minutes": 33
+ },
+ {
+  "steps": [],
+  "song": "Just Keep Watching – Tate McRae (2025)",
+  "state": "playing",
+  "reply": "Okay, music for running. This is Tate McRae, with Just Keep Watching.",
+  "said": "music for running",
+  "minutes": 25,
+  "queue": [
+   "Sunshine (MOTi Remix) – OneRepublic, MOTi (2021)",
+   "greedy (Ian Asher Remix) – Tate McRae (2023)",
+   "Bulletproof – La Roux, GAMPER & DADONI (2021)",
+   "Mad Love (Blinkie Remix) – Mabel (2019)",
+   "Walking On A Dream (BLOND:ISH Remix) – Empire Of The Sun (2025)",
+   "Lose Control (Tiësto Remix) – Teddy Swims (2023)",
+   "Sweet Dreams (Alok Remix) – Alan Walker, Imanbek, Alok (2021)",
+   "As It Was – Harry Styles (2022)",
+   "Movin' To The Sun – HUGEL, Imael Angel, Ultra Naté (2026)"
+  ],
+  "seconds": 0.94828200340271
+ },
+ {
+  "said": "my dog is scared of the fireworks",
+  "seconds": 0.5036280155181885,
+  "reply": "Soft rock and reggae, then. One study found that calms dogs a little better than the rest. This one’s Magic, by Olivia Newton-John.",
+  "minutes": 38,
+  "steps": [],
+  "queue": [
+   "Chase The Devil – Max Romeo, The Upsetters (1976)",
+   "Valerie (Remix) – Steve Winwood (1982)",
+   "Last War – Beres Hammond, Zap Pow (1977)",
+   "Nothing Compares 2 U – Sinéad O'Connor (1990)",
+   "Ark of Covenant – The Congos (1977)",
+   "I'm On Fire – Bruce Springsteen (1984)",
+   "You Are My Angel – Horace Andy (1973)",
+   "You Get What You Give – New Radicals (1998)",
+   "You Can Get It If You Really Want – Jimmy Cliff (1972)"
+  ],
+  "song": "Magic (Remastered 2022) – Olivia Newton-John (1980)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 38,
+  "reply": "Soft rock and reggae, then. One study found that calms dogs a little better than the rest. This one’s Magic, by Olivia Newton-John.",
+  "said": "min hund er alene hjemme",
+  "state": "playing",
+  "song": "Magic (Remastered 2022) – Olivia Newton-John (1980)",
+  "queue": [
+   "Chase The Devil – Max Romeo, The Upsetters (1976)",
+   "Valerie (Remix) – Steve Winwood (1982)",
+   "Last War – Beres Hammond, Zap Pow (1977)",
+   "Nothing Compares 2 U – Sinéad O'Connor (1990)",
+   "Ark of Covenant – The Congos (1977)",
+   "I'm On Fire – Bruce Springsteen (1984)",
+   "You Are My Angel – Horace Andy (1973)",
+   "You Get What You Give – New Radicals (1998)",
+   "You Can Get It If You Really Want – Jimmy Cliff (1972)"
+  ],
+  "seconds": 1.09798002243042
+ },
+ {
+  "song": "Memory One – Ludovico Einaudi (2026)",
+  "minutes": 22,
+  "seconds": 0.33819401264190674,
+  "said": "my cat is home alone",
+  "reply": "Something calm for company. Got it. Here’s Memory One by Ludovico Einaudi.",
+  "queue": [
+   "Brussel – Guy Van Nueten (2025)",
+   "saman – Ólafur Arnalds (2018)",
+   "Rhubarb Rose – Nils Holst (2026)",
+   "Barcelona – Sergio Díaz De Rojas (2025)",
+   "Helios (Andante Piano Sessions) – Tommaso Farinetti (2026)",
+   "The Nature of Chiron – Lindsey Ray (2026)",
+   "Solace – Vivian Roost (2026)",
+   "We Contain Multitudes – John Lenehan (2026)",
+   "Candleverse – Luna Acantha (2026)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "steps": [],
+  "reply": "Okay, Billie Eilish.",
+  "song": "BIRDS OF A FEATHER – Billie Eilish (2024)",
+  "seconds": 1.1011428833007812,
+  "said": "some Billie Eilish",
+  "queue": [
+   "come out and play – Billie Eilish (2018)",
+   "L’AMOUR DE MA VIE – Billie Eilish (2024)",
+   "i love you – Billie Eilish (2019)",
+   "when the party's over – Billie Eilish (2018)",
+   "CHIHIRO – Billie Eilish (2024)",
+   "bad guy – Billie Eilish (2019)",
+   "THE DINER – Billie Eilish (2024)"
+  ],
+  "state": "playing",
+  "minutes": 28
+ },
+ {
+  "steps": [],
+  "song": "De Smukke Unge Mennesker – Kim Larsen (1988)",
+  "state": "playing",
+  "reply": "Okay, Kim Larsen.",
+  "said": "noget med Kim Larsen",
+  "minutes": 19,
+  "queue": [
+   "Sammen Og Hver For Sig (Remastered) – Kim Larsen (1986)",
+   "Tarzan Mama Mia (Remastered) – Kim Larsen (2012)",
+   "Om Lidt – Kim Larsen (1986)",
+   "Pianomand – Kim Larsen (2002)",
+   "Hvis Din Far Gir Dig Lov – Kim Larsen (1973)",
+   "Joanna – Kim Larsen (1973)",
+   "To Som Elsker Hinanden – Kim Larsen (1996)"
+  ],
+  "seconds": 0.6648870706558228
+ },
+ {
+  "said": "i can't sleep",
+  "seconds": 1.5362329483032227,
+  "reply": "Music for sleep it is. This is Harold Budd, with The Avenue.",
+  "minutes": 42,
+  "steps": [],
+  "queue": [
+   "The Silver Ball – Brian Eno, Harold Budd (1984)",
+   "Ten Thousand Years Won't Save Your Life – Hammock (2012)",
+   "November Day – Robin Guthrie, Harold Budd (2020)",
+   "Requiem for Dying Mothers, Pt. 2 – Stars of the Lid (2001)",
+   "Juno – Harold Budd (1978)",
+   "Cmon – Fred again.., Brian Eno (2023)",
+   "Afraid to Forget – Hammock (2019)"
+  ],
+  "song": "The Avenue – Harold Budd (2003)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 30,
+  "reply": "Music for focus it is. This is Hania Rani, with Riksarkivet.",
+  "said": "help me focus",
+  "state": "playing",
+  "song": "Riksarkivet – Hania Rani (2026)",
+  "queue": [
+   "A Walk – Tycho (2011)",
+   "My Friend the Forest – Nils Frahm (2018)",
+   "Awake – Tycho (2014)",
+   "Don't Cry – J Dilla (2006)",
+   "20:17 – Ólafur Arnalds, Nils Frahm (2016)",
+   "Ombelico – Hania Rani (2020)",
+   "Ambre – Nils Frahm (2009)"
+  ],
+  "seconds": 2.0371381044387817
+ },
+ {
+  "song": "You're Welcome – Dwayne Johnson (2026)",
+  "minutes": 29,
+  "seconds": 1.2492280006408691,
+  "said": "music for the kids",
+  "reply": "Songs for kids, coming up. This one’s You're Welcome, by Dwayne Johnson.",
+  "queue": [
+   "Zoo – Shakira (2025)",
+   "We Don't Talk About Bruno – Carolina Gaitán - La Gaita, Mauro Castillo, Adassa, Rhenzy Feliz, Diane Guerrero, Stephanie Beatriz, Encanto - Cast (2021)",
+   "Surface Pressure – Jessica Darrow (2021)",
+   "How Far I'll Go (From \"Moana\"/Soundtrack Version) – Auli'i Cravalho (2016)",
+   "Friend Like Me – Will Smith (2019)",
+   "Part of Your World (Soundtrack Version) – Jodi Benson (1989)",
+   "The Family Madrigal – Stephanie Beatriz, Olga Merediz, Encanto - Cast (2021)",
+   "Let It Go – Idina Menzel (2013)",
+   "When Will My Life Begin – Mandy Moore (2010)"
+  ],
+  "state": "playing",
+  "steps": []
+ },
+ {
+  "steps": [],
+  "reply": "Songs for kids. Got it. Here’s Twinkle Twinkle Little Star by Play School.",
+  "song": "Twinkle Twinkle Little Star – Play School (2006)",
+  "seconds": 0.7050299644470215,
+  "said": "songs for my three year old",
+  "queue": [
+   "If You're Happy And You Know It – Peachy Keen (2022)",
+   "Apples And Bananas – The Wiggles (2023)",
+   "Head, Shoulders, Knees And Toes – CoComelon (2025)",
+   "Baa Baa Black Sheep – ABC Kids (2002)",
+   "ABC's Song – Mellodees (2020)",
+   "B-I-N-G-O – Jay Laga'aia (2012)",
+   "Sesame Street Theme (2019 Mix) – The Sesame Street Kids (2019)",
+   "Hickory Dickory Dock – Play School (2006)",
+   "Say Cheese! – Super Simple Songs, Noodle & Pals (2023)"
+  ],
+  "state": "playing",
+  "minutes": 14
+ },
+ {
+  "steps": [],
+  "song": "Memory One – Ludovico Einaudi (2026)",
+  "state": "playing",
+  "reply": "Calm songs. Got it. Here’s Memory One by Ludovico Einaudi.",
+  "said": "jeg har tømmermænd",
+  "minutes": 22,
+  "queue": [
+   "Brussel – Guy Van Nueten (2025)",
+   "saman – Ólafur Arnalds (2018)",
+   "Rhubarb Rose – Nils Holst (2026)",
+   "Barcelona – Sergio Díaz De Rojas (2025)",
+   "Helios (Andante Piano Sessions) – Tommaso Farinetti (2026)",
+   "The Nature of Chiron – Lindsey Ray (2026)",
+   "Solace – Vivian Roost (2026)",
+   "We Contain Multitudes – John Lenehan (2026)",
+   "Candleverse – Luna Acantha (2026)"
+  ],
+  "seconds": 4.980252027511597
+ },
+ {
+  "said": "play some soft rock and reggae",
+  "seconds": 2.1313050985336304,
+  "reply": "Some soft rock & reggae, then. Here’s Buffalo Soldier by Bob Marley & The Wailers.",
+  "minutes": 29,
+  "steps": [],
+  "queue": [
+   "I Guess That's Why They Call It The Blues – Elton John (1983)",
+   "Is This Love – Bob Marley & The Wailers (1984)",
+   "Goodbye Yellow Brick Road (2014 Remaster) – Elton John (1973)",
+   "You've Got a Friend – James Taylor (1971)",
+   "Sailing – Christopher Cross (1979)",
+   "Right Here Waiting – Richard Marx (1989)",
+   "Georgy Porgy – Toto (1978)"
+  ],
+  "song": "Buffalo Soldier – Bob Marley & The Wailers (1984)",
+  "state": "playing"
+ },
+ {
+  "steps": [],
+  "minutes": 0,
+  "reply": "",
+  "said": "lazy sunday",
+  "state": "playing",
+  "song": "Lazy Sunday – Small Faces (1968)",
+  "queue": [],
+  "seconds": 0.957656979560852
+ }
+]

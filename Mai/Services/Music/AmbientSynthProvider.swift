@@ -113,7 +113,8 @@ actor AmbientSynthProvider: MusicProvider {
             currentTrack: currentTrack,
             isPlaying: isPlayingState,
             elapsedSeconds: elapsed,
-            durationSeconds: duration
+            durationSeconds: duration,
+            hasEnded: duration > 5 && elapsed >= duration - 0.6
         )
     }
 }

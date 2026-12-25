@@ -1,0 +1,33 @@
+import Foundation
+precondition(SongLibrary.shared.count == 29057)
+let path = CommandLine.arguments[1] + "/"
+let lines = try String(contentsOfFile: path + "song-knowledge/pools.tsv", encoding: .utf8)
+    .split(separator: "\n").dropFirst().map { $0.components(separatedBy: "\t") }
+let groups = Dictionary(grouping: lines, by: { $0[0] })
+precondition(groups.count == 55)
+let taste = TasteSnapshot(recentTracks: [], likedTracks: [], preferenceNotes: [], bannedArtists: [],
+                          recentlySkipped: [], recentlyLoved: [], recentlyCompleted: [])
+var report = "request\tparsed\ttext_id\ttext_fit\tfacts_id\tfacts_fit\n"
+for request in groups.keys.sorted() {
+    let group = groups[request]!
+    precondition(group.count == 20)
+    let candidates = group.map { row in
+        CandidateTrack(track: .fixture(id: row[1], title: row[3], artist: row[2]), source: .core)
+    }
+    var scene = DJContext(currentTrack: nil, recentQueueHistory: [], taste: taste, currentVibe: .sereneSky,
+                          activeDirection: request, timeOfDayLabel: "evening")
+    scene.direction = Direction.understand(request).map(Direction.init)
+    let parsed = scene.direction.flatMap(DirectionFit.init) != nil
+    func opener() -> String {
+        DJCandidateRanker.rankAndMix(candidates: candidates, context: scene, reason: .autonomous,
+                                                   targetCount: 1).tracks.first!.id
+    }
+    let text = opener()
+    scene.knowledge = RecordShop()
+    let withFacts = opener()
+    func grade(_ id: String) -> String {
+        group.first { $0[1] == id }![4]
+    }
+    report += [request, parsed ? "1" : "0", text, grade(text), withFacts, grade(withFacts)].joined(separator: "\t") + "\n"
+}
+print(report, terminator: "")

@@ -1,0 +1,52 @@
+Offline replay of frozen inputs
+17465 names 202148 index 69864 labels 8171 ranks 65833 total 346024
+known profiles 10680 two countries 576
+First country call (µs) 4646.5 first list incl. style book (ms) 20.980709
+Checked 17465 names and 14760 lists including empty queries
+country µs mean 4.65049452 p50, p95, p99 [4.125, 9.166, 12.667] checksum 67014
+missing/lead µs mean 9.60265308 p50, p95, p99 [10.583, 11.75, 13.792] checksum 99999
+ranked µs mean 0.24021266 p50, p95, p99 [0.25, 0.333, 0.417] checksum 1023402
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+sample {'right': 155, 'missing': 39, 'unverified': 1, 'wrong': 5}
+market coverage ('Faroese', 29)
+evidence paths {'P740': 4432, 'P27': 10106, 'P937': 639, 'P937+P27': 124, 'P495': 2164}
+regional memberships only 249 profiles 99
+slots 292 review {'?': 38, '×': 18}
+Mai/Core/Songs/ArtistHomes.swift: OK
+Mai/Core/Songs/SongTitle.swift: OK
+Mai/Core/Songs/StyleBook.swift: OK
+Mai/Core/Songs/StyleData.swift: OK
+Mai/Core/Songs/SongEarContract.swift: OK
+Mai/Resources/Songs/ArtistHomes.bin: OK
+research/dj/HOMES.swift: OK
+research/dj/ear/inputs/profiles.gz: OK
+research/dj/ear/styles.psv: OK
+research/dj/ear/homes/sample.tsv: OK
+research/dj/ear/homes/manual.tsv: OK
+research/dj/ear/homes/evidence.gz: OK
+research/dj/ear/homes/review.tsv: OK
+
+Optional parser patch in an isolated copy
+First country call (µs) 4518.541 first list incl. style book (ms) 20.766375
+Checked 17465 names and 14800 lists including empty queries
+country µs mean 4.69455878 p50, p95, p99 [4.166, 9.25, 12.75] checksum 67014
+missing/lead µs mean 9.45492946 p50, p95, p99 [10.292, 11.583, 13.875] checksum 99999
+ranked µs mean 0.23145612 p50, p95, p99 [0.209, 0.333, 0.417] checksum 1023190
+
+Generic iOS Simulator build. Code signing disabled. No install or launch.
+** BUILD SUCCEEDED **
+78ee17570f0d157a473f8535a6431435bcd4d82e22a8d66477864285c21f828b  Mai/Resources/Songs/ArtistHomes.bin
+78ee17570f0d157a473f8535a6431435bcd4d82e22a8d66477864285c21f828b  DerivedData/Build/Products/Debug-iphonesimulator/Mai.app/ArtistHomes.bin
+
+Unlinked -O arm64 iOS object estimate, excluding debug and symbol overhead
+__TEXT	__DATA	__OBJC	others	dec	hex
+21597	288	0	1392	23277	5aed
+
+Full unlinked object and resource in bytes
+   47144 base/ArtistHomes.o
+  346024 Mai/Resources/Songs/ArtistHomes.bin
+  393168 total

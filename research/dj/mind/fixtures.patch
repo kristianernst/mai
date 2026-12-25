@@ -1,0 +1,46 @@
+--- a/MaiTests/ConversationTests.swift
++++ b/MaiTests/ConversationTests.swift
+@@ -49,7 +49,7 @@
+     private(set) var searches: [String] = []
+     /// Any artist asked for by name has a few songs.
+     var knowsEveryone = false
+-    func openCatalogue() { knowsEveryone = true }
++    func openCatalogue(_ open: Bool = true) { knowsEveryone = open }
+     func searchTracks(query: String, limit: Int) async throws -> [Track] {
+         searches.append(query)
+         guard knowsEveryone else { return results }
+@@ -208,13 +208,15 @@
+             ("play some jazz", "Odd Look", ["jazz"]), ("a bit more energy please", "Roadgame", ["energy", "upbeat jazz"]),
+             ("play something fresh and upbeat", "Nightcall", ["new", "might not know", "you’ll like", "wildcard"])
+         ] {
++            // The first two turns need a jazz catalogue. Keep the specific song for the follow-up.
++            await library.openCatalogue(title != "Nightcall")
+             await library.set(results: [.fixture(id: title, title: title, artist: "Kavinsky")])
+             app.send(.submitSteering(request))
+             await app.waitForCurrentAction()
+             let line = voice.lines.last ?? ""
+             XCTAssertNil(app.lastError, request)
+             XCTAssertTrue(words.contains { line.localizedCaseInsensitiveContains($0) }, "\(request): \(line)")
+-            XCTAssertTrue(line.contains("Kavinsky"), line)
++            XCTAssertTrue(line.contains(app.currentTrack?.leadArtist ?? "missing artist"), line)
+         }
+         app.send(.submitSteering("What song is this?"))
+         await app.waitForCurrentAction()
+@@ -539,7 +541,7 @@
+         voice.length = .milliseconds(400)
+         await library.set(results: [song])
+         let start = ContinuousClock.now
+-        try await SiriSession(mai: app).run(.submitSteering("play some jazz"))
++        try await SiriSession(mai: app).run(.submitSteering("play some synthwave"))
+         XCTAssertLessThan(start.duration(to: .now), .milliseconds(400))
+         XCTAssertEqual(app.currentTrack?.id, song.id)
+         XCTAssertEqual(app.state, .speaking)
+@@ -559,7 +561,7 @@
+         let track = Track(id: "s1", uri: "spotify:track:s1", title: "Odd Look", artist: "Kavinsky", album: nil, durationSeconds: 200, provider: .spotify)
+         await library.set(results: [track])
+         voice.library = library
+-        app.send(.submitSteering("play some jazz"))
++        app.send(.submitSteering("play some synthwave"))
+         await app.waitForCurrentAction()
+         app.send(.submitSteering("what song is this?"))
+         await app.waitForCurrentAction()

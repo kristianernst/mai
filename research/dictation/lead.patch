@@ -1,0 +1,31 @@
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -1362,14 +1362,8 @@
+         let library = (cachedLibrary?.liked ?? []) + (cachedLibrary?.recent ?? [])
+         let near = [currentTrack].compactMap { $0 } + upcomingQueue
+         let loved = memory.lovedSongs(limit: 30)
+-        let known = near + loved + recentHistory + library
+-        let phrases = known.map(\.artist).flatMap { $0.components(separatedBy: ", ") }
+-            + (near + loved.prefix(12)).map(\.playerTitle) + LocalHeuristicAgent.familiarArtists
+-        var seen = Set<String>(), hints = ["Juju"]
+-        for phrase in phrases where hints.count < 100 && phrase.count > 1 && phrase.split(separator: " ").count <= 4 {
+-            if seen.insert(phrase.lowercased()).inserted { hints.append(phrase) }
+-        }
+-        return hints
++        return SpokenHints.make(near: near, loved: loved, recent: recentHistory + library,
++                                familiar: LocalHeuristicAgent.familiarArtists)
+     }
+ 
+     private func toggleKeyboardSteerMode(gen: UInt64) async {
+--- a/Mai/Services/Audio/AudioDirector.swift
++++ b/Mai/Services/Audio/AudioDirector.swift
+@@ -229,6 +229,9 @@
+             } catch {
+                 try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+             }
++            if session.isEchoCancelledInputAvailable {
++                try? session.setPrefersEchoCancelledInput(true)
++            }
+             // iOS silences haptics while recording unless an app asks to keep them.
+             try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+             try? session.setActive(true)

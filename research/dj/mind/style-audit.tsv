@@ -1,0 +1,21 @@
+id	request	baseline	fit	reason	new	fit	reason
+O001	hard rock	Bohemian Rhapsody — Queen	?	Queen crosses styles in this recording	Back In Black (Official 4K Video) — AC/DC	+	Back In Black is a clear hard rock pick
+O002	spil noget hård rock	Bohemian Rhapsody — Queen	?	Same recording as O001	Back In Black (Official 4K Video) — AC/DC	+	Same recording as O001
+O003	some bebop	The Bird — Charlie Parker	+	Charlie Parker	Milestones (feat. John Coltrane, Cannonball Adderley, Red Garland & Paul Chambers) — Miles Davis	-	I associate Milestones with modal jazz and prefer Parker for bebop
+O004	kan vi høre noget drill	Dance Dance Dance Dance — KAYTRANADA	-	Kaytranada	On Em — Lil Durk	+	Lil Durk is a plausible drill choice
+O005	play thrash metal	The Trooper — Iron Maiden	-	Traditional heavy metal	Holy Wars...The Punishment Due (2004 Remix) — Megadeth	+	Megadeth fits thrash
+O006	sæt noget southern rock på	Lucky I Found You — Outlaw Southern Rock	?	Artist name alone	Blue Sky — The Allman Brothers Band	+	The Allman Brothers Band fits southern rock
+O007	give me some chillhop	Chamber Of Reflection — Mac DeMarco	-	Mac DeMarco	Dreams — Misha, Evil Needle	+	Misha and Evil Needle are plausible chillhop
+O008	jeg vil høre melodisk techno	The Bells — Jeff Mills	?	Techno yes, melody uncertain	Singularity (Synthapella Version) — Stephan Bodzin	?	Synthapella edit may lose the techno beat
+O009	can we get some shoegaze	I Wanna Be Adored — The Raveonettes	+	The Raveonettes	When the Sun Hits — Slowdive	+	Slowdive fits shoegaze
+O010	lidt bossa nova tak	Tu Mi Delirio — Astrud Gilberto, Walter Wanderley	+	Astrud Gilberto	Chega de Saudade — João Gilberto	+	João Gilberto fits bossa nova
+O011	put on some UK garage	Moving Too Fast (Radio Edit) — Artful Dodger, Romina Johnson	+	Artful Dodger	Crazy Love (feat. Elisabeth Troy) — MJ Cole	+	MJ Cole fits UK garage
+O012	spil noget dub reggae	African Fire — King Tubby, Ring Craft Posse	+	King Tubby	African Fire — King Tubby, Ring Craft Posse	+	King Tubby fits dub
+O013	let's hear some yacht rock	Space Oddity — David Bowie	-	David Bowie	Do It Again — Steely Dan	+	Steely Dan is a plausible yacht rock choice
+O014	noget drum and bass	Streetlife (feat. Takura) — Chase & Status	+	Chase and Status	Baddadan (feat. IRAH, Flowdan, Trigga & Takura) — Chase & Status, Bou	+	Baddadan fits drum and bass
+O015	old school bluegrass please	Foggy Mountain Breakdown — Flatt & Scruggs	+	Flatt and Scruggs	I'll Fly Away — Ralph Stanley	+	Ralph Stanley is a plausible traditional bluegrass choice
+O016	kan du sætte lidt synthpop på	Sweet Dreams (Are Made of This) — Eurythmics	+	Eurythmics	Take On Me — a-ha	+	Take On Me fits synthpop
+O017	give me some doom metal	The Trooper — Iron Maiden	-	Traditional heavy metal	Black Sabbath — Black Sabbath	+	Black Sabbath is a plausible early doom pick
+O018	jeg er til house lige nu	Omen (feat. Sam Smith) — Disclosure	+	Disclosure	Get Get Down — Paul Johnson	+	Paul Johnson fits house
+O019	how about some funk	Little L — Jamiroquai	+	Jamiroquai	The Payback — James Brown	+	James Brown fits funk
+O020	spil noget grunge	Burden In My Hand — Soundgarden	+	Soundgarden	Black Hole Sun — Soundgarden	+	Soundgarden fits grunge

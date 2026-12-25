@@ -1,0 +1,20 @@
+18146 day 90 bytes 663 34 habits 2
+23674 day 90 bytes 661 32 habits 2
+30682 day 90 bytes 663 34 habits 2
+42655 day 90 bytes 660 32 habits 2
+seeds 18146,23674,30682,42655 held 0
+30 plain Score(right: 0, wrong: 0, stale: 0, returned: 0, lost: 0, hits: 112, trials: 240, bytes: 0)
+30 dream Score(right: 177, wrong: 11, stale: 11, returned: 0, lost: 0, hits: 189, trials: 240, bytes: 899)
+30 rewrite Score(right: 195, wrong: 45, stale: 6, returned: 0, lost: 0, hits: 189, trials: 240, bytes: 37)
+30 bySlot Score(right: 0, wrong: 0, stale: 0, returned: 0, lost: 0, hits: 220, trials: 240, bytes: 0)
+30 bySlot+dream Score(right: 177, wrong: 11, stale: 11, returned: 0, lost: 0, hits: 217, trials: 240, bytes: 899)
+60 plain Score(right: 0, wrong: 0, stale: 0, returned: 0, lost: 0, hits: 206, trials: 431, bytes: 0)
+60 dream Score(right: 338, wrong: 29, stale: 29, returned: 0, lost: 0, hits: 348, trials: 431, bytes: 1050)
+60 rewrite Score(right: 337, wrong: 143, stale: 50, returned: 0, lost: 0, hits: 328, trials: 431, bytes: 37)
+60 bySlot Score(right: 0, wrong: 0, stale: 0, returned: 0, lost: 0, hits: 397, trials: 431, bytes: 0)
+60 bySlot+dream Score(right: 338, wrong: 29, stale: 29, returned: 0, lost: 0, hits: 394, trials: 431, bytes: 1050)
+90 plain Score(right: 0, wrong: 0, stale: 0, returned: 0, lost: 0, hits: 319, trials: 663, bytes: 0)
+90 dream Score(right: 555, wrong: 29, stale: 29, returned: 0, lost: 0, hits: 552, trials: 663, bytes: 1050)
+90 rewrite Score(right: 545, wrong: 175, stale: 69, returned: 12, lost: 0, hits: 526, trials: 663, bytes: 37)
+90 bySlot Score(right: 0, wrong: 0, stale: 0, returned: 0, lost: 0, hits: 622, trials: 663, bytes: 0)
+90 bySlot+dream Score(right: 555, wrong: 29, stale: 29, returned: 0, lost: 0, hits: 619, trials: 663, bytes: 1050)

@@ -1,0 +1,408 @@
+hidden-000	2.2644	0.0942	1.1220	0.1360	0.3179	Nej jeg sagde Agnes Obel
+hidden-001	0.9308	0.0115	0.5730	0.0533	0.2361	What is this song
+hidden-002	1.4613	0.0165	0.8270	0.0914	0.2718	Play five songs
+hidden-003	1.4616	0.0133	1.2174	0.0390	0.2215	Play my favorites
+hidden-004	1.4905	0.0117	0.8202	0.0691	0.2502	Play songs from the 90s
+hidden-005	1.1072	0.0133	0.5901	0.0409	0.2244	Play my favorites
+hidden-006	1.5702	0.0123	1.0641	0.0802	0.2629	Something from the beach
+hidden-007	1.8835	0.0113	0.8366	0.0744	0.2545	Spil noget med Johnny Mitchell
+hidden-008	1.5923	0.0107	0.8248	0.0515	0.2324	Something for the weekend please
+hidden-009	1.4490	0.0123	0.8241	0.0433	0.2246	Something like Adele
+hidden-010	1.7236	0.0112	0.8252	0.1345	0.3158	Play something by Lukas Graham
+hidden-011	1.2493	0.0116	0.8283	0.2527	0.4374	Spil noget for børn
+hidden-012	0.9982	0.0130	0.8237	0.0862	0.2666	Play some house
+hidden-013	1.5009	0.0107	-1.0000	0.0673	0.2504	Nej jeg er ikke
+hidden-014	1.0395	0.0109	0.8248	0.0488	0.2296	Play the last one
+hidden-015	0.9855	0.0113	0.5893	0.0550	0.2371	Play Duer
+hidden-016	1.2096	0.0153	0.8247	0.0339	0.2151	Play some jazz
+hidden-017	1.5555	0.0105	0.5928	0.0356	0.2173	Who sings that song
+hidden-018	1.4081	0.0119	0.8240	0.0543	0.2369	Play something by Joni Mitchell
+hidden-019	1.1985	0.0132	0.8255	0.0386	0.2211	Something for the beach
+hidden-020	1.1903	0.0119	-1.0000	0.0505	0.2318	
+hidden-021	0.8623	0.0117	0.8057	0.0585	0.2400	Play some music
+hidden-022	1.3771	0.0108	0.8021	0.0352	0.2167	Play the last one
+hidden-023	1.5224	0.0110	0.8293	0.0765	0.2588	A song for my mom
+hidden-024	1.3026	0.0827	0.1819	0.3669	-0.7522	Put on CHVRCHES
+hidden-025	1.6644	0.0137	0.0750	0.2531	-1.2308	Spil noget fra i går
+hidden-026	1.0742	0.0127	0.0691	0.1052	-0.7887	Play Lukas Graham
+hidden-027	0.9459	0.0114	0.0700	0.1473	-0.6184	Play Khruangbin
+hidden-028	1.7778	0.0128	0.0733	0.1230	-1.4742	Something like an excess
+hidden-029	1.7006	0.0112	0.0767	0.1170	-1.4032	No I said running up that hill
+hidden-030	0.9412	0.0116	0.0914	0.1231	-0.6377	Spil den igen
+hidden-031	1.0055	0.0137	0.0901	0.1458	-0.6793	Talk less please
+hidden-032	2.2613	0.0119	0.0804	0.3014	-1.7793	Play nothing by mind
+hidden-033	1.1176	0.0115	0.0668	0.1138	-0.8235	Give me a beat
+hidden-034	1.0362	0.0122	0.0754	0.1087	-0.7472	Play five songs
+hidden-035	1.8390	0.0107	0.0727	0.1198	-1.5387	Play something to dance to
+hidden-036	1.9854	0.0158	0.1155	0.2231	-1.5817	Spil noget fra 90'erne
+hidden-037	0.9910	0.0134	0.0703	0.3233	-0.4874	Play Jamal
+hidden-038	0.8077	0.0139	0.0753	0.0915	-0.5359	Play Björk
+hidden-039	1.6483	0.0134	0.0753	0.1072	-1.3607	Play something in Danish
+hidden-040	1.0735	0.0121	0.0780	0.0969	-0.7962	Talk less please
+hidden-041	1.9496	0.0119	0.0798	0.1304	-1.6387	Play songs from the 90s
+hidden-042	1.3072	0.0111	0.0760	0.1938	-0.9330	A song for my mum
+hidden-043	1.4344	0.0123	0.0756	0.1041	-1.1499	Play something by The Beatles
+hidden-044	1.3210	0.0119	0.2176	0.2218	-0.9188	Nej jeg sagde at det
+hidden-045	2.1518	0.0116	0.0789	0.2394	-1.7318	No I said married
+hidden-046	1.3866	0.0114	0.0986	0.1338	-1.0724	Play CDC
+hidden-047	1.1933	0.0119	0.1212	0.3042	-0.7087	No maybe
+hidden-048	1.2539	0.0133	0.0737	0.1671	-0.9064	Who sings Purple Rain
+hidden-049	1.1368	0.0183	0.1030	0.1475	-0.8089	Spil min musik
+hidden-050	1.8846	0.0476	0.1208	0.1620	-1.5413	Play songs from the 90s
+hidden-051	1.4442	0.0479	0.1348	0.2248	-1.0383	Nej jeg sagde Adele
+hidden-052	1.0225	0.0118	0.0834	0.1650	-0.6772	Norman
+hidden-053	1.2975	0.0185	-1.0000	0.1868	-0.9303	Hvem synger det
+hidden-054	1.4389	0.0132	0.0732	0.0987	-1.1597	Play it from the start
+hidden-055	1.0461	0.0122	0.0915	0.1439	-0.7219	Spil den igen
+hidden-056	2.4523	0.0128	0.0805	0.6998	-1.5719	Nej jeg sagde Dizzy Mizz Lizzy
+hidden-057	1.2937	0.0147	0.1039	0.1908	-0.9224	Spil noget fra i går
+hidden-058	1.6272	0.0122	0.0857	0.1154	-1.3314	No I said Kendrick Lamar
+hidden-059	2.2737	0.0287	0.0820	0.1378	-1.9554	No I said dizzy Ms. Lizzie
+hidden-060	1.0138	0.0223	0.0614	0.1285	-0.7050	Play the original
+hidden-061	0.9755	0.0234	0.0903	0.1658	-0.6294	Spil Hot ni
+hidden-062	0.8107	0.0160	0.1187	0.2003	-0.4300	Houdini
+hidden-063	0.9895	0.0188	0.0866	0.1781	-0.6310	More
+hidden-064	1.4722	0.0182	0.0890	0.1357	-1.1559	Play instant crush
+hidden-065	1.0525	0.0306	0.0789	0.1240	-0.7480	Play Houdini
+hidden-066	1.4011	0.0271	0.0748	0.1903	-1.0298	Play something to dance to
+hidden-067	1.3402	0.0248	0.1019	0.2096	-0.9497	Something for a long drive
+hidden-068	1.9567	0.0235	0.1089	0.4412	-1.3347	Nej jeg sagde bad dig
+hidden-069	1.1597	0.0290	0.1341	0.2066	-0.7718	Play my favorites
+hidden-070	1.1380	0.0840	0.1650	0.2684	-0.6869	No
+hidden-071	1.8960	0.0190	0.1143	0.2965	-1.4181	Something like Aaron has
+hidden-072	1.3366	0.0383	0.1506	0.3026	-0.8522	More by Kavinsky
+hidden-073	1.3712	0.0224	0.1263	0.4293	-0.7599	Spil Rolling Stones
+hidden-074	2.0940	0.0332	0.0777	0.4476	-1.4652	Hvem synger honning uden held
+hidden-075	2.1688	0.0238	0.1251	0.4380	-1.5495	Something than the weekend leave
+hidden-076	1.3297	0.0241	0.0922	0.1570	-0.9918	Spil den igen
+hidden-077	1.1805	0.0136	0.1048	0.2367	-0.7627	Nobody is Lizzie
+hidden-078	1.4047	0.0160	0.0721	0.2220	-1.0016	Play pop it on
+hidden-079	1.3941	0.0154	0.0523	0.1715	-1.0399	Play your happy song
+hidden-080	1.9113	0.0198	0.1159	0.6689	-1.0589	Spil noget med mere bas
+hidden-081	1.1974	0.0260	0.1131	0.1419	-0.8746	Play some house
+hidden-082	1.2821	0.0232	-1.0000	0.2285	-0.8708	
+hidden-083	0.9227	0.0250	0.1414	0.1726	-0.5691	Play INXS
+hidden-084	0.9842	0.0333	0.0984	0.1213	-0.6823	Stop the music
+hidden-085	1.9786	0.0222	0.0718	0.1428	-1.6538	Something for the weekend please
+hidden-086	1.8313	0.0155	0.0884	0.1771	-1.4722	Play something by Sade
+hidden-087	1.1260	0.0203	0.1033	0.1485	-0.7961	Mobile Agnes oval
+hidden-088	1.5943	0.0238	0.1002	0.3001	-1.1130	Play smooth operator
+hidden-089	1.8315	0.0211	0.1135	0.2009	-1.4486	Play a tribe called quest
+hidden-090	1.0671	0.0216	0.1048	0.1420	-0.7441	Play some more
+hidden-091	1.0867	0.0223	0.1729	0.1744	-0.7302	A song
+hidden-092	1.6879	0.0224	0.1359	0.3359	-1.1704	Spil mere af det her
+hidden-093	1.0915	0.0257	0.1155	0.1904	-0.7195	Who sings her
+hidden-094	1.3621	0.0290	0.1245	0.3371	-0.8436	More like Kendrick Lamar
+hidden-095	0.8726	0.0245	0.0887	0.1119	-0.5784	Give me a beat
+hidden-096	0.8984	0.0264	0.1328	0.2453	-0.4721	Spil Morten
+hidden-097	1.2039	0.0434	0.1486	0.3820	-0.6389	Nej jeg hader
+hidden-098	2.0191	0.0264	0.0861	0.2739	-1.5637	Play something with a fast beat
+hidden-099	1.2883	0.0202	0.1068	0.1282	-0.9791	Play some country
+hidden-100	1.1399	0.0274	0.3225	0.3251	-0.6326	Minimum
+hidden-101	1.2804	0.0202	0.0955	0.1153	-0.9844	Play some jazz
+hidden-102	1.5033	0.0215	-1.0000	0.1908	-1.1312	
+hidden-103	1.4360	0.0314	0.2299	0.2812	-0.9723	Play it from the start
+hidden-104	1.4263	0.0221	0.1502	0.4665	-0.7781	Normally
+hidden-105	1.8776	0.0165	0.0975	0.1940	-1.5021	Something like that but softer
+hidden-106	1.0950	0.0191	0.0655	0.1314	-0.7830	Talk to the music
+hidden-107	1.3566	0.0194	0.0852	0.1079	-1.0675	Play the last one
+hidden-108	1.2918	0.0146	0.0976	0.4203	-0.6905	Play calm down
+hidden-109	1.7612	0.0153	0.0938	0.3337	-1.2464	Spil noget med mere
+hidden-110	1.2405	0.0132	-1.0000	0.3460	-0.7138	
+hidden-111	0.9534	0.0167	0.0705	0.1422	-0.6303	Tell me a joke
+hidden-112	1.6645	0.0193	0.2743	0.3061	-1.1757	Play something in danish
+hidden-113	1.4076	0.0205	0.1278	0.2542	-0.9717	No something here
+hidden-114	1.8098	0.0146	0.0783	0.2456	-1.3826	Something like Amelia
+hidden-115	1.0565	0.0196	0.2047	0.2084	-0.6674	Sæt musik på
+hidden-116	1.2417	0.0128	0.0902	0.1255	-0.9353	Tell me a joke
+hidden-117	1.2916	0.0134	0.0799	0.1126	-0.9981	What is this song
+hidden-118	1.0209	0.0139	0.0875	0.1087	-0.7315	What is this song
+hidden-119	2.0224	0.0145	0.1288	0.5920	-1.2491	Noget med arctic Monkeys
+hidden-120	1.1862	0.1370	0.3144	0.3839	-0.6182	I'll be unloaded
+hidden-121	2.0688	0.0325	-1.0000	0.3076	-1.5792	
+hidden-122	1.6044	0.0335	0.1207	0.5549	-0.8683	More by Soran Haas
+hidden-123	1.3496	0.0169	0.1834	0.3005	-0.8679	Noget til stranden
+hidden-124	0.8834	0.0217	0.1156	0.1543	-0.5474	Give me a beat
+hidden-125	1.4373	0.0180	0.1004	0.5796	-0.6767	More by The Rolling Stones
+hidden-126	1.8830	0.0161	0.4498	0.4507	-1.2513	Nej jeg er mere klog
+hidden-127	2.1459	0.0199	0.1291	0.2334	-1.7313	Play something by Miles Davis
+hidden-128	1.0839	0.0158	0.1102	0.1542	-0.7486	Play a different song
+hidden-129	1.4875	0.0141	-1.0000	0.1487	-1.1577	
+hidden-130	0.9338	0.0182	0.0880	0.1011	-0.6520	Play some jazz
+hidden-131	1.4352	0.0188	0.0772	0.2346	-1.0178	Play the song instant crush
+hidden-132	2.1318	0.0160	0.1189	0.3450	-1.6052	I said please
+hidden-133	2.9000	0.0140	0.1152	0.7580	-1.9610	Spil noget med A3 West
+hidden-134	1.3102	0.0150	0.0990	0.3157	-0.8138	Spil mere af det her
+hidden-135	1.1644	0.0189	0.0965	0.1180	-0.8653	Play five songs
+hidden-136	1.6297	0.0112	0.0737	0.1505	-1.2984	Something like volbeat
+hidden-137	1.2319	0.0118	0.1093	0.2007	-0.8505	Who sings fast car
+hidden-138	1.1927	0.0119	0.1196	0.1885	-0.8234	Play that song next
+hidden-139	1.2709	0.0152	0.0865	0.1497	-0.9404	Something like
+hidden-140	1.0707	0.0159	0.1002	0.1759	-0.7142	Play Sega Rose
+hidden-141	1.6519	0.0143	0.1349	0.2449	-1.2261	No I said Led Zeppelin
+hidden-142	1.6788	0.0131	0.0831	0.2943	-1.2035	No I asked you a big man
+hidden-143	1.2795	0.0136	0.1386	0.3346	-0.7642	Who sings
+hidden-144	1.0187	0.0134	-1.0000	0.1414	-0.6967	Spil min musik
+hidden-145	1.1619	0.0109	0.0850	0.2268	-0.7541	No I said quiet
+hidden-146	1.4836	0.0139	0.1042	0.2799	-1.0227	Spil noget for børn
+hidden-147	1.3354	0.0128	0.0701	0.2038	-0.9508	Play something in
+hidden-148	2.0161	0.0135	0.0804	0.1299	-1.7053	Play something by the same band
+hidden-149	1.0817	0.0128	0.1512	0.2584	-0.6428	Spil noget af
+hidden-150	1.6839	0.0117	0.0875	0.3168	-1.1862	Noget med curse
+hidden-151	0.9717	0.0118	0.0937	0.1466	-0.6445	Cute bad guy
+hidden-152	1.1673	0.0159	0.0843	0.1119	-0.8746	Put on Agnes Obel
+hidden-153	1.0146	0.0111	0.1533	0.2894	-0.5447	Spil dansk musik
+hidden-154	1.7904	0.0127	0.2412	0.4163	-1.1932	I have
+hidden-155	1.2014	0.0131	0.0695	0.1032	-0.9174	Play something in English
+hidden-156	1.3486	0.0138	0.0940	0.3834	-0.7844	Q properly
+hidden-157	1.6546	0.0133	0.0776	0.1347	-1.3390	Something like
+hidden-158	2.0146	0.0120	0.0743	0.1337	-1.7000	Play something with a fast beat
+hidden-159	1.5760	0.0130	0.0829	0.1225	-1.2726	Play something by the same band
+hidden-160	1.3625	0.0129	0.1179	0.1619	-1.0198	Nej jeg sagde ikke
+hidden-161	1.5360	0.0137	0.0995	0.1338	-1.2213	No I said quieter
+hidden-162	1.0529	0.0121	0.0808	0.1050	-0.7672	I like this song
+hidden-163	1.0117	0.0126	0.1848	0.1866	-0.6445	Still
+hidden-164	1.4190	0.0138	0.0771	0.1492	-1.0855	Play something with a fast beat
+hidden-165	1.1932	0.0102	0.0719	0.2088	-0.8033	Put on Borg
+hidden-166	1.5736	0.0133	-1.0000	0.2497	-1.1430	
+hidden-167	2.1153	0.0133	0.1033	0.4085	-1.5258	Nej jeg sagde burger
+hidden-168	1.2400	0.0127	0.0699	0.1070	-0.9521	Put on CHVRCHES
+hidden-169	0.9017	0.0112	0.1948	0.1957	-0.5254	Skru ned
+hidden-170	1.6642	0.0108	0.0908	0.2002	-1.2832	Spil noget
+hidden-171	1.6126	0.0125	0.0747	0.1225	-1.3092	Who sings fast car
+hidden-172	1.0695	0.0118	0.0772	0.1316	-0.7573	Play from the start
+hidden-173	1.3332	0.0122	0.0803	0.1775	-0.9750	Play songs from the 90s
+hidden-174	1.3836	0.0150	0.0818	0.2327	-0.9702	Play Mata
+hidden-175	2.1567	0.0147	0.0793	0.1278	-1.8476	Play something by AC/DC
+hidden-176	2.1224	0.0152	0.0758	0.1134	-1.8277	Play something by Lana Del Rey
+hidden-177	0.9373	0.0118	0.0741	0.1566	-0.6002	Play
+hidden-178	1.5012	0.0129	0.0814	0.2102	-1.1101	Play something to dance
+hidden-179	1.7265	0.0176	0.0854	0.1903	-1.3553	Queue every breath you take
+hidden-180	1.4464	0.0142	0.1067	0.2967	-0.9687	Noget med en ex
+hidden-181	1.2744	0.0129	0.0763	0.1125	-0.9810	Play the remix
+hidden-182	1.0334	0.0114	0.0738	0.0904	-0.7624	Play some country
+hidden-183	1.2861	0.0134	0.1042	0.3520	-0.7534	Put on Sobel
+hidden-184	1.7888	0.0106	0.0749	0.2879	-1.3199	Who sings mood operator
+hidden-185	1.1989	0.0121	0.1002	0.4580	-0.5602	More like
+hidden-186	1.1724	0.0119	0.0758	0.0974	-0.8943	Play Miles Davis
+hidden-187	0.8339	0.0172	0.0893	0.1188	-0.5342	No
+hidden-188	0.7339	0.0123	0.0819	0.1042	-0.4491	Skru ned
+hidden-189	1.2662	0.0131	0.1027	0.1528	-0.9325	Spil dansk musik
+hidden-190	1.1187	0.0114	0.0749	0.1121	-0.8260	Something for the beach
+hidden-191	0.9619	0.0103	0.3876	0.3894	-0.3920	Missing
+hidden-192	0.9231	0.0144	0.1683	0.1693	-0.5733	No
+hidden-193	1.7269	0.0126	0.0852	0.1928	-1.3531	Nej jeg sagde Volbeat
+hidden-194	1.5232	0.0115	0.0741	0.1716	-1.1709	Put on Miles Davis
+hidden-195	1.5406	0.0124	-1.0000	0.1203	-1.2394	Nej jeg sagde nej
+hidden-196	1.4356	0.0116	0.0762	0.1009	-1.1539	Play my favorites
+hidden-197	1.1623	0.0122	0.0694	0.0942	-0.8874	Play a happy song
+hidden-198	1.8638	0.0123	-1.0000	0.1772	-1.5052	
+hidden-199	1.9509	0.0117	0.0812	0.3019	-1.4679	Play the non-album
+hidden-200	1.8118	0.0118	0.0775	0.1067	-1.5242	Play something to dance to
+hidden-201	1.1420	0.0116	0.0694	0.0915	-0.8697	Play a different song
+hidden-202	0.6682	0.0127	0.0735	0.0992	-0.3884	Play more
+hidden-203	1.4235	0.0116	0.0778	0.1275	-1.1152	I like this song
+hidden-204	1.5465	0.0125	0.0831	0.1127	-1.2530	No I said Massive Attack
+hidden-205	1.5298	0.0134	0.0806	0.1888	-1.1602	Spil noget fra 90'erne
+hidden-206	1.0107	0.0121	0.0711	0.2291	-0.6011	I like this song
+hidden-207	1.4675	0.0119	0.0708	0.1086	-1.1781	Give me something new
+hidden-208	1.0245	0.0124	0.0728	0.0924	-0.7516	Play happy song
+hidden-209	1.0361	0.0118	0.1887	0.1930	-0.6625	Skift sang
+hidden-210	1.6062	0.0143	0.0845	0.4149	-1.0102	Spil noget for børn
+hidden-211	2.0202	0.0123	0.0738	0.1487	-1.6906	Something like that but softer
+hidden-212	1.3928	0.0115	0.0796	0.1084	-1.1036	Something like this
+hidden-213	0.9909	0.0120	0.1068	0.2407	-0.5696	Noget som det her
+hidden-214	1.3979	0.0122	0.1229	0.4223	-0.7947	Play
+hidden-215	1.1661	0.0103	-1.0000	0.1917	-0.7937	Spil noget
+hidden-216	1.1779	0.1508	0.2924	0.4944	-0.5000	Spil Langebro
+hidden-217	1.8688	0.0304	0.0979	0.7315	-0.9559	Nej jeg sagde
+hidden-218	1.3066	0.0113	0.0764	0.1852	-0.9402	Play some house
+hidden-219	1.2807	0.0112	0.0788	0.1028	-0.9970	Something like Rosalía
+hidden-220	1.7530	0.0125	-1.0000	0.1261	-1.4459	
+hidden-221	1.2157	0.0128	0.1841	0.2307	-0.8042	Main Singa
+hidden-222	1.6132	0.0113	0.0788	0.1743	-1.2581	Play that song next
+hidden-223	1.0077	0.0131	0.1131	0.3030	-0.5239	Spil igen
+hidden-224	1.6080	0.0119	0.0775	0.2406	-1.1865	More by Sega Rose
+hidden-225	1.2097	0.0109	0.0723	0.1047	-0.9243	Play the original
+hidden-226	0.9459	0.0118	0.1045	0.2891	-0.4763	Kuna
+hidden-227	0.8784	0.0112	0.0750	0.0939	-0.6037	Tell me a joke
+hidden-228	1.3989	0.0124	0.2699	0.2951	-0.9231	Noget med AC/DC
+hidden-229	1.4285	0.0119	0.0747	0.1831	-1.0645	Play my song
+hidden-230	0.6835	0.0131	0.2369	0.2636	-0.2394	Næste sang
+hidden-231	1.0843	0.0143	0.1130	0.1997	-0.7041	Play the last one
+hidden-232	1.4486	0.0114	0.1388	0.3266	-0.9413	Spil sangen midt om natten
+hidden-233	0.8916	0.0156	0.0952	0.1329	-0.5780	Play the chain
+hidden-234	0.9226	0.0153	0.0822	0.1327	-0.6093	Play Alt-J
+hidden-235	1.0827	0.0138	0.0805	0.1050	-0.7970	Play Fleetwood Mac
+hidden-236	1.4800	0.0145	0.1039	0.1519	-1.1472	Nej jeg sagde til
+hidden-237	1.3426	0.0119	0.1189	0.2714	-0.8903	Call Lele
+hidden-238	1.3605	0.0139	0.0810	0.1444	-1.0354	Something for a long drive
+hidden-239	1.0587	0.0160	0.1075	0.2666	-0.6114	More like
+hidden-240	1.0930	0.0122	0.0901	0.1923	-0.7200	Speak the screen
+hidden-241	1.3429	0.0131	0.0934	0.3693	-0.7928	Spil noget med The Beatles
+hidden-242	1.2525	0.0124	0.0946	0.6313	-0.4404	Noget til stranden
+hidden-243	1.0537	0.0146	0.1121	0.2938	-0.5776	Spil noget andet
+hidden-244	1.0034	0.0168	0.0861	0.1615	-0.6614	Play some country
+hidden-245	0.7538	0.0131	0.1381	0.1978	-0.3753	Skift sang
+hidden-246	0.6702	0.0128	0.0934	0.1139	-0.3749	Skru ned
+hidden-247	2.1351	0.0128	0.0823	0.1660	-1.7878	Who sings Hotel California
+hidden-248	1.7741	0.0148	0.1032	0.4130	-1.1789	Play on album
+hidden-249	1.2054	0.0148	0.0831	0.2535	-0.7710	Who sings me not
+hidden-250	1.1478	0.0114	0.0701	0.1663	-0.8008	Play Lana Del Rey
+hidden-251	0.7478	0.0129	0.1126	0.1485	-0.4187	Næste sang
+hidden-252	1.5161	0.0122	0.1016	0.2839	-1.0514	Put on Trubin
+hidden-253	1.1854	0.0135	-1.0000	0.1947	-0.8097	Spil Mac attack
+hidden-254	1.6776	0.0138	0.1585	0.3154	-1.1814	Every breath you take
+hidden-255	1.2337	0.0175	0.0969	0.2664	-0.7864	No I said quieter
+hidden-256	1.1375	0.0138	0.0933	0.2866	-0.6702	More like come in
+hidden-257	1.3780	0.0125	0.1057	0.2707	-0.9264	More my fault today
+hidden-258	1.1059	0.0108	0.0815	0.2953	-0.6301	Who sings that song
+hidden-259	1.1761	0.0136	-1.0000	0.2681	-0.7273	Spil jeg er det her
+hidden-260	1.1478	0.0135	0.1087	0.1307	-0.8366	Mobile Adele
+hidden-261	1.5159	0.0116	0.1003	0.1545	-1.1790	Play that song
+hidden-262	1.6467	0.0109	-1.0000	0.2556	-1.2102	Nej jeg er oppe
+hidden-263	1.3965	0.0117	-1.0000	0.1452	-1.0706	
+hidden-264	1.2732	0.0125	0.0903	0.2359	-0.8566	Hvem synger du er
+hidden-265	1.6350	0.0114	0.0889	0.2854	-1.1686	Play something with a heart beat
+hidden-266	0.9297	0.0116	0.0741	0.0895	-0.6597	Play the remix
+hidden-267	1.2427	0.0129	-1.0000	0.1398	-0.9222	
+hidden-268	1.5511	0.0104	0.0782	0.1260	-1.2426	Something like dizzy Miss Liz
+hidden-269	2.3169	0.0122	0.0848	0.1552	-1.9808	Play something by The Rolling Stones
+hidden-270	0.9020	0.0124	-1.0000	0.1565	-0.5648	
+hidden-271	1.4200	0.0115	0.1103	0.1914	-1.0477	More optic monkeys
+hidden-272	1.4065	0.0121	0.0938	0.1168	-1.1085	Play stupid man
+hidden-273	1.9103	0.0106	0.0780	0.1746	-1.5547	Play something by Nick and Jay
+hidden-274	1.9006	0.0129	0.1192	0.1586	-1.5610	Play something by The Beatles
+hidden-275	1.4895	0.0181	0.0997	0.1434	-1.1649	No I said not Evan
+hidden-276	1.0900	0.0126	-1.0000	0.1224	-0.7870	
+hidden-277	1.4521	0.0128	0.0816	0.1079	-1.1634	Spil min musik
+hidden-278	1.3415	0.0117	0.0831	0.1539	-1.0069	Play podcast car
+hidden-279	1.0796	0.0108	0.0932	0.1031	-0.7960	Something like this
+hidden-280	1.3102	0.0111	0.0762	0.1007	-1.0287	Put on something for dinner
+hidden-281	1.5752	0.0106	0.0853	0.4411	-0.9534	No why
+hidden-282	1.3258	0.0111	0.0705	0.1592	-0.9844	Play some music for the road
+hidden-283	0.8586	0.0135	0.2161	0.2168	-0.4613	Now
+hidden-284	0.9954	0.0128	0.0708	0.0906	-0.7242	Play some house
+hidden-285	1.8117	0.0113	0.0717	0.1863	-1.4445	Play some music for the road
+hidden-286	1.5557	0.0104	0.0789	0.1537	-1.2213	Play some music for the road
+hidden-287	1.6072	0.0123	0.0713	0.1508	-1.2756	No I said the clip
+hidden-288	1.1853	0.0118	0.0828	0.1846	-0.8200	Spil Nick and Jay
+hidden-289	1.3427	0.0124	0.0890	0.1265	-1.0355	Sæt musik på
+hidden-290	1.1434	0.0116	0.0984	0.2169	-0.7457	You're running up that hill
+hidden-291	0.8895	0.0132	0.0997	0.1891	-0.5200	Skift sang
+hidden-292	0.9236	0.0119	0.0973	0.1139	-0.6292	Næste sang
+hidden-293	0.8290	0.0127	0.1023	0.1110	-0.5376	Swift
+hidden-294	1.4188	0.0124	0.0715	0.1757	-1.0621	No I am
+hidden-295	1.4544	0.0105	0.0737	0.0961	-1.1777	Something for the beach
+hidden-296	1.1488	0.0107	0.0932	0.2149	-0.7531	You live
+hidden-297	1.1415	0.0132	-1.0000	0.1173	-0.8434	Noget med frugt
+hidden-298	1.0638	0.0113	0.0887	0.4085	-0.4747	Noget til stranden
+hidden-299	1.9621	0.0131	0.0485	0.1137	-1.6675	Something like Fleetwood Mac
+hidden-300	1.9615	0.0153	0.1085	0.2092	-1.5710	Spil noget med Beatles
+hidden-301	1.3840	0.0113	-1.0000	0.1150	-1.0877	
+hidden-302	0.9914	0.0116	0.0956	0.1735	-0.6374	Spil noget
+hidden-303	1.1853	0.0140	0.0809	0.1007	-0.9038	Something like this
+hidden-304	1.2484	0.0109	0.0777	0.2196	-0.8481	Give me something new
+hidden-305	1.8702	0.0119	0.0840	0.1699	-1.5193	Play some music for the road
+hidden-306	1.7044	0.0134	0.0954	0.7254	-0.7969	Noget med Lukas
+hidden-307	0.8906	0.0183	0.0814	0.1236	-0.5854	Play mode
+hidden-308	1.3123	0.0128	0.0786	0.1007	-1.0309	Start the music
+hidden-309	1.5854	0.0113	0.0765	0.1317	-1.2713	Put on something for dinner
+hidden-310	1.1652	0.0119	0.1066	0.2409	-0.7434	Spell
+hidden-311	1.0056	0.0130	0.0737	0.0974	-0.7276	Play some fun
+hidden-312	0.9335	0.0750	0.2087	0.2829	-0.4669	Play some more
+hidden-313	2.0819	0.0122	0.0691	0.1052	-1.7944	Play something by Joni Mitchell
+hidden-314	2.4985	0.0105	0.0800	0.1488	-2.1687	No I am rolling to
+hidden-315	1.1447	0.0108	0.0684	0.1853	-0.7786	Noget med sis
+hidden-316	1.1699	0.0101	0.0715	0.0941	-0.8950	Put on AC/DC
+hidden-317	1.6152	0.0112	0.0695	0.3023	-1.1321	Play something by Arctic Monkeys
+hidden-318	1.5085	0.0114	0.0764	0.0989	-1.2271	Something for the weekend please
+hidden-319	1.4639	0.0108	0.0741	0.0957	-1.1865	Something like this
+hidden-320	1.5464	0.0106	0.0650	0.1266	-1.2391	Put on a trip called quest
+hidden-321	1.2418	0.0143	0.0715	0.2286	-0.8326	Play it from the start
+hidden-322	1.8114	0.0120	0.0765	0.1200	-1.5105	Something like Nick and Jay
+hidden-323	0.9538	0.0115	0.0847	0.1572	-0.6161	Play five minutes
+hidden-324	0.9330	0.0138	0.0739	0.0861	-0.6664	Play something
+hidden-325	1.0664	0.0123	0.0945	0.1573	-0.7285	Spil min musik
+hidden-326	0.9688	0.0142	0.0741	0.0895	-0.6988	Play the original
+hidden-327	1.5053	0.0130	0.0714	0.1362	-1.1882	Play a different song
+hidden-328	1.3810	0.0123	0.0887	0.1184	-1.0819	Talk less please
+hidden-329	1.1652	0.0126	0.0997	0.2160	-0.7684	Noget med guitar
+hidden-330	1.4745	0.0138	0.0843	0.4239	-0.8698	Spil noget med mere
+hidden-331	1.4603	0.0137	0.0866	0.1316	-1.1476	Mobile tried call quest
+hidden-332	0.8286	0.0186	0.1090	0.1180	-0.5297	Sunday
+hidden-333	1.5537	0.0141	0.0985	0.2080	-1.1620	Do running up that hill
+hidden-334	1.5363	0.0218	-1.0000	0.2346	-1.1149	
+hidden-335	1.4013	0.0255	0.1073	0.2310	-0.9891	Hvem synger det her
+hidden-336	1.6743	0.0313	0.1039	0.1487	-1.3425	Play something by MØ
+hidden-337	1.0704	0.0251	0.0843	0.1334	-0.7564	Mobile Led Zeppelin
+hidden-338	1.1665	0.0201	0.1685	0.4477	-0.5370	Jon Mitchell
+hidden-339	1.6862	0.0318	0.1449	0.2425	-1.2619	Nej jeg sagde Søren Huss
+hidden-340	1.1046	0.0237	0.1047	0.1711	-0.7523	No is something here
+hidden-341	1.3776	0.0276	0.1137	0.1573	-1.0389	Spil noget andet
+hidden-342	0.9018	0.0227	0.1152	0.1486	-0.5726	Play Corbin
+hidden-343	0.7089	0.0281	-1.0000	0.1511	-0.3771	
+hidden-344	1.7399	0.0200	0.0970	0.2211	-1.3373	Something like that after
+hidden-345	1.6641	0.0229	0.0764	0.2734	-1.2096	Play the song that you take
+hidden-346	1.7603	0.0173	0.0886	0.1734	-1.4044	Play the song middle Notting
+hidden-347	1.1995	0.0222	0.1200	0.2777	-0.7410	QK
+hidden-348	1.5754	0.0221	0.1313	0.3431	-1.0504	Spil Kendrick Lamar
+hidden-349	1.1498	0.0154	0.0931	0.1425	-0.8254	Put on something for dinner
+hidden-350	1.2560	0.0126	0.1074	0.2126	-0.8626	Spil Chad det
+hidden-351	1.2108	0.0134	0.0799	0.3671	-0.6630	Play song next
+hidden-352	1.3831	0.0192	0.0824	0.1150	-1.0870	Who sings this song
+hidden-353	1.5746	0.0220	0.0812	0.2857	-1.1082	No I am purple
+hidden-354	1.2240	0.0223	0.1177	0.1831	-0.8596	Play the original
+hidden-355	1.7993	0.0218	0.1084	0.1629	-1.4544	Play the song Instant Crush
+hidden-356	1.2274	0.0238	0.0700	0.1260	-0.9206	Play the remix
+hidden-357	1.0995	0.0182	0.1164	0.2414	-0.6769	Spil Sigurd Rose
+hidden-358	1.4925	0.0194	0.0888	0.2008	-1.1103	Play something by now
+hidden-359	1.0728	0.0166	0.0884	0.1111	-0.7811	Give me a beat
+hidden-360	1.0995	0.0240	0.1806	0.2318	-0.6868	Make sure
+hidden-361	1.4179	0.0188	0.0931	0.2394	-0.9977	Something like saw in the house
+hidden-362	1.0707	0.0200	0.0955	0.2806	-0.6095	Hvem synger fast
+hidden-363	2.2016	0.0219	0.0939	0.1378	-1.8824	No I said purple rain
+hidden-364	1.0249	0.0208	0.0738	0.1597	-0.6844	Hvem synger bag dig
+hidden-365	1.4300	0.0295	0.0897	0.1468	-1.1020	Something like that but softer
+hidden-366	1.2996	0.0262	0.1077	0.1917	-0.9262	Play something
+hidden-367	1.2449	0.0221	-1.0000	0.2995	-0.7636	Sæt musik på
+hidden-368	1.3598	0.0258	0.0836	0.1204	-1.0576	I like this song
+hidden-369	1.3366	0.0259	0.1218	0.2728	-0.8822	What is this song
+hidden-370	1.7670	0.0175	0.0777	0.2342	-1.3519	Play the song Hotel California
+hidden-371	2.0535	0.0189	0.0899	0.3203	-1.5516	Nej jeg sagde smooth operator
+hidden-372	0.9702	0.0221	0.1323	0.2216	-0.5678	Spil noget af
+hidden-373	1.2869	0.0190	0.1103	0.2816	-0.8227	Noget med Fleetwood Mac
+hidden-374	1.9412	0.0308	0.1253	0.2235	-1.5359	Spil Hotel California
+hidden-375	1.5643	0.0248	0.1152	0.1940	-1.1893	Play a different song
+hidden-376	1.3821	0.0195	0.0786	0.1173	-1.0829	Stop the music
+hidden-377	1.6275	0.0160	0.0908	0.1270	-1.3194	Spil dansk musik
+hidden-378	1.7639	0.0199	0.0859	0.1443	-1.4386	Something for a long drive
+hidden-379	1.8288	0.0171	0.0937	0.1986	-1.4493	Spil noget fra 90'erne
+hidden-380	1.4327	0.0166	0.0776	0.1040	-1.1478	Give me something new
+hidden-381	1.8678	0.0134	0.1064	0.1750	-1.5118	Nej jeg sagde Insta
+hidden-382	0.9683	0.0133	0.0815	0.1767	-0.6109	Play La Roux
+hidden-383	1.1048	0.0163	0.1131	0.3969	-0.5261	Spil Morten
+hidden-384	1.3453	0.0204	0.1029	0.1224	-1.0417	Play Hotel California
+hidden-385	1.2553	0.0117	0.0825	0.1136	-0.9612	Play some fun
+hidden-386	1.0206	0.0146	-1.0000	0.1625	-0.6775	
+hidden-387	2.0201	0.0177	0.0805	0.1855	-1.6525	Something like Del Rey
+hidden-388	0.8756	0.0143	-1.0000	0.3121	-0.3829	Sæt musik på
+hidden-389	1.6783	0.0140	0.0818	0.1309	-1.3664	Something like old J
+hidden-390	1.2591	0.0138	0.0930	0.1500	-0.9278	Play some fun
+hidden-391	1.8225	0.0131	0.2801	0.4596	-1.1817	Something for dinner
+hidden-392	1.2671	0.0145	0.0754	0.2204	-0.8655	Play something by Kobe
+hidden-393	1.1148	0.0169	0.0843	0.1575	-0.7766	Play some more
+hidden-394	0.9446	0.0146	0.0730	0.1376	-0.6264	Noget specielt
+hidden-395	0.7668	0.0140	0.0742	0.0987	-0.4862	Play Aqua
+hidden-396	1.5808	0.0184	0.0957	0.6250	-0.7746	Put on let me in
+hidden-397	1.5318	0.0134	0.0939	0.1583	-1.1928	Something like the dog
+hidden-398	1.1579	0.0154	0.0932	0.1210	-0.8555	Give me something new
+hidden-399	1.5649	0.0133	0.0847	0.2746	-1.1089	No I said Sade
+hidden-400	0.8917	0.0181	0.0868	0.1251	-0.5858	Who sings
+hidden-401	1.4532	0.0140	0.0713	0.1278	-1.1443	Play something by the same band
+hidden-402	1.1688	0.0133	0.0857	0.2122	-0.7757	Spil mere af det her
+hidden-403	1.8656	0.0155	0.0840	0.2516	-1.4319	Something for a long drive
+hidden-404	1.7719	0.0215	0.1154	0.3001	-1.2906	Spil noget med kanske
+hidden-405	1.9709	0.0212	0.1044	0.1459	-1.6438	No I said bad guy
+hidden-406	0.8603	0.0284	0.1179	0.1405	-0.5387	Næste sang
+hidden-407	1.2562	0.0192	0.0914	0.1283	-0.9466	Spil noget

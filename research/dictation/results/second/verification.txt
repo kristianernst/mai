@@ -1,0 +1,52 @@
+23 December 2026, Mac lab, Swift 6, iOS 27.2 Simulator, target iOS 26.
+The lead's language installation branch was present throughout. Both dictation assets were already installed.
+No physical phone, live microphone, cloud recognition, Spotify input or account was used.
+
+Owned files compiled in the refreshed isolated copy with XcodeGen, scheme Mai, Debug.
+The lead's separate search patch passed git apply --check against the project and Swift 6 syntax parsing in memory.
+It was not applied or built into these tests. The orchestrator changed separately during the build to guard a diary entry against Spotify.
+The unchanged recognizer and all modified voice files matched the frozen decision hashes after testing.
+Apple comparison used the first 16 clips per arm paced, all remaining clips accelerated.
+All four downloaded model directories and 975 f32 and 912 WAV test files were deleted, as were temporary vendor sources and overlays.
+Simulator opened through T3 and shut down after the tests. Xcode logged a simulator build-number parsing diagnostic and an IOSurface notification warning. Both the build and the test runner reported success.
+
+Standalone XCTest on macOS, with app lookup data and test support shims
+Test Suite 'SpokenNameTests' passed at 2026-12-23 16:09:40.469.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.148 (0.160) seconds
+Executed 11 tests with 0 failures
+
+Simulator build and test commands
+taskpolicy -b nice -n 20 xcodebuild -jobs 4 -project Mai.xcodeproj -scheme Mai -configuration Debug -destination platform=iOS\ Simulator,id=3A074153-CBB1-4C9E-AC4F-955600D94843 -derivedDataPath /tmp/juju-lab-names/DerivedData -parallel-testing-enabled NO build-for-testing
+taskpolicy -b nice -n 20 xcodebuild -jobs 4 -project Mai.xcodeproj -scheme Mai -configuration Debug -destination "platform=iOS Simulator,id=3A074153-CBB1-4C9E-AC4F-955600D94843" -derivedDataPath /tmp/juju-lab-names/DerivedData -parallel-testing-enabled NO test-without-building "-only-testing:MaiTests/SpokenNameTests" "-only-testing:MaiTests/ConversationTests/testMicrophoneFormatsAreConvertedForTheSpeechModel" "-only-testing:MaiTests/ConversationTests/testPauseMidSentenceKeepsListeningAndAFinishedSentenceEnds" "-only-testing:MaiTests/ConversationTests/testCompleteCommandsEndQuickly" "-only-testing:MaiTests/ConversationTests/testTurnEndsOverSteadyMusicAndGivesUpOnSilence" "-only-testing:MaiTests/ConversationTests/testHoldingEndsOnlyOnReleaseAndSilenceIsAnswered" "-only-testing:MaiTests/ConversationTests/testPermissionAlertDoesNotEndTheRequestButLeavingDoes" "-only-testing:MaiTests/ConversationTests/testMissingMicrophoneExplainsItselfAndOffersTheKeyboard" "-only-testing:MaiTests/ConversationTests/testRecognizerIsHintedWithTheListenersMusic" "-only-testing:MaiTests/ConversationTests/testMisheardNamesFindTheSongButOtherRecordingsDoNot"
+
+** TEST BUILD SUCCEEDED **
+Test Case '-[MaiTests.ConversationTests testCompleteCommandsEndQuickly]' passed (0.003 seconds).
+Test Case '-[MaiTests.ConversationTests testHoldingEndsOnlyOnReleaseAndSilenceIsAnswered]' passed (0.286 seconds).
+Test Case '-[MaiTests.ConversationTests testMicrophoneFormatsAreConvertedForTheSpeechModel]' passed (0.096 seconds).
+Test Case '-[MaiTests.ConversationTests testMisheardNamesFindTheSongButOtherRecordingsDoNot]' passed (0.011 seconds).
+Test Case '-[MaiTests.ConversationTests testMissingMicrophoneExplainsItselfAndOffersTheKeyboard]' passed (0.274 seconds).
+Test Case '-[MaiTests.ConversationTests testPauseMidSentenceKeepsListeningAndAFinishedSentenceEnds]' passed (0.010 seconds).
+Test Case '-[MaiTests.ConversationTests testPermissionAlertDoesNotEndTheRequestButLeavingDoes]' passed (0.116 seconds).
+Test Case '-[MaiTests.ConversationTests testRecognizerIsHintedWithTheListenersMusic]' passed (0.071 seconds).
+Test Case '-[MaiTests.ConversationTests testTurnEndsOverSteadyMusicAndGivesUpOnSilence]' passed (0.001 seconds).
+Test Suite 'ConversationTests' passed at 2026-12-23 16:20:32.678.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.867 (0.879) seconds
+Test Case '-[MaiTests.SpokenNameTests testAlternativeMustAgreeOnTheRequestAndBeUnambiguous]' passed (0.014 seconds).
+Test Case '-[MaiTests.SpokenNameTests testArtistAndSongSpellingOnlyWithinTheRequest]' passed (0.006 seconds).
+Test Case '-[MaiTests.SpokenNameTests testCatalogueConfirmationDoesNotReadSpotifyOrChangeTheWordsTwice]' passed (0.006 seconds).
+Test Case '-[MaiTests.SpokenNameTests testClosingBeforeTheFirstBufferDoesNotWaitForResults]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testDanishVerbKeepsTheEnglishName]' passed (0.002 seconds).
+Test Case '-[MaiTests.SpokenNameTests testExistingSearchMustAgreeOnOneNameAndTheRightSlot]' passed (0.003 seconds).
+Test Case '-[MaiTests.SpokenNameTests testHintsGiveTitlesSpaceAndExcludeSpotify]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testLanguageEvidenceAndSingleLanguageFallbacks]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testMissingNameNeedsAnIndependentConfidentReading]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testNoISaidCanRejectTheLastCorrection]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testNoNameInsertionEvenWhenAnAlternativeContainsAFavourite]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testUnreliableNamesAskForAnotherTry]' passed (0.001 seconds).
+Test Suite 'SpokenNameTests' passed at 2026-12-23 16:20:32.793.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.036 (0.115) seconds
+Test Suite 'MaiTests.xctest' passed at 2026-12-23 16:20:32.793.
+	 Executed 21 tests, with 0 failures (0 unexpected) in 0.903 (0.995) seconds
+Test Suite 'Selected tests' passed at 2026-12-23 16:20:32.793.
+	 Executed 21 tests, with 0 failures (0 unexpected) in 0.903 (0.995) seconds
+** TEST EXECUTE SUCCEEDED **

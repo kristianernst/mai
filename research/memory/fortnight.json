@@ -1,0 +1,1298 @@
+[
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 0,
+  "liked": true,
+  "skipped": false,
+  "track": {
+   "id": "YkLLcIKhJ64",
+   "title": "Dancing Queen",
+   "artist": "ABBA",
+   "album": "Arrival",
+   "duration_seconds": 231.0,
+   "artwork_url": "https://yt3.googleusercontent.com/uwZJDAz4hZnM_CYZS3Lgcibm1UFShAVDQqqCN4wZytyZAbFPqk-bB4MvIahp4Egszu0ulGncj459bB0b=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 1,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "RAYQTfFh4xk",
+   "title": "Le Freak",
+   "artist": "Chic",
+   "album": "C'est Chic",
+   "duration_seconds": 328.0,
+   "artwork_url": "https://yt3.googleusercontent.com/bbUPFEoc2xia2vucwGMoN-fjWpR05jhYm4lUuk73dRMIr6eBwGnhjS44xr8gmuc8JxwsMocmvB0BeBHA=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 2,
+  "liked": true,
+  "skipped": false,
+  "track": {
+   "id": "B2mmDEv0OEk",
+   "title": "September",
+   "artist": "Earth, Wind & Fire",
+   "album": "Feel Good Friday",
+   "duration_seconds": 218.0,
+   "artwork_url": "https://yt3.googleusercontent.com/jXOfBjwXG0wwT6iCyJa8-QDneJYwmWFxaJ96HOQUfhphklje_eeU1ToJVVkC6zczF0s8e1U_3P7MUVmx=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 3,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "z2qoihbzc3E",
+   "title": "Stayin Alive",
+   "artist": "Bee Gees",
+   "album": "The Ultimate Bee Gees",
+   "duration_seconds": 284.0,
+   "artwork_url": "https://yt3.googleusercontent.com/oB_Qkdo3-SX6vLVS1hyCKw87WNA9UbU7-BtFSPl3BYjeWY9KRmbOvulllXbp6tAMwF22QRnye1ITT092KA=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 4,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "20OGm_-RebE",
+   "title": "Hung Up",
+   "artist": "Madonna",
+   "album": "Confessions on a Dance Floor",
+   "duration_seconds": 338.0,
+   "artwork_url": "https://yt3.googleusercontent.com/2OD8GStPvaCAt64KzIGQgV2-xzDSykNUl5y003h9-119IP9TsdNGmDyxbtj5e6fuH-4Rq4LePBEPX0Wo=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 5,
+  "liked": true,
+  "skipped": false,
+  "track": {
+   "id": "P2EJwDafqsk",
+   "title": "Dancing On My Own",
+   "artist": "Robyn Adele Anderson",
+   "album": "Dancing On My Own",
+   "duration_seconds": 246.0,
+   "artwork_url": "https://yt3.googleusercontent.com/JlbTx0_gzJdtDMS3wTFuTzWuE-WSAxgkd0p4EjbNJ-0EXG8rkPNTPJL72KlI-t5WsynpIkWu7aRgQXbK=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 6,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "wU26xVT_vBU",
+   "title": "One More Time (Radio Edit)",
+   "artist": "Daft Punk",
+   "album": "One More Time",
+   "duration_seconds": 321.0,
+   "artwork_url": "https://yt3.googleusercontent.com/_pY9BvNbeIpT2PUw_hQszOM3PZzmBRdi5uGNL8U6ZVE8AvApw7WqgMotzoGg7kk_ip8yj9VBkAJlgwv7_A=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 7,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "6xzN8Nt0Pok",
+   "title": "I Wanna Dance with Somebody (Who Loves Me)",
+   "artist": "Whitney Houston",
+   "album": "Whitney",
+   "duration_seconds": 292.0,
+   "artwork_url": "https://yt3.googleusercontent.com/bu3-T2ZQxF8fLFpfq5mm6Bs5oeI5l2CNIe9UkoRQzNpd6wNjTTgu1FrUFZF9PbcZRrykJLeQlhhSdSxv=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 8,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "n3qQtSRmHxo",
+   "title": "Don't Stop 'Til You Get Enough",
+   "artist": "Michael Jackson",
+   "album": "Off the Wall",
+   "duration_seconds": 366.0,
+   "artwork_url": "https://yt3.googleusercontent.com/aNw8bKlmEJtVXKFJZDMvPOMTwkd9Z-J03X7SFsW8o7bePgNfeq9_cCJ6oWaGz9jA0MDh2zl3WfC-ybFa=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 9,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "OsfAnsMY21M",
+   "title": "Levitating",
+   "artist": "Dua Lipa",
+   "album": "Future Nostalgia",
+   "duration_seconds": 204.0,
+   "artwork_url": "https://yt3.googleusercontent.com/UpJ_IhBqyhQV9b2UGcDxxWDm14kRQ2eY1o9S96AGsbE7Ol8isbpbPA0Yefvg8S8ZGAX9L1g4xaj21zVJ=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 10,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "ACNwMzZejQQ",
+   "title": "Just Dance (feat. Colby O'Donis)",
+   "artist": "Lady Gaga",
+   "album": "The Fame",
+   "duration_seconds": 242.0,
+   "artwork_url": "https://yt3.googleusercontent.com/L0931u-RfJqDBDYeyn8cq66QmdfvJ1NxwtHYvxMy9-P5YiO-wkzSzoRTGNlbUtgyhhas9ndiJWreM9Nv=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 11,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "5Z0dxsFmX7c",
+   "title": "Rasputin",
+   "artist": "Boney M.",
+   "album": "Nightflight to Venus",
+   "duration_seconds": 352.0,
+   "artwork_url": "https://yt3.googleusercontent.com/QYCKdYb-q1OmjBjH3w-HhtA9--j8JtkIUfrE3G4-5tBmQKFr0gEgMaeiCkJ5Xh19IAX1fThIYhiFHPQ=w544-h544-s-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 12,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "RUQRsw3C-vg",
+   "title": "I Will Survive",
+   "artist": "Gloria Gaynor",
+   "album": "Love Tracks (Deluxe Edition)",
+   "duration_seconds": 297.0,
+   "artwork_url": "https://yt3.googleusercontent.com/Yjb0PNhVZVXpUVOEyPlpjpOJBWyIWlgvgckr678Rd6YguIyEZcb7UiAekObwVDwT3lXxls57W3kL0bFQ=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 13,
+  "liked": false,
+  "skipped": true,
+  "track": {
+   "id": "XjvkxXblpz8",
+   "title": "Sandstorm (Radio Edit)",
+   "artist": "Darude",
+   "album": "Sandstorm",
+   "duration_seconds": 227.0,
+   "artwork_url": "https://yt3.googleusercontent.com/HlWb77FFvgiZQMlPXcucuzsob-pNBi0mCUZKEX_6uUz0hackCup2KryXVOtCoorgQkOnAxOQQ77yUag=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 14,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "nYMeJSehCe4",
+   "title": "Hot Stuff",
+   "artist": "Donna Summer",
+   "album": "Bad Girls",
+   "duration_seconds": 315.0,
+   "artwork_url": "https://yt3.googleusercontent.com/gbfSd0nQX1b4Jt-lcc6WVW4jMFxo_UHv0NX51BT0hI-ePJG-OkzPPE3rZsaSxJLbuckXImgRz6TpoRMC=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 15,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "o6nYFg2fzkU",
+   "title": "Can't Get You out of My Head",
+   "artist": "Kylie Minogue",
+   "album": "Can't Get You out of My Head",
+   "duration_seconds": 231.0,
+   "artwork_url": "https://yt3.googleusercontent.com/Fi5E7uWiM-w7vrDyUmHQ7NIMq3GhwbFd_cSL5ScNLFNeXmAJwoW3WmDNxDkvLDiZXbnAzqJ99Vuyjurw0g=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 16,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "T6xbOPSUe8M",
+   "title": "Crazy In Love (feat. JAŸ-Z)",
+   "artist": "Beyoncé",
+   "album": "Dangerously In Love",
+   "duration_seconds": 237.0,
+   "artwork_url": "https://yt3.googleusercontent.com/n8eqIUl37Clctec_1gCr_xMaXLbQ0R7koOTBspJnq1kzNLtp9nhVfaSDBDP5nKEGwav9RhOpOX3rerxv=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 17,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "ubk1skSE9OA",
+   "title": "Hey Ya!",
+   "artist": "OutKast",
+   "album": "Speakerboxxx/The Love Below",
+   "duration_seconds": 236.0,
+   "artwork_url": "https://yt3.googleusercontent.com/PrgUi15JRMl7xFY6_FZWJiK3njBEq7ADHP9gxBTIuS2Cg676vI1uRZMulKaTos91IVgoAaDvS_riZYDYIg=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 18,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "tYvFa2ARD24",
+   "title": "Uptown Funk (feat. Bruno Mars)",
+   "artist": "Mark Ronson",
+   "album": "Uptown Special",
+   "duration_seconds": 270.0,
+   "artwork_url": "https://yt3.googleusercontent.com/-NFtUA6dAmZKAy88a0k88UQ4VrYGKORqYBDSzMKCkwLJy5hgfMk3CppWBP61g6PXmJ69Dm41UNFke9k=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 19,
+  "liked": false,
+  "skipped": true,
+  "track": {
+   "id": "dYWp19aKY-0",
+   "title": "How Much Is the Fish?",
+   "artist": "Scooter",
+   "album": "No Time To Chill",
+   "duration_seconds": 227.0,
+   "artwork_url": "https://yt3.googleusercontent.com/o1fQfWsriYKbl0yFS7cnKF0cTdWEmoaCbkjdFTeHOo-w5b_9oN9DjNVHX_FUBNgPyOnERGr9gLVzX6gANg=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 20,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "oOGxKLUMbbc",
+   "title": "Believe",
+   "artist": "Cher",
+   "album": "Believe",
+   "duration_seconds": 240.0,
+   "artwork_url": "https://yt3.googleusercontent.com/edGjMf2CcnPfFlC78wkFcIzBdW7EXNjGF60IHilJo3mOy3UFrjKO3U-hMWLfxSrjimWTz7T-uPnLL6YHDw=w544-h544-s-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 21,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "pa2j0Bh83ms",
+   "title": "Gimme! Gimme! Gimme! (A Man After Midnight)",
+   "artist": "ABBA",
+   "album": "Voulez-Vous",
+   "duration_seconds": 293.0,
+   "artwork_url": "https://yt3.googleusercontent.com/Eih1DoP_1c1YySuw56IxlUWtEO_SBT59tEmavaPKnvf0cDNJobcb6oggOSPO1zMvFp4QvqOEIYZrsYr8=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 22,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "MR3uP7IYz44",
+   "title": "Lady (Hear Me Tonight)",
+   "artist": "Modjo",
+   "album": "Modjo",
+   "duration_seconds": 308.0,
+   "artwork_url": "https://yt3.googleusercontent.com/YlgKIQH40fMDu_DBlwBuyqq-TxOM9YavkzNpJTsOI0rrcEeWYaLKuihRyxLUEzdAcok9OSTWdwByCjnE=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 23,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "hRvrj_diWYQ",
+   "title": "Music Sounds Better With You (Radio Edit)",
+   "artist": "Stardust",
+   "album": "Music Sounds Better With You",
+   "duration_seconds": 261.0,
+   "artwork_url": "https://yt3.googleusercontent.com/jw3j8NVO6TpOHEy_T33qc8repeE5_QKVWhweJD4pGxHSh6tlaQJXU6nu2FJVf9qe65Ov0kiDqMCvke9f=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 24,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "rH9CZuuKpSg",
+   "title": "Kiss",
+   "artist": "Prince & The Revolution",
+   "album": "Parade - Music from the Motion Picture Under the Cherry Moon",
+   "duration_seconds": 227.0,
+   "artwork_url": "https://yt3.googleusercontent.com/1amvFs6FShBnds4Jq7dU2wZULfiPbo8SlNoqVfQjK-uCu-BZjjXKCmLZavC-IlUohZlZ6GhSfFin04QF=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 7,
+  "start": "20:10",
+  "what": "a party",
+  "position": 25,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "51r5f5OdIY0",
+   "title": "Good Times",
+   "artist": "Chic",
+   "album": "Dance, Dance, Dance: The Best of Chic",
+   "duration_seconds": 496.0,
+   "artwork_url": "https://yt3.googleusercontent.com/b0fmAUTPeWfWOqTzyjTRuAKpaHSKJTp8-K_j5MzUWBUtf3PjGt2RKkpEnil57_1_Ulu6jSIOKfbXoGAS=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 0,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "ryA6eHZNnXY",
+   "title": "Take Five",
+   "artist": "The Dave Brubeck Quartet",
+   "album": "Time Out",
+   "duration_seconds": 325.0,
+   "artwork_url": "https://yt3.googleusercontent.com/0KGqH1h4xxoi57Giu6I2KTQfH-mBy6RVL3XjSM-YFadAeG9JRQNUFFMOKe9knFes7cGMsRXDrkGh_kcNuQ=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 1,
+  "liked": true,
+  "skipped": false,
+  "track": {
+   "id": "fZ991F8nUUE",
+   "title": "Blue in Green",
+   "artist": "Miles Davis",
+   "album": "Kind of Blue",
+   "duration_seconds": 338.0,
+   "artwork_url": "https://yt3.googleusercontent.com/CcxMkQ-7USL_ijGIGWrGjF7ceAVsRfr_kw5Ih1w3HgV3Cx49uekry7uNF7n4tARNpSfl1gR4tipGmuwQGA=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 2,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "Az4SnX521pI",
+   "title": "Waltz for Debby (2025 Remastered Version)",
+   "artist": "Bill Evans Trio",
+   "album": "Waltz for Debby (2025 Remastered Version)",
+   "duration_seconds": 420.0,
+   "artwork_url": "https://yt3.googleusercontent.com/waup6mBceEylftU2RBYqzSIQ9uHQFo2jQIz9EQD0nt6tSnVw6KGVUm-muyuOUX9ecliy12KVZqlHiZ0=w544-h544-s-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 3,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "y6qfgwy77ms",
+   "title": "I Fall in Love Too Easily",
+   "artist": "Chet Baker",
+   "album": "Chet Baker Sings",
+   "duration_seconds": 197.0,
+   "artwork_url": "https://yt3.googleusercontent.com/_Lhs0FMmkAfogCAFxE8F7LosK2Z8DZXddba7pQtRvAsOBDdrpVgqIMGsT8FsPVDdT2nXrKmWQdWPk1k=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 4,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "N-TKOh0zsvU",
+   "title": "The Girl From Ipanema",
+   "artist": "Stan Getz",
+   "album": "Getz/Gilberto",
+   "duration_seconds": 325.0,
+   "artwork_url": "https://yt3.googleusercontent.com/-mpgZEqi7MZ8IhqdCdeoStpfXNEPZEyZixw5TsY9rOmCoTM7g9zWGU8Vv8GaAbWx9JX2grRgHJwseeE8=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 5,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "BNMKGYiJpvg",
+   "title": "Feeling Good",
+   "artist": "Nina Simone",
+   "album": "I Put A Spell On You",
+   "duration_seconds": 174.0,
+   "artwork_url": "https://yt3.googleusercontent.com/SZ-6AGG2OA-Y7AdezADgCoV0uTN4ei7-hSKdBkKOgHG9wE5CSuT7aS7WFobmvEgkrq-J0Fqekx4bCtSk=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 6,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "vAd1lt5ANoA",
+   "title": "Dream a Little Dream of Me",
+   "artist": "Ella Fitzgerald",
+   "album": "Nice Work If You Can Get It",
+   "duration_seconds": 186.0,
+   "artwork_url": "https://yt3.googleusercontent.com/sjM-JkZaN9RmRWC4eaZfnj-9BoONosKZA4rpzxWRcfqCX-VjOOpUiCCig_4YL2NXK5j_X4DiqUhwuZXL=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 7,
+  "liked": false,
+  "skipped": true,
+  "track": {
+   "id": "0ROMNGRfVIM",
+   "title": "Naima",
+   "artist": "John Coltrane",
+   "album": "Giant Steps",
+   "duration_seconds": 264.0,
+   "artwork_url": "https://yt3.googleusercontent.com/ds-9Y2GWZwF6tj-BwT_KxvG6GhSjGW4JCvLQiSykELJ1hUFUdqg5shlpKXFdiNo0osVZkal2lB-feFMA=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 8,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "GtOcxj3NDBI",
+   "title": "Don't Know Why",
+   "artist": "Norah Jones",
+   "album": "Come Away With Me",
+   "duration_seconds": 187.0,
+   "artwork_url": "https://yt3.googleusercontent.com/g9d_wdzIEjmElwqZ9DlEvXt9ALH5q33rlHN4WThlvDCs1w8zcT1bNcXxyNcvA4VCzaCXNKj--FvHhx9c=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 5,
+  "start": "18:30",
+  "what": "a dinner",
+  "position": 9,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "l5TgbuNXk_I",
+   "title": "The Look Of Love",
+   "artist": "Diana Krall",
+   "album": "The Look Of Love",
+   "duration_seconds": 282.0,
+   "artwork_url": "https://yt3.googleusercontent.com/5AjdKXSDO4l7yHDo0L5Y-AUX1X4ZA-EqKxKIKMnF25C_VO9PpW13Rtv7DIBJJt5Xd2VQvlm7J9MCFyLD=w544-h544-s-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 1,
+  "start": "10:20",
+  "what": "a slow Sunday",
+  "position": 0,
+  "liked": true,
+  "skipped": false,
+  "track": {
+   "id": "5oWyMakvQew",
+   "title": "Dreams (2004 Remaster)",
+   "artist": "Fleetwood Mac",
+   "album": "Rumours (Deluxe Edition)",
+   "duration_seconds": 258.0,
+   "artwork_url": "https://yt3.googleusercontent.com/04-WDyeMjvBMA83dVvOcYNtY1PRRYTyjfVIKcbPAFW-VyArddajFZu8WQDIVAwJiR2EnpaC21Xz8_Ybt4g=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 1,
+  "start": "10:20",
+  "what": "a slow Sunday",
+  "position": 1,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "C1VUWDcp5Sg",
+   "title": "The Boxer",
+   "artist": "Simon & Garfunkel",
+   "album": "Bridge Over Troubled Water",
+   "duration_seconds": 309.0,
+   "artwork_url": "https://yt3.googleusercontent.com/aRoEPZaBuEWiV94BDqWdajwGZYhh65T2W0ltw5xZtuTwbx2VnyW7lvRKMd6T-CouqDBho909R7QZwNxO=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 1,
+  "start": "10:20",
+  "what": "a slow Sunday",
+  "position": 2,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "ZgHdUeMHTwc",
+   "title": "Pink Moon",
+   "artist": "Nick Drake",
+   "album": "Pink Moon",
+   "duration_seconds": 125.0,
+   "artwork_url": "https://yt3.googleusercontent.com/YAMU3C4Ok20BAxL9bYH00p6A0kpw7P-Frq4joYTw4T5ogCSotqr70uuYTOsRDwuq9-Alf_QL0ppwE0e1yA=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 1,
+  "start": "10:20",
+  "what": "a slow Sunday",
+  "position": 3,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "jqYpK3CFmMk",
+   "title": "A Case of You",
+   "artist": "Joni Mitchell",
+   "album": "Blue",
+   "duration_seconds": 264.0,
+   "artwork_url": "https://yt3.googleusercontent.com/1Qy_KGXp3Z4ghDBWNAZximd7rhQ6_FqnzysoGs9nvBMSA3Y2CxUqRV2fRqFv67WEvkQYSnde6IWWyfQCuQ=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 1,
+  "start": "10:20",
+  "what": "a slow Sunday",
+  "position": 4,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "pvC5YD-IjL0",
+   "title": "Holocene",
+   "artist": "Bon Iver",
+   "album": "Bon Iver, Bon Iver",
+   "duration_seconds": 337.0,
+   "artwork_url": "https://yt3.googleusercontent.com/Fben3OhnBAnkhYp2hQG-Au5gDgnMe0aPfMmXozX2QT5yGCpxZY4om67TtmLL8J-fJYWNzH2CrSkV5eNy=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": true
+  }
+ },
+ {
+  "weekday": 1,
+  "start": "10:20",
+  "what": "a slow Sunday",
+  "position": 5,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "8jjbhrR15Y8",
+   "title": "Ain't No Sunshine",
+   "artist": "Bill Withers",
+   "album": "Just As I Am",
+   "duration_seconds": 126.0,
+   "artwork_url": "https://yt3.googleusercontent.com/t856SuTFSk9VMVeX3VcqPeRab9iroQZn-HwnbILufnymxzKxPK7fZIjy_4o2PvxUv-y-BA0OdGzyo_o=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 1,
+  "start": "10:20",
+  "what": "a slow Sunday",
+  "position": 6,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "EKOcfZtKvYQ",
+   "title": "Let's Stay Together",
+   "artist": "Al Green",
+   "album": "Let's Stay Together",
+   "duration_seconds": 200.0,
+   "artwork_url": "https://yt3.googleusercontent.com/Ib5IOM3s3JCo9HS6jvfSI-7_-jLp9BjYOqxxb-PfbynNh3R5BE48YXhccSIAOZai75xXsoq5haFo_0Qg=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 1,
+  "start": "10:20",
+  "what": "a slow Sunday",
+  "position": 7,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "JOpNjHsXwzk",
+   "title": "It's Too Late",
+   "artist": "Carole King",
+   "album": "Tapestry",
+   "duration_seconds": 234.0,
+   "artwork_url": "https://yt3.googleusercontent.com/6zIjyIVGJkG0N1MwK3Ft1Di5nM4yHqEKOTxtSgjYvbS71iXZ8-DIKfXdNwp6fL9uXDRXlkWLX0F-rGOe=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 3,
+  "start": "19:00",
+  "what": "a run",
+  "position": 0,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "J7p4bzqLvCw",
+   "title": "Blinding Lights",
+   "artist": "The Weeknd",
+   "album": "Blinding Lights",
+   "duration_seconds": 202.0,
+   "artwork_url": "https://yt3.googleusercontent.com/R_cjQK3wwLPEzri1jerx-79zgzGocoKvwGU3NMONaTsaMM0Idd641pfB8r5jgfpn6I8JAoFtf9RBIcI=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 3,
+  "start": "19:00",
+  "what": "a run",
+  "position": 1,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "4wOLVrGHiIU",
+   "title": "Lose Yourself",
+   "artist": "Eminem",
+   "album": "Just Lose It",
+   "duration_seconds": 323.0,
+   "artwork_url": "https://yt3.googleusercontent.com/8aW-ynltCML7Hwi4_XWQykhMaIYeL11W8WxBHyWvcuQABlNaJQf-1CTW_QpEglC8taIi9JDfXH9B-9ob=w544-h544-s-l90-rj",
+   "release_year": null,
+   "explicit": true
+  }
+ },
+ {
+  "weekday": 3,
+  "start": "19:00",
+  "what": "a run",
+  "position": 2,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "12hLNbXKCs4",
+   "title": "Stronger",
+   "artist": "Kanye West",
+   "album": "Stronger",
+   "duration_seconds": 313.0,
+   "artwork_url": "https://yt3.googleusercontent.com/y-qf2YTX5yl98sW3Zy3DS8oWY2KUv53DUBif1_OLnkGlyVU2EEsMY9uX-kbtR8mfVxgjXD-rNsUC9yXV=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": true
+  }
+ },
+ {
+  "weekday": 3,
+  "start": "19:00",
+  "what": "a run",
+  "position": 3,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "S-LO6dctBms",
+   "title": "Eye of the Tiger",
+   "artist": "Survivor",
+   "album": "Eye Of The Tiger",
+   "duration_seconds": 244.0,
+   "artwork_url": "https://yt3.googleusercontent.com/DMAF_TwlAenTjYFFEfZdRjGQnxE487Mqwrvi2RNrRZCxEkhUxNExWut0ffkxrZ-UWh-xZYg3Yew5coM=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 3,
+  "start": "19:00",
+  "what": "a run",
+  "position": 4,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "Nh_bdvA8cVM",
+   "title": "Feel So Close (Radio Edit)",
+   "artist": "Calvin Harris",
+   "album": "Feel So Close",
+   "duration_seconds": 208.0,
+   "artwork_url": "https://yt3.googleusercontent.com/t0SKuKxvd-nQmzKDBLK-qBeZyrQvoclX4pGE16v1iPE1mE1qoPSw7JMkfUBT4UbGFu7i3iwzyJWpUrmm=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 3,
+  "start": "19:00",
+  "what": "a run",
+  "position": 5,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "lhg9bYNLvOg",
+   "title": "Thunderstruck",
+   "artist": "AC/DC",
+   "album": "The Razors Edge",
+   "duration_seconds": 293.0,
+   "artwork_url": "https://yt3.googleusercontent.com/DV_ebk0MH4HMLfn2CxeH6Thjf9OSs1Q6FhZulHE6KIyoPWYT6rh2FOZIERUFLRKg7yxpPqwIBE31D5ETkg=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 3,
+  "start": "19:00",
+  "what": "a run",
+  "position": 6,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "xAgv1mAyxr8",
+   "title": "Levels (Radio Edit)",
+   "artist": "Avicii",
+   "album": "Levels",
+   "duration_seconds": 200.0,
+   "artwork_url": "https://yt3.googleusercontent.com/bsPieoSMF402F_05hHOq7FITGDPllsNcBnjPE0WUi6T2a4A130z6qqjJLCEV10kE1pCSGBxKt0Bdgfkc=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 3,
+  "start": "19:00",
+  "what": "a run",
+  "position": 7,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "2o9aoL0NWpw",
+   "title": "Killing In the Name",
+   "artist": "Rage Against The Machine",
+   "album": "Rage Against The Machine",
+   "duration_seconds": 314.0,
+   "artwork_url": "https://yt3.googleusercontent.com/s0pyPiTCElsfstNcNAwUDMiKnMicqBvuvP0SZxHawDOsJhko6ZoaI-iawQ1BWF9pvF072UBnUVv9DtJZ=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": true
+  }
+ },
+ {
+  "weekday": 6,
+  "start": "21:30",
+  "what": "loud guitars",
+  "position": 0,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "ljUtuoFt-8c",
+   "title": "Smells Like Teen Spirit",
+   "artist": "Nirvana",
+   "album": "Nevermind",
+   "duration_seconds": 302.0,
+   "artwork_url": "https://yt3.googleusercontent.com/eyKiPBSqEu556sYTd_IyZhfxun5e_hatZ9tAyu8bnmVRgtbM3aW-SXUvhVX-d7s1oU0Yf3a38JOuYMZK5w=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 6,
+  "start": "21:30",
+  "what": "loud guitars",
+  "position": 1,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "3MutXUvS37k",
+   "title": "Alive",
+   "artist": "Pearl Jam",
+   "album": "Ten",
+   "duration_seconds": 341.0,
+   "artwork_url": "https://yt3.googleusercontent.com/OFbHAl0CZa2BKjLckDDlmAGYJNavMkOmGF8yiF5Yq-WE0vTcr8yugqkpvmxg5PVtjc_mpFwzAZoAp1E=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 6,
+  "start": "21:30",
+  "what": "loud guitars",
+  "position": 2,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "9kIv6vVRKpw",
+   "title": "Black Hole Sun",
+   "artist": "Soundgarden",
+   "album": "Superunknown (Deluxe Edition)",
+   "duration_seconds": 319.0,
+   "artwork_url": "https://yt3.googleusercontent.com/BrZVIFcO_XZbT-wHp1XmcmAxJoIuqy2wQQ2K50UuW9f-T94POAPaJDN01H8Gor0O4_3ltotLLAg7h1_e=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 6,
+  "start": "21:30",
+  "what": "loud guitars",
+  "position": 3,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "9RfVp-GhKfs",
+   "title": "Creep",
+   "artist": "Radiohead",
+   "album": "Creep",
+   "duration_seconds": 239.0,
+   "artwork_url": "https://yt3.googleusercontent.com/-h_EmlrGLsJwhih3lVHGDmK3CAmLdpqEIeerAuJ71qmJeZ_5zYf9ElWIEBNiB_6_CbXh4qHchBpOqhCu=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": true
+  }
+ },
+ {
+  "weekday": 6,
+  "start": "21:30",
+  "what": "loud guitars",
+  "position": 4,
+  "liked": true,
+  "skipped": false,
+  "track": {
+   "id": "AxuTd9rwEHQ",
+   "title": "Everlong",
+   "artist": "Foo Fighters",
+   "album": "The Colour And The Shape",
+   "duration_seconds": 251.0,
+   "artwork_url": "https://yt3.googleusercontent.com/SP6xIjtaVOa9HYznOKdH-Ay59tZ_JSxF_ecD5aNDzuvt0LXzD1u1kt1ZPuSfeCIv2nNwTKAGDGXCtrU=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 6,
+  "start": "21:30",
+  "what": "loud guitars",
+  "position": 5,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "4UnU3r0M3zg",
+   "title": "Under the Bridge",
+   "artist": "Red Hot Chili Peppers",
+   "album": "Blood Sugar Sex Magik (Deluxe Edition)",
+   "duration_seconds": 265.0,
+   "artwork_url": "https://yt3.googleusercontent.com/Zx6Vs761jpUmZQbP4vCEqz4m0hBkXycq5b9n3fc5KZBoH7SdHl9xVjUpJ92yqt86QdQ43b-l2vMmhxw=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 6,
+  "start": "21:30",
+  "what": "loud guitars",
+  "position": 6,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "pqrUQrAcfo4",
+   "title": "Do I Wanna Know?",
+   "artist": "Arctic Monkeys",
+   "album": "AM",
+   "duration_seconds": 273.0,
+   "artwork_url": "https://yt3.googleusercontent.com/7a03Ybk8vbe8c4dl4E8l77Y4e9aEWjQvTfOAdLdXxsnjZ57gYQ8FsKra9SgXAHT-jtiwuq6lukCfbRKL=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": -1,
+  "start": "07:40",
+  "what": "a calm morning",
+  "position": 0,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "qYcoJpqCha4",
+   "title": "aruarian dance",
+   "artist": "Nujabes",
+   "album": "samurai champloo music record departure",
+   "duration_seconds": 251.0,
+   "artwork_url": "https://yt3.googleusercontent.com/dRSmWmXBokcabAm-1EtHCdaHbU2uwKrI79_7eelhDxCTArIB9-XZn7rawvDEnqbKC5hSR1KZDlhpqsQ=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": -1,
+  "start": "07:40",
+  "what": "a calm morning",
+  "position": 1,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "dm4tkSNKfFI",
+   "title": "Awake",
+   "artist": "Tycho",
+   "album": "Awake",
+   "duration_seconds": 284.0,
+   "artwork_url": "https://yt3.googleusercontent.com/LtailZVQiHKRAqh1NDEURDddsl8ulsnNBV0auFa-lVL5zq5HMmxzhNc0sA6LhVIRyuQcxEvdmmHYqDA=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": -1,
+  "start": "07:40",
+  "what": "a calm morning",
+  "position": 2,
+  "liked": true,
+  "skipped": false,
+  "track": {
+   "id": "sbygyYTKzVE",
+   "title": "Kerala",
+   "artist": "Bonobo",
+   "album": "Migration",
+   "duration_seconds": 238.0,
+   "artwork_url": "https://yt3.googleusercontent.com/XbT9-1mAJpPJrVrFqv0CWsWVV_7tOi-clbAkceZBBbzRFHO0XaufnJ90sEM6g0_zgTpGU9SXkaOI9TS5Cg=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": -1,
+  "start": "07:40",
+  "what": "a calm morning",
+  "position": 3,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "BswuwCn1hBo",
+   "title": "La femme d'argent",
+   "artist": "Air",
+   "album": "Moon Safari",
+   "duration_seconds": 427.0,
+   "artwork_url": "https://yt3.googleusercontent.com/uRhW0YFArUIhQZw2klqOPb05S_QZadUzKXw6h3eNH1TEG1TV0ooCpPoBYbatsX1xqFG3d2kKCnn_Ot5m=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": -1,
+  "start": "07:40",
+  "what": "a calm morning",
+  "position": 4,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "VQW7Rs3TQDA",
+   "title": "In The Waiting Line",
+   "artist": "Zero 7, Sophie Barker",
+   "album": "Simple Things Special Edition",
+   "duration_seconds": 273.0,
+   "artwork_url": "https://yt3.googleusercontent.com/QqnYAolWj1KezOgd-xYEU8JxQNhjsSXzqODSn3XAVc6AcCeE86Y47oRev5vn1aeQcrkzQLs-CLGzIMU=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": -1,
+  "start": "07:40",
+  "what": "a calm morning",
+  "position": 5,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "VFXR6pUMjUU",
+   "title": "Texas Sun",
+   "artist": "Khruangbin, Leon Bridges",
+   "album": "Texas Sun",
+   "duration_seconds": 253.0,
+   "artwork_url": "https://yt3.googleusercontent.com/KEuZsBtsfd5CqXfJ_g5IYUXIR3zns3bamHvAEAVSfMaFHKx5tJJoxuQxrT2zyRgW2ScWOopW1XWEgps=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": -1,
+  "start": "07:40",
+  "what": "a calm morning",
+  "position": 6,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "VcpnDfAQFJ8",
+   "title": "Lebanese Blonde",
+   "artist": "Thievery Corporation",
+   "album": "Mirror Conspiracy",
+   "duration_seconds": 289.0,
+   "artwork_url": "https://yt3.googleusercontent.com/3FkXv5XKgp-g7v_GdY7fD7glEjt3ctb_Yr4wUfV4SF546_gpVliGE25N_8ExWlbnzKFCh-AnRsBOxYPz=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 0,
+  "start": "08:05",
+  "what": "Danish pop",
+  "position": 0,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "K1trGon2vx8",
+   "title": "Midt om natten",
+   "artist": "Kim Larsen",
+   "album": "Midt Om Natten",
+   "duration_seconds": 263.0,
+   "artwork_url": "https://yt3.googleusercontent.com/5ZaoYTI20hEEWjpo2KQc4qVffLFXrro7npBENGN5z3AgJ6tzrMaKUrwAWwCYOyUe-SFZh_H13yH-lxoS=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 0,
+  "start": "08:05",
+  "what": "Danish pop",
+  "position": 1,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "ScQeVfB9q3E",
+   "title": "7 Years",
+   "artist": "Lukas Graham",
+   "album": "Lukas Graham (Blue Album) (International Version)",
+   "duration_seconds": 238.0,
+   "artwork_url": "https://yt3.googleusercontent.com/KiISB-HKfUKoXm_CoGwTF6bG5bYv8oaY4yHyrrXk6ho8NgN1fhp0pt5raj6_7L5cwZzG5KuQ2sATJuYcKQ=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 0,
+  "start": "08:05",
+  "what": "Danish pop",
+  "position": 2,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "FjvxZO4BX38",
+   "title": "Final Song",
+   "artist": "MØ",
+   "album": "Final Song",
+   "duration_seconds": 236.0,
+   "artwork_url": "https://yt3.googleusercontent.com/0qhOSDCy1BB6kX1LFF86aW5z11sKnJG6XuGqhnDihTLnOzTaUNZQpX6ujCK_qRpJffzdLFKGGhOVTa7V=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 0,
+  "start": "08:05",
+  "what": "Danish pop",
+  "position": 3,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "juf7fqCOIH8",
+   "title": "Kun For Mig",
+   "artist": "Medina",
+   "album": "Velkommen Til Medina",
+   "duration_seconds": 255.0,
+   "artwork_url": "https://yt3.googleusercontent.com/PWCXaVQEII1zmGx9IPLZp35S4zEKxocbP44rAmj_-RHD48DtHX-8EqImp80EEtcvL6catM9Z35GzhHKWFA=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 0,
+  "start": "08:05",
+  "what": "Danish pop",
+  "position": 4,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "WO6sKoaFFbk",
+   "title": "Stupid Man",
+   "artist": "Thomas Helmig",
+   "album": "Stupid Man",
+   "duration_seconds": 207.0,
+   "artwork_url": "https://yt3.googleusercontent.com/lWUIFKT1j5cOKdJ4bR9s6WeT8yyAj5tLBInto89fD7IHwwieRgG6yLs36P8taNSBY8q0f64rAMIFVHgX9Q=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ },
+ {
+  "weekday": 0,
+  "start": "08:05",
+  "what": "Danish pop",
+  "position": 5,
+  "liked": false,
+  "skipped": false,
+  "track": {
+   "id": "IrxAce1tVJI",
+   "title": "Kvinde Min",
+   "artist": "Gasolin'",
+   "album": "Gas 5",
+   "duration_seconds": 163.0,
+   "artwork_url": "https://yt3.googleusercontent.com/4moM1VxuolWYXW82aTQcigx3Mrl3PdTI-oggQCTIanLhlINQsA_flJ08DmD-MUT8bPTYec-jlNyVWak_IA=w544-h544-l90-rj",
+   "release_year": null,
+   "explicit": false
+  }
+ }
+]

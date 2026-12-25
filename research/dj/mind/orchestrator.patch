@@ -1,0 +1,126 @@
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -173,6 +173,7 @@
+     /// The conversation lives in memory only. It is gone when the app closes.
+     private(set) var history = ConversationHistory()
+     private(set) var direction: Direction?
++    private var styleCorrections: [String: Set<String>] = [:]
+     /// The kind of music that's on: what they asked for, or else what the artist is known for.
+     var style: String? {
+         if let asked = direction?.style { return asked }
+@@ -1203,6 +1204,7 @@
+         recentHistory.removeAll()
+         activeDirection = nil
+         direction = nil
++        styleCorrections.removeAll()
+         earlier = nil
+         history.clear()
+         cachedLibrary = nil
+@@ -1444,6 +1446,25 @@
+         if let name = NamedMusic.doubleMeaning(in: trimmed), await playKnown(name, utterance: trimmed, gen: gen) { return }
+         guard isCurrent(gen) else { return }
+ 
++        if let song = currentTrack, let corrected = direction?.correcting(trimmed, song: song) {
++            history.begin(trimmed)
++            styleCorrections.merge(corrected.rejected) { $0.union($1) }
++            direction = corrected
++            await stopCurrentRecording(gen: gen, continuePlaying: false)
++            guard isCurrent(gen) else { return }
++            preInterruptState = .idle
++            await steer(to: corrected, change: "let’s try another", gen: gen)
++            return
++        }
++        if var heading = direction, heading.hasNamedStyle,
++           let first = history.exchanges.first(where: { $0.direction?.style == heading.style })?.song,
++           Phrase.first.firstMatch(Direction.plain(trimmed).joined(separator: " "))?.contains("like") == true {
++            history.begin(trimmed)
++            heading.reference = first.provider.allowsLearning ? knowledge.facts(for: first) : nil
++            await steer(to: heading, change: "more like the first one", gen: gen)
++            return
++        }
++
+         // “Slower” or “no, the original” only make sense next to what came before.
+         let scene = FollowUp.Scene(playing: currentTrack, before: songBefore, direction: direction)
+         let standsAlone = LocalHeuristicAgent.isLocalDiscoveryRequest(trimmed)
+@@ -1465,7 +1486,7 @@
+ 
+         // “Some rock” needs no model to understand and no search for a song called that.
+         if !request.lowercased().contains(" by "), let steer = Direction.understand(request), steer.style != nil, !LocalHeuristicAgent.parseQueueIntent(from: request).isQueue,
+-           Crate.artists(for: Direction(steer)) != nil {
++           Direction(steer).hasNamedStyle || Crate.artists(for: Direction(steer)) != nil {
+             await self.steer(to: Direction(steer), change: nil, gen: gen)
+             return
+         }
+@@ -1901,6 +1922,11 @@
+ 
+     /// Nothing is written down or learned until this is off again.
+     func setPrivate(_ isPrivate: Bool) {
++        if memory.isPrivate != isPrivate {
++            styleCorrections.removeAll()
++            direction?.rejected.removeAll()
++            direction?.reference = nil
++        }
+         found = nil
+         diary.setPrivate(isPrivate)
+         memory.isPrivate = isPrivate
+@@ -1944,8 +1970,10 @@
+         state = .thinking
+         guard await bridgeReady(for: .request(conversation?.request ?? wanted.text), gen: gen) else { return }
+         var wanted = wanted
+-        var artists = Crate.artists(for: wanted) ?? wanted.suggestions
+-        if artists.isEmpty, OnDeviceFoundationAgent.isSystemModelAvailable, forceAgentOverride == nil {
++        wanted.rejected = styleCorrections
++        let named = wanted.hasNamedStyle
++        var artists = named ? [] : Crate.artists(for: wanted) ?? wanted.suggestions
++        if !named, artists.isEmpty, OnDeviceFoundationAgent.isSystemModelAvailable, forceAgentOverride == nil {
+             artists = await Understanding.artists(for: wanted.text)
+             wanted.suggestions = artists
+         }
+@@ -1954,7 +1982,7 @@
+         let context = await buildContext(), tools = makeTools()
+         guard isCurrent(gen) else { return }
+         do {
+-            if artists.isEmpty {
++            if !named && artists.isEmpty {
+                 // No crate and no model. The nearest mood is the best there is.
+                 guard case .play(let plan) = try await heuristicAgent.handleUserRequest("play " + wanted.text, context: context, tools: tools) else {
+                     return acknowledge("I’m not sure how to do that yet.")
+@@ -2511,6 +2539,7 @@
+             if userRequested {
+                 if let replaced { earlier = replaced }
+                 direction = heading ?? Direction(artist: first.leadArtist)
++                direction?.rejected = styleCorrections
+                 let direction = direction
+                 history.note { $0.song = first; $0.direction = direction }
+             }
+@@ -2689,7 +2718,7 @@
+     /// After a single recording starts, use the provider's radio graph first.
+     /// Searching that title again can fill the queue with covers of the same song.
+     private func continuationPlan() async throws -> DJPlan {
+-        if let seed = currentTrack, upcomingQueue.isEmpty {
++        if direction?.hasNamedStyle != true, let seed = currentTrack, upcomingQueue.isEmpty {
+             let tools = makeTools()
+             let related = (try? await tools.fetchRelated(seed, stopsAt == nil ? 16 : 20)) ?? []
+             try Task.checkCancellation()
+@@ -2753,6 +2782,13 @@
+         if case .autonomous = reason { context.isFirstMix = currentTrack == nil && recentHistory.isEmpty && direction == nil }
+         try Task.checkCancellation()
+         let tools = makeTools()
++        if forceAgentOverride == nil, reason != .discoverFresh, context.direction?.hasNamedStyle == true {
++            if reason == .refill, let last = upcomingQueue.last {
++                context.recentQueueHistory = upcomingQueue + context.recentQueueHistory
++                context.currentTrack = last
++            }
++            return try await dj.planNextSet(reason: reason, context: context, tools: tools)
++        }
+         let primary = pickEngine()
+         do {
+             let plan = try await primary.planNextSet(reason: reason, context: context, tools: tools)
+@@ -3169,6 +3205,7 @@
+         )
+         context.conversation = history
+         context.direction = direction
++        context.direction?.rejected = styleCorrections
+         context.knowledge = knowledge
+         if wantedEnd != nil || stopsAt != nil { context.songCount = 20 }
+         return context

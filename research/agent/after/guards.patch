@@ -1,0 +1,74 @@
+--- a/Mai/Services/Agent/Amount.swift
++++ b/Mai/Services/Agent/Amount.swift
+@@ -56,14 +56,20 @@
+             if case .clock(let hour, let minute, let isExact)? = TimedRequest("music " + rest)?.end { return .until(.clock(hour: hour, minute: minute, isExact: isExact)) }
+         }
+         if let songs = count(in: words, isAlone: isAlone) { return .songs(songs) }
++        if let value = duration(in: words, minimum: 300) { return .seconds(min(value, longest)) }
++        for (pattern, hours) in stretches where text.range(of: "\\b(?:\(pattern))\\b", options: .regularExpression) != nil { return .seconds(hours * 3600) }
++        if isAlone, text.range(of: #"\b(?:lots?|loads|plenty|tons|masser|masse)\b"#, options: .regularExpression) != nil { return .songs(30) }
++        return nil
++    }
++
++    /// Check a model's timer against the duration the listener actually gave.
++    static func duration(in words: [String], minimum: Double = 0) -> Double? {
+         for start in words.indices {
+             for end in stride(from: min(words.count, start + 7), to: start + 1, by: -1) {
+-                guard let seconds = PlayerCommand.seconds(words[start..<end].joined(separator: " ")), seconds >= 300 else { continue }
+-                return .seconds(min(seconds, longest))
++                guard let seconds = PlayerCommand.seconds(words[start..<end].joined(separator: " ")), seconds >= minimum else { continue }
++                return seconds
+             }
+         }
+-        for (pattern, hours) in stretches where text.range(of: "\\b(?:\(pattern))\\b", options: .regularExpression) != nil { return .seconds(hours * 3600) }
+-        if isAlone, text.range(of: #"\b(?:lots?|loads|plenty|tons|masser|masse)\b"#, options: .regularExpression) != nil { return .songs(30) }
+         return nil
+     }
+ 
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -1572,7 +1572,8 @@
+             return true
+         }
+         guard done.isChanged else {
+-            if done.calls.isEmpty { return false }
++            // A completed cloud turn can have only rejected picks. Never play the request as a title.
++            if !cloud && done.calls.isEmpty { return false }
+             acknowledge(done.hasFound == false ? "I couldn’t find that." : "I’m not sure what to change.")
+             return true
+         }
+@@ -1656,12 +1657,23 @@
+         case .play:
+             guard !value.isEmpty else { return "Name the music to play." }
+             return try await carry(out: .play(Amount.cut(from: value), howMuch: value))
++        case .pause, .skip, .previous, .resume, .louder, .quieter, .restart:
++            guard value.isEmpty else { return "Use player for a time or amount." }
+         case .player:
+-            guard PlayerCommand(value: value) != nil else { return "Unknown player command." }
++            guard let command = PlayerCommand(value: value) else { return "Unknown player command." }
++            switch command {
++            case .timer(let seconds), .stop(let seconds), .addTime(let seconds):
++                guard work.isTrusted || Amount.duration(in: Direction.plain(work.said)) == seconds else { return "Check the duration." }
++            default: break
++            }
+         case .remember, .forget, .unlearn, .block, .allow, .exclude:
+             guard !value.isEmpty || [.forget, .block, .exclude].contains(action) else { return "Name what you mean." }
+-            if !value.isEmpty, !SongTitle.fold(work.said).contains(SongTitle.fold(value)), value != "song" {
++            let words = SongTitle.fold(work.said), target = SongTitle.fold(value)
++            if !value.isEmpty, value != "song", target.isEmpty || !words.contains(target) {
+                 return "Use only the listener’s own words."
++            }
++            if action != .remember, !target.isEmpty, words == target {
++                return "A name alone is not permission to change a preference."
+             }
+         default: break
+         }
+@@ -1687,7 +1699,7 @@
+             guard let command else { return acknowledge("I can’t do that with the player.") }
+             if currentTrack == nil {
+                 if case .stopAfter(let songs) = command { wantedSongs = songs }
+-                else if command != .resume && command != .next { return acknowledge("Nothing’s playing yet.") }
++                else if command != .resume { return acknowledge("Nothing’s playing yet.") }
+                 history.begin(said)
+                 return await startMix(gen: gen)
+             }

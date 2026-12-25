@@ -24,14 +24,16 @@ enum DJCandidateRanker {
     private struct ScoredCandidate: Sendable {
         let candidate: CandidateTrack
         let artist: String
+        let cues: TasteCues
         let bucket: SlotBucket
         let baseScore: Double
         var selectionScore: Double
         let originalIndex: Int
 
-        init(candidate: CandidateTrack, baseScore: Double, originalIndex: Int) {
+        init(candidate: CandidateTrack, artist: String, cues: TasteCues, baseScore: Double, originalIndex: Int) {
             self.candidate = candidate
-            self.artist = candidate.track.primaryArtistNormalized
+            self.artist = artist
+            self.cues = cues
             self.bucket = SlotBucket.from(candidate)
             self.baseScore = baseScore
             self.selectionScore = baseScore
@@ -86,10 +88,42 @@ enum DJCandidateRanker {
         "like", "very", "just", "that", "this", "want", "something"
     ]
 
-    /// Word-boundary, case-insensitive ban matcher shared with `MaiOrchestrator`.
-    /// Prevents substring false positives (e.g. banning `"Air"` never blocks `"Fair"` or `"Chair"`).
+    /// One matcher per batch. A blocked word must never match inside a different name.
+    struct BanFilter {
+        private let patterns: [NSRegularExpression]
+        /// One song by one artist, so another “Hello” can still play.
+        private let songs: [(title: String, artist: String)]
+
+        init(_ terms: [String]) {
+            let songs = terms.map { $0.components(separatedBy: Self.by) }
+            self.songs = songs.filter { $0.count == 2 }.map { (SongTitle($0[0]).base, Self.normalize($0[1]).lowercased()) }
+            patterns = DJCandidateRanker.compileBanRegexes(from: zip(terms, songs).filter { $1.count != 2 }.map(\.0))
+        }
+
+        /// How a single song is written down.
+        static func term(for track: Track) -> String { track.plainTitle + by + track.leadArtist }
+        private static let by = " — "
+
+        func matches(_ track: Track) -> Bool {
+            if songs.contains(where: { $0.title == SongTitle(track.title).base && Self.normalize(track.artist).lowercased().contains($0.artist) }) { return true }
+            return !patterns.isEmpty && (matches(track.artist) || matches(track.title))
+        }
+
+        func matches(_ text: String) -> Bool {
+            guard !patterns.isEmpty, !text.isEmpty else { return false }
+            let text = Self.normalize(text)
+            let range = NSRange(text.startIndex..<text.endIndex, in: text)
+            return patterns.contains { $0.firstMatch(in: text, range: range) != nil }
+        }
+
+        fileprivate static func normalize(_ text: String) -> String {
+            text.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        }
+    }
+
     static func isBanned(_ track: Track, bannedTerms: [String]) -> Bool {
-        isBanned(track, banRegexes: compileBanRegexes(from: bannedTerms))
+        BanFilter(bannedTerms).matches(track)
     }
 
     static func rankAndMix(
@@ -98,16 +132,33 @@ enum DJCandidateRanker {
         reason: SetPlanReason,
         targetCount: Int = 8,
         pinDirectRequestFirst: Bool = false,
-        now: Date = Date()
+        now: Date = Date(),
+        knowledge: (any SongKnowledge)? = nil,
+        firstMix: Bool = false,
+        playlistIDs: Set<String> = [],
+        seedArtists: [String] = [],
+        exhausted: Bool = false,
+        languages: RecordingCheck.TitleLanguages? = nil
     ) -> RankedSetResult {
         guard targetCount > 0, !candidates.isEmpty else {
             return RankedSetResult(tracks: [], discoveryTrackIDs: [])
         }
+        let knowledge = knowledge ?? context.knowledge, firstMix = firstMix || context.isFirstMix
 
         // MARK: Stage 1 — Hard Filtering & Deduplication
 
-        let deduplicated = deduplicate(candidates)
-        let banRegexes = compileBanRegexes(from: context.taste.bannedArtists)
+        let limits = context.direction?.limits
+        let recent = limits?.active == true && reason == .refill ? Set(context.recentQueueHistory.map(\.normalizedDedupKey)) : []
+        let admitted = limits?.active == true ? candidates.filter {
+            (!recent.contains($0.track.normalizedDedupKey) || $0.isDirectRequest) && limits?.allows($0.track, knowledge: knowledge) == true
+        } : candidates
+        let deduplicated = deduplicate(admitted)
+        let banned = BanFilter(context.taste.bannedArtists)
+        // Looking for more of what they like also finds strangers singing it. Jazz lives on that, a mix doesn't.
+        var performers: [String: Set<String>] = [:]
+        if context.direction?.style == nil {
+            for song in context.taste.likedTracks + context.taste.recentTracks { performers[SongTitle(song.title).base, default: []].formUnion(SongTitle.credits(song.artist)) }
+        }
 
         let currentTrackID = context.currentTrack?.id
         let currentDedupKey = context.currentTrack?.normalizedDedupKey
@@ -115,50 +166,89 @@ enum DJCandidateRanker {
         let skippedTrackID = skipped?.id
         let skippedDedupKey = skipped?.normalizedDedupKey
 
-        var freshCandidates: [CandidateTrack] = []
-        var reserveCandidates: [CandidateTrack] = []
+        // The same recording key and exposure date are needed for filtering
+        // and scoring. Compute them once, especially for titles with editions.
+        typealias Exposure = (candidate: CandidateTrack, lastPlayed: Date?)
+        var freshCandidates: [Exposure] = []
+        var reserveCandidates: [Exposure] = []
 
-        for candidate in deduplicated {
-            if isBanned(candidate.track, banRegexes: banRegexes) {
+        for (candidate, dedupKey) in deduplicated {
+            if banned.matches(candidate.track) {
+                continue
+            }
+            if !candidate.isDirectRequest, !performers.isEmpty, let own = performers[SongTitle(candidate.track.title).base],
+               own.isDisjoint(with: SongTitle.credits(candidate.track.artist)) {
                 continue
             }
 
+            let byID = context.taste.recentPlayedTrackDates[candidate.track.id]
+            let byName = context.taste.recentPlayedRecordingDates[dedupKey]
+            let lastPlayed = byName.map { max(byID ?? $0, $0) } ?? byID
             if !candidate.isDirectRequest {
-                let dedupKey = candidate.track.normalizedDedupKey
                 if let currentTrackID, candidate.track.id == currentTrackID || dedupKey == currentDedupKey {
                     continue
                 }
                 if let skippedTrackID, candidate.track.id == skippedTrackID || dedupKey == skippedDedupKey {
                     continue
                 }
-                if let lastPlayed = context.taste.recentPlayedTrackDates[candidate.track.id] {
+                if let lastPlayed, limits?.familiarity != .familiar {
                     let hoursSince = max(0.0, now.timeIntervalSince(lastPlayed) / 3600.0)
                     if hoursSince < softCooldownHours {
-                        reserveCandidates.append(candidate)
+                        reserveCandidates.append((candidate, lastPlayed))
                         continue
                     }
                 }
             }
 
-            freshCandidates.append(candidate)
+            freshCandidates.append((candidate, lastPlayed))
         }
 
         guard !freshCandidates.isEmpty || !reserveCandidates.isEmpty else {
             return RankedSetResult(tracks: [], discoveryTrackIDs: [])
         }
 
+        // Explicit styles own the set, including the first refill. Direct
+        // requests and an unprompted mix retain their separate sequencing.
+        if !pinDirectRequestFirst, reason != .discoverFresh, let direction = context.direction,
+           !candidates.contains(where: \.isDirectRequest),
+           let request = RequestedSet(direction, knowledge: knowledge, playlistIDs: playlistIDs, seedArtists: seedArtists, languages: languages) {
+            return request.choose(freshCandidates.map(\.candidate), in: context, afterSkip: skipped, count: targetCount, exhausted: exhausted)
+        }
+
         // MARK: Stage 2 — Heavy Ranker (Multi-Action Expected Value Score)
 
-        let directionTokens = buildDirectionTokens(context: context)
+        let fit: DirectionFit?
+        if knowledge != nil, !pinDirectRequestFirst {
+            let direction = context.direction ?? context.activeDirection.flatMap(Direction.understand).map(Direction.init)
+            fit = direction.flatMap(DirectionFit.init)
+        } else {
+            fit = nil
+        }
+        let directionTokens = buildDirectionTokens(context: context, includeDirection: fit == nil)
         let pivotAvoidArtists = buildPivotAvoidArtists(context: context, reason: reason)
         let currentYear = Calendar.current.component(.year, from: now)
 
-        func scorePool(_ pool: [CandidateTrack], indexOffset: Int) -> [ScoredCandidate] {
-            pool.enumerated().map { idx, candidate in
-                ScoredCandidate(
-                    candidate: candidate,
+        let moment = TasteMoment(context.multimodal, timeOfDay: context.timeOfDayLabel)
+        let useFacts = fit != nil || firstMix || pinDirectRequestFirst || reason == .refill || context.taste.localModel.usesFacts
+        let currentArtist = context.currentTrack?.primaryArtistNormalized
+        let skippedArtist = skipped?.primaryArtistNormalized
+        func scorePool(_ pool: [Exposure], indexOffset: Int) -> [ScoredCandidate] {
+            pool.enumerated().map { idx, entry in
+                let candidate = entry.candidate
+                let artist = candidate.track.primaryArtistNormalized
+                let facts = useFacts && candidate.track.provider.allowsLearning ? knowledge?.facts(for: candidate.track) : nil
+                let cues = TasteCues(facts)
+                return ScoredCandidate(
+                    candidate: candidate, artist: artist, cues: cues,
                     baseScore: scoreCandidate(
                         candidate,
+                        artist: artist,
+                        lastPlayed: entry.lastPlayed,
+                        currentArtist: currentArtist,
+                        skippedArtist: skippedArtist,
+                        cues: cues,
+                        directionBonus: fit?.bonus(for: facts) ?? 0,
+                        moment: moment,
                         context: context,
                         reason: reason,
                         directionTokens: directionTokens,
@@ -195,20 +285,48 @@ enum DJCandidateRanker {
             reason: reason
         )
 
-        var artistCounts: [String: Int] = [:]
-        var pinnedFirst: ScoredCandidate?
-        var selectedPool: [ScoredCandidate] = []
-
-        if pinDirectRequestFirst, let pinnedIdx = bestDirectRequestIndex(in: remainingFresh) {
-            let item = remainingFresh.remove(at: pinnedIdx)
-            if !item.artist.isEmpty {
-                artistCounts[item.artist, default: 0] += 1
-            }
-            quotas.consume(bucket: item.bucket)
-            pinnedFirst = item
+        if context.taste.localModel.tiredOfDiscovery, reason != .discoverFresh {
+            let explore = min(quotas.discovery + quotas.fresh, (effectiveTarget + 3) / 4)
+            quotas = BucketQuotas(core: effectiveTarget - explore, discovery: (explore + 1) / 2, fresh: explore / 2)
         }
 
-        let picksNeeded = effectiveTarget - (pinnedFirst == nil ? 0 : 1)
+        var artistCounts: [String: Int] = [:]
+        var opening: [ScoredCandidate] = []
+        var selectedPool: [ScoredCandidate] = []
+
+        func take(_ index: Int) {
+            let item = remainingFresh.remove(at: index)
+            if !item.artist.isEmpty { artistCounts[item.artist, default: 0] += 1 }
+            quotas.consume(bucket: item.bucket)
+            opening.append(item)
+        }
+
+        let introduce = firstMix && reason == .autonomous && !context.taste.isStagnating
+            && context.activeDirection == nil && context.direction == nil
+        if pinDirectRequestFirst, let pinned = bestDirectRequestIndex(in: remainingFresh) {
+            take(pinned)
+        } else if introduce, let familiar = familiarIndex(in: remainingFresh, taste: context.taste) {
+            take(familiar)
+        }
+
+        // Match the request itself, even when the provider calls an unrelated
+        // novelty track its best neighbour. Leave the regular arc alone on a miss.
+        if let knowledge, opening.count < effectiveTarget {
+            var anchor = opening.first?.cues
+            if anchor == nil, reason == .refill, let seed = context.currentTrack, seed.provider.allowsLearning {
+                anchor = TasteCues(knowledge.facts(for: seed))
+            }
+            if let anchor, !anchor.values.isEmpty,
+               let near = neighbour(in: remainingFresh, of: anchor, avoiding: opening.first?.artist ?? currentArtist) {
+                take(near)
+                if introduce, opening.count < effectiveTarget,
+                   let change = neighbour(in: remainingFresh, of: anchor, avoiding: opening.last?.artist, contrast: true),
+                   artistCounts[remainingFresh[change].artist, default: 0] < hardArtistCap {
+                    take(change)
+                }
+            }
+        }
+        let picksNeeded = effectiveTarget - opening.count
         for _ in 0..<picksNeeded {
             let pick: ScoredCandidate?
             if !remainingFresh.isEmpty {
@@ -236,8 +354,8 @@ enum DJCandidateRanker {
             }
         }
 
-        let sequenced = sequenceArc(
-            pinnedFirst: pinnedFirst,
+        let sequenced = opening.dropLast() + sequenceArc(
+            pinnedFirst: opening.last,
             selected: selectedPool,
             context: context,
             reason: reason
@@ -249,16 +367,16 @@ enum DJCandidateRanker {
                 .map { $0.candidate.track.id }
         )
 
-        return RankedSetResult(
-            tracks: sequenced.map(\.candidate.track),
-            discoveryTrackIDs: discoveryIDs
-        )
+        let ranked = sequenced.map(\.candidate.track)
+        let tracks = limits?.filter(ranked, knowledge: knowledge) ?? ranked
+        return RankedSetResult(tracks: tracks, discoveryTrackIDs: discoveryIDs.intersection(tracks.map(\.id)))
     }
 
     // MARK: - Stage 1 Helpers
 
-    private static func deduplicate(_ candidates: [CandidateTrack]) -> [CandidateTrack] {
-        var result: [CandidateTrack] = []
+    private static func deduplicate(_ candidates: [CandidateTrack]) -> [(CandidateTrack, String)] {
+        var result: [(CandidateTrack, String)] = []
+        result.reserveCapacity(candidates.count)
         var indexByTrackID: [String: Int] = [:]
         var indexByDedupKey: [String: Int] = [:]
 
@@ -267,17 +385,15 @@ enum DJCandidateRanker {
             let dedupKey = incoming.track.normalizedDedupKey
 
             if let existingIdx = indexByTrackID[id] ?? indexByDedupKey[dedupKey] {
-                let merged = mergeDuplicate(existing: result[existingIdx], incoming: incoming)
-                result[existingIdx] = merged
+                let merged = mergeDuplicate(existing: result[existingIdx].0, incoming: incoming)
+                result[existingIdx] = (merged, merged.track.normalizedDedupKey)
                 indexByTrackID[id] = existingIdx
                 indexByDedupKey[dedupKey] = existingIdx
-                indexByTrackID[merged.track.id] = existingIdx
-                indexByDedupKey[merged.track.normalizedDedupKey] = existingIdx
             } else {
                 let idx = result.count
                 indexByTrackID[id] = idx
                 indexByDedupKey[dedupKey] = idx
-                result.append(incoming)
+                result.append((incoming, dedupKey))
             }
         }
 
@@ -366,7 +482,7 @@ enum DJCandidateRanker {
 
     private static func compileBanRegexes(from bannedTerms: [String]) -> [NSRegularExpression] {
         bannedTerms.compactMap { raw in
-            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmed = BanFilter.normalize(raw)
             guard !trimmed.isEmpty else { return nil }
             let escaped = NSRegularExpression.escapedPattern(for: trimmed)
             let pattern = #"(?<![\p{L}\p{N}_])"# + escaped + #"(?![\p{L}\p{N}_])"#
@@ -374,24 +490,17 @@ enum DJCandidateRanker {
         }
     }
 
-    private static func isBanned(_ track: Track, banRegexes: [NSRegularExpression]) -> Bool {
-        guard !banRegexes.isEmpty else { return false }
-        let haystacks = [track.artist, track.primaryArtistNormalized, track.title]
-        for haystack in haystacks where !haystack.isEmpty {
-            let range = NSRange(haystack.startIndex..<haystack.endIndex, in: haystack)
-            for regex in banRegexes {
-                if regex.firstMatch(in: haystack, options: [], range: range) != nil {
-                    return true
-                }
-            }
-        }
-        return false
-    }
-
     // MARK: - Stage 2 Heavy Ranker Helpers
 
     private static func scoreCandidate(
         _ candidate: CandidateTrack,
+        artist: String,
+        lastPlayed: Date?,
+        currentArtist: String?,
+        skippedArtist: String?,
+        cues: TasteCues,
+        directionBonus: Double,
+        moment: TasteMoment,
         context: DJContext,
         reason: SetPlanReason,
         directionTokens: Set<String>,
@@ -399,8 +508,6 @@ enum DJCandidateRanker {
         currentYear: Int,
         now: Date
     ) -> Double {
-        let artist = candidate.track.primaryArtistNormalized
-
         // 1. Taste Affinity
         let rawLove = max(0.0, context.taste.artistLoveAffinities[artist] ?? 0.0)
         let artistLoveComponent = min(1.5, rawLove) * 0.45
@@ -421,6 +528,7 @@ enum DJCandidateRanker {
 
         let directRequestBonus = candidate.isDirectRequest ? 0.25 : 0.0
         let tasteAffinity = artistLoveComponent + proximityComponent + overlapBonus + directRequestBonus
+            + (candidate.isDirectRequest ? 0 : directionBonus)
 
         // 2. Personal Novelty vs Exposure Fatigue (Taste-Proximity Gated)
         let clampedTemp = max(0.15, min(0.55, context.taste.explorationTemperature))
@@ -433,8 +541,6 @@ enum DJCandidateRanker {
         }
 
         let artistPlayCount = context.taste.recentPlayedArtistCounts[artist] ?? 0
-        let currentArtist = context.currentTrack?.primaryArtistNormalized
-        let skippedArtist = skippedTrack(from: reason)?.primaryArtistNormalized
         let isCurrentOrSkippedArtist = !artist.isEmpty && (artist == currentArtist || artist == skippedArtist)
 
         let proximityGate = max(0.0, min(1.0, (candidate.tasteProximity - 0.35) / 0.40))
@@ -447,7 +553,7 @@ enum DJCandidateRanker {
         if isUnheardArtist {
             noveltyAndFatigue += 0.38 * curiosityBoost * proximityGate
         }
-        if context.taste.recentPlayedTrackDates[candidate.track.id] == nil {
+        if lastPlayed == nil {
             noveltyAndFatigue += 0.18 * proximityGate
         }
 
@@ -459,7 +565,7 @@ enum DJCandidateRanker {
             if artistPlayCount > 0 {
                 noveltyAndFatigue -= 0.10 * Double(min(5, artistPlayCount))
             }
-            if let lastTrackDate = context.taste.recentPlayedTrackDates[candidate.track.id] {
+            if let lastTrackDate = lastPlayed {
                 let hoursSinceTrack = max(0.0, now.timeIntervalSince(lastTrackDate) / 3600.0)
                 if hoursSinceTrack <= 72.0 {
                     noveltyAndFatigue -= 0.85 * exp(-hoursSinceTrack / 24.0)
@@ -539,12 +645,23 @@ enum DJCandidateRanker {
             negativeFeedback = min(1.4, rawSkipPenalty * 0.65)
         }
 
-        return tasteAffinity + noveltyAndFatigue + catalogNewness + multimodalFit - negativeFeedback
+        // 6. On-Device Fine-Tuned Local Taste Model Adjustment
+        let rawLocalAdjustment = candidate.track.provider.allowsLearning && !candidate.isDirectRequest
+            ? context.taste.localModel.adjustment(for: candidate, cues: cues, moment: moment) : 0
+        let localModelAdjustment: Double
+        if candidate.source.isDiscovery && candidate.tasteProximity < minReservedExplorationProximity {
+            // Below-floor exploration tracks can never be lifted by learned boosts.
+            localModelAdjustment = min(0.0, rawLocalAdjustment)
+        } else {
+            localModelAdjustment = rawLocalAdjustment
+        }
+
+        return tasteAffinity + noveltyAndFatigue + catalogNewness + multimodalFit - negativeFeedback + localModelAdjustment
     }
 
-    private static func buildDirectionTokens(context: DJContext) -> Set<String> {
+    private static func buildDirectionTokens(context: DJContext, includeDirection: Bool) -> Set<String> {
         var combined = context.taste.preferenceNotes
-        if let direction = context.activeDirection, !direction.isEmpty {
+        if includeDirection, let direction = context.activeDirection, !direction.isEmpty {
             combined.append(direction)
         }
         guard !combined.isEmpty else { return [] }
@@ -633,6 +750,33 @@ enum DJCandidateRanker {
         )
     }
 
+    private static func familiarIndex(in pool: [ScoredCandidate], taste: TasteSnapshot) -> Int? {
+        let eligible = pool.indices.filter {
+            pool[$0].bucket == .core && pool[$0].candidate.tasteProximity >= minReservedExplorationProximity
+        }
+        for library in [taste.likedTracks, taste.recentTracks] {
+            let known = Set(library.filter { $0.provider.allowsLearning }.map(\.primaryArtistNormalized))
+            let familiar = eligible.filter { known.contains(pool[$0].artist) }
+            if let index = bestCandidateIndex(in: pool, indices: familiar, artistCounts: [:]) { return index }
+        }
+        return bestCandidateIndex(in: pool, indices: eligible, artistCounts: [:])
+    }
+
+    private static func neighbour(in pool: [ScoredCandidate], of anchor: TasteCues,
+                                  avoiding artist: String?, contrast: Bool = false) -> Int? {
+        var best: Int?, score = -Double.infinity
+        for (index, item) in pool.enumerated() where item.artist != artist
+            && item.candidate.tasteProximity >= minReservedExplorationProximity {
+            guard let match = anchor.match(item.cues, contrast: contrast) else { continue }
+            let value = match + item.baseScore * 0.25
+            if value > score {
+                score = value
+                best = index
+            }
+        }
+        return best
+    }
+
     private static func bestDirectRequestIndex(in pool: [ScoredCandidate]) -> Int? {
         let directIndices = pool.indices.filter { pool[$0].candidate.isDirectRequest }
         return bestCandidateIndex(in: pool, indices: directIndices, artistCounts: [:])
@@ -672,14 +816,19 @@ enum DJCandidateRanker {
             return !enforceFloor || isQualifying(item)
         }
 
-        // 2. Floor-aware fallback: when a reserved discovery/fresh bucket lacks qualifying tracks,
-        // reassign the unused slot to `.core` or qualifying discovery (>= floor) rather than below-floor tracks.
+        // Discovery and new releases share the exploration budget. If one
+        // source runs dry, use the other before giving a slot back to core.
         let searchIndices: [Int]
         if !quotaMatchedIndices.isEmpty {
             searchIndices = quotaMatchedIndices
         } else if enforceFloor {
             let qualifyingIndices = eligibleIndices.filter { isQualifying(pool[$0]) }
-            searchIndices = qualifyingIndices.isEmpty ? eligibleIndices : qualifyingIndices
+            let explore = qualifyingIndices.filter { pool[$0].bucket != .core }
+            if quotas.discovery + quotas.fresh > 0, !explore.isEmpty {
+                searchIndices = explore
+            } else {
+                searchIndices = qualifyingIndices.isEmpty ? eligibleIndices : qualifyingIndices
+            }
         } else {
             searchIndices = eligibleIndices
         }
@@ -757,7 +906,7 @@ enum DJCandidateRanker {
 
         if let pinnedFirst {
             sequenced.append(pinnedFirst)
-            openingBucket = .core
+            openingBucket = pinnedFirst.bucket
         } else if let opener = popOpener(from: &buckets, context: context, reason: reason) {
             sequenced.append(opener)
             openingBucket = opener.bucket

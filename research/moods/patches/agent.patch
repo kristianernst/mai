@@ -1,0 +1,301 @@
+--- a/Mai/Services/Agent/Crate.swift
++++ b/Mai/Services/Agent/Crate.swift
+@@ -15,7 +15,15 @@
+     /// The best artists for a direction, best first. Nil when too few fit, so
+     /// Mai can think harder instead of settling for something nearby.
+     static func artists(for direction: Direction, atLeast minimum: Int = 3) -> [String]? {
+-        var styles = direction.style.map { [$0] } ?? []
++        if let matches = matching(direction, minimum: minimum) { return matches }
++        #if os(iOS)
++        if let shelf = MoodShelf(direction), shelf.seeds.count >= minimum { return shelf.seeds }
++        #endif
++        return nil
++    }
++
++    private static func matching(_ direction: Direction, minimum: Int) -> [String]? {
++        var styles = direction.style?.components(separatedBy: " & ") ?? []
+         var pool = entries
+         if let artist = direction.artist {
+             // Stay close to an artist by staying with what they are known for.
+@@ -31,9 +39,10 @@
+             if !styles.isEmpty {
+                 guard let match = styles.firstIndex(where: { entry.plays($0) }) else { return nil }
+                 score += entry.styles.first == styles[match] ? 3 : 2
++                if styles.count > 1, direction.artist == nil, styles.allSatisfy(entry.plays) { score += 2 }
+             }
+             if let origin = direction.origin {
+-                guard entry.origins.contains(origin) || (nordic.contains(origin) && !entry.origins.isDisjoint(with: nordic)) else { return nil }
++                guard entry.origins.contains(origin) || (["Nordic", "Scandinavian"].contains(origin) && !entry.origins.isDisjoint(with: nordic)) else { return nil }
+             }
+             if let era = direction.era { guard entry.eras.contains(era) else { return nil } }
+             for quality in wanted {
+@@ -202,8 +211,14 @@
+     Air / electronic / slow calm warm electronic 90s 2000s French
+     Justice / electronic, disco / lively electronic 2000s French
+     The Chemical Brothers / electronic / fast lively electronic 90s British
+-    The Prodigy / electronic / fast lively dark electronic 90s British
++    The Prodigy / electronic / fast lively aggressive dark electronic 90s British
+     Boards of Canada / electronic, ambient / slow calm instrumental electronic 90s 2000s British
++    Kavinsky / synthwave, synth pop / dark electronic 2010s French
++    College / synthwave / calm electronic 2010s French
++    Carpenter Brut / synthwave / fast dark electronic 2010s French
++    Perturbator / synthwave / fast dark electronic 2010s French
++    The Midnight / synthwave, synth pop / lively electronic 2010s American
++    Coldplay / rock, pop / calm male 2000s British
+     Kraftwerk / electronic, synth pop / electronic old 70s 80s German
+     Björk / electronic, pop / female electronic 90s 2000s Icelandic
+     Massive Attack / trip hop / slow dark electronic 90s British
+@@ -275,7 +290,7 @@
+     Dire Straits / rock / calm male old 80s British
+     The Cure / rock, indie / dark male old 80s British
+     Joy Division / rock, punk / dark male old 70s 80s British
+-    Nirvana / grunge, rock / dark lively male 90s American
++    Nirvana / grunge, rock / dark lively aggressive male 90s American
+     Pearl Jam / grunge, rock / lively male 90s American
+     Soundgarden / grunge, rock / dark lively male 90s American
+     Alice in Chains / grunge, rock / slow dark male 90s American
+@@ -289,14 +304,14 @@
+     Kashmir / rock, indie rock / sad male 2000s Danish
+     D-A-D / rock / lively male 80s 90s Danish
+     Måneskin / rock / lively male new 2020s Italian
+-    Metallica / metal / fast lively dark male old 80s 90s American
++    Metallica / metal / fast lively aggressive dark male old 80s 90s American
+     Black Sabbath / metal, rock / slow dark male old 70s British
+     Iron Maiden / metal / fast lively male old 80s British
+     Deftones / metal / slow dark male 90s 2000s American
+     Opeth / metal / slow calm dark male 2000s Swedish
+-    Gojira / metal / fast lively dark male new 2000s 2010s French
++    Gojira / metal / fast lively aggressive dark male new 2000s 2010s French
+     Volbeat / metal, rock / lively male 2000s 2010s Danish
+-    Rammstein / metal / lively dark male 90s 2000s German
++    Rammstein / metal / lively aggressive dark male 90s 2000s German
+     Ramones / punk / fast lively male old 70s American
+     The Clash / punk, rock / lively male old 70s British
+     Green Day / punk, rock / fast lively male 90s 2000s American
+--- a/Mai/Services/Agent/Direction.swift
++++ b/Mai/Services/Agent/Direction.swift
+@@ -3,6 +3,7 @@
+ /// Where the music is heading, built up over several requests. “Play some
+ /// jazz”, “slower” and “with vocals” add up to slow vocal jazz.
+ struct Direction: Equatable, Sendable {
++    /// Two styles keep their own names, e.g. “soul & pop” or “R&B & jazz”.
+     var style: String?
+     /// “Like this artist”, when nobody has named a style.
+     var artist: String?
+@@ -15,16 +16,18 @@
+     var suggestions: [String] = []
+ 
+     enum Quality: String, Sendable, CaseIterable {
+-        case slow, fast, calm, lively, dark, sad, happy, warm
++        case slow, fast, calm, lively, aggressive, dark, sad, happy, warm
+         case instrumental, vocal, female, male, acoustic, electronic, old, new
+ 
+         /// What this replaces. Nobody wants music that is both slow and fast.
+         var rules: Set<Quality> {
+             switch self {
+-            case .slow, .calm: [.fast, .lively]
++            case .slow: [.fast, .lively]
++            case .calm: [.fast, .lively, .aggressive]
+             case .fast, .lively: [.slow, .calm]
++            case .aggressive: [.calm, .happy]
+             case .dark, .sad: [.happy]
+-            case .happy: [.dark, .sad]
++            case .happy: [.dark, .sad, .aggressive]
+             case .instrumental: [.vocal, .female, .male]
+             case .vocal: [.instrumental]
+             case .female: [.instrumental, .male, .vocal]
+@@ -43,7 +46,7 @@
+             case .slow: .fast
+             case .fast: .slow
+             case .calm: .lively
+-            case .lively: .calm
++            case .lively, .aggressive: .calm
+             case .dark, .sad: .happy
+             case .happy: .calm
+             case .warm: .dark
+@@ -63,6 +66,7 @@
+             case .fast: "a bit faster"
+             case .calm: "something softer"
+             case .lively: "more energy"
++            case .aggressive: "more aggressive"
+             case .dark: "something darker"
+             case .sad: "something sadder"
+             case .happy: "something brighter"
+@@ -90,7 +94,7 @@
+     }
+ 
+     /// A style with nothing else said about it already has a good set of its own.
+-    var isPlain: Bool { qualities.isEmpty && era == nil && origin == nil && artist == nil && occasion == nil }
++    var isPlain: Bool { style?.contains(" & ") != true && qualities.isEmpty && era == nil && origin == nil && artist == nil && occasion == nil }
+ 
+     /// Nothing but “like this artist” says little about the music.
+     var isVague: Bool { style == nil && qualities.isEmpty && era == nil && origin == nil && occasion == nil }
+@@ -186,8 +190,13 @@
+             guard let found else { return nil }
+             switch found.term {
+             case .style(let name):
+-                guard !isOpposite, steer.style == nil else { return nil }
+-                steer.style = name
++                guard !isOpposite else { return nil }
++                if let first = steer.style {
++                    guard first != name, !first.contains(" & ") else { return nil }
++                    steer.style = first + " & " + name
++                } else {
++                    steer.style = name
++                }
+             case .quality(let quality, let isRelative):
+                 let quality = isOpposite ? quality.opposite : quality
+                 steer.qualities.removeAll { quality.rules.contains($0) || $0 == quality }
+@@ -249,9 +258,10 @@
+             (.calm, "calm, mellow, chill, chilled, soft, gentle, quiet, relaxed, relaxing, peaceful, laid back, low key, light, subtle, minimal, smooth, sleepy, boring, soothing, "
+              + "calming, tame, dull",
+              "calmer, mellower, softer, gentler, quieter, lighter, chiller, smoother, tone it down, bring it down, bring it down a notch, ease off, settle down, take it down, take it down a notch, wind down, wind it down"),
+-            (.lively, "lively, energy, energetic, upbeat, intense, loud, bouncy, danceable, dancey, heavy, hard, groovy, funky, high energy, party, aggressive, harsh, noisy, "
++            (.lively, "lively, energy, energetic, upbeat, intense, loud, bouncy, danceable, dancey, heavy, hard, groovy, funky, high energy, party, noisy, "
+              + "wild, hectic, exciting, punchy, beat, a beat, a kick, peppy, perky, zippy",
+              "livelier, louder, harder, heavier, dancier, groovier, funkier, bouncier, pump it up, turn it up, crank it up, pick it up, pick up, wake things up, liven it up, bring it up, go hard, goes hard"),
++            (.aggressive, "aggressive, harsh, aggressiv, aggressivt", "more aggressive, harsher, mere aggressiv"),
+             (.dark, "dark, moody, brooding, gloomy, creepy, spooky", "darker, moodier"),
+             (.sad, "sad, melancholy, melancholic, heartbreaking, depressing, miserable, bleak, down, emotional", "sadder"),
+             (.happy, "happy, cheerful, bright, sunny, uplifting, fun, positive, feel good, joyful, cheery, light hearted", "happier, brighter, sunnier, cheer up, more cheerful"),
+@@ -275,7 +285,7 @@
+         for (phrases, occasion) in [
+             ("focus, focusing, focused, study, studying, study to, work, working, work to, coding, concentrate, concentration, homework", "focus"),
+             ("a run, run, running, jogging, my run", "running"), ("the gym, gym, workout, a workout, working out, exercise, lifting", "the gym"),
+-            ("dinner, cooking, cooking dinner, cook, dinner party, dinner with friends", "dinner"), ("sleep, sleeping, bed, bedtime, falling asleep", "sleep"),
++            ("dinner, dinner party, dinner with friends", "dinner"), ("sleep, sleeping, bed, bedtime, falling asleep", "sleep"),
+             ("a drive, driving, road trip, a road trip, the car", "driving"), ("reading, read to, a book", "reading"), ("cleaning, chores", "cleaning")
+         ] { add(phrases, .occasion(occasion)) }
+ 
+@@ -295,6 +305,53 @@
+                        "Nigerian", "Jamaican", "Belgian", "Greek", "Turkish", "Dutch"] {
+             terms[origin.lowercased()] = .origin(origin)
+         }
++        add("kinda, a blend of, a mix of, mixed with, mixed, blend, hits, hit, og, til, med, en, et, lidt, der, hvor, de, at, i, tak, blandet, bare, lige, meget, gerne", .filler)
++        add("noget, spil, musik, numre, sange, sang, sangene, nummer", .subject)
++        add("men, det samme, samme, mere som det her, som denne, som den her, samme stil, samme lyd, mere, stil, som det her", .relative)
++        add("fra, på", .opening)
++        add("stille, rolig, roligt, rolige, afslappet, blød, bløde, afslappende", .quality(.calm, isRelative: false))
++        add("langsommere, lavere tempo", .quality(.slow, isRelative: true))
++        add("hurtigere, højere tempo", .quality(.fast, isRelative: true))
++        add("hurtig, hurtige, hurtigt", .quality(.fast, isRelative: false))
++        add("glad, glade, munter, sjovt, sjove, sjov, solskinsdag, sommer, feelgood", .quality(.happy, isRelative: false))
++        add("varm, varmt, hyggelig, hyggeligt, hyggelige", .quality(.warm, isRelative: false))
++        add("trist, triste, sørgelig, sørgelige, regnvejrsdag, regnvejr, rainy day", .quality(.sad, isRelative: false))
++        add("mørk, mørkt, mørke", .quality(.dark, isRelative: false))
++        add("energi, energisk, hård, hårdt, hårde, fest, festlige", .quality(.lively, isRelative: false))
++        add("uden sang, uden vokal, uden ord, uden tekst", .quality(.instrumental, isRelative: false))
++        add("vokal, med sang", .quality(.vocal, isRelative: false))
++        add("kvindelig vokal, kvindelig sanger, en kvinde der synger, sangerinde", .quality(.female, isRelative: false))
++        add("akustisk, akustiske", .quality(.acoustic, isRelative: false))
++        add("ny, nye, nyere, moderne", .quality(.new, isRelative: false))
++        add("cooking, cooking dinner, cook, madlavning, lave mad, køkkenet", .occasion("cooking"))
++        add("romantic, romantisk, romantiske, love songs, kærlighedssange, romantic dinner, romantisk middag", .occasion("romance"))
++        add("træning, træne, styrketræning, fitness", .occasion("the gym"))
++        add("løb, løbe, løbetur, løbetræning", .occasion("running"))
++        add("dancing, dance, danse, dans", .occasion("dancing"))
++        add("søvn, falde i søvn, sove, sengetid", .occasion("sleep"))
++        add("læsning, læse", .occasion("reading"))
++        add("fokus, koncentration, koncentrere mig, arbejde, studere, lektier", .occasion("focus"))
++        add("hidden gems, unknown, underrated, obscure, deep cuts, nobody knows, lesser known, skjulte perler, ukendt, ukendte, overset, oversete, ingen kender", .occasion("discovery"))
++        add("this year, i år", .era(String(Calendar.current.component(.year, from: Date()))))
++        add("elektronisk, elektroniske", .style("electronic"))
++        add("synth, synthpop", .style("synth pop"))
++        add("guitar", .style("guitar"))
++        add("klaver, klavermusik", .style("piano"))
++        add("whistling, whistles, fløjter, fløjt, fløjten", .style("whistling"))
++        add("clapping, handclaps, hand claps, håndklap", .style("handclaps"))
++        add("sax, saxophone, saxofon", .style("saxophone"))
++        add("basslines, heavy bass, heavy basslines, tunge basgange, dyb bas", .style("basslines"))
++        add("funky house", .style("funky house"))
++        for (index, decade) in ["halvtredserne", "tresserne", "halvfjerdserne", "firserne", "halvfemserne", "nullerne", "tierne", "tyverne"].enumerated() {
++            let year = 1950 + index * 10
++            let short = String(String(year).suffix(2))
++            add("\(decade), \(short)erne, \(short)er, \(year)erne", .era(year < 2000 ? short + "s" : "\(year)s"))
++        }
++        for (words, origin) in [("dansk, danske, dansksproget", "Danish"), ("svensk, svenske", "Swedish"),
++                                ("norsk, norske", "Norwegian"), ("fransk, franske", "French"), ("tysk, tyske", "German"),
++                                ("spansk, spanske", "Spanish"), ("italiensk, italienske", "Italian"), ("engelsk, engelske, english", "English")] {
++            add(words, .origin(origin))
++        }
+         return terms
+     }()
+ 
+--- a/Mai/Services/Agent/Understanding.swift
++++ b/Mai/Services/Agent/Understanding.swift
+@@ -54,6 +54,8 @@
+         // “Livelier” on its own still means livelier lo-fi.
+         if isNamed {
+             direction = nil
++        } else if let shelf = MoodShelf.request(utterance) {
++            direction = shelf.direction
+         } else if let steer = Direction.understand(self.request) {
+             var direction = steer.style == nil ? (scene.direction ?? Direction()).following(steer) : Direction(steer)
+             direction.suggestions = self.artists
+--- a/Mai/Services/Agent/OnDeviceFoundationAgent.swift
++++ b/Mai/Services/Agent/OnDeviceFoundationAgent.swift
+@@ -1112,6 +1112,12 @@
+         let queueIntent = Self.parseQueueIntent(from: trimmed)
+         let inner = queueIntent.innerUtterance
+ 
++        if let shelf = MoodShelf.request(inner) {
++            let plan = await shelf.plan(in: context, tools: tools, reason: .autonomous,
++                                        line: DJLine.steering(to: shelf.direction, change: nil), queue: queueIntent.isQueue)
++            return queueIntent.isQueue ? .queue(plan) : .play(plan)
++        }
++
+         // 5. Discovery / fresh intent (including mood modifiers like "something fresh and upbeat")
+         if Self.isLocalDiscoveryRequest(inner) {
+             let moodRemainder = Self.stripDiscoveryCueWords(inner)
+@@ -1271,6 +1277,11 @@
+     /// A set led by particular artists, from the crate or suggested by a model.
+     func planSet(for direction: Direction, artists: [String], line: String, reason: SetPlanReason = .autonomous,
+                  isQueue: Bool = false, context: DJContext, tools: DJTools) async -> DJPlan {
++        if let shelf = MoodShelf(direction) {
++            return await shelf.plan(in: context, tools: tools, reason: reason, line: line, queue: isQueue)
++        }
++        var context = context
++        context.direction = direction
+         let leaders = max(2, artists.count / 2)
+         let profile = MoodProfile(
+             id: "direction", directionLabel: direction.text,
+@@ -1441,9 +1452,14 @@
+         )
+         candidates.append(contentsOf: Self.filterLongFormCandidates(scoredFresh, allowLongForm: allowLongForm))
+ 
++        var scene = context
++        if profile.id != "direction" {
++            scene.direction = Direction.understand(utterance).map(Direction.init)
++        }
++        scene.activeDirection = scene.direction?.text ?? utterance
+         let ranked = DJCandidateRanker.rankAndMix(
+             candidates: candidates,
+-            context: context,
++            context: scene,
+             reason: reason,
+             targetCount: targetCount,
+             pinDirectRequestFirst: false
+@@ -1454,8 +1470,12 @@
+         if case .autonomous = reason, let opener = tracks.firstIndex(where: { track in
+             let artist = track.artist.components(separatedBy: ", ")[0]
+             return profile.coreArtists.contains { SongRequest.likeness($0, artist) >= 0.9 }
+-        }) {
+-            tracks.insert(tracks.remove(at: opener), at: 0)
++        }), opener > 0 {
++            var promoted = tracks
++            promoted.insert(promoted.remove(at: opener), at: 0)
++            if !zip(promoted, promoted.dropFirst()).contains(where: { $0.primaryArtistNormalized == $1.primaryArtistNormalized }) {
++                tracks = promoted
++            }
+         }
+ 
+         return DJPlan(
+@@ -2200,7 +2220,7 @@
+ 
+     static func canHandleLocally(_ text: String) -> Bool {
+         let intent = parseQueueIntent(from: text)
+-        return intent.isQueue || matchMoodProfile(for: stripPlaybackActionPrefixes(text)) != nil
++        return intent.isQueue || MoodShelf.request(intent.innerUtterance) != nil || matchMoodProfile(for: stripPlaybackActionPrefixes(text)) != nil
+     }
+ 
+     private static func matchMoodProfile(for cleaned: String) -> MoodProfile? {

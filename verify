@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Proves that Juju works. Made for agents: one command, a short answer, and an exit code that's true.
+
+  ./verify                       build, and run the tests that know what changed since the last success. Where no
+                                 test knows a change, all of them run
+  ./verify all                   build, and run every test, side by side
+  ./verify QueueAgentTests …     build, and run these (a class, or Class/testName)
+  ./verify ask "play jazz" "add another hour"
+                                 say it to the whole app with Apple Music's real catalogue, and read what it did
+  ./verify ask --file FILE       the same, one request a line. --offline uses made-up songs and needs no network
+  ./verify screens               pictures of the screens in build/verify/screens
+  ./verify bridge                the tests of the YouTube Music bridge
+  ./verify phone                 a Release build for a real phone. It isn't installed anywhere
+  JUJU_PERSONAL=1 ./verify all   use the optional personal project for this run
+  ./verify off                   switch its simulators off
+
+It uses simulators of its own, called Juju Verify, and never touches another one or a real phone. Several
+runs at once, also from copies of the project, stay out of each other's way. Nothing makes a sound.
+Everything it writes is in build/verify, named after the simulator it ran on, and the full logs are there, too.
+"""
+import difflib, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "build" / "verify"
+SPEC = "project-personal.yml" if os.environ.get("JUJU_PERSONAL") == "1" else "project.yml"
+COUNT = 5
+HELD = []  # locks, for as long as this runs
+
+
+def run(*words, log=None, env=None, timeout=900):
+    """Runs one command. Its output goes to a file, so an answer stays short."""
+    out = open(log, "w") if log else subprocess.PIPE
+    try:
+        done = subprocess.run([str(w) for w in words], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, text=True, timeout=timeout, env={**os.environ, **(env or {})})
+    except subprocess.TimeoutExpired:
+        return 1, f"It took longer than {timeout // 60} minutes and was stopped."
+    return done.returncode, Path(log).read_text(errors="replace") if log else done.stdout
+
+
+def read(path, otherwise):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return otherwise
+
+
+def known():
+    listed = json.loads(run("xcrun", "simctl", "list", "-j", "devices", "available")[1])["devices"]
+    return {d["name"]: d for all in listed.values() for d in all if d["name"].startswith("Juju Verify ")}
+
+
+def simulators(count=COUNT):
+    """Some of its own simulators, by number, switched on and in no other run. So several agents can verify at once."""
+    mine, found = known(), {}
+    while not found:
+        for number in range(1, 9):
+            lock = open(f"/tmp/juju-verify-{number}.lock", "w")
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                continue
+            HELD.append(lock)
+            name = f"Juju Verify {number}"
+            if name not in mine:
+                mine[name] = {"udid": run("xcrun", "simctl", "create", name, "iPhone Duo")[1].strip().splitlines()[-1], "state": "Shutdown"}
+            if mine[name]["state"] != "Booted":
+                run("xcrun", "simctl", "boot", mine[name]["udid"])
+            found[number] = mine[name]["udid"]
+            if len(found) == count:
+                return found
+        if not found:
+            time.sleep(2)
+    return found
+
+
+def build(sim):
+    # One build of a folder at a time, and none while somebody still tests the last one.
+    lock = open(OUT / "build.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    HELD.append(lock)
+    generator = "/opt/homebrew/bin/xcodegen" if Path("/opt/homebrew/bin/xcodegen").exists() else "xcodegen"
+    code, text = run(generator, "generate", "--spec", SPEC, "--quiet")
+    if code:
+        sys.exit(f"Couldn’t generate {SPEC}\n{text}")
+    began = time.time()
+    kind = ["-destination", f"id={sim}", "-configuration", "Debug", "build-for-testing"] if sim else ["-destination", "generic/platform=iOS", "-configuration", "Release", "CODE_SIGNING_ALLOWED=NO", "build"]
+    code, text = run("nice", "-n", "5", "xcodebuild", "-project", "Mai.xcodeproj", "-scheme", "Mai", "-derivedDataPath", OUT / ("build" if sim else "phone"), *kind, log=OUT / "build.txt")
+    fcntl.flock(lock, fcntl.LOCK_SH)
+    if code:
+        errors = sorted({line.replace(f"{ROOT}/", "")[:300] for line in text.splitlines() if re.match(r"\S.*error:", line)})
+        sys.exit("DOES NOT BUILD\n" + "\n".join(errors[:20] or text.splitlines()[-15:]))
+    print(f"builds ({time.time() - began:.0f} s)")
+
+
+def bridge():
+    if not (ROOT / "bridge/.venv").exists():
+        return print("the bridge isn't set up here, so its tests were left out") or True
+    code, text = run("bridge/.venv/bin/pytest", "-q", "bridge", log=OUT / "bridge.txt")
+    print("bridge: " + text.strip().splitlines()[-1].strip("= "))
+    return not code
+
+
+def state():
+    """What everything that goes into the app, its tests and the bridge looks like now."""
+    files = [ROOT / "project.yml", ROOT / SPEC, *(p for folder in ("Mai", "MaiTests") for p in (ROOT / folder).rglob("*") if p.name not in (".DS_Store", "Info.plist")), *(ROOT / "bridge").glob("*.py")]
+    return {str(p.relative_to(ROOT)): hashlib.sha1(p.read_bytes()).hexdigest() for p in files if p.is_file()}
+
+
+def all_tests():
+    """Every test class with its tests, as “Class/testThis”, and with the text of the files it's in."""
+    texts = [p.read_text() for p in (ROOT / "MaiTests").rglob("*.swift")]
+    tests, about = {name: [] for text in texts for name in re.findall(r"class (\w+): XCTestCase", text)}, {}
+    for text in texts:
+        here = None
+        for kind, test in re.findall(r"^(?=[^\s/]).*?\b(?:class|struct|enum|actor|extension) (\w+)|^\s+.*?\bfunc (test\w*)\(", text, re.M):
+            here = kind or here
+            if here in tests:
+                about[here] = about.get(here, "") + (text if kind else "")
+                tests[here] += [f"{here}/{test}"] if test else []
+    return tests, about
+
+
+def touched(changed, about):
+    """The test classes that name something from a file that changed. All of them, once there's a file that none of them knows."""
+    found = set()
+    for path in changed:
+        text = (ROOT / path).read_text() if path.endswith(".swift") and (ROOT / path).exists() else ""
+        names = {*re.findall(r"^\s*(?:[@\w()]+ )*(?:struct|class|enum|actor|protocol|extension) (\w+)", text, re.M)} - {"Track", "String", "Array", "View"}
+        knows = {c for c, words in about.items() if names and re.search(rf"\b(?:{'|'.join(names)})\b", words)}
+        if not knows:
+            print(f"no test names anything from {path}, so all of them run")
+            return set(about)
+        found |= knows
+    return found
+
+
+def xctest(number, sim, which, env, limit=2):
+    """One run on one simulator. A test that takes longer than `limit` minutes has failed."""
+    results = OUT / f"tests-{number}.xcresult"
+    shutil.rmtree(results, ignore_errors=True)
+    code, text = run("xcodebuild", "-project", "Mai.xcodeproj", "-scheme", "Mai", "-derivedDataPath", OUT / "build", "-destination", f"id={sim}", "-resultBundlePath", results,
+                     "-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", limit * 60, "test-without-building", *which,
+                     log=OUT / f"tests-{number}.txt", env={f"TEST_RUNNER_{k}": v for k, v in env.items()}, timeout=max(900, limit * 90))
+    # The log is no proof: lines in it get mixed up. The result bundle has every test.
+    found, cases = json.loads(run("xcrun", "xcresulttool", "get", "test-results", "tests", "--path", results)[1] or "{}") if results.exists() else {}, []
+    def walk(node):
+        if node.get("nodeType") == "Test Case":
+            said = [c["name"] for c in node.get("children", []) if c.get("nodeType") == "Failure Message"]
+            cases.append((node["nodeIdentifier"].removesuffix("()"), node["result"], node.get("durationInSeconds", 0), said))
+        for child in node.get("children", []):
+            walk(child)
+    for node in found.get("testNodes", []):
+        walk(node)
+    return code, cases, " ".join(text.splitlines()[-4:])[:400]
+
+
+def test(sims, tests, everything=False, env=None):
+    """Runs tests side by side, split by how long each took last time."""
+    times, began = read(OUT / "times.json", {}), time.time()
+    parts = {number: [] for number in list(sims)[:max(1, len(tests))]}
+    for name in sorted(tests, key=lambda t: -times.get(t, 0.3)):
+        min(parts.values(), key=lambda part: sum(times.get(t, 0.3) for t in part)).append(name)
+    def one(number):
+        # Of everything, the last one runs whatever the others don't, so no test is left out because nobody listed it.
+        rest = everything and number == list(parts)[-1]
+        which = [f"-skip-testing:MaiTests/{t}" for n, part in parts.items() if n != number for t in part] if rest else [f"-only-testing:MaiTests/{t}" for t in parts[number]]
+        return xctest(number, sims[number], which, env or {})
+    with ThreadPoolExecutor(len(parts)) as pool:
+        done = list(pool.map(one, parts))
+    ran, failures = [case for _, cases, _ in done for case in cases], []
+    for name, result, seconds, said in ran:
+        times[name] = seconds
+        if result not in ("Passed", "Skipped", "Expected Failure"):
+            failures += [f"{name}: {line[:420]}" for line in said or [result]]
+    missing = sorted({t for t in tests if "/" in t} - {name for name, *_ in ran})
+    if missing or not ran:
+        failures.append(f"{len(missing)} didn't run, like {missing[0]}" if missing else "no test ran")
+    failures += [f"The run broke off: {end}" for code, _, end in done if code and not failures]
+    (OUT / "times.json").write_text(json.dumps(times))
+    print(f"{len(ran)} tests, {'all right' if not failures else f'{len(failures)} problems'} ({time.time() - began:.0f} s)")
+    for line in failures[:30]:
+        print("  " + line)
+    return not failures
+
+
+def prove(tests, everything=False, count=COUNT, env=None):
+    sims = simulators(count)
+    build(next(iter(sims.values())))
+    return test(sims, tests, everything, env)
+
+
+def request(line):
+    """One request. In the lists under research/dj/requests it's “id|song that's on / artist|what they say|what they want”."""
+    parts = [p.strip() for p in line.split("|")]
+    if len(parts) < 3:
+        return parts[0]
+    return (f"play {parts[1].replace(' / ', ' by ')} >> " if parts[1] else "") + parts[2]
+
+
+def ask(words):
+    """What the whole app does with what somebody says."""
+    source = "offline" if "--offline" in words else "apple"
+    words = [w for w in words if w != "--offline"]
+    if words[:1] == ["--file"]:
+        words = [request(line) for line in Path(words[1]).read_text().splitlines() if line.strip() and not line.startswith("#")]
+    if not words:
+        sys.exit('Say something: ./verify ask "play jazz"')
+    sims = simulators(1 if len(words) <= 3 else COUNT)
+    build(next(iter(sims.values())))
+    parts = {number: words[i::len(sims)] for i, number in enumerate(sims)}
+    def one(number):
+        answers = OUT / f"answers-{number}.json"
+        answers.unlink(missing_ok=True)
+        # The catalogue only answers an app that may use Apple Music.
+        run("xcrun", "simctl", "install", sims[number], OUT / "build/Build/Products/Debug-iphonesimulator/Mai.app")
+        run("xcrun", "simctl", "privacy", sims[number], "grant", "media-library", "com.mai.agent")
+        _, cases, end = xctest(number, sims[number], ["-only-testing:MaiTests/AskTests"], {"ASK": "\n".join(parts[number]), "ASK_SOURCE": source, "ASK_OUT": str(answers)}, limit=5 + len(parts[number]))
+        return read(answers, []), [line for *_, said in cases for line in said] or [end]
+    with ThreadPoolExecutor(len(parts)) as pool:
+        done = dict(zip(parts, pool.map(one, parts)))
+    answers = {a["said"]: a for found, _ in done.values() for a in found}
+    everything = OUT / f"answers-{next(iter(sims))}.json"
+    everything.write_text(json.dumps([answers.get(w, {"said": w}) for w in words], ensure_ascii=False, indent=1))
+    for word in words:
+        a = answers.get(word)
+        if not a:
+            why = next(said for number, (_, said) in done.items() if word in parts[number])
+            print(f"\n“{word}”\n  NO ANSWER: {why[0][:300]}")
+            continue
+        print(f"\n“{word}”  {a['seconds']:.1f} s\n  {a['state']}: {a['song'] or 'nothing'}" + (f"  (+{len(a['queue'])}, {a['minutes']} min)" if a["queue"] else ""))
+        for song in a["queue"][:9]:
+            print(f"    {song}")
+        for step in a["steps"]:
+            print(f"  the model: {step}")
+        if a["reply"]:
+            print(f"  Juju: {a['reply']}")
+    print(f"\nWith every song of the queues: {everything.relative_to(ROOT)}")
+    return len(answers) == len(set(words))
+
+
+def main():
+    words = sys.argv[1:]
+    if words[:1] in (["-h"], ["--help"], ["help"]):
+        return print(__doc__)
+    OUT.mkdir(parents=True, exist_ok=True)
+    if words == ["off"]:
+        return [run("xcrun", "simctl", "shutdown", s["udid"]) for s in known().values() if s["state"] == "Booted"] and None
+    if words == ["phone"]:
+        return build(None)
+    if words == ["bridge"]:
+        return bridge()
+    if words[:1] == ["ask"]:
+        return ask(words[1:])
+    if words == ["screens"]:
+        folder = OUT / "screens"
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+        good = prove(["ScreenTests"], count=1, env={"SCREENS": str(folder)})
+        print("\n".join(str(p.relative_to(ROOT)) for p in sorted(folder.glob("*.png"))))
+        return good
+    # What it looks like before the build. Whatever changes while this runs isn't proven by it.
+    now, before, (tests, about) = state(), read(OUT / "worked.json", {}), all_tests()
+    if words and words != ["all"]:
+        names = {*tests, *(t for each in tests.values() for t in each)}
+        for word in words:
+            if word not in names:
+                sys.exit(f"There's no test called {word}. The closest: {', '.join(difflib.get_close_matches(word, names, 3, 0)) or 'none'}")
+        return prove([t for word in words for t in tests.get(word, [word])])
+    changed = sorted(p for p in {*before, *now} if before.get(p) != now.get(p))
+    if not (changed or words):
+        return print("nothing changed since everything last worked")
+    app = [p for p in changed if not p.startswith("bridge/")]
+    wanted = touched(app, about) if before and not words else set(tests)
+    good = not wanted or prove([t for c in wanted for t in tests[c]], everything=len(wanted) == len(tests))
+    if words or len(app) < len(changed):
+        good = bridge() and good
+    if good:
+        (OUT / "worked.json").write_text(json.dumps(now))
+    if len(wanted) < len(tests):
+        print(f"That was what {len(wanted)} of {len(tests)} test classes know about the change. ./verify all runs every one")
+    return good
+
+
+if __name__ == "__main__":
+    sys.exit(1 if main() is False else 0)

@@ -1,0 +1,71 @@
+# ./verify ask --file research/agent/local.txt
+# id | starting song / artist | listener | expected outcome
+L001||Play instrumental electronic music for deep focus|instrumental electronic tracks for concentration, no long study videos
+L002||Play mellow acoustic soul|a mellow acoustic soul set
+L003||Play upbeat disco house|an upbeat disco house set
+L004||something chill for late night|a quiet late night set
+L005||play Instant Crush by Daft Punk|play the original recording of Instant Crush
+L006||Hey Mai, can you put on some Khruangbin?|play Khruangbin
+L007|Time (You and I) / Khruangbin|play Pause by Four Tet|look for the song Pause without pausing playback
+L008||play Love Lockdown by Kanye West|play Love Lockdown without saving a preference
+L009||play Don't Play by Travis Scott|play Don't Play without blocking the artist
+L010|Time (You and I) / Khruangbin|queue Veridis Quo by Daft Punk|add Veridis Quo and keep the current song playing
+L011|Time (You and I) / Khruangbin|add upbeat disco house to the queue|queue disco house without interrupting playback
+L012|Time (You and I) / Khruangbin|surprise me|introduce less familiar songs
+L013|Time (You and I) / Khruangbin|something fresh and upbeat|upbeat new releases
+L014|Instant Crush / Daft Punk, Julian Casablancas|ban this artist|block Daft Punk and move on from the current recording
+L015|Time (You and I) / Khruangbin|no more Coldplay|block Coldplay and keep Khruangbin playing
+L016||play Always by Daniel Caesar|play Always without saving a preference
+L017||play Remember Me by UMI|play Remember Me without saving a preference
+L018||play Midnight City|play Midnight City by M83
+L019||play House of Balloons|play House of Balloons by The Weeknd
+L020|Time (You and I) / Khruangbin|Hey Mai, pause the music|pause playback
+L021|Time (You and I) / Khruangbin|pause >> resume|resume the same recording
+L022|Get Lucky / Daft Punk|add People Everywhere by Khruangbin to the queue|add People Everywhere without interrupting Get Lucky
+L023|Time (You and I) / Khruangbin|play Get Lucky by Daft Punk next|put Get Lucky immediately after the current song
+L024|Time (You and I) / Khruangbin|queue some upbeat disco house|add a disco house set without interrupting playback
+L025|Time (You and I) / Khruangbin|switch it up|change the music to fresh choices
+L026|Time (You and I) / Khruangbin|no more of Coldplay please|block Coldplay without interrupting playback
+L027|Time (You and I) / Khruangbin|stop playing Nickelback ever again|block Nickelback without stopping Khruangbin
+L028|Time (You and I) / Khruangbin|play Nonexistent Obscure Synth Quartet|report no match if unavailable and keep the music playing
+L029||Play Night Drive by Paper Moons|look for Night Drive by Paper Moons
+L030||Play Don't Play by Other Band|look for the song without blocking Other Band
+L031|Time (You and I) / Khruangbin|Hi Mai, could you please never play music by Björk again? >> play Army of Me by Bjork|block Björk and respect that block even when the accent is omitted
+L032|Time (You and I) / Khruangbin|queue Drift by Night Arcade next|put Drift after the current track if available
+L033|Time (You and I) / Khruangbin|never play Night Arcade >> play Drift by Night Arcade|block Night Arcade and keep blocked music out of the queue
+L034|Time (You and I) / Khruangbin|queue Forest by Sunrise next|put Forest after the current track if available
+L035||play Forest by Sunrise|look for Forest by Sunrise
+# Follow-ups from the original on-device examples.
+L036|Clair de Lune / Claude Debussy|some reggae for the garden >> bit sleepy this isn't it|livelier reggae
+L037|Africa / Toto|play valerie >> no the woman who sang it|Valerie sung by Amy Winehouse
+L038|Creep / Radiohead|opera please >> right the kids are here so something from a disney film|songs from Disney films
+L039|Yellow / Coldplay|play dancing in the moonlight >> aw we had this at our wedding|acknowledge the memory and let the song play
+L040|Hurt / Johnny Cash|some country >> wait what did we have on a minute ago, the sad one|identify Hurt without changing playback
+L041|Lovely Day / Bill Withers|play uptown funk >> everyone's getting tired, slow things down a bit would you|slower funk and soul
+# Integration and playback tests.
+L042||Hey Mai, please play Instant Crush by Daft Punk!|play the original recording of Instant Crush
+L043|Time (You and I) / Khruangbin|Hey Mai, never play Daft Punk|block Daft Punk
+L044|Time (You and I) / Khruangbin|queue Instant Crush by Daft Punk next|put Instant Crush after the current song
+L045|Time (You and I) / Khruangbin|Pause the music for a minute >> Resume playback >> restart|pause, resume and restart the same song
+L046||Play Stand By Me by Ben E. King|play Stand By Me
+L047|Time (You and I) / Khruangbin|Play Time Moves Slow by BADBADNOTGOOD next|queue Time Moves Slow next
+L048|Time (You and I) / Khruangbin|Queue up Time Moves Slow by BADBADNOTGOOD next|queue Time Moves Slow next
+L049||Play songs by Radiohead|a Radiohead set
+L050||Play the album In Rainbows by Radiohead|play In Rainbows in album order
+L051|Time (You and I) / Khruangbin|Never play Night Drive by Paper Moons|do not play the song
+L052|Instant Crush / Daft Punk, Julian Casablancas|never play this song|block the recording and keep other songs by the artist available
+L053||play my mix|start a personal mix
+L054||play something|start music
+L055||play these: dreams, yellow, nightcall|play all three in order
+L056|Time (You and I) / Khruangbin|pause >> just checking in|respond without resuming
+L057||Play whatever suits an empty beach|a set for an empty beach
+L058|Time (You and I) / Khruangbin|queue up Veridis Quo by Daft Punk|queue Veridis Quo
+L059|Instant Crush / Daft Punk|more like this|queue similar songs
+L060|Photograph / Nickelback|never play Nickelback|block Nickelback and stop the current recording
+L061|One / Daft Punk|play One by Daft Punk|replay the current recording if available
+L062|La femme d'argent / Air|never play this artist|block Air and move on
+L063||Play One by Band one|look for One by Band one
+L064|One / Band one|queue Three by Band three next|put Three next if available
+L065||Play Two by Band two|look for Two by Band two
+L066||something for a train window|a set for looking out on a train ride
+L067||play instant crush by daft punk|look for Instant Crush by Daft Punk

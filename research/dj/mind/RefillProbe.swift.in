@@ -1,0 +1,56 @@
+import Foundation
+import Synchronization
+
+/// Run only in a lab with the guest metadata cache from freeze.py. No networking.
+@main
+struct RefillProbe {
+    struct Batch: Decodable {
+        let path: String
+        let response: YTMTrackListResponse
+    }
+
+    static func main() async throws {
+        var index: [String: [Track]] = [:]
+        for file in try FileManager.default.contentsOfDirectory(atPath: ".lab/frozen").sorted() {
+            let data = try Data(contentsOf: URL(fileURLWithPath: ".lab/frozen/" + file))
+            guard let row = try? JSONDecoder().decode(Batch.self, from: data),
+                  row.path.hasPrefix("/search?"), let items = URLComponents(string: row.path)?.queryItems,
+                  let query = items.first(where: { $0.name == "q" })?.value,
+                  let limit = items.first(where: { $0.name == "limit" })?.value else { continue }
+            index[query + "/" + limit] = row.response.tracks.map { $0.toTrack() }
+        }
+        let frozen = index
+        let missing = Mutex(Set<String>())
+        @Sendable func search(_ query: String, _ limit: Int) -> [Track] {
+            if let tracks = frozen[query + "/" + String(limit)] { return tracks }
+            missing.withLock { _ = $0.insert(query) }
+            return []
+        }
+        let tools = DJTools(searchCatalog: { search($0, $1) }, fetchRelated: { _, _ in fatalError("Used radio") },
+                            searchPlaylists: { search("mai:playlist:" + $0, $1) }, saveTasteNote: { _, _ in })
+        let taste = TasteSnapshot(recentTracks: [], likedTracks: [], preferenceNotes: [], bannedArtists: [],
+                                  recentlySkipped: [], recentlyLoved: [], recentlyCompleted: [])
+        print("id\tinitial\trefill\tadjacent\tduplicate_titles\tunavailable_searches\teighth\tfirst_refill")
+        let requests = try String(contentsOfFile: ".lab/open.tsv", encoding: .utf8).split(separator: "\n").dropFirst()
+        for row in requests.map({ $0.components(separatedBy: "\t") }) where row[2] == "style" {
+            missing.withLock { $0.removeAll() }
+            let request = row[4]
+            let shelf = MoodShelf.request(request)!
+            var scene = DJContext(currentTrack: nil, recentQueueHistory: [], taste: taste, currentVibe: .sereneSky,
+                                  activeDirection: request, timeOfDayLabel: "evening")
+            scene.knowledge = RecordShop()
+            scene.direction = shelf.direction
+            let agent = LocalHeuristicAgent()
+            let first = try await agent.planNextSet(reason: .autonomous, context: scene, tools: tools).tracks
+            scene.currentTrack = first.last
+            scene.recentQueueHistory = first
+            let second = try await agent.planNextSet(reason: .refill, context: scene, tools: tools).tracks
+            let both = first + second
+            let same = zip(both, both.dropFirst()).filter { $0.primaryArtistNormalized == $1.primaryArtistNormalized }
+            let duplicate = both.count - Set(both.map { SongTitle($0.title).base }).count
+            func show(_ track: Track?) -> String { track.map { $0.title + " — " + $0.artist } ?? "" }
+            let counts = [first.count, second.count, same.count, duplicate, missing.withLock { $0.count }]
+            print(([row[0]] + counts.map(String.init) + [show(first.dropFirst(7).first), show(second.first)]).joined(separator: "\t"))
+        }
+    }
+}

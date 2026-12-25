@@ -1,0 +1,50 @@
+--- a/Mai/Services/Voice/SpeechTranscription.swift
++++ b/Mai/Services/Voice/SpeechTranscription.swift
+@@ -90,10 +90,14 @@
+     func append(_ buffer: AVAudioPCMBuffer) { feed.append(buffer) }
+ 
+     func finish(previous: SpokenRequest.Correction? = nil) async -> SpokenRequest {
+-        feed.finish()
+-        let limit = Task { [analyzer] in
++        // With no input, Speech can finish the analyzer without closing its result streams.
++        guard feed.finish() else {
++            await cancel()
++            return SpokenRequest(text: "")
++        }
++        let limit = Task {
+             try await Task.sleep(for: .seconds(2.5))
+-            await analyzer.cancelAndFinishNow()
++            await cancel()
+         }
+         defer { limit.cancel() }
+         do { try await analyzer.finalizeAndFinishThroughEndOfInput() } catch { await analyzer.cancelAndFinishNow() }
+@@ -161,6 +165,7 @@
+     private let lock = NSLock()
+     private var converter: AVAudioConverter?
+     private var isOpen = true
++    private var hasInput = false
+ 
+     init(format: AVAudioFormat, input: AsyncStream<AnalyzerInput>.Continuation) {
+         self.format = format
+@@ -170,13 +175,19 @@
+     func append(_ buffer: AVAudioPCMBuffer) {
+         lock.withLock {
+             guard isOpen, let converted = convert(buffer) else { return }
++            hasInput = true
+             input.yield(AnalyzerInput(buffer: converted))
+         }
+     }
+ 
+-    func finish() {
+-        lock.withLock { isOpen = false }
++    @discardableResult
++    func finish() -> Bool {
++        let received = lock.withLock {
++            isOpen = false
++            return hasInput
++        }
+         input.finish()
++        return received
+     }
+ 
+     func convert(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {

@@ -1,0 +1,1009 @@
+build	key	profile	returned	unique_first8	own	first_reference	first_wiki	first_union	first_catalogue	first_release	first_any	first_flags	later_reference	later_wiki	later_union	later_catalogue	later_release	later_any	later_flags	first
+original	O001	0	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Thunderstruck — AC/DC
+original	O001	1	30	5	10	1	1	1	0	1	1	0	3	8	8	0	11	13	0	Thunderstruck — AC/DC
+original	O001	2	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Thunderstruck — AC/DC
+original	O001	3	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Thunderstruck — AC/DC
+original	O002	0	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Thunderstruck — AC/DC
+original	O002	1	30	5	10	1	1	1	0	1	1	0	3	8	8	0	11	13	0	Thunderstruck — AC/DC
+original	O002	2	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Thunderstruck — AC/DC
+original	O002	3	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Thunderstruck — AC/DC
+original	O003	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	The Bird — Charlie Parker
+original	O003	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	The Bird — Charlie Parker
+original	O003	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	The Bird — Charlie Parker
+original	O003	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	The Bird — Charlie Parker
+original	O004	0	30	5	0	1	1	1	0	0	1	0	0	1	1	0	1	2	0	Doja — Central Cee
+original	O004	1	30	5	0	1	1	1	0	0	1	0	0	1	1	0	1	2	0	Doja — Central Cee
+original	O004	2	30	5	0	1	1	1	0	0	1	0	0	1	1	0	1	2	0	Doja — Central Cee
+original	O004	3	30	5	0	1	1	1	0	0	1	0	0	1	1	0	1	2	0	Doja — Central Cee
+original	O005	0	30	5	0	0	0	0	0	1	1	0	0	1	1	0	5	5	0	Symphony Of Destruction — Megadeth
+original	O005	1	30	5	4	1	0	1	0	1	1	0	2	2	3	0	5	5	0	Master of Puppets — Metallica
+original	O005	2	30	5	0	0	0	0	0	1	1	0	0	1	1	0	5	5	0	Symphony Of Destruction — Megadeth
+original	O005	3	30	5	0	0	0	0	0	1	1	0	0	1	1	0	5	5	0	Symphony Of Destruction — Megadeth
+original	O006	0	30	6	0	1	1	1	0	0	1	0	0	0	0	0	1	1	0	Free Bird — Lynyrd Skynyrd
+original	O006	1	30	6	0	1	1	1	0	0	1	0	0	0	0	0	1	1	0	Free Bird — Lynyrd Skynyrd
+original	O006	2	30	6	0	1	1	1	0	0	1	0	0	0	0	0	1	1	0	Free Bird — Lynyrd Skynyrd
+original	O006	3	30	6	0	1	1	1	0	0	1	0	0	0	0	0	1	1	0	Free Bird — Lynyrd Skynyrd
+original	O007	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	10	10	0	herewego — Jinsang
+original	O007	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	10	10	0	herewego — Jinsang
+original	O007	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	10	10	0	herewego — Jinsang
+original	O007	3	30	5	8	0	0	0	0	1	1	0	0	0	0	0	10	10	0	herewego — Jinsang
+original	O008	0	30	8	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Loona — Miss Monique
+original	O008	1	30	8	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Loona — Miss Monique
+original	O008	2	30	8	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Loona — Miss Monique
+original	O008	3	30	8	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Loona — Miss Monique
+original	O009	0	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	when you sleep — my bloody valentine
+original	O009	1	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	when you sleep — my bloody valentine
+original	O009	2	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	when you sleep — my bloody valentine
+original	O009	3	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	when you sleep — my bloody valentine
+original	O010	0	30	5	0	0	1	1	1	0	1	0	0	0	0	0	1	1	0	Chega de Saudade — João Gilberto
+original	O010	1	30	5	0	0	1	1	1	0	1	0	0	0	0	0	1	1	0	Chega de Saudade — João Gilberto
+original	O010	2	30	5	0	0	1	1	1	0	1	0	0	0	0	0	1	1	0	Chega de Saudade — João Gilberto
+original	O010	3	30	5	0	0	1	1	1	0	1	0	0	0	0	0	1	1	0	Chega de Saudade — João Gilberto
+original	O011	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Circles of My Life — D.E.A. Project
+original	O011	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Circles of My Life — D.E.A. Project
+original	O011	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Circles of My Life — D.E.A. Project
+original	O011	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Circles of My Life — D.E.A. Project
+original	O012	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	So Jah Say Dub — King Tubby
+original	O012	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	So Jah Say Dub — King Tubby
+original	O012	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	So Jah Say Dub — King Tubby
+original	O012	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	So Jah Say Dub — King Tubby
+original	O013	0	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+original	O013	1	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+original	O013	2	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+original	O013	3	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+original	O014	0	30	5	0	0	0	0	0	1	1	0	0	3	3	3	9	9	0	Return Of Forever — High Contrast
+original	O014	1	30	5	0	0	0	0	0	1	1	0	0	3	3	3	9	9	0	Return Of Forever — High Contrast
+original	O014	2	30	5	0	0	0	0	0	1	1	0	0	3	3	3	9	9	0	Return Of Forever — High Contrast
+original	O014	3	30	5	0	0	0	0	0	1	1	0	0	3	3	3	9	9	0	Return Of Forever — High Contrast
+original	O015	0	30	6	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Bringing Mary Home — Mac Wiseman
+original	O015	1	30	6	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Bringing Mary Home — Mac Wiseman
+original	O015	2	30	8	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Little Cabin Home on the Hill — Bill Monroe & his Blue Grass Boys
+original	O015	3	30	6	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Bringing Mary Home — Mac Wiseman
+original	O016	0	30	5	0	0	1	1	1	0	1	0	0	7	7	8	13	15	0	Enjoy the Silence — Depeche Mode
+original	O016	1	30	5	0	0	1	1	1	0	1	0	0	7	7	8	13	15	0	Enjoy the Silence — Depeche Mode
+original	O016	2	30	5	0	0	1	1	1	0	1	0	0	7	7	8	13	15	0	Enjoy the Silence — Depeche Mode
+original	O016	3	30	5	0	0	1	1	1	0	1	0	0	7	7	8	13	15	0	Enjoy the Silence — Depeche Mode
+original	O017	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	At The Gallows End — Candlemass
+original	O017	1	30	5	4	0	0	0	0	1	1	0	0	0	0	0	0	0	0	At The Gallows End — Candlemass
+original	O017	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	At The Gallows End — Candlemass
+original	O017	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	At The Gallows End — Candlemass
+original	O018	0	30	5	0	0	1	1	1	1	1	0	0	2	2	2	4	4	0	Harder, Better, Faster, Stronger — Daft Punk
+original	O018	1	30	5	0	0	1	1	1	1	1	0	0	2	2	2	4	4	0	Harder, Better, Faster, Stronger — Daft Punk
+original	O018	2	30	5	0	0	1	1	1	1	1	0	0	2	2	2	4	4	0	Harder, Better, Faster, Stronger — Daft Punk
+original	O018	3	30	5	0	0	1	1	1	1	1	0	0	2	2	2	4	4	0	Harder, Better, Faster, Stronger — Daft Punk
+original	O019	0	30	5	0	0	1	1	1	1	1	0	0	7	7	7	5	9	0	Give Up The Funk (Tear The Roof Off The Sucker) — Parliament
+original	O019	1	30	5	0	0	1	1	1	1	1	0	0	7	7	7	5	9	0	Give Up The Funk (Tear The Roof Off The Sucker) — Parliament
+original	O019	2	30	5	0	0	1	1	1	1	1	0	0	7	7	7	5	9	0	Give Up The Funk (Tear The Roof Off The Sucker) — Parliament
+original	O019	3	30	5	0	0	1	1	1	1	1	0	0	7	7	7	5	9	0	Give Up The Funk (Tear The Roof Off The Sucker) — Parliament
+original	O020	0	30	5	0	1	1	1	1	1	1	0	2	8	9	11	6	11	0	Smells Like Teen Spirit — Nirvana
+original	O020	1	30	5	0	1	1	1	1	1	1	0	2	8	9	11	6	11	0	Smells Like Teen Spirit — Nirvana
+original	O020	2	30	5	0	1	1	1	1	1	1	0	2	8	9	11	6	11	0	Smells Like Teen Spirit — Nirvana
+original	O020	3	30	5	0	1	1	1	1	1	1	0	2	8	9	11	7	11	0	Smells Like Teen Spirit — Nirvana
+original	O021	0	30	5	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	Monday Loop — Tomppabeats
+original	O021	1	30	5	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	Monday Loop — Tomppabeats
+original	O021	2	30	5	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	Monday Loop — Tomppabeats
+original	O021	3	30	5	13	0	0	0	0	0	0	0	0	0	0	0	0	0	0	With.You — Jinsang
+original	O022	0	30	5	0	0	0	0	0	0	0	0	1	0	1	0	0	1	0	With.You — Jinsang
+original	O022	1	30	5	0	0	0	0	0	0	0	0	1	0	1	0	0	1	0	With.You — Jinsang
+original	O022	2	30	5	0	0	0	0	0	0	0	0	1	0	1	0	0	1	0	With.You — Jinsang
+original	O022	3	30	5	10	0	0	0	0	0	0	0	1	0	1	0	0	1	0	With.You — Jinsang
+original	O023	0	30	5	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	Monday Loop — Tomppabeats
+original	O023	1	30	5	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	Monday Loop — Tomppabeats
+original	O023	2	30	5	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	Monday Loop — Tomppabeats
+original	O023	3	30	5	14	0	0	0	0	0	0	0	0	0	0	0	0	0	0	With.You — Jinsang
+original	O024	0	30	5	0	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+original	O024	1	30	5	0	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+original	O024	2	30	5	0	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+original	O024	3	30	5	14	0	0	0	0	0	0	0	2	0	2	0	1	3	0	With.You — Jinsang
+original	O025	0	30	5	0	1	0	1	0	1	1	0	1	0	1	0	15	16	0	Monday Loop — Tomppabeats
+original	O025	1	30	5	0	1	0	1	0	1	1	0	1	0	1	0	15	16	0	Monday Loop — Tomppabeats
+original	O025	2	30	5	0	1	0	1	0	1	1	0	1	0	1	0	15	16	0	Monday Loop — Tomppabeats
+original	O025	3	30	5	11	0	0	0	0	1	1	0	1	0	1	0	12	13	0	With.You — Jinsang
+original	O026	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	River Flows in You — Yiruma
+original	O026	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	River Flows in You — Yiruma
+original	O026	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	River Flows in You — Yiruma
+original	O026	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	River Flows in You — Yiruma
+original	O027	0	30	5	0	0	1	1	0	0	1	0	0	1	1	0	0	1	0	Mr. Sandman — The Chordettes
+original	O027	1	30	5	0	0	1	1	0	0	1	0	0	1	1	0	0	1	0	Mr. Sandman — The Chordettes
+original	O027	2	30	5	0	0	1	1	0	0	1	0	0	1	1	0	0	1	0	Mr. Sandman — The Chordettes
+original	O027	3	30	5	0	0	1	1	0	0	1	0	0	1	1	0	0	1	0	Mr. Sandman — The Chordettes
+original	O028	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	2	2	0	My Way (2008 Remastered) — Frank Sinatra
+original	O028	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	2	2	0	My Way (2008 Remastered) — Frank Sinatra
+original	O028	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	2	2	0	My Way (2008 Remastered) — Frank Sinatra
+original	O028	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	2	2	0	My Way (2008 Remastered) — Frank Sinatra
+original	O029	0	30	8	0	0	0	0	0	0	0	0	0	2	2	3	4	5	0	My Feet Keep Dancing (2006 Remaster) — Chic
+original	O029	1	30	8	0	0	0	0	0	0	0	0	0	2	2	3	4	5	0	My Feet Keep Dancing (2006 Remaster) — Chic
+original	O029	2	30	8	1	0	0	0	1	0	1	0	0	1	1	1	3	3	0	Dancing Queen — ABBA
+original	O029	3	30	8	0	0	0	0	0	0	0	0	0	2	2	3	4	5	0	My Feet Keep Dancing (2006 Remaster) — Chic
+original	O030	0	30	8	0	0	0	0	1	0	1	0	0	1	1	2	4	4	0	The Sound of Silence — Simon & Garfunkel
+original	O030	1	30	8	0	0	0	0	1	0	1	0	0	1	1	2	4	4	0	The Sound of Silence — Simon & Garfunkel
+original	O030	2	30	8	0	0	0	0	1	0	1	0	0	1	1	3	4	5	0	Sailor Song — Gigi Perez
+original	O030	3	30	8	0	0	0	0	1	0	1	0	0	1	1	2	4	4	0	The Sound of Silence — Simon & Garfunkel
+original	O031	0	30	8	1	0	0	0	0	0	0	0	5	12	12	13	15	16	0	Pride and Joy — Stevie Ray Vaughan, Double Trouble
+original	O031	1	30	8	9	0	0	0	1	1	1	0	5	13	13	13	15	16	0	Enter Sandman — Metallica
+original	O031	2	30	8	0	0	0	0	1	1	1	0	4	11	11	12	14	15	0	Enter Sandman — Metallica
+original	O031	3	30	8	0	0	0	0	1	1	1	0	4	11	11	12	14	15	0	Enter Sandman — Metallica
+original	O032	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Mendelssohn: String Quartet No. 6 in F Minor, Op. 80, MWV R 37: I. Allegro vivace assai — Emerson String Quartet, Felix Mendelssohn
+original	O032	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Mendelssohn: String Quartet No. 6 in F Minor, Op. 80, MWV R 37: I. Allegro vivace assai — Emerson String Quartet, Felix Mendelssohn
+original	O032	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Mendelssohn: String Quartet No. 6 in F Minor, Op. 80, MWV R 37: I. Allegro vivace assai — Emerson String Quartet, Felix Mendelssohn
+original	O032	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Mendelssohn: String Quartet No. 6 in F Minor, Op. 80, MWV R 37: I. Allegro vivace assai — Emerson String Quartet, Felix Mendelssohn
+original	O033	0	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+original	O033	1	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+original	O033	2	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+original	O033	3	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+original	O034	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	3	3	0	The Bells — Jeff Mills
+original	O034	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	3	3	0	The Bells — Jeff Mills
+original	O034	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	3	3	0	The Bells — Jeff Mills
+original	O034	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	3	3	0	The Bells — Jeff Mills
+original	O035	0	30	5	0	0	1	1	1	0	1	0	0	1	1	2	7	7	0	Holiday in Cambodia — Dead Kennedys
+original	O035	1	30	5	0	0	1	1	1	0	1	0	0	1	1	2	7	7	0	Holiday in Cambodia — Dead Kennedys
+original	O035	2	30	5	0	0	1	1	1	0	1	0	0	1	1	2	7	7	0	Holiday in Cambodia — Dead Kennedys
+original	O035	3	30	5	0	0	1	1	1	0	1	0	0	1	1	2	7	7	0	Holiday in Cambodia — Dead Kennedys
+original	O036	0	30	5	0	0	0	0	0	0	0	0	2	2	2	2	4	4	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O036	1	30	5	0	0	0	0	0	0	0	0	2	3	3	3	6	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O036	2	30	5	0	0	0	0	0	0	0	0	2	3	3	3	6	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O036	3	30	5	0	0	0	0	0	0	0	0	2	3	3	3	6	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O037	0	30	5	2	0	0	0	0	1	1	0	0	7	7	7	8	9	0	You Can't Hurry Love — The Supremes
+original	O037	1	30	5	0	0	0	0	0	1	1	0	0	4	4	4	9	10	0	You Can't Hurry Love — The Supremes
+original	O037	2	30	5	0	0	0	0	0	1	1	0	0	4	4	4	9	10	0	You Can't Hurry Love — The Supremes
+original	O037	3	30	5	0	0	0	0	0	1	1	0	0	4	4	4	9	10	0	You Can't Hurry Love — The Supremes
+original	O038	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Los Angeles — The Midnight
+original	O038	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Los Angeles — The Midnight
+original	O038	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Los Angeles — The Midnight
+original	O038	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Los Angeles — The Midnight
+original	O039	0	30	6	0	0	1	1	1	1	1	0	0	8	8	8	6	10	0	I Will Always Love You — Dolly Parton
+original	O039	1	30	6	0	0	1	1	1	1	1	0	0	8	8	8	6	10	0	I Will Always Love You — Dolly Parton
+original	O039	2	30	6	0	0	1	1	1	1	1	0	0	8	8	8	6	10	0	I Will Always Love You — Dolly Parton
+original	O039	3	30	6	0	0	1	1	1	1	1	0	0	8	8	8	6	10	0	I Will Always Love You — Dolly Parton
+original	O040	0	30	5	0	0	1	1	1	1	1	0	1	9	10	10	11	15	0	Wannabe — Spice Girls
+original	O040	1	30	5	0	0	1	1	1	1	1	0	1	9	10	10	11	15	0	Wannabe — Spice Girls
+original	O040	2	30	5	5	0	1	1	1	1	1	0	2	11	13	13	10	15	0	Super Trouper — ABBA
+original	O040	3	30	5	0	0	1	1	1	1	1	0	1	9	10	10	11	15	0	Wannabe — Spice Girls
+original	O041	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	5	5	0	Where's The Love In The World? — Kerri Chandler
+original	O041	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	5	5	0	Where's The Love In The World? — Kerri Chandler
+original	O041	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	5	5	0	Where's The Love In The World? — Kerri Chandler
+original	O041	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	5	5	0	Where's The Love In The World? — Kerri Chandler
+original	O042	0	30	5	0	1	1	1	0	1	1	0	2	6	6	0	13	15	0	Thunderstruck — AC/DC
+original	O042	1	30	5	10	1	1	1	0	1	1	0	3	5	6	0	10	13	0	Thunderstruck — AC/DC
+original	O042	2	30	5	0	1	1	1	0	1	1	0	2	6	6	0	13	15	0	Thunderstruck — AC/DC
+original	O042	3	30	5	0	1	1	1	0	1	1	0	2	6	6	0	13	15	0	Thunderstruck — AC/DC
+original	O043	0	30	5	0	0	0	0	0	1	1	1	0	0	0	0	0	0	0	Varúð — Sigur Rós
+original	O043	1	30	5	0	0	0	0	0	1	1	1	0	0	0	0	0	0	0	Varúð — Sigur Rós
+original	O043	2	30	5	0	0	0	0	0	1	1	1	0	0	0	0	0	0	0	Varúð — Sigur Rós
+original	O043	3	30	8	1	0	0	0	0	0	0	0	0	0	0	0	1	1	1	In the Middle of This Nowhere — Hammock
+original	O044	0	30	5	0	0	1	1	1	1	1	0	0	7	7	8	13	15	0	Basket Case — Green Day
+original	O044	1	30	5	0	0	1	1	1	1	1	0	0	7	7	8	13	15	0	Basket Case — Green Day
+original	O044	2	30	5	0	0	1	1	1	1	1	0	0	7	7	8	13	15	0	Basket Case — Green Day
+original	O044	3	30	5	0	0	1	1	1	1	1	0	0	7	7	8	13	15	0	Basket Case — Green Day
+original	O045	0	7	4	0	0	0	0	0	1	1	0								Sound of da Police — KRS-One
+original	O045	1	7	4	0	0	0	0	0	1	1	0								Sound of da Police — KRS-One
+original	O045	2	7	4	0	0	0	0	0	1	1	0								Sound of da Police — KRS-One
+original	O045	3	7	4	0	0	0	0	0	1	1	0								Sound of da Police — KRS-One
+original	O046	0	28	5	0	0	0	0	0	0	0	0	1	12	12	14	11	17	0	Stairway to Heaven (Remaster) — Led Zeppelin
+original	O046	1	29	5	5	0	0	0	0	0	0	0	1	12	12	14	11	17	0	Stairway to Heaven (Remaster) — Led Zeppelin
+original	O046	2	28	5	0	0	1	1	1	0	1	0	1	11	11	13	10	15	0	We Will Rock You — Queen
+original	O046	3	28	5	0	0	1	1	1	0	1	0	1	13	13	15	10	17	0	We Will Rock You — Queen
+original	O047	0	30	5	0	1	1	1	0	1	1	0	1	10	10	0	12	16	0	Sweet Child O' Mine — Guns N' Roses
+original	O047	1	30	5	5	1	1	1	0	1	1	0	1	9	9	0	12	16	0	Sweet Child O' Mine — Guns N' Roses
+original	O047	2	30	5	0	1	1	1	0	1	1	0	0	8	8	0	12	16	0	Sweet Child O' Mine — Guns N' Roses
+original	O047	3	30	5	0	1	1	1	0	1	1	0	1	10	10	0	12	16	0	Sweet Child O' Mine — Guns N' Roses
+original	O048	0	30	5	0	0	0	0	0	0	0	0	3	2	3	3	8	9	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O048	1	30	5	0	0	0	0	0	0	0	0	3	2	3	3	8	9	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O048	2	30	5	0	0	0	0	0	0	0	0	3	2	3	3	8	9	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O048	3	30	5	0	0	0	0	0	0	0	0	3	2	3	3	8	9	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O049	0	30	5	0	0	1	1	0	1	1	0	0	15	15	0	4	16	0	The Anthem — Good Charlotte
+original	O049	1	30	5	0	0	1	1	0	0	1	0	0	14	14	0	6	16	0	I'm Just a Kid — Simple Plan
+original	O049	2	30	5	0	0	1	1	0	1	1	0	0	14	14	0	4	15	0	The Anthem — Good Charlotte
+original	O049	3	30	5	0	0	1	1	0	1	1	0	0	14	14	0	5	16	0	The Anthem — Good Charlotte
+original	O050	0	24	5	0	0	1	1	0	0	1	0	0	12	12	0	6	14	0	Max Don't Have Sex with Your Ex — E-rotic
+original	O050	1	24	5	0	0	1	1	0	0	1	0	0	12	12	0	6	14	0	Max Don't Have Sex with Your Ex — E-rotic
+original	O050	2	24	5	0	0	1	1	0	0	1	0	0	12	12	0	6	14	0	Max Don't Have Sex with Your Ex — E-rotic
+original	O050	3	24	5	0	0	1	1	0	0	1	0	0	12	12	0	6	14	0	Max Don't Have Sex with Your Ex — E-rotic
+original	O051	0	30	5	2	0	0	0	0	1	1	0	0	10	10	11	13	15	0	At Last — Etta James
+original	O051	1	30	5	0	0	0	0	1	1	1	0	0	9	9	10	13	15	0	(Sittin' On) the Dock of the Bay — Otis Redding
+original	O051	2	30	5	0	0	0	0	1	1	1	0	0	11	11	12	13	15	0	(Sittin' On) the Dock of the Bay — Otis Redding
+original	O051	3	30	5	0	0	0	0	1	1	1	0	0	10	10	11	13	15	0	(Sittin' On) the Dock of the Bay — Otis Redding
+original	O052	0	30	5	0	0	1	1	1	1	1	0	0	9	9	9	16	18	0	Good Times — Chic
+original	O052	1	30	5	0	0	1	1	1	1	1	0	0	11	11	11	18	20	0	Good Times — Chic
+original	O052	2	30	5	2	0	1	1	1	1	1	0	0	12	12	12	18	20	0	Gimme! Gimme! Gimme! (A Man After Midnight) — ABBA
+original	O052	3	30	5	0	0	1	1	1	1	1	0	0	10	10	11	18	20	0	Good Times — Chic
+original	O053	0	30	7	0	1	1	1	1	1	1	0	3	2	3	4	2	4	0	Kun For Mig — Medina
+original	O053	1	30	7	0	1	1	1	1	1	1	0	3	2	3	4	2	4	0	Kun For Mig — Medina
+original	O053	2	30	7	0	1	1	1	1	1	1	0	3	2	3	4	2	4	0	Kun For Mig — Medina
+original	O053	3	30	7	0	1	1	1	1	1	1	0	3	2	3	4	2	4	0	Kun For Mig — Medina
+original	O054	0	28	6	0	0	0	0	0	0	0	0	0	0	0	1	0	1	0	Tidligt Op — Gilli
+original	O054	1	28	6	0	0	0	0	0	0	0	0	0	0	0	1	0	1	0	Knokler Hårdt — Gilli
+original	O054	2	28	6	0	0	0	0	0	0	0	0	0	0	0	1	0	1	0	Tidligt Op — Gilli
+original	O054	3	28	6	0	0	0	0	0	0	0	0	0	0	0	1	0	1	0	Knokler Hårdt — Gilli
+original	O055	0	30	7	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	DESPECHÁ — ROSALÍA
+original	O055	1	30	7	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	DESPECHÁ — ROSALÍA
+original	O055	2	30	7	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	DESPECHÁ — ROSALÍA
+original	O055	3	30	7	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	DESPECHÁ — ROSALÍA
+original	O056	0	30	4	0	1	0	1	1	1	1	0	1	6	7	6	7	9	0	Papaoutai — Stromae
+original	O056	1	30	4	0	1	0	1	1	1	1	0	1	6	7	6	7	9	0	Papaoutai — Stromae
+original	O056	2	30	4	0	1	0	1	1	1	1	0	1	6	7	6	7	9	0	Papaoutai — Stromae
+original	O056	3	30	4	0	1	0	1	1	1	1	0	1	6	7	6	7	9	0	Papaoutai — Stromae
+original	O057	0	30	8	0	0	0	0	1	1	1	0	2	4	5	6	6	6	0	Houdini — Eminem
+original	O057	1	30	8	0	0	0	0	1	1	1	0	2	4	5	6	6	6	0	Houdini — Eminem
+original	O057	2	30	8	0	0	0	0	1	1	1	0	2	4	5	6	6	6	0	Houdini — Eminem
+original	O057	3	30	8	0	0	0	0	1	1	1	0	2	4	5	6	6	6	0	Houdini — Eminem
+original	O058	0	30	6	0	0	1	1	1	1	1	0	3	2	5	4	5	7	0	Det Bedste Til Mig Og Mine Venner — Gasolin'
+original	O058	1	30	7	0	0	1	1	1	1	1	0	3	2	5	4	5	7	0	Det Bedste Til Mig Og Mine Venner — Gasolin'
+original	O058	2	30	7	0	0	1	1	1	1	1	0	3	2	5	4	5	7	0	Det Bedste Til Mig Og Mine Venner — Gasolin'
+original	O058	3	30	7	0	0	1	1	1	1	1	0	3	2	5	4	5	7	0	Det Bedste Til Mig Og Mine Venner — Gasolin'
+original	O059	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Se bastasse una canzone — Eros Ramazzotti
+original	O059	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Se bastasse una canzone — Eros Ramazzotti
+original	O059	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Se bastasse una canzone — Eros Ramazzotti
+original	O059	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Se bastasse una canzone — Eros Ramazzotti
+original	O060	0	30	5	0	0	1	1	1	0	1	0	0	1	1	1	1	1	0	Svag — Victor Leksell
+original	O060	1	30	5	0	0	1	1	1	0	1	0	0	1	1	1	1	1	0	Svag — Victor Leksell
+original	O060	2	30	8	0	0	1	1	1	0	1	0	0	0	0	0	0	0	0	Svag — Victor Leksell
+original	O060	3	30	5	0	0	1	1	1	0	1	0	0	1	1	1	1	1	0	Svag — Victor Leksell
+original	O061	0	30	8	0	0	0	0	0	0	0	0	0	6	6	7	6	8	0	Winter Is Coming — Beyond The Black
+original	O061	1	30	5	5	0	0	0	0	0	0	0	0	5	5	6	6	7	0	The Way The News Goes... — Periphery
+original	O061	2	30	5	0	0	0	0	0	0	0	0	0	6	6	7	6	8	0	The Way The News Goes... — Periphery
+original	O061	3	30	8	0	0	0	0	0	0	0	0	0	6	6	7	6	8	0	Winter Is Coming — Beyond The Black
+original	O062	0	30	5	0	1	1	1	0	1	1	0	1	6	6	0	8	11	0	Thunderstruck — AC/DC
+original	O062	1	30	5	9	1	1	1	0	1	1	0	2	7	7	0	10	12	0	Thunderstruck — AC/DC
+original	O062	2	30	5	0	1	1	1	0	1	1	0	1	6	6	0	8	11	0	Thunderstruck — AC/DC
+original	O062	3	30	5	0	1	1	1	0	1	1	0	1	6	6	0	8	11	0	Thunderstruck — AC/DC
+original	O063	0	30	5	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	Monday Loop — Tomppabeats
+original	O063	1	30	5	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	Monday Loop — Tomppabeats
+original	O063	2	30	5	0	1	0	1	0	0	1	0	0	0	0	0	0	0	0	Monday Loop — Tomppabeats
+original	O063	3	30	5	13	0	0	0	0	0	0	0	0	0	0	0	0	0	0	With.You — Jinsang
+original	O064	0	30	5	0	0	0	0	0	0	0	0	0	0	0	1	6	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O064	1	30	5	0	0	0	0	0	0	0	0	0	0	0	1	6	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O064	2	30	5	0	0	0	0	0	0	0	0	0	0	0	1	6	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O064	3	30	5	0	0	0	0	0	0	0	0	0	0	0	1	6	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	O065	0	30	5	0	0	0	0	1	1	1	0	5	12	13	14	15	17	0	Viva La Vida — Coldplay
+original	O065	1	30	5	8	0	0	0	0	0	0	0	5	13	14	15	15	17	0	Stairway to Heaven (Remaster) — Led Zeppelin
+original	O065	2	30	5	0	0	0	0	1	1	1	0	5	12	13	14	15	17	0	Viva La Vida — Coldplay
+original	O065	3	30	5	0	0	0	0	1	1	1	0	5	12	13	14	15	17	0	Viva La Vida — Coldplay
+original	O066	0	30	5	0	0	1	1	1	1	1	0	1	9	10	10	14	16	0	Billie Jean — Michael Jackson
+original	O066	1	30	5	0	0	1	1	1	1	1	0	1	9	10	10	14	16	0	Billie Jean — Michael Jackson
+original	O066	2	30	5	7	0	1	1	1	1	1	0	1	12	13	13	15	17	0	La Isla Bonita — Madonna
+original	O066	3	30	8	0	0	1	1	1	1	1	0	1	13	14	15	17	18	0	Man I Need — Olivia Dean
+original	O067	0	23	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Sandstorms (C2 2011 Version) — Carl Craig
+original	O067	1	23	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Sandstorms (C2 2011 Version) — Carl Craig
+original	O067	2	23	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Sandstorms (C2 2011 Version) — Carl Craig
+original	O067	3	23	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Sandstorms (C2 2011 Version) — Carl Craig
+original	O068	0	30	8	0	0	0	0	1	0	1	0	0	2	2	2	7	8	0	Misery Business — Paramore
+original	O068	1	30	8	0	0	0	0	1	0	1	0	0	2	2	2	7	8	0	Misery Business — Paramore
+original	O068	2	30	8	0	0	0	0	1	0	1	0	0	2	2	2	7	8	0	Misery Business — Paramore
+original	O068	3	30	8	0	0	0	0	1	0	1	0	0	3	3	3	7	8	0	Misery Business — Paramore
+original	O069	0	30	5	0	1	1	1	0	1	1	0	1	10	10	0	12	16	0	Thunderstruck — AC/DC
+original	O069	1	30	5	9	1	1	1	0	1	1	0	2	9	9	0	11	15	0	Thunderstruck — AC/DC
+original	O069	2	30	5	0	1	1	1	0	1	1	0	1	10	10	0	12	16	0	Thunderstruck — AC/DC
+original	O069	3	30	5	0	1	1	1	0	1	1	0	1	10	10	0	12	16	0	Thunderstruck — AC/DC
+original	O070	0	30	5	0	0	0	0	0	1	1	0	1	0	1	0	0	1	0	In A Beautiful Place Out In The Country — Boards of Canada
+original	O070	1	30	5	0	0	0	0	0	1	1	0	1	0	1	0	0	1	0	In A Beautiful Place Out In The Country — Boards of Canada
+original	O070	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	In A Beautiful Place Out In The Country — Boards of Canada
+original	O070	3	30	5	2	0	0	0	0	1	1	0	1	0	1	0	0	1	0	In A Beautiful Place Out In The Country — Boards of Canada
+original	O071	0	30	5	0	0	1	1	1	0	1	0	4	14	14	15	19	20	0	We Will Rock You — Queen
+original	O071	1	30	5	8	0	1	1	1	0	1	0	3	13	13	14	15	18	0	We Will Rock You — Queen
+original	O071	2	30	5	0	0	1	1	1	0	1	0	4	14	14	15	19	20	0	We Will Rock You — Queen
+original	O071	3	30	5	0	0	1	1	1	0	1	0	4	14	14	15	19	20	0	We Will Rock You — Queen
+original	O072	0	30	5	0	0	0	0	0	1	1	0	0	0	0	1	6	6	0	Dear Old Stockholm — John Coltrane
+original	O072	1	30	5	0	0	0	0	0	1	1	0	0	0	0	1	6	6	0	Dear Old Stockholm — John Coltrane
+original	O072	2	30	5	0	0	0	0	0	1	1	0	0	0	0	1	6	6	0	Dear Old Stockholm — John Coltrane
+original	O072	3	30	5	0	0	0	0	0	1	1	0	0	0	0	1	6	6	0	Dear Old Stockholm — John Coltrane
+original	O073	0	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Sweet Child O' Mine — Guns N' Roses
+original	O073	1	30	5	9	0	0	0	0	0	0	0	2	7	7	0	10	12	0	Immigrant Song (Remaster) — Led Zeppelin
+original	O073	2	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Sweet Child O' Mine — Guns N' Roses
+original	O073	3	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Sweet Child O' Mine — Guns N' Roses
+original	O074	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	Protein Valve (Re-Plant) — Robert Hood
+original	O074	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	Protein Valve (Re-Plant) — Robert Hood
+original	O074	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	Protein Valve (Re-Plant) — Robert Hood
+original	O074	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	3	3	0	Protein Valve (Re-Plant) — Robert Hood
+original	O075	0	30	5	2	0	1	1	1	1	1	0	0	10	10	12	11	15	0	Let's Stay Together — Al Green
+original	O075	1	30	5	0	0	1	1	1	1	1	0	0	11	11	13	10	14	0	What's Going On — Marvin Gaye
+original	O075	2	30	5	0	0	1	1	1	1	1	0	0	11	11	13	10	14	0	What's Going On — Marvin Gaye
+original	O075	3	30	5	0	0	1	1	1	1	1	0	0	11	11	13	10	14	0	What's Going On — Marvin Gaye
+original	O076	0	30	8	0	0	0	0	0	0	0	0	4	5	6	9	7	10	0	Den Danske Sommer (feat. Birthe Kjær) — Tobias Rahim
+original	O076	1	30	8	0	0	0	0	0	0	0	0	4	5	6	9	7	10	0	Den Danske Sommer (feat. Birthe Kjær) — Tobias Rahim
+original	O076	2	30	8	0	0	0	0	0	0	0	0	4	5	6	8	7	9	0	Den Danske Sommer (feat. Birthe Kjær) — Tobias Rahim
+original	O076	3	30	8	0	0	0	0	0	0	0	0	4	5	6	9	7	10	0	Den Danske Sommer (feat. Birthe Kjær) — Tobias Rahim
+original	O077	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Jay Dee 43 (Instrumental) — J Dilla
+original	O077	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Jay Dee 43 (Instrumental) — J Dilla
+original	O077	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Jay Dee 43 (Instrumental) — J Dilla
+original	O077	3	30	5	11	0	0	0	0	0	0	0	1	0	1	0	0	1	0	Jay Dee 43 (Instrumental) — J Dilla
+original	O078	0	30	5	0	0	1	1	1	1	1	0	3	12	13	13	17	18	0	Let's Dance — David Bowie
+original	O078	1	30	5	3	0	0	0	1	1	1	0	3	12	13	13	17	18	0	Radio Ga Ga — Queen
+original	O078	2	30	5	0	0	1	1	1	1	1	0	3	12	13	13	17	18	0	Let's Dance — David Bowie
+original	O078	3	30	5	0	0	1	1	1	1	1	0	3	12	13	13	17	18	0	Let's Dance — David Bowie
+original	O079	0	30	5	0	0	0	0	0	1	1	0	0	3	3	3	11	11	0	Where's The Love In The World? — Kerri Chandler
+original	O079	1	30	5	0	0	0	0	0	1	1	0	0	3	3	3	11	11	0	Where's The Love In The World? — Kerri Chandler
+original	O079	2	30	5	0	0	0	0	0	1	1	0	0	3	3	3	11	11	0	Where's The Love In The World? — Kerri Chandler
+original	O079	3	30	5	0	0	0	0	0	1	1	0	0	3	3	3	11	11	0	Where's The Love In The World? — Kerri Chandler
+original	O080	0	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Sweet Child O' Mine — Guns N' Roses
+original	O080	1	30	5	9	0	0	0	0	0	0	0	2	7	7	0	10	12	0	Immigrant Song (Remaster) — Led Zeppelin
+original	O080	2	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Sweet Child O' Mine — Guns N' Roses
+original	O080	3	30	5	0	1	1	1	0	1	1	0	3	8	8	0	13	16	0	Sweet Child O' Mine — Guns N' Roses
+original	F001	0	30	6	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Bringing Mary Home — Mac Wiseman
+original	F001	1	30	6	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Bringing Mary Home — Mac Wiseman
+original	F001	2	30	6	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Bringing Mary Home — Mac Wiseman
+original	F001	3	30	6	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Bringing Mary Home — Mac Wiseman
+original	F002	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	2	2	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	F002	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	2	2	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	F002	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	2	2	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	F002	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	2	2	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+original	F003	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Moanin' — Art Blakey & The Jazz Messengers
+original	F003	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Moanin' — Art Blakey & The Jazz Messengers
+original	F003	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Moanin' — Art Blakey & The Jazz Messengers
+original	F003	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Moanin' — Art Blakey & The Jazz Messengers
+original	F004	0	30	5	0	0	1	1	0	0	1	0	0	0	0	0	2	2	0	Through The Fire And Flames — DragonForce
+original	F004	1	30	5	0	0	1	1	0	0	1	0	0	0	0	0	2	2	0	Through The Fire And Flames — DragonForce
+original	F004	2	30	5	0	0	1	1	0	0	1	0	0	0	0	0	2	2	0	Through The Fire And Flames — DragonForce
+original	F004	3	30	5	0	0	1	1	0	0	1	0	0	0	0	0	2	2	0	Through The Fire And Flames — DragonForce
+original	F005	0	30	5	0	0	0	0	0	1	1	1	0	0	0	0	0	0	0	Varúð — Sigur Rós
+original	F005	1	30	5	0	0	0	0	0	1	1	1	0	0	0	0	0	0	0	Varúð — Sigur Rós
+original	F005	2	30	5	0	0	0	0	0	1	1	1	0	0	0	0	0	0	0	Varúð — Sigur Rós
+original	F005	3	30	5	2	0	0	0	0	0	0	0	0	0	0	0	1	1	1	A Walk — Tycho
+original	F006	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	15	15	0	Should I Stay or Should I Go — The Clash
+original	F006	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	15	15	0	Should I Stay or Should I Go — The Clash
+original	F006	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	15	15	0	Should I Stay or Should I Go — The Clash
+original	F006	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	14	14	0	Should I Stay or Should I Go — The Clash
+original	F007	0	6	5	0	0	0	0	0	0	0	0								Earth of Dreams (Instrumental Mix) — Allan Zax
+original	F007	1	6	5	0	0	0	0	0	0	0	0								Earth of Dreams (Instrumental Mix) — Allan Zax
+original	F007	2	6	5	0	0	0	0	0	0	0	0								Earth of Dreams (Instrumental Mix) — Allan Zax
+original	F007	3	6	5	0	0	0	0	0	0	0	0								Earth of Dreams (Instrumental Mix) — Allan Zax
+original	F008	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Rose Of Cimarron — Poco
+original	F008	1	30	5	1	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Rose Of Cimarron — Poco
+original	F008	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Rose Of Cimarron — Poco
+original	F008	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Rose Of Cimarron — Poco
+original	F009	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Superman (feat. Bucie) — Black Coffee
+original	F009	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Superman (feat. Bucie) — Black Coffee
+original	F009	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Superman (feat. Bucie) — Black Coffee
+original	F009	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Superman (feat. Bucie) — Black Coffee
+original	F010	0	30	5	0	0	0	0	0	1	1	0	1	1	2	1	3	4	0	In A Beautiful Place Out In The Country — Boards of Canada
+original	F010	1	30	5	0	0	0	0	0	1	1	0	1	1	2	1	3	4	0	In A Beautiful Place Out In The Country — Boards of Canada
+original	F010	2	30	7	0	0	0	0	0	1	1	0	2	1	3	1	2	4	1	In A Beautiful Place Out In The Country — Boards of Canada
+original	F010	3	30	5	2	0	0	0	0	1	1	0	1	1	2	1	3	4	0	In A Beautiful Place Out In The Country — Boards of Canada
+original	F011	0	30	5	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	Greyhound — Swedish House Mafia
+original	F011	1	30	5	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	Greyhound — Swedish House Mafia
+original	F011	2	30	5	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	Greyhound — Swedish House Mafia
+original	F011	3	30	5	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	Greyhound — Swedish House Mafia
+original	F012	0	30	5	0	0	0	0	0	1	1	0	0	2	2	2	2	3	0	Master of None — Beach House
+original	F012	1	30	5	0	0	0	0	0	1	1	0	0	2	2	2	2	3	0	Master of None — Beach House
+original	F012	2	30	5	1	0	0	0	0	1	1	0	0	2	2	2	2	3	0	Master of None — Beach House
+original	F012	3	30	5	0	0	0	0	0	1	1	0	0	2	2	2	2	3	0	Master of None — Beach House
+original	F013	0	30	8	0	0	1	1	0	0	1	0	0	0	0	0	0	0	0	Rapper's Delight — The Sugarhill Gang
+original	F013	1	30	8	0	0	1	1	0	0	1	0	0	0	0	0	0	0	0	Rapper's Delight — The Sugarhill Gang
+original	F013	2	30	8	0	0	1	1	0	0	1	0	0	0	0	0	0	0	0	Rapper's Delight — The Sugarhill Gang
+original	F013	3	30	8	0	0	1	1	0	0	1	0	0	0	0	0	0	0	0	Rapper's Delight — The Sugarhill Gang
+original	F014	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	This Woman's Work (2021 Remaster) — Maxwell
+original	F014	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	This Woman's Work (2021 Remaster) — Maxwell
+original	F014	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	This Woman's Work (2021 Remaster) — Maxwell
+original	F014	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	This Woman's Work (2021 Remaster) — Maxwell
+original	F015	0	30	5	0	0	1	1	0	1	1	0	0	5	5	0	2	6	0	Chop Suey! — System Of A Down
+original	F015	1	30	5	0	0	1	1	0	1	1	0	0	4	4	0	2	5	0	Chop Suey! — System Of A Down
+original	F015	2	30	5	0	0	1	1	0	1	1	0	0	4	4	0	2	5	0	Chop Suey! — System Of A Down
+original	F015	3	30	5	0	0	1	1	0	1	1	0	0	4	4	0	2	5	0	Chop Suey! — System Of A Down
+original	F016	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	3	3	0	Mulheres — Martinho Da Vila
+original	F016	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	3	3	0	Mulheres — Martinho Da Vila
+original	F016	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	3	3	0	Mulheres — Martinho Da Vila
+original	F016	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	3	3	0	Mulheres — Martinho Da Vila
+original	F017	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	N.Y. State of Mind — Nas
+original	F017	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	N.Y. State of Mind — Nas
+original	F017	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	N.Y. State of Mind — Nas
+original	F017	3	30	5	2	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Luv (sic.) pt3 (feat. Shing02) — Nujabes
+original	F018	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Prince Of Peace — Galliano
+original	F018	1	30	5	1	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Prince Of Peace — Galliano
+original	F018	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Prince Of Peace — Galliano
+original	F018	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	Prince Of Peace — Galliano
+original	F019	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Longing / Love — George Winston
+original	F019	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Longing / Love — George Winston
+original	F019	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Longing / Love — George Winston
+original	F019	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Longing / Love — George Winston
+original	F020	0	30	5	0	0	1	1	1	0	1	0	0	2	2	2	5	5	0	Rasputin — Boney M.
+original	F020	1	30	5	0	0	1	1	1	0	1	0	0	4	4	3	7	8	0	Rasputin — Boney M.
+original	F020	2	30	5	0	0	1	1	1	0	1	0	0	4	4	3	7	8	0	Rasputin — Boney M.
+original	F020	3	30	5	0	0	1	1	1	0	1	0	0	4	4	3	7	8	0	Rasputin — Boney M.
+original	L001	0	30	8	0															Counting Stars — OneRepublic
+original	L001	1	30	8	1															Better When I'm Dancin' (Official Video) — Meghan Trainor
+original	L001	2	30	8	1															Better When I'm Dancin' (Official Video) — Meghan Trainor
+original	L001	3	30	8	0															Counting Stars — OneRepublic
+original	L002	0	30	8	0															Say You Won't Let Go — James Arthur
+original	L002	1	30	8	0															A Thousand Years — Christina Perri
+original	L002	2	30	8	3															when the party's over — Billie Eilish
+original	L002	3	30	8	0															honeybee — Olivia Rodrigo
+original	L003	0	30	7	0															Rolling in the Deep — Adele
+original	L003	1	30	7	0															Hello (Official Music Video) — Adele
+original	L003	2	30	6	2															when the party's over — Billie Eilish
+original	L003	3	30	7	0															Rolling in the Deep — Adele
+original	L004	0	30	7	0															Be My Lover — La Bouche
+original	L004	1	30	7	0															Be My Lover — La Bouche
+original	L004	2	30	7	0															We Found Love — Rihanna, Calvin Harris
+original	L004	3	30	7	0															We Found Love — Rihanna, Calvin Harris
+original	L005	0	30	8	0															Stay The Night (feat. Hayley Williams) — Zedd
+original	L005	1	30	8	0															Stay The Night (feat. Hayley Williams) — Zedd
+original	L005	2	30	8	0															Pepas (Tiësto Remix) — Farruko, Tiësto
+original	L005	3	30	8	0															Stay The Night (feat. Hayley Williams) — Zedd
+original	L006	0	30	8	0															Last Request — Paolo Nutini
+original	L006	1	30	8	0															Dreams (2004 Remaster) — Fleetwood Mac
+original	L006	2	30	8	0															Last Request — Paolo Nutini
+original	L006	3	30	8	0															Last Request — Paolo Nutini
+original	L007	0	30	8	0															Je veux — Zaz
+original	L007	1	30	8	0															Je veux — Zaz
+original	L007	2	30	8	1															BIRDS OF A FEATHER — Billie Eilish
+original	L007	3	30	8	0															Je veux — Zaz
+original	L008	0	30	8	0															One Headlight (Official Music Video) — The Wallflowers
+original	L008	1	30	8	2															Bohemian Rhapsody — Queen
+original	L008	2	30	8	1															I Want It That Way — Backstreet Boys
+original	L008	3	30	8	0															Bohemian Rhapsody — Queen
+original	L009	0	30	8	0															Dancing Queen — ABBA
+original	L009	1	30	7	3															Bohemian Rhapsody — Queen
+original	L009	2	30	8	2															Dancing Queen — ABBA
+original	L009	3	30	8	0															Bohemian Rhapsody — Queen
+original	L010	0	30	8	0															Africa — Toto
+original	L010	1	30	8	2															Africa — Toto
+original	L010	2	30	8	2															Into the Groove — Madonna
+original	L010	3	30	8	0															Girls Just Want To Have Fun — Cyndi Lauper
+original	L011	0	25	8	0															Losing My Religion (Live at the Black Sessions / 2001) — R.E.M.
+original	L011	1	25	8	1															Thunderstruck — AC/DC
+original	L011	2	25	8	0															Smells Like Teen Spirit — Nirvana
+original	L011	3	25	8	0															Wannabe — Spice Girls
+original	L012	0	30	8	0															Faint — Linkin Park
+original	L012	1	30	8	0															Say It Right — Nelly Furtado
+original	L012	2	30	8	1															Say It Right — Nelly Furtado
+original	L012	3	30	8	0															How You Remind Me — Nickelback
+original	L013	0	25	6	0															Take Me Home, Country Roads (Official Audio) — John Denver
+original	L013	1	25	6	1															(Where Do I Begin) Love Story — Andy Williams
+original	L013	2	25	6	0															(Where Do I Begin) Love Story — Andy Williams
+original	L013	3	25	6	0															Take Me Home, Country Roads (Official Audio) — John Denver
+original	L014	0	30	7	0															You Keep Me Hangin' On — Kim Wilde
+original	L014	1	30	8	2															You Keep Me Hangin' On — Kim Wilde
+original	L014	2	30	7	1															You Keep Me Hangin' On — Kim Wilde
+original	L014	3	30	7	0															Never Gonna Give You Up — Rick Astley
+original	L015	0	30	8	0															I Love You Always Forever — Donna Lewis
+original	L015	1	30	8	0															Earth Song — Michael Jackson
+original	L015	2	30	8	0															Man! I Feel Like A Woman! (Official Music Video) — Shania Twain
+original	L015	3	30	8	0															Macarena (Bayside Boys Remix) — Los Del Rio
+original	L016	0	30	6	0															The Hand That Feeds Album Version — Nine Inch Nails
+original	L016	1	30	6	0															Say It Right — Nelly Furtado
+original	L016	2	30	6	0															Boulevard of Broken Dreams - Single Album Version — Green Day
+original	L016	3	30	6	0															Say It Right — Nelly Furtado
+original	L017	0	30	8	0															That's What I Like — Bruno Mars
+original	L017	1	30	8	0															Closer (feat. Halsey) — The Chainsmokers
+original	L017	2	30	8	1															Closer (feat. Halsey) — The Chainsmokers
+original	L017	3	30	8	0															Closer (feat. Halsey) — The Chainsmokers
+original	L018	0	30	7	0															The Fate of Ophelia — Taylor Swift
+original	L018	1	30	7	0															Ordinary — Alex Warren
+original	L018	2	30	7	7															The Fate of Ophelia — Taylor Swift
+original	L018	3	30	7	0															The Fate of Ophelia — Taylor Swift
+original	L019	0	30	7	0															The Fate of Ophelia — Taylor Swift
+original	L019	1	30	7	0															Mystical Magical — Benson Boone
+original	L019	2	30	7	7															The Fate of Ophelia — Taylor Swift
+original	L019	3	30	7	0															hate that i made you love me (official music video) — Ariana Grande
+original	L020	0	30	8	0															All I Want for Christmas Is You (Make My Wish Come True Edition) — Mariah Carey
+original	L020	1	30	8	1															All I Want for Christmas Is You (Make My Wish Come True Edition) — Mariah Carey
+original	L020	2	30	8	2															Santa Tell Me — Ariana Grande
+original	L020	3	30	8	0															Let It Snow! Let It Snow! Let It Snow! — Dean Martin
+original	P001	0	0	0	0															
+original	P001	1	0	0	0															
+original	P001	2	0	0	0															
+original	P001	3	0	0	0															
+original	P002	0	30	6	0															Afternoon Memories — Lavaros
+original	P002	1	30	6	0															Don't Let It End — Nerin
+original	P002	2	30	6	0															Don't Let It End — Nerin
+original	P002	3	30	6	0															Don't Let It End — Nerin
+original	P003	0	30	8	0															Don't Stop The Music — Rihanna
+original	P003	1	30	8	0															I Want It That Way — Backstreet Boys
+original	P003	2	30	8	0															Without Me — Eminem
+original	P003	3	30	8	0															I Want It That Way — Backstreet Boys
+original	P004	0	29	8	0															Runaway — AURORA
+original	P004	1	29	8	0															Cinnamon Girl — Lana Del Rey
+original	P004	2	29	7	3															Let Her Go — Passenger
+original	P004	3	29	8	0															Cinnamon Girl — Lana Del Rey
+original	P005	0	30	7	0															Sweet Home Alabama — Lynyrd Skynyrd
+original	P005	1	30	7	6															Bohemian Rhapsody — Queen
+original	P005	2	30	7	0															Sweet Home Alabama — Lynyrd Skynyrd
+original	P005	3	30	7	0															Sweet Home Alabama — Lynyrd Skynyrd
+original	P006	0	30	6	0															Save Your Tears — The Weeknd
+original	P006	1	30	6	0															Sunflower (Spider-Man: Into the Spider-Verse) — Post Malone, Swae Lee
+original	P006	2	30	6	0															Heat Waves — Glass Animals
+original	P006	3	30	6	0															Save Your Tears — The Weeknd
+revised	O001	0	30	5	0	1	1	1	0	1	1	0	4	18	18	0	12	20	0	Thunderstruck — AC/DC
+revised	O001	1	30	5	10	1	1	1	0	1	1	0	5	17	17	0	12	19	0	Thunderstruck — AC/DC
+revised	O001	2	30	5	0	1	1	1	0	1	1	0	4	18	18	0	12	20	0	Thunderstruck — AC/DC
+revised	O001	3	30	5	0	1	1	1	0	1	1	0	4	18	18	0	12	20	0	Thunderstruck — AC/DC
+revised	O002	0	30	5	0	1	1	1	0	1	1	0	4	18	18	0	12	20	0	Thunderstruck — AC/DC
+revised	O002	1	30	5	10	1	1	1	0	1	1	0	5	17	17	0	12	19	0	Thunderstruck — AC/DC
+revised	O002	2	30	5	0	1	1	1	0	1	1	0	4	18	18	0	12	20	0	Thunderstruck — AC/DC
+revised	O002	3	30	5	0	1	1	1	0	1	1	0	4	18	18	0	12	20	0	Thunderstruck — AC/DC
+revised	O003	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	5	5	0	The Bird — Charlie Parker
+revised	O003	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	5	5	0	The Bird — Charlie Parker
+revised	O003	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	5	5	0	The Bird — Charlie Parker
+revised	O003	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	5	5	0	The Bird — Charlie Parker
+revised	O004	0	30	5	0	1	1	1	0	0	1	0	1	3	3	0	6	8	0	Doja — Central Cee
+revised	O004	1	30	5	0	1	1	1	0	0	1	0	1	3	3	0	6	8	0	Doja — Central Cee
+revised	O004	2	30	5	0	1	1	1	0	0	1	0	1	3	3	0	6	8	0	Doja — Central Cee
+revised	O004	3	30	5	0	1	1	1	0	0	1	0	1	3	3	0	6	8	0	Doja — Central Cee
+revised	O005	0	30	5	0	1	1	1	0	0	1	0	0	2	2	0	7	7	0	Raining Blood — Slayer
+revised	O005	1	30	5	4	1	1	1	0	0	1	0	1	2	3	0	7	7	0	Raining Blood — Slayer
+revised	O005	2	30	5	0	1	1	1	0	0	1	0	0	2	2	0	7	7	0	Raining Blood — Slayer
+revised	O005	3	30	5	0	1	1	1	0	0	1	0	0	2	2	0	7	7	0	Raining Blood — Slayer
+revised	O006	0	30	6	0	1	1	1	0	0	1	0	1	1	2	0	5	6	0	Free Bird — Lynyrd Skynyrd
+revised	O006	1	30	6	0	1	1	1	0	0	1	0	1	1	2	0	5	6	0	Free Bird — Lynyrd Skynyrd
+revised	O006	2	30	6	0	1	1	1	0	0	1	0	1	1	2	0	5	6	0	Free Bird — Lynyrd Skynyrd
+revised	O006	3	30	6	0	1	1	1	0	0	1	0	1	1	2	0	5	6	0	Free Bird — Lynyrd Skynyrd
+revised	O007	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	12	12	0	herewego — Jinsang
+revised	O007	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	12	12	0	herewego — Jinsang
+revised	O007	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	12	12	0	herewego — Jinsang
+revised	O007	3	30	5	11	0	0	0	0	1	1	0	0	0	0	0	12	12	0	herewego — Jinsang
+revised	O008	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Loona — Miss Monique
+revised	O008	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Loona — Miss Monique
+revised	O008	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Loona — Miss Monique
+revised	O008	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Loona — Miss Monique
+revised	O009	0	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	when you sleep — my bloody valentine
+revised	O009	1	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	when you sleep — my bloody valentine
+revised	O009	2	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	when you sleep — my bloody valentine
+revised	O009	3	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	when you sleep — my bloody valentine
+revised	O010	0	30	5	0	0	1	1	1	0	1	0	0	0	0	0	2	2	0	Chega de Saudade — João Gilberto
+revised	O010	1	30	5	0	0	1	1	1	0	1	0	0	0	0	0	2	2	0	Chega de Saudade — João Gilberto
+revised	O010	2	30	5	0	0	1	1	1	0	1	0	0	0	0	0	2	2	0	Chega de Saudade — João Gilberto
+revised	O010	3	30	5	0	0	1	1	1	0	1	0	0	0	0	0	2	2	0	Chega de Saudade — João Gilberto
+revised	O011	0	30	5	0	0	0	0	0	0	0	0	0	1	1	0	1	2	0	Omen (feat. Sam Smith) — Disclosure
+revised	O011	1	30	5	0	0	0	0	0	0	0	0	0	1	1	0	1	2	0	Omen (feat. Sam Smith) — Disclosure
+revised	O011	2	30	5	0	0	0	0	0	0	0	0	0	1	1	0	1	2	0	Omen (feat. Sam Smith) — Disclosure
+revised	O011	3	30	5	0	0	0	0	0	0	0	0	0	1	1	0	1	2	0	Omen (feat. Sam Smith) — Disclosure
+revised	O012	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	So Jah Say Dub — King Tubby
+revised	O012	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	So Jah Say Dub — King Tubby
+revised	O012	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	So Jah Say Dub — King Tubby
+revised	O012	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	So Jah Say Dub — King Tubby
+revised	O013	0	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+revised	O013	1	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+revised	O013	2	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+revised	O013	3	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+revised	O014	0	30	5	0	0	0	0	0	1	1	0	0	3	3	3	7	7	0	Return Of Forever — High Contrast
+revised	O014	1	30	5	0	0	0	0	0	1	1	0	0	3	3	3	7	7	0	Return Of Forever — High Contrast
+revised	O014	2	30	5	0	0	0	0	0	1	1	0	0	3	3	3	7	7	0	Return Of Forever — High Contrast
+revised	O014	3	30	5	0	0	0	0	0	1	1	0	0	3	3	3	7	7	0	Return Of Forever — High Contrast
+revised	O015	0	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	Blue Moon of Kentucky — Bill Monroe & his Blue Grass Boys
+revised	O015	1	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	Blue Moon of Kentucky — Bill Monroe & his Blue Grass Boys
+revised	O015	2	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	Blue Moon of Kentucky — Bill Monroe & his Blue Grass Boys
+revised	O015	3	30	6	0	0	1	1	0	1	1	0	0	0	0	0	1	1	0	Blue Moon of Kentucky — Bill Monroe & his Blue Grass Boys
+revised	O016	0	30	5	0	0	1	1	1	0	1	0	0	12	12	13	13	17	0	Enjoy the Silence — Depeche Mode
+revised	O016	1	30	5	0	0	1	1	1	0	1	0	0	12	12	13	13	17	0	Enjoy the Silence — Depeche Mode
+revised	O016	2	30	5	0	0	1	1	1	0	1	0	0	12	12	13	13	17	0	Enjoy the Silence — Depeche Mode
+revised	O016	3	30	5	0	0	1	1	1	0	1	0	0	12	12	13	13	17	0	Enjoy the Silence — Depeche Mode
+revised	O017	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	At The Gallows End — Candlemass
+revised	O017	1	30	5	3	0	0	0	0	1	1	0	0	0	0	0	0	0	0	At The Gallows End — Candlemass
+revised	O017	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	At The Gallows End — Candlemass
+revised	O017	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	At The Gallows End — Candlemass
+revised	O018	0	30	5	0	0	1	1	1	1	1	0	0	1	1	2	4	4	0	Harder, Better, Faster, Stronger — Daft Punk
+revised	O018	1	30	5	0	0	1	1	1	1	1	0	0	1	1	2	4	4	0	Harder, Better, Faster, Stronger — Daft Punk
+revised	O018	2	30	5	0	0	1	1	1	1	1	0	0	1	1	2	4	4	0	Harder, Better, Faster, Stronger — Daft Punk
+revised	O018	3	30	5	0	0	1	1	1	1	1	0	0	1	1	2	4	4	0	Harder, Better, Faster, Stronger — Daft Punk
+revised	O019	0	30	5	0	0	1	1	1	1	1	0	0	11	11	11	7	14	0	Give Up The Funk (Tear The Roof Off The Sucker) — Parliament
+revised	O019	1	30	5	0	0	1	1	1	1	1	0	0	11	11	11	7	14	0	Give Up The Funk (Tear The Roof Off The Sucker) — Parliament
+revised	O019	2	30	5	0	0	1	1	1	1	1	0	0	11	11	11	7	14	0	Give Up The Funk (Tear The Roof Off The Sucker) — Parliament
+revised	O019	3	30	5	0	0	1	1	1	1	1	0	0	11	11	11	7	14	0	Give Up The Funk (Tear The Roof Off The Sucker) — Parliament
+revised	O020	0	30	5	0	1	1	1	1	1	1	0	1	13	14	15	9	15	0	Smells Like Teen Spirit — Nirvana
+revised	O020	1	30	5	0	1	1	1	1	1	1	0	1	13	14	15	9	15	0	Smells Like Teen Spirit — Nirvana
+revised	O020	2	30	5	0	1	1	1	1	1	1	0	1	13	14	15	9	15	0	Smells Like Teen Spirit — Nirvana
+revised	O020	3	30	5	0	1	1	1	1	1	1	0	1	13	14	15	9	15	0	Smells Like Teen Spirit — Nirvana
+revised	O021	0	30	5	0	1	0	1	0	0	1	0	1	0	1	0	1	2	0	Monday Loop — Tomppabeats
+revised	O021	1	30	5	0	1	0	1	0	0	1	0	1	0	1	0	1	2	0	Monday Loop — Tomppabeats
+revised	O021	2	30	5	0	1	0	1	0	0	1	0	1	0	1	0	1	2	0	Monday Loop — Tomppabeats
+revised	O021	3	30	5	12	0	0	0	0	0	0	0	2	0	2	0	1	3	0	With.You — Jinsang
+revised	O022	0	30	5	0	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+revised	O022	1	30	5	0	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+revised	O022	2	30	5	0	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+revised	O022	3	30	5	12	0	0	0	0	0	0	0	2	0	2	0	1	3	0	With.You — Jinsang
+revised	O023	0	30	5	0	1	0	1	0	0	1	0	1	0	1	0	1	2	0	Monday Loop — Tomppabeats
+revised	O023	1	30	5	0	1	0	1	0	0	1	0	1	0	1	0	1	2	0	Monday Loop — Tomppabeats
+revised	O023	2	30	5	0	1	0	1	0	0	1	0	1	0	1	0	1	2	0	Monday Loop — Tomppabeats
+revised	O023	3	30	5	12	0	0	0	0	0	0	0	2	0	2	0	1	3	0	With.You — Jinsang
+revised	O024	0	30	5	0	0	0	0	0	0	0	0	2	0	2	0	1	3	0	With.You — Jinsang
+revised	O024	1	30	5	0	0	0	0	0	0	0	0	2	0	2	0	1	3	0	With.You — Jinsang
+revised	O024	2	30	5	0	0	0	0	0	0	0	0	2	0	2	0	1	3	0	With.You — Jinsang
+revised	O024	3	30	5	10	0	0	0	0	0	0	0	2	0	2	0	1	3	0	With.You — Jinsang
+revised	O025	0	30	5	0	1	0	1	0	1	1	0	3	0	3	0	10	12	0	Monday Loop — Tomppabeats
+revised	O025	1	30	5	0	1	0	1	0	1	1	0	3	0	3	0	10	12	0	Monday Loop — Tomppabeats
+revised	O025	2	30	5	0	1	0	1	0	1	1	0	3	0	3	0	10	12	0	Monday Loop — Tomppabeats
+revised	O025	3	30	5	15	0	0	0	0	1	1	0	3	0	3	0	10	12	0	With.You — Jinsang
+revised	O026	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Only The Winds — Ólafur Arnalds
+revised	O026	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Only The Winds — Ólafur Arnalds
+revised	O026	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Only The Winds — Ólafur Arnalds
+revised	O026	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Only The Winds — Ólafur Arnalds
+revised	O027	0	30	5	0	0	1	1	0	0	1	0	0	1	1	0	0	1	0	Mr. Sandman — The Chordettes
+revised	O027	1	30	5	0	0	1	1	0	0	1	0	0	1	1	0	0	1	0	Mr. Sandman — The Chordettes
+revised	O027	2	30	5	0	0	1	1	0	0	1	0	0	1	1	0	0	1	0	Mr. Sandman — The Chordettes
+revised	O027	3	30	5	0	0	1	1	0	0	1	0	0	1	1	0	0	1	0	Mr. Sandman — The Chordettes
+revised	O028	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	7	7	0	It Had To Be You — Frank Sinatra
+revised	O028	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	7	7	0	It Had To Be You — Frank Sinatra
+revised	O028	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	7	7	0	It Had To Be You — Frank Sinatra
+revised	O028	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	7	7	0	It Had To Be You — Frank Sinatra
+revised	O029	0	30	6	0	0	0	0	0	0	0	0	0	1	1	2	4	5	0	My Feet Keep Dancing (2006 Remaster) — Chic
+revised	O029	1	30	6	0	0	0	0	0	0	0	0	0	1	1	2	4	5	0	My Feet Keep Dancing (2006 Remaster) — Chic
+revised	O029	2	30	6	1	0	0	0	1	0	1	0	0	1	1	1	4	4	0	Dancing Queen — ABBA
+revised	O029	3	30	6	0	0	0	0	0	0	0	0	0	1	1	2	4	5	0	My Feet Keep Dancing (2006 Remaster) — Chic
+revised	O030	0	30	8	0	0	0	0	1	0	1	0	0	2	2	2	3	3	0	The Sound of Silence — Simon & Garfunkel
+revised	O030	1	30	8	0	0	0	0	1	0	1	0	0	1	1	1	2	2	0	The Sound of Silence — Simon & Garfunkel
+revised	O030	2	30	8	0	0	0	0	1	0	1	0	0	1	1	1	2	2	0	The Sound of Silence — Simon & Garfunkel
+revised	O030	3	30	8	0	0	0	0	1	0	1	0	0	1	1	1	2	2	0	The Sound of Silence — Simon & Garfunkel
+revised	O031	0	30	8	0	1	1	1	1	1	1	0	5	14	14	15	13	15	0	Seven Nation Army — The White Stripes
+revised	O031	1	30	8	9	0	1	1	1	0	1	0	7	15	15	15	14	15	0	Bohemian Rhapsody — Queen
+revised	O031	2	30	8	0	1	1	1	1	1	1	0	5	14	14	15	13	15	0	Seven Nation Army — The White Stripes
+revised	O031	3	30	8	0	1	1	1	1	1	1	0	5	14	14	15	13	15	0	Seven Nation Army — The White Stripes
+revised	O032	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Mendelssohn: String Quartet No. 6 in F Minor, Op. 80, MWV R 37: I. Allegro vivace assai — Emerson String Quartet, Felix Mendelssohn
+revised	O032	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Mendelssohn: String Quartet No. 6 in F Minor, Op. 80, MWV R 37: I. Allegro vivace assai — Emerson String Quartet, Felix Mendelssohn
+revised	O032	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Mendelssohn: String Quartet No. 6 in F Minor, Op. 80, MWV R 37: I. Allegro vivace assai — Emerson String Quartet, Felix Mendelssohn
+revised	O032	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Mendelssohn: String Quartet No. 6 in F Minor, Op. 80, MWV R 37: I. Allegro vivace assai — Emerson String Quartet, Felix Mendelssohn
+revised	O033	0	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+revised	O033	1	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+revised	O033	2	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+revised	O033	3	30	5	0	0	1	1	0	0	1	0	2	0	2	0	0	2	0	Hold the Line — Toto
+revised	O034	0	30	5	0	0	1	1	1	1	1	0	0	0	0	0	0	0	0	Born Slippy (Nuxx) — Underworld
+revised	O034	1	30	5	0	0	1	1	1	1	1	0	0	0	0	0	0	0	0	Born Slippy (Nuxx) — Underworld
+revised	O034	2	30	5	0	0	1	1	1	1	1	0	0	0	0	0	0	0	0	Born Slippy (Nuxx) — Underworld
+revised	O034	3	30	5	0	0	1	1	1	1	1	0	0	0	0	0	0	0	0	Born Slippy (Nuxx) — Underworld
+revised	O035	0	30	4	0	0	1	1	1	0	1	0	0	1	1	1	9	9	0	Holiday in Cambodia — Dead Kennedys
+revised	O035	1	30	4	0	0	1	1	1	0	1	0	0	1	1	1	9	9	0	Holiday in Cambodia — Dead Kennedys
+revised	O035	2	30	4	0	0	1	1	1	0	1	0	0	1	1	1	9	9	0	Holiday in Cambodia — Dead Kennedys
+revised	O035	3	30	4	0	0	1	1	1	0	1	0	0	1	1	1	9	9	0	Holiday in Cambodia — Dead Kennedys
+revised	O036	0	30	5	0	0	0	0	0	0	0	0	1	3	4	3	8	9	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O036	1	30	5	0	0	0	0	0	0	0	0	1	3	4	3	8	9	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O036	2	30	5	0	0	0	0	0	0	0	0	1	3	4	3	8	9	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O036	3	30	5	0	0	0	0	0	0	0	0	1	3	4	3	8	9	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O037	0	30	5	3	0	1	1	1	1	1	0	0	8	8	8	8	10	0	Living For The City — Stevie Wonder
+revised	O037	1	30	5	0	0	1	1	1	1	1	0	0	2	2	3	4	5	0	Living For The City — Stevie Wonder
+revised	O037	2	30	5	0	0	1	1	1	1	1	0	0	2	2	3	4	5	0	Living For The City — Stevie Wonder
+revised	O037	3	30	5	0	0	1	1	1	1	1	0	0	2	2	3	4	5	0	Living For The City — Stevie Wonder
+revised	O038	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	2	2	0	Los Angeles — The Midnight
+revised	O038	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	2	2	0	Los Angeles — The Midnight
+revised	O038	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	2	2	0	Los Angeles — The Midnight
+revised	O038	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	2	2	0	Los Angeles — The Midnight
+revised	O039	0	30	5	0	0	1	1	1	1	1	0	0	14	14	14	12	16	0	I Will Always Love You — Dolly Parton
+revised	O039	1	30	5	0	0	1	1	1	1	1	0	0	14	14	14	12	16	0	I Will Always Love You — Dolly Parton
+revised	O039	2	30	5	0	0	1	1	1	1	1	0	0	14	14	14	12	16	0	I Will Always Love You — Dolly Parton
+revised	O039	3	30	5	0	0	1	1	1	1	1	0	0	14	14	14	12	16	0	I Will Always Love You — Dolly Parton
+revised	O040	0	30	5	0	0	1	1	1	1	1	0	2	15	16	17	13	19	0	Wannabe — Spice Girls
+revised	O040	1	30	5	0	0	1	1	1	1	1	0	2	15	16	17	13	19	0	Wannabe — Spice Girls
+revised	O040	2	30	5	6	0	1	1	1	1	1	0	2	15	17	17	13	18	0	Super Trouper — ABBA
+revised	O040	3	30	5	0	0	1	1	1	1	1	0	2	15	16	17	13	19	0	Wannabe — Spice Girls
+revised	O041	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	3	3	0	Where's The Love In The World? — Kerri Chandler
+revised	O041	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	3	3	0	Where's The Love In The World? — Kerri Chandler
+revised	O041	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	3	3	0	Where's The Love In The World? — Kerri Chandler
+revised	O041	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	3	3	0	Where's The Love In The World? — Kerri Chandler
+revised	O042	0	30	5	0	1	1	1	0	1	1	0	7	16	17	0	14	19	0	Thunderstruck — AC/DC
+revised	O042	1	30	5	11	1	1	1	0	1	1	0	5	17	18	0	14	20	0	Thunderstruck — AC/DC
+revised	O042	2	30	5	0	1	1	1	0	1	1	0	7	16	17	0	14	19	0	Thunderstruck — AC/DC
+revised	O042	3	30	5	0	1	1	1	0	1	1	0	7	16	17	0	14	19	0	Thunderstruck — AC/DC
+revised	O043	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Requiem for Dying Mothers, Pt. 2 — Stars of the Lid
+revised	O043	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Requiem for Dying Mothers, Pt. 2 — Stars of the Lid
+revised	O043	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Requiem for Dying Mothers, Pt. 2 — Stars of the Lid
+revised	O043	3	30	5	4	0	0	0	0	0	0	0	0	0	0	0	0	0	0	In the Middle of This Nowhere — Hammock
+revised	O044	0	30	5	0	0	1	1	1	1	1	0	0	10	10	10	12	16	0	Basket Case — Green Day
+revised	O044	1	30	5	0	0	1	1	1	1	1	0	0	10	10	10	12	16	0	Basket Case — Green Day
+revised	O044	2	30	5	0	0	1	1	1	1	1	0	0	10	10	10	12	16	0	Basket Case — Green Day
+revised	O044	3	30	5	0	0	1	1	1	1	1	0	0	10	10	10	12	16	0	Basket Case — Green Day
+revised	O045	0	30	5	0	0	0	0	0	0	0	0	1	0	1	0	3	3	0	Mass Appeal — Gang Starr
+revised	O045	1	30	5	0	0	0	0	0	0	0	0	1	0	1	0	3	3	0	Mass Appeal — Gang Starr
+revised	O045	2	30	5	0	0	0	0	0	0	0	0	1	0	1	0	3	3	0	Mass Appeal — Gang Starr
+revised	O045	3	30	5	0	0	0	0	0	0	0	0	1	0	1	0	3	3	0	Mass Appeal — Gang Starr
+revised	O046	0	30	5	0	0	1	1	1	0	1	0	1	14	14	17	10	17	0	We Will Rock You — Queen
+revised	O046	1	30	5	10	0	1	1	1	0	1	0	1	13	13	16	10	16	0	We Will Rock You — Queen
+revised	O046	2	30	5	0	0	1	1	1	0	1	0	1	14	14	17	10	17	0	We Will Rock You — Queen
+revised	O046	3	30	5	0	0	1	1	1	0	1	0	1	14	14	17	10	17	0	We Will Rock You — Queen
+revised	O047	0	30	5	0	1	1	1	0	1	1	0	4	14	14	0	12	16	0	Sweet Child O' Mine — Guns N' Roses
+revised	O047	1	30	5	8	1	1	1	0	1	1	0	2	14	14	0	11	16	0	Sweet Child O' Mine — Guns N' Roses
+revised	O047	2	30	5	0	1	1	1	0	1	1	0	4	14	14	0	12	16	0	Sweet Child O' Mine — Guns N' Roses
+revised	O047	3	30	5	0	1	1	1	0	1	1	0	4	15	15	0	11	16	0	Back In Black — AC/DC
+revised	O048	0	30	5	0	0	0	0	0	0	0	0	1	0	1	0	5	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O048	1	30	5	0	0	0	0	0	0	0	0	1	0	1	0	5	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O048	2	30	5	0	0	0	0	0	0	0	0	1	0	1	0	5	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O048	3	30	5	0	0	0	0	0	0	0	0	1	0	1	0	5	6	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O049	0	30	5	0	0	1	1	0	1	1	0	0	18	18	0	4	18	0	The Anthem — Good Charlotte
+revised	O049	1	30	5	0	0	1	1	0	1	1	0	0	18	18	0	5	18	0	The Anthem — Good Charlotte
+revised	O049	2	30	5	0	0	1	1	0	1	1	0	0	18	18	0	4	18	0	The Anthem — Good Charlotte
+revised	O049	3	30	5	0	0	1	1	0	1	1	0	0	18	18	0	4	18	0	The Anthem — Good Charlotte
+revised	O050	0	30	5	0	0	1	1	0	1	1	0	0	18	18	0	4	19	0	Be My Lover — La Bouche
+revised	O050	1	30	5	0	0	1	1	0	1	1	0	0	15	15	0	2	16	0	No Limit — 2 Unlimited
+revised	O050	2	30	5	0	0	1	1	0	1	1	0	0	16	16	0	3	17	0	No Limit — 2 Unlimited
+revised	O050	3	30	5	0	0	1	1	0	1	1	0	0	16	16	0	3	17	0	No Limit — 2 Unlimited
+revised	O051	0	30	5	2	0	1	1	1	1	1	0	0	10	10	11	12	14	0	Where Did Our Love Go — The Supremes
+revised	O051	1	30	5	0	0	1	1	1	1	1	0	0	10	10	11	14	15	0	Where Did Our Love Go — The Supremes
+revised	O051	2	30	5	0	0	1	1	1	1	1	0	0	9	9	10	13	15	0	Where Did Our Love Go — The Supremes
+revised	O051	3	30	5	0	0	1	1	1	1	1	0	0	10	10	11	14	15	0	Where Did Our Love Go — The Supremes
+revised	O052	0	30	5	0	0	1	1	1	1	1	0	0	11	11	12	15	17	0	Good Times — Chic
+revised	O052	1	30	5	0	0	1	1	1	1	1	0	0	11	11	12	15	17	0	Good Times — Chic
+revised	O052	2	30	5	4	0	1	1	1	1	1	0	0	13	13	12	13	17	0	Gimme! Gimme! Gimme! (A Man After Midnight) — ABBA
+revised	O052	3	30	5	0	0	1	1	1	1	1	0	0	10	10	11	14	15	0	Good Times — Chic
+revised	O053	0	30	5	0	1	1	1	1	1	1	0	1	2	2	4	2	4	0	Kun For Mig — Medina
+revised	O053	1	30	5	0	1	1	1	1	1	1	0	1	2	2	4	2	4	0	Kun For Mig — Medina
+revised	O053	2	30	5	0	1	1	1	1	1	1	0	1	2	2	4	2	4	0	Kun For Mig — Medina
+revised	O053	3	30	5	0	1	1	1	1	1	1	0	1	2	2	4	2	4	0	Kun For Mig — Medina
+revised	O054	0	30	6	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Tidligt Op — Gilli
+revised	O054	1	30	6	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Tillid — Benny Jamz, Gilli
+revised	O054	2	30	6	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Tillid — Benny Jamz, Gilli
+revised	O054	3	30	6	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Tillid — Benny Jamz, Gilli
+revised	O055	0	30	7	0	0	0	0	0	0	0	0	0	1	1	2	2	2	0	DESPECHÁ — ROSALÍA
+revised	O055	1	30	7	0	0	0	0	0	0	0	0	0	1	1	2	2	2	0	DESPECHÁ — ROSALÍA
+revised	O055	2	30	7	0	0	0	0	0	0	0	0	0	1	1	2	2	2	0	DESPECHÁ — ROSALÍA
+revised	O055	3	30	7	0	0	0	0	0	0	0	0	0	1	1	2	2	2	0	DESPECHÁ — ROSALÍA
+revised	O056	0	30	5	0	0	0	0	0	1	1	0	1	6	7	6	8	9	0	Tous les mêmes — Stromae
+revised	O056	1	30	5	0	0	0	0	0	1	1	0	1	6	7	6	8	9	0	Tous les mêmes — Stromae
+revised	O056	2	30	5	0	0	0	0	0	1	1	0	1	6	7	6	8	9	0	Tous les mêmes — Stromae
+revised	O056	3	30	5	0	0	0	0	0	1	1	0	1	6	7	6	8	9	0	Tous les mêmes — Stromae
+revised	O057	0	30	8	0	0	0	0	1	1	1	0	2	6	7	8	7	8	0	Houdini — Eminem
+revised	O057	1	30	8	0	0	0	0	1	1	1	0	2	6	7	8	7	8	0	Houdini — Eminem
+revised	O057	2	30	8	0	0	0	0	1	1	1	0	2	6	7	8	7	8	0	Houdini — Eminem
+revised	O057	3	30	8	0	0	0	0	1	1	1	0	2	6	7	8	7	8	0	Houdini — Eminem
+revised	O058	0	30	7	0	0	1	1	1	1	1	0	1	6	7	7	7	8	0	Det Bedste Til Mig Og Mine Venner — Gasolin'
+revised	O058	1	30	7	0	0	1	1	1	1	1	0	1	6	7	7	7	8	0	Det Bedste Til Mig Og Mine Venner — Gasolin'
+revised	O058	2	30	7	0	0	1	1	1	1	1	0	1	3	4	4	5	5	0	Det Bedste Til Mig Og Mine Venner — Gasolin'
+revised	O058	3	30	7	0	0	1	1	1	1	1	0	1	5	6	6	6	7	0	Det Bedste Til Mig Og Mine Venner — Gasolin'
+revised	O059	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Se bastasse una canzone — Eros Ramazzotti
+revised	O059	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Se bastasse una canzone — Eros Ramazzotti
+revised	O059	2	30	8	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	BRUTTA STORIA — Emma, Juli
+revised	O059	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Se bastasse una canzone — Eros Ramazzotti
+revised	O060	0	30	5	0	0	1	1	1	0	1	0	0	3	3	3	3	3	0	Svag — Victor Leksell
+revised	O060	1	30	5	0	0	1	1	1	0	1	0	0	3	3	3	3	3	0	Svag — Victor Leksell
+revised	O060	2	30	6	0	0	1	1	1	0	1	0	0	2	2	2	2	2	0	Svag — Victor Leksell
+revised	O060	3	30	5	0	0	1	1	1	0	1	0	0	3	3	3	3	3	0	Svag — Victor Leksell
+revised	O061	0	30	5	0	0	0	0	0	0	0	0	0	4	4	5	5	6	0	The Way The News Goes... — Periphery
+revised	O061	1	30	4	6	0	0	0	0	0	0	0	0	4	4	5	5	6	0	Winter Is Coming — Beyond The Black
+revised	O061	2	30	5	0	0	0	0	0	0	0	0	0	4	4	5	5	6	0	The Way The News Goes... — Periphery
+revised	O061	3	30	4	0	0	0	0	0	0	0	0	0	4	4	5	5	6	0	Winter Is Coming — Beyond The Black
+revised	O062	0	30	5	0	1	1	1	0	1	1	0	7	15	16	0	12	18	0	Thunderstruck — AC/DC
+revised	O062	1	30	5	10	1	1	1	0	1	1	0	7	16	17	0	13	19	0	Thunderstruck — AC/DC
+revised	O062	2	30	5	0	1	1	1	0	1	1	0	7	15	16	0	12	18	0	Thunderstruck — AC/DC
+revised	O062	3	30	5	0	1	1	1	0	1	1	0	7	15	16	0	12	18	0	Thunderstruck — AC/DC
+revised	O063	0	30	5	0	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+revised	O063	1	30	5	0	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+revised	O063	2	30	5	0	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+revised	O063	3	30	5	12	0	0	0	0	0	0	0	2	0	2	0	1	3	0	With.You — Jinsang
+revised	O064	0	30	6	0	0	0	0	0	0	0	0	2	0	2	0	3	4	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O064	1	30	6	0	0	0	0	0	0	0	0	2	0	2	0	3	4	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O064	2	30	6	0	0	0	0	0	0	0	0	2	0	2	0	3	4	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O064	3	30	6	0	0	0	0	0	0	0	0	2	0	2	0	3	4	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	O065	0	30	5	0	0	1	1	1	1	1	0	6	17	18	19	16	19	0	Riders on the Storm — The Doors
+revised	O065	1	30	5	8	0	0	0	0	0	0	0	6	17	19	20	16	20	0	Stairway to Heaven (Remaster) — Led Zeppelin
+revised	O065	2	30	5	0	0	1	1	1	1	1	0	6	17	18	19	16	19	0	Riders on the Storm — The Doors
+revised	O065	3	30	5	0	0	1	1	1	1	1	0	6	17	18	19	16	19	0	Riders on the Storm — The Doors
+revised	O066	0	30	8	0	0	1	1	1	1	1	0	1	15	16	18	16	18	0	Man I Need — Olivia Dean
+revised	O066	1	30	8	0	0	1	1	1	1	1	0	1	15	16	18	16	18	0	Man I Need — Olivia Dean
+revised	O066	2	30	8	6	0	1	1	1	1	1	0	1	14	15	16	14	17	0	La Isla Bonita — Madonna
+revised	O066	3	30	8	0	0	1	1	1	1	1	0	1	15	16	18	16	18	0	Man I Need — Olivia Dean
+revised	O067	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Sandstorms (C2 2011 Version) — Carl Craig
+revised	O067	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Sandstorms (C2 2011 Version) — Carl Craig
+revised	O067	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Sandstorms (C2 2011 Version) — Carl Craig
+revised	O067	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Sandstorms (C2 2011 Version) — Carl Craig
+revised	O068	0	30	5	0	0	0	0	1	0	1	0	0	4	4	4	12	13	0	Misery Business — Paramore
+revised	O068	1	30	5	0	0	0	0	1	0	1	0	0	4	4	4	12	13	0	Misery Business — Paramore
+revised	O068	2	30	5	0	0	0	0	1	0	1	0	0	4	4	4	12	13	0	Misery Business — Paramore
+revised	O068	3	30	5	0	0	0	0	1	0	1	0	0	4	4	4	12	13	0	Misery Business — Paramore
+revised	O069	0	30	5	0	1	1	1	0	1	1	0	5	14	14	0	13	18	0	Thunderstruck — AC/DC
+revised	O069	1	30	5	10	1	1	1	0	1	1	0	6	15	16	0	13	19	0	Thunderstruck — AC/DC
+revised	O069	2	30	5	0	1	1	1	0	1	1	0	5	14	14	0	13	18	0	Thunderstruck — AC/DC
+revised	O069	3	30	5	0	1	1	1	0	1	1	0	5	14	14	0	13	18	0	Thunderstruck — AC/DC
+revised	O070	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	In A Beautiful Place Out In The Country — Boards of Canada
+revised	O070	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	In A Beautiful Place Out In The Country — Boards of Canada
+revised	O070	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	In A Beautiful Place Out In The Country — Boards of Canada
+revised	O070	3	30	5	5	0	0	0	0	1	1	0	0	0	0	0	0	0	0	In A Beautiful Place Out In The Country — Boards of Canada
+revised	O071	0	30	5	0	0	1	1	1	0	1	0	4	19	19	19	19	20	0	We Will Rock You — Queen
+revised	O071	1	30	5	6	0	0	0	0	0	0	0	2	20	20	20	18	20	0	Whole Lotta Love (Remaster) — Led Zeppelin
+revised	O071	2	30	5	0	0	1	1	1	0	1	0	4	18	18	18	18	19	0	We Will Rock You — Queen
+revised	O071	3	30	5	0	0	1	1	1	0	1	0	4	19	19	19	19	20	0	We Will Rock You — Queen
+revised	O072	0	30	6	0	0	0	0	0	0	0	0	1	0	1	0	3	3	0	Giant Steps (2020 Remaster) — John Coltrane
+revised	O072	1	30	6	0	0	0	0	0	0	0	0	1	0	1	0	3	3	0	Giant Steps (2020 Remaster) — John Coltrane
+revised	O072	2	30	6	0	0	0	0	0	0	0	0	1	0	1	0	3	3	0	Giant Steps (2020 Remaster) — John Coltrane
+revised	O072	3	30	6	0	0	0	0	0	0	0	0	1	0	1	0	3	3	0	Giant Steps (2020 Remaster) — John Coltrane
+revised	O073	0	30	5	0	0	0	0	0	0	0	0	3	17	17	0	10	18	0	Immigrant Song (Remaster) — Led Zeppelin
+revised	O073	1	30	5	8	0	0	0	0	0	0	0	3	17	17	0	11	19	0	Immigrant Song (Remaster) — Led Zeppelin
+revised	O073	2	30	5	0	0	0	0	0	0	0	0	3	17	17	0	10	18	0	Immigrant Song (Remaster) — Led Zeppelin
+revised	O073	3	30	5	0	0	0	0	0	0	0	0	3	17	17	0	10	18	0	Immigrant Song (Remaster) — Led Zeppelin
+revised	O074	0	30	5	0	0	0	0	0	0	0	0	0	1	1	1	2	2	0	Protein Valve (Re-Plant) — Robert Hood
+revised	O074	1	30	5	0	0	0	0	0	0	0	0	0	1	1	1	2	2	0	Protein Valve (Re-Plant) — Robert Hood
+revised	O074	2	30	5	0	0	0	0	0	0	0	0	0	1	1	1	2	2	0	Protein Valve (Re-Plant) — Robert Hood
+revised	O074	3	30	5	0	0	0	0	0	0	0	0	0	1	1	1	2	2	0	Protein Valve (Re-Plant) — Robert Hood
+revised	O075	0	30	5	4	0	1	1	1	1	1	0	0	13	13	15	12	17	0	(You Make Me Feel Like) A Natural Woman — Aretha Franklin
+revised	O075	1	30	5	0	0	1	1	1	1	1	0	0	14	14	16	14	19	0	(You Make Me Feel Like) A Natural Woman — Aretha Franklin
+revised	O075	2	30	5	0	0	1	1	1	1	1	0	0	14	14	16	14	19	0	(You Make Me Feel Like) A Natural Woman — Aretha Franklin
+revised	O075	3	30	5	0	0	1	1	1	1	1	0	0	14	14	16	14	19	0	(You Make Me Feel Like) A Natural Woman — Aretha Franklin
+revised	O076	0	30	8	0	0	0	0	0	0	0	0	1	1	1	5	3	5	0	Den Danske Sommer (feat. Birthe Kjær) — Tobias Rahim
+revised	O076	1	30	8	0	0	0	0	0	0	0	0	1	1	1	5	3	5	0	Den Danske Sommer (feat. Birthe Kjær) — Tobias Rahim
+revised	O076	2	30	8	0	0	0	0	0	0	0	0	1	1	1	5	3	5	0	Den Danske Sommer (feat. Birthe Kjær) — Tobias Rahim
+revised	O076	3	30	8	0	0	0	0	0	0	0	0	1	1	1	5	3	5	0	Den Danske Sommer (feat. Birthe Kjær) — Tobias Rahim
+revised	O077	0	30	5	0	0	0	0	0	0	0	0	1	0	1	0	1	2	0	Summer in Rio — saib.
+revised	O077	1	30	5	0	0	0	0	0	0	0	0	1	0	1	0	1	2	0	Summer in Rio — saib.
+revised	O077	2	30	5	0	0	0	0	0	0	0	0	1	0	1	0	1	2	0	Summer in Rio — saib.
+revised	O077	3	30	6	9	1	0	1	0	0	1	0	2	0	2	0	1	3	0	Monday Loop — Tomppabeats
+revised	O078	0	30	5	0	0	1	1	1	1	1	0	2	17	17	18	17	19	0	Let's Dance — David Bowie
+revised	O078	1	30	5	2	0	1	1	1	1	1	0	1	17	17	18	17	19	0	Let's Dance — David Bowie
+revised	O078	2	30	5	0	0	1	1	1	1	1	0	2	17	17	18	17	19	0	Let's Dance — David Bowie
+revised	O078	3	30	5	0	0	1	1	1	1	1	0	2	17	17	18	17	19	0	Let's Dance — David Bowie
+revised	O079	0	30	5	0	0	0	0	0	1	1	0	0	3	3	4	7	7	0	Where's The Love In The World? — Kerri Chandler
+revised	O079	1	30	5	0	0	0	0	0	1	1	0	0	3	3	4	7	7	0	Where's The Love In The World? — Kerri Chandler
+revised	O079	2	30	5	0	0	0	0	0	1	1	0	0	3	3	4	7	7	0	Where's The Love In The World? — Kerri Chandler
+revised	O079	3	30	5	0	0	0	0	0	1	1	0	0	3	3	4	7	7	0	Where's The Love In The World? — Kerri Chandler
+revised	O080	0	30	5	0	0	0	0	0	0	0	0	3	17	17	0	10	18	0	Immigrant Song (Remaster) — Led Zeppelin
+revised	O080	1	30	5	8	0	0	0	0	0	0	0	3	17	17	0	11	19	0	Immigrant Song (Remaster) — Led Zeppelin
+revised	O080	2	30	5	0	0	0	0	0	0	0	0	3	17	17	0	10	18	0	Immigrant Song (Remaster) — Led Zeppelin
+revised	O080	3	30	5	0	0	0	0	0	0	0	0	3	17	17	0	10	18	0	Immigrant Song (Remaster) — Led Zeppelin
+revised	F001	0	30	8	0	0	1	1	0	1	1	0	0	0	0	0	0	0	0	Blue Moon of Kentucky — Bill Monroe & his Blue Grass Boys
+revised	F001	1	30	8	0	0	1	1	0	1	1	0	0	0	0	0	0	0	0	Blue Moon of Kentucky — Bill Monroe & his Blue Grass Boys
+revised	F001	2	30	6	0	0	1	1	0	1	1	0	0	0	0	0	0	0	0	Blue Moon of Kentucky — Bill Monroe & his Blue Grass Boys
+revised	F001	3	30	8	0	0	1	1	0	1	1	0	0	0	0	0	0	0	0	Blue Moon of Kentucky — Bill Monroe & his Blue Grass Boys
+revised	F002	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	3	3	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	F002	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	F002	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	F002	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	So What (feat. John Coltrane, Cannonball Adderley & Bill Evans) — Miles Davis
+revised	F003	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Dear Old Stockholm — John Coltrane
+revised	F003	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Dear Old Stockholm — John Coltrane
+revised	F003	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Dear Old Stockholm — John Coltrane
+revised	F003	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	1	1	0	Dear Old Stockholm — John Coltrane
+revised	F004	0	30	5	0	0	1	1	0	0	1	0	0	3	3	0	7	8	0	Through The Fire And Flames — DragonForce
+revised	F004	1	30	5	0	0	1	1	0	0	1	0	0	3	3	0	7	8	0	Through The Fire And Flames — DragonForce
+revised	F004	2	30	5	0	0	1	1	0	0	1	0	0	3	3	0	7	8	0	Through The Fire And Flames — DragonForce
+revised	F004	3	30	5	0	0	1	1	0	0	1	0	0	3	3	0	7	8	0	Through The Fire And Flames — DragonForce
+revised	F005	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Requiem for Dying Mothers, Pt. 2 — Stars of the Lid
+revised	F005	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Requiem for Dying Mothers, Pt. 2 — Stars of the Lid
+revised	F005	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Requiem for Dying Mothers, Pt. 2 — Stars of the Lid
+revised	F005	3	30	5	4	0	0	0	0	0	0	0	0	0	0	0	0	0	0	In the Middle of This Nowhere — Hammock
+revised	F006	0	30	5	0	0	0	0	0	1	1	0	0	0	0	0	13	13	0	God Save The Queen — Sex Pistols
+revised	F006	1	30	5	0	0	0	0	0	1	1	0	0	0	0	0	13	13	0	God Save The Queen — Sex Pistols
+revised	F006	2	30	5	0	0	0	0	0	1	1	0	0	0	0	0	13	13	0	God Save The Queen — Sex Pistols
+revised	F006	3	30	5	0	0	0	0	0	1	1	0	0	0	0	0	13	13	0	God Save The Queen — Sex Pistols
+revised	F007	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Dust of the Saturn — Dynatron
+revised	F007	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Dust of the Saturn — Dynatron
+revised	F007	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Dust of the Saturn — Dynatron
+revised	F007	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Dust of the Saturn — Dynatron
+revised	F008	0	30	5	0	0	1	1	0	0	1	0	0	0	0	0	7	7	0	Lyin' Eyes — Eagles
+revised	F008	1	30	5	0	0	1	1	0	0	1	0	0	0	0	0	7	7	0	Lyin' Eyes — Eagles
+revised	F008	2	30	5	0	0	1	1	0	0	1	0	0	0	0	0	7	7	0	Lyin' Eyes — Eagles
+revised	F008	3	30	5	0	0	1	1	0	0	1	0	0	0	0	0	7	7	0	Lyin' Eyes — Eagles
+revised	F009	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Superman (feat. Bucie) — Black Coffee
+revised	F009	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Superman (feat. Bucie) — Black Coffee
+revised	F009	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Superman (feat. Bucie) — Black Coffee
+revised	F009	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Superman (feat. Bucie) — Black Coffee
+revised	F010	0	30	5	0	0	0	0	0	1	1	0	3	1	4	1	2	5	0	In A Beautiful Place Out In The Country — Boards of Canada
+revised	F010	1	30	5	0	0	0	0	0	1	1	0	3	1	4	1	2	5	0	In A Beautiful Place Out In The Country — Boards of Canada
+revised	F010	2	30	7	0	0	0	0	0	1	1	0	4	1	5	1	2	6	0	In A Beautiful Place Out In The Country — Boards of Canada
+revised	F010	3	30	5	3	0	0	0	0	1	1	0	3	1	4	1	2	5	0	In A Beautiful Place Out In The Country — Boards of Canada
+revised	F011	0	30	5	0	0	1	1	0	1	1	0	0	1	1	0	4	5	0	Greyhound — Swedish House Mafia
+revised	F011	1	30	5	0	0	1	1	0	1	1	0	0	1	1	0	4	5	0	Greyhound — Swedish House Mafia
+revised	F011	2	30	5	0	0	1	1	0	1	1	0	0	1	1	0	4	5	0	Greyhound — Swedish House Mafia
+revised	F011	3	30	5	0	0	1	1	0	1	1	0	0	1	1	0	4	5	0	Greyhound — Swedish House Mafia
+revised	F012	0	30	5	0	0	0	0	0	1	1	0	0	2	2	2	3	4	0	Master of None — Beach House
+revised	F012	1	30	5	0	0	0	0	0	1	1	0	0	2	2	2	3	4	0	Master of None — Beach House
+revised	F012	2	30	5	0	0	0	0	0	1	1	0	0	2	2	2	3	4	0	Master of None — Beach House
+revised	F012	3	30	5	0	0	0	0	0	1	1	0	0	2	2	2	1	2	0	Master of None — Beach House
+revised	F013	0	30	6	0	0	1	1	0	0	1	0	0	0	0	0	0	0	0	Rapper's Delight — The Sugarhill Gang
+revised	F013	1	30	6	0	0	1	1	0	0	1	0	0	0	0	0	0	0	0	Rapper's Delight — The Sugarhill Gang
+revised	F013	2	30	6	0	0	1	1	0	0	1	0	0	0	0	0	0	0	0	Rapper's Delight — The Sugarhill Gang
+revised	F013	3	30	6	0	0	1	1	0	0	1	0	0	0	0	0	0	0	0	Rapper's Delight — The Sugarhill Gang
+revised	F014	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	This Woman's Work (2021 Remaster) — Maxwell
+revised	F014	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	This Woman's Work (2021 Remaster) — Maxwell
+revised	F014	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	This Woman's Work (2021 Remaster) — Maxwell
+revised	F014	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	4	4	0	This Woman's Work (2021 Remaster) — Maxwell
+revised	F015	0	30	5	0	0	1	1	0	1	1	0	0	9	9	0	4	12	0	Chop Suey! — System Of A Down
+revised	F015	1	30	5	0	0	1	1	0	1	1	0	0	9	9	0	4	12	0	Chop Suey! — System Of A Down
+revised	F015	2	30	5	0	0	1	1	0	1	1	0	0	9	9	0	4	12	0	Chop Suey! — System Of A Down
+revised	F015	3	30	5	0	0	1	1	0	1	1	0	0	9	9	0	4	12	0	Chop Suey! — System Of A Down
+revised	F016	0	30	5	0	0	1	1	0	1	1	0	0	0	0	0	3	3	0	Charlie Brown — Benito Di Paula
+revised	F016	1	30	5	0	0	1	1	0	1	1	0	0	0	0	0	3	3	0	Charlie Brown — Benito Di Paula
+revised	F016	2	30	5	0	0	1	1	0	1	1	0	0	0	0	0	3	3	0	Charlie Brown — Benito Di Paula
+revised	F016	3	30	5	0	0	1	1	0	1	1	0	0	0	0	0	3	3	0	Charlie Brown — Benito Di Paula
+revised	F017	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Cantaloop (Flip Fantasia) (feat. Rahsaan & Gerard Presencer) — Us3
+revised	F017	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Cantaloop (Flip Fantasia) (feat. Rahsaan & Gerard Presencer) — Us3
+revised	F017	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	Cantaloop (Flip Fantasia) (feat. Rahsaan & Gerard Presencer) — Us3
+revised	F017	3	30	5	3	0	0	0	0	1	1	0	0	0	0	0	0	0	0	N.Y. State of Mind — Nas
+revised	F018	0	30	5	0	0	1	1	0	1	1	0	0	0	0	0	5	5	0	Virtual Insanity — Jamiroquai
+revised	F018	1	30	5	0	0	1	1	0	1	1	0	0	0	0	0	5	5	0	Virtual Insanity — Jamiroquai
+revised	F018	2	30	5	0	0	1	1	0	1	1	0	0	0	0	0	5	5	0	Virtual Insanity — Jamiroquai
+revised	F018	3	30	5	0	0	1	1	0	1	1	0	0	0	0	0	5	5	0	Virtual Insanity — Jamiroquai
+revised	F019	0	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Longing / Love — George Winston
+revised	F019	1	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Longing / Love — George Winston
+revised	F019	2	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Longing / Love — George Winston
+revised	F019	3	30	5	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	Longing / Love — George Winston
+revised	F020	0	30	7	0	0	1	1	1	1	1	0	0	8	8	7	10	12	0	Get Down On It — Kool & The Gang
+revised	F020	1	30	6	0	0	1	1	1	0	1	0	0	10	10	10	14	16	0	Rasputin — Boney M.
+revised	F020	2	30	6	0	0	1	1	1	0	1	0	0	10	10	10	14	16	0	Rasputin — Boney M.
+revised	F020	3	30	6	0	0	1	1	1	0	1	0	0	10	10	10	14	16	0	Rasputin — Boney M.
+revised	L001	0	30	8	0															Everywhere — Fleetwood Mac
+revised	L001	1	30	8	1															Don't Stop Me Now (Digital Remaster) — Queen
+revised	L001	2	30	7	6															Cheap Thrills (Official Lyric Video) (feat. Sean Paul) — Sia
+revised	L001	3	30	8	0															Cheap Thrills (Official Lyric Video) (feat. Sean Paul) — Sia
+revised	L002	0	30	7	0															cardigan — Taylor Swift
+revised	L002	1	30	7	0															A Thousand Years — Christina Perri
+revised	L002	2	30	7	4															when the party's over — Billie Eilish
+revised	L002	3	30	6	2															slumpin — Jinsang
+revised	L003	0	30	7	0															Hello (Official Music Video) — Adele
+revised	L003	1	30	6	0															Another Love (Radio Edit) — Tom Odell
+revised	L003	2	30	6	2															when the party's over — Billie Eilish
+revised	L003	3	30	7	0															Hello (Official Music Video) — Adele
+revised	L004	0	30	7	0															Dynamite — Taio Cruz
+revised	L004	1	30	7	0															Dynamite — Taio Cruz
+revised	L004	2	30	8	2															Shake It Off — Taylor Swift
+revised	L004	3	30	7	0															Dynamite — Taio Cruz
+revised	L005	0	30	8	0															Congratulations (Official Music Video) (feat. Quavo) — Post Malone
+revised	L005	1	30	5	9															Welcome To The Jungle — Guns N' Roses
+revised	L005	2	30	7	0															Makeba (Ian Asher Remix) — Jain
+revised	L005	3	30	8	0															Makeba (Ian Asher Remix) — Jain
+revised	L006	0	30	8	0															A Kiss To Build A Dream On — Louis Armstrong
+revised	L006	1	30	8	0															On the Sunny Side of the Street — Peggy Lee
+revised	L006	2	30	8	2															On the Sunny Side of the Street — Peggy Lee
+revised	L006	3	30	8	0															So What (Audio) (Official Audio) — Miles Davis
+revised	L007	0	30	7	2															I'd Rather Go Blind — Etta James
+revised	L007	1	30	7	1															Sweet Child O' Mine — Guns N' Roses
+revised	L007	2	30	7	1															BIRDS OF A FEATHER — Billie Eilish
+revised	L007	3	30	7	0															Take My Breath Away (Love Theme from "Top Gun") — Berlin
+revised	L008	0	30	6	0															Seven Nation Army (Live) — The White Stripes
+revised	L008	1	30	7	3															Bohemian Rhapsody — Queen
+revised	L008	2	30	8	1															Mr. Jones — Counting Crows
+revised	L008	3	30	7	0															Down Under — Men At Work
+revised	L009	0	30	7	0															Dreams (2004 Remaster) — Fleetwood Mac
+revised	L009	1	30	7	6															Bohemian Rhapsody — Queen
+revised	L009	2	30	7	2															Dancing Queen — ABBA
+revised	L009	3	30	7	0															Heart Of Glass — Blondie
+revised	L010	0	30	7	0															Billie Jean — Michael Jackson
+revised	L010	1	30	8	6															Sweet Child O' Mine — Guns N' Roses
+revised	L010	2	30	8	3															Into the Groove — Madonna
+revised	L010	3	30	8	0															Forever Young — Alphaville
+revised	L011	0	30	8	0															I Will Always Love You — Whitney Houston
+revised	L011	1	30	7	4															Wonderwall — Oasis
+revised	L011	2	30	8	1															Wonderwall — Oasis
+revised	L011	3	30	8	0															Man! I Feel Like A Woman! (Official Music Video) — Shania Twain
+revised	L012	0	30	7	0															Say It Right — Nelly Furtado
+revised	L012	1	30	8	0															Bring Me To Life — Evanescence
+revised	L012	2	30	8	2															Hung Up (SDP Extended Vocal) — Madonna
+revised	L012	3	30	8	0															Bring Me To Life — Evanescence
+revised	L013	0	30	8	0															Superstition — Stevie Wonder
+revised	L013	1	30	7	1															Stairway To Heaven - Remaster (Visualizer) — Led Zeppelin
+revised	L013	2	30	7	0															Take Me Home, Country Roads (Official Audio) — John Denver
+revised	L013	3	30	7	0															(Where Do I Begin) Love Story — Andy Williams
+revised	L014	0	30	7	0															I Wanna Dance With Somebody (Official 4K Video) — Whitney Houston
+revised	L014	1	30	8	2															Sweet Child O' Mine — Guns N' Roses
+revised	L014	2	30	7	2															Open Your Heart — Madonna
+revised	L014	3	30	8	0															I Wanna Dance With Somebody (Official 4K Video) — Whitney Houston
+revised	L015	0	30	5	0															Always Be My Baby (Official Music Video) — Mariah Carey
+revised	L015	1	30	7	0															Missing (Todd Terry Remix) [Official Music Video] — Everything But The Girl, Todd Terry
+revised	L015	2	30	8	0															Missing (Todd Terry Remix) [Official Music Video] — Everything But The Girl, Todd Terry
+revised	L015	3	30	7	0															Missing (Todd Terry Remix) [Official Music Video] — Everything But The Girl, Todd Terry
+revised	L016	0	30	6	0															Behind These Hazel Eyes (Official Video) — Kelly Clarkson
+revised	L016	1	30	7	0															Feel Good Inc. — Gorillaz
+revised	L016	2	30	7	0															Feel Good Inc. — Gorillaz
+revised	L016	3	30	7	0															Feel Good Inc. — Gorillaz
+revised	L017	0	30	8	0															Hello (Official Music Video) — Adele
+revised	L017	1	30	8	0															Closer (feat. Halsey) — The Chainsmokers
+revised	L017	2	30	7	3															Side To Side (Official Video) (feat. Nicki Minaj) — Ariana Grande ft. Nicki Minaj
+revised	L017	3	30	7	0															Closer (feat. Halsey) — The Chainsmokers
+revised	L018	0	30	7	0															Man I Need — Olivia Dean
+revised	L018	1	30	7	0															Man I Need — Olivia Dean
+revised	L018	2	30	6	6															The Fate of Ophelia — Taylor Swift
+revised	L018	3	30	6	0															The Fate of Ophelia — Taylor Swift
+revised	L019	0	30	7	0															Man I Need — Olivia Dean
+revised	L019	1	30	7	0															Man I Need — Olivia Dean
+revised	L019	2	30	6	6															The Fate of Ophelia — Taylor Swift
+revised	L019	3	30	6	0															The Fate of Ophelia — Taylor Swift
+revised	L020	0	30	7	0															All I Want for Christmas Is You (Make My Wish Come True Edition) — Mariah Carey
+revised	L020	1	30	8	1															Here Comes Santa Claus (Right Down Santa Claus Lane) (Lyric Video) — Gene Autry
+revised	L020	2	30	7	3															Santa Tell Me — Ariana Grande
+revised	L020	3	30	8	0															Santa Baby — Eartha Kitt
+revised	P001	0	30	7	0															Dive In - Lofi — Less Gravity, Midsummer Dream
+revised	P001	1	30	7	0															Dive In - Lofi — Less Gravity, Midsummer Dream
+revised	P001	2	30	7	0															Dive In - Lofi — Less Gravity, Midsummer Dream
+revised	P001	3	30	7	0															Dive In - Lofi — Less Gravity, Midsummer Dream
+revised	P002	0	30	6	0															Love Me Not — Ravyn Lenae
+revised	P002	1	30	6	2															Immigrant Song (Remaster) — Led Zeppelin
+revised	P002	2	30	7	0															Sultans Of Swing (Live At Hammersmith Odeon, London/1983) — Dire Straits
+revised	P002	3	30	8	0															Borderline — Tame Impala
+revised	P003	0	30	8	0															Don't Stop The Music — Rihanna
+revised	P003	1	30	8	0															I Want It That Way — Backstreet Boys
+revised	P003	2	30	8	0															Without Me — Eminem
+revised	P003	3	30	8	0															Without Me — Eminem
+revised	P004	0	30	7	0															Dreams (2004 Remaster) — Fleetwood Mac
+revised	P004	1	30	7	0															Let Her Go — Passenger
+revised	P004	2	30	7	3															cardigan — Taylor Swift
+revised	P004	3	30	6	0															Runaway — AURORA
+revised	P005	0	30	8	0															Dreams (2004 Remaster) — Fleetwood Mac
+revised	P005	1	30	7	7															Thunderstruck — AC/DC
+revised	P005	2	30	8	0															Hotel California — Eagles
+revised	P005	3	30	7	0															Take On Me — a-ha
+revised	P006	0	30	7	0															Sunflower (Spider-Man: Into the Spider-Verse) — Post Malone, Swae Lee
+revised	P006	1	30	6	0															Sunflower (Spider-Man: Into the Spider-Verse) — Post Malone, Swae Lee
+revised	P006	2	30	7	0															Sunflower (Spider-Man: Into the Spider-Verse) — Post Malone, Swae Lee
+revised	P006	3	30	7	0															Sunflower (Spider-Man: Into the Spider-Verse) — Post Malone, Swae Lee

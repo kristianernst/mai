@@ -1,0 +1,11 @@
+--- a/research/dj/CONTRACT.swift
++++ b/research/dj/CONTRACT.swift
+@@ -32,6 +32,8 @@
+ struct Judgement: Sendable, Equatable {
+     var value: Double
+     var certainty: Double
++    /// The release, artist and playlist are context. Only the song itself can veto a filing.
++    var isRecording = true
+ }
+ 
+ protocol SongEar: Sendable {

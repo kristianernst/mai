@@ -1,0 +1,4 @@
+4 intervals 0 edits: unique best, unique correct /50, median ms 0 0 4.18
+4 intervals 2 edits: unique best, unique correct /50, median ms 0 0 4.22
+10 intervals 0 edits: unique best, unique correct /50, median ms 50 50 4.12
+10 intervals 2 edits: unique best, unique correct /50, median ms 48 46 4.11

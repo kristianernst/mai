@@ -1,0 +1,14 @@
+Shared app with the queue fix
+builds (38 s)
+925 tests, all right (167 s)
+the bridge isn't set up here, so its tests were left out
+
+All-agent candidate, Pi replay
+builds (21 s)
+1 tests, all right (8 s)
+
+All-agent candidate, full suite
+builds (2 s)
+919 tests, all right (121 s)
+the bridge isn't set up here, so its tests were left out
+

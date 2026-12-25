@@ -8,6 +8,29 @@ final class LyricsServiceTests: XCTestCase {
         super.tearDown()
     }
 
+    func testCacheIsScopedToProviderAndClearsWithSession() async {
+        let lock = NSLock()
+        nonisolated(unsafe) var reads = 0
+        MockURLProtocol.handler = { request in
+            let count = lock.withLock { reads += 1; return reads }
+            let json = #"{"instrumental":false,"plainLyrics":"line \#(count)"}"#
+            return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
+        }
+        let service = LyricsService(session: MockURLProtocol.makeSession())
+        let first = Track.fixture(id: "shared", provider: .youtubeMusic)
+        let second = Track.fixture(id: "shared", provider: .spotify)
+        let one = await service.lyrics(for: first)
+        let replay = await service.lyrics(for: first)
+        let two = await service.lyrics(for: second)
+        await service.clearCache()
+        let three = await service.lyrics(for: first)
+        XCTAssertEqual(one.plainLines, ["line 1"])
+        XCTAssertEqual(one, replay)
+        XCTAssertEqual(two.plainLines, ["line 2"])
+        XCTAssertEqual(three.plainLines, ["line 3"])
+        XCTAssertNil(URLSession.maiMedia.configuration.urlCache)
+    }
+
     func testParseLRCSupportsCentisecondsMillisecondsAndMultiTimestamps() {
         let raw = """
         [ar:Daft Punk]

@@ -1,0 +1,13 @@
+--- a/Mai/Core/Songs/StyleBook.swift
++++ b/Mai/Core/Songs/StyleBook.swift
+@@ -10,7 +10,9 @@
+         var families = [Set<Int>]()
+ 
+         init() {
+-            for line in StyleData.rows.split(separator: "\n") {
++            // Append to keep the style numbers in the offline song table stable.
++            let newBeat = "new beat|electronic|ebm,acid house|electronic!|newbeat|Confetti's\tA Split-Second\tAmnesia\tTragic Error\tNux Nemo"
++            for line in (StyleData.rows + "\n" + newBeat).split(separator: "\n") {
+                 let fields = line.split(separator: "|", omittingEmptySubsequences: false)
+                 func list(_ i: Int, by separator: Character = ",") -> [String] {
+                     fields[i].split(separator: separator).map(String.init)

@@ -1,0 +1,368 @@
+# name|parents|near, closest first|traits (! is defining)|other names in requests|additional source terms
+rock||indie rock,pop rock||rockmusik|
+hard rock|rock|glam metal,heavy metal,arena rock|intense!|hardrock,hård rock,hårdrock,hårdt rock,tung rock|
+classic rock|rock|arena rock,hard rock,folk rock||klassisk rock,rockklassikere,rock classics|
+arena rock|rock|hard rock,classic rock|intense|stadionrock,stadium rock|
+album oriented rock|rock|arena rock,soft rock||aor|
+blues rock|rock,blues|southern rock,roots rock||bluesrock|
+southern rock|rock|blues rock,country rock||sydstatsrock,sydstats rock|
+roots rock|rock|folk rock,country rock||rootsrock|
+folk rock|rock,folk|roots rock,indie folk|acoustic|folkrock,folkerock|
+country rock|rock,country|southern rock,roots rock||countryrock|
+soft rock|rock|yacht rock,pop rock|gentle|blød rock,stille rock|
+yacht rock|soft rock|album oriented rock,sophisti pop|gentle|yachtrock,west coast rock|
+heartland rock|rock|roots rock,classic rock||
+pop rock|rock,pop|power pop,soft rock||poprock,rockpop|
+power pop|pop rock|pop punk,indie pop|intense|powerpop|
+rock and roll|rock|rockabilly,beat music||rock n roll,rock roll,rocknroll,rock og rul,rock'n'roll|
+rockabilly|rock and roll|psychobilly,country rock|fast||
+psychobilly|rockabilly,punk|horror punk|fast||
+surf rock|rock|rock and roll,instrumental rock||surfmusik,surf music|surf
+instrumental rock|rock|post rock|instrumental!|instrumentalrock|
+progressive rock|rock|art rock,symphonic rock,progressive metal||prog,progrock,prog rock,progressiv rock|
+symphonic rock|rock|progressive rock||symfonisk rock|
+psychedelic rock|rock|acid rock,space rock||psych rock,psykedelisk rock|
+acid rock|psychedelic rock|stoner rock||
+space rock|psychedelic rock|progressive rock||
+art rock|rock|progressive rock,art pop||kunstrock|
+krautrock|rock|space rock,experimental rock||
+experimental rock|rock|art rock,noise rock||eksperimenterende rock|
+electronic rock|rock,electronic|industrial rock,synth pop||elektronisk rock|
+glam rock|rock|glam metal,power pop||glamrock|glam
+garage rock|rock|garage punk,indie rock||garagerock|
+stoner rock|rock|doom metal,acid rock|intense|stoner|
+alternative rock|rock|indie rock,grunge||alt rock,alternativ rock,alternative|
+grunge|alternative rock|post grunge,sludge metal|intense||
+post grunge|alternative rock|grunge||
+indie||indie rock,indie pop|||independent music
+indie rock|rock,indie|alternative rock,garage rock||indierock|
+post rock|rock|instrumental rock,shoegaze|instrumental|postrock|
+math rock|rock|post rock||
+noise rock|rock|noise,experimental rock|intense||
+shoegaze|alternative rock|dream pop,noise pop||shoegazing|
+britpop|alternative rock,pop|indie rock,indie pop||brit pop|
+funk rock|rock,funk|funk metal||
+rap rock|rock,hip hop|rap metal||
+gothic rock|rock|darkwave,post punk||goth rock,goth,gotisk rock|
+industrial rock|rock,industrial|industrial metal||
+beat music|rock|rock and roll||beatmusik|beat
+pub rock|rock|rock and roll||
+j rock|rock|j pop||jrock,japansk rock|japanese rock
+punk|rock|punk rock,post punk|intense|punkmusik|
+punk rock|punk|garage punk,pop punk|intense|punkrock|
+pop punk|punk,pop|emo,power pop|fast|poppunk|
+post punk|rock|new wave,gothic rock||postpunk|
+hardcore punk|punk|metalcore,post hardcore|fast!,intense!|hardcorepunk|
+post hardcore|rock|emo,hardcore punk|intense|posthardcore|
+garage punk|punk|garage rock|intense||
+skate punk|punk|pop punk|fast||
+ska punk|punk,ska|skate punk|fast|skapunk|
+horror punk|punk|psychobilly||
+emo|rock|post hardcore,pop punk||emopunk|
+metal||heavy metal,hard rock|intense|metal musik,metalmusik,metalrock,metal rock|
+heavy metal|metal|hard rock,power metal|intense|heavymetal,heavyrock,heavy rock|heavy metal music,traditional heavy metal
+thrash metal|metal|speed metal,death metal|fast!,intense!|thrash,thrashmetal,trash metal|
+speed metal|metal|thrash metal,power metal|fast!,intense!|speedmetal|
+glam metal|metal|hard rock,glam rock|intense|hair metal,pop metal|
+black metal|metal|death metal|intense!|blackmetal,sort metal|
+death metal|metal|melodic death metal,thrash metal|intense!|deathmetal,dødsmetal,døds metal|
+melodic death metal|death metal|metalcore|intense!|melodeath,melodisk dødsmetal|
+technical death metal|death metal|progressive metal|intense!|tech death|
+doom metal|metal|sludge metal,stoner rock|slow!,intense|doommetal|
+sludge metal|metal|doom metal,grunge|intense!|sludge|
+power metal|metal|symphonic metal,speed metal|fast,intense|powermetal|
+symphonic metal|metal|power metal,gothic metal|intense|symfonisk metal|
+gothic metal|metal|symphonic metal,doom metal||goth metal|
+progressive metal|metal|progressive rock,power metal|intense|prog metal,progressiv metal|
+groove metal|metal|thrash metal|intense!||
+folk metal|metal|viking metal|intense|folkemetal|
+viking metal|metal|folk metal,black metal|intense|vikingemetal|
+alternative metal|metal|nu metal|intense|alt metal|
+nu metal|metal|rap metal,alternative metal|intense|numetal,new metal|
+rap metal|metal,hip hop|rap rock,nu metal|intense||
+funk metal|metal|funk rock,alternative metal|intense||
+industrial metal|metal,industrial|industrial rock|intense!||
+metalcore|metal|hardcore punk,deathcore|intense!|metal core|
+deathcore|metal|death metal,metalcore|intense!||
+grindcore|metal,hardcore punk|death metal|fast!,intense!||
+pop||dance pop,pop rock|vocal|popmusik,pop musik|pop music,popular music
+dance pop|pop,dance|electropop,europop|vocal|dancepop,dansepop|
+electropop|pop,electronic|synth pop,dance pop|electronic|elektropop,electro pop|
+synth pop|pop,electronic|new wave,electropop|electronic!|synthpop,syntpop,synthesizer pop|
+indie pop|indie,pop|dream pop,alternative pop||indiepop|
+alternative pop|pop|indie pop,art pop||alt pop,alternativ pop|
+dream pop|pop|shoegaze,indie pop|gentle|dreampop,drømmepop|
+noise pop|pop|shoegaze||
+jangle pop|pop|indie pop||
+art pop|pop|baroque pop,art rock||
+baroque pop|pop|chamber pop,art pop||
+chamber pop|pop|baroque pop,indie pop||
+psychedelic pop|pop|psychedelic rock||psykedelisk pop|
+sunshine pop|pop|baroque pop||
+sophisti pop|pop|yacht rock,synth pop||
+folk pop|pop,folk|indie folk||folkepop|
+country pop|country,pop|folk pop||countrypop|
+teen pop|pop|dance pop|vocal||
+bubblegum pop|pop|teen pop||bubblegum|bubblegum music
+hyperpop|pop,electronic|electropop|electronic!|hyper pop|
+traditional pop|pop|vocal jazz|vocal|traditionel pop|
+adult contemporary|pop|soft rock|||adult contemporary music
+europop|pop|eurodance||euro pop|
+k pop|pop|j pop|vocal|kpop,koreansk pop,korean pop|
+j pop|pop|k pop,city pop||jpop,japansk pop,japanese pop|
+city pop|pop|j pop,disco||citypop,japanese city pop|
+mandopop|pop|cantopop||mandarin pop|
+cantopop|pop|mandopop||cantonese pop|
+french pop|pop|chanson||fransk pop|
+schlager|pop|europop|vocal|slager,slagere|schlager music
+ballad||soft rock|slow,vocal|ballads,ballade,ballader,slow ballads|sentimental ballad
+new wave|rock,pop|post punk,synth pop||newwave|
+darkwave|electronic|gothic rock,new wave||dark wave|
+r&b||soul,neo soul|vocal|r and b,rnb,r n b,rhythm and blues,rytme og blues,r og b|contemporary r&b,rhythm & blues,rnb/swing
+alternative r&b|r&b|neo soul||alternative rnb,alt rnb,alternativ rnb|
+new jack swing|r&b|hip hop soul||
+hip hop soul|r&b,soul|neo soul||
+soul||r&b,funk|vocal|soulmusik|
+neo soul|soul,r&b|alternative r&b,jazz funk||neosoul|
+blue eyed soul|soul|soft rock||
+psychedelic soul|soul|funk||
+soul blues|soul,blues|r&b||
+doo wop|r&b|traditional pop|vocal!|doowop|
+gospel||soul|vocal!|gospelmusik,gospelsange|gospel music
+funk||soul,disco||funkmusik|
+p funk|funk|psychedelic soul||pfunk|p.funk
+boogie|funk,disco|post disco||
+disco|dance|funk,nu disco||disko,discomusik,diskomusik|
+nu disco|disco,electronic|french house|electronic|nudisco,new disco|
+post disco|disco|boogie||
+italo disco|disco|synth pop,euro disco||italodisco|
+euro disco|disco|italo disco||eurodisco|
+hi nrg|disco|eurodance|fast|high energy disco|
+hip hop||r&b|vocal|hiphop,rap,rapmusik,rap musik,hip hop musik|rapping
+boom bap|hip hop|old school hip hop,jazz rap|vocal|boombap,boom bap rap|
+old school hip hop|hip hop|boom bap||oldschool hiphop,old school rap,old school hiphop,oldschool rap|
+jazz rap|hip hop|boom bap,conscious hip hop|vocal|jazz hip hop|
+instrumental hip hop|hip hop|lo-fi,chillhop|instrumental!|instrumental hiphop,instrumental rap,hip hop beats,hiphop beats|
+lo-fi|instrumental hip hop|chillhop,ambient hip hop|instrumental!,gentle,slow|lofi,lo fi,lofi beats,lo fi beats,lofi hip hop,lo fi hip hop,lofi hiphop,lo fi hiphop,lofi study beats,study beats,lofi musik|
+chillhop|instrumental hip hop|lo-fi,jazzhop|instrumental!,gentle|chill hop,chill beats,chillhop beats|
+jazzhop|instrumental hip hop|chillhop,jazz rap|instrumental,gentle|jazz hop,jazzy beats|
+ambient hip hop|instrumental hip hop|lo-fi|instrumental,gentle||
+alternative hip hop|hip hop|conscious hip hop||alternative rap,alternativ hiphop|
+conscious hip hop|hip hop|jazz rap,political hip hop|vocal|conscious rap|conscious
+political hip hop|hip hop|conscious hip hop|vocal|politisk rap|
+hardcore hip hop|hip hop|gangsta rap|intense,vocal|hardcore rap|
+gangsta rap|hip hop|west coast hip hop|vocal|gangster rap,gangstarap|gangsta
+east coast hip hop|hip hop|boom bap||east coast rap,east coast hiphop|
+west coast hip hop|hip hop|g funk||west coast rap,west coast hiphop|
+southern hip hop|hip hop|trap||dirty south,southern rap|
+g funk|hip hop|west coast hip hop||gfunk|
+crunk|hip hop|southern hip hop|intense||
+trap|hip hop|drill,southern hip hop||trap rap,trapmusik|trap music
+drill|hip hop|uk drill,trap|intense,vocal|drill rap,drillmusik|
+uk drill|drill|grime|vocal|british drill,britisk drill|
+grime|hip hop,electronic|uk drill,uk garage|fast,vocal||
+cloud rap|hip hop|emo rap||cloudrap|
+emo rap|hip hop|cloud rap||emorap|
+pop rap|hip hop,pop|hip hop soul||poprap|
+french hip hop|hip hop|conscious hip hop||french rap,fransk rap|
+country rap|country,hip hop|country rock||
+horrorcore|hip hop|hardcore hip hop|intense||
+phonk|hip hop,electronic|trap|intense||
+electronic||electronica,dance|electronic!|elektronisk,elektronisk musik,elektroniskmusik,electronisk|electronic music
+electronica|electronic|idm,downtempo|electronic||
+dance||edm,dance pop||dansemusik,dancemusik|dance music
+edm|electronic,dance|electro house,big room house|electronic!,intense|electronic dance music,elektronisk dansemusik|
+house|electronic,dance|deep house,disco|electronic!|housemusik,house music|
+deep house|house|soulful house,progressive house|electronic|deephouse,dyb house|
+tech house|house|techno,minimal techno|electronic|techhouse|
+progressive house|house|melodic house,trance|electronic|prog house,progressiv house|
+melodic house|house|progressive house,melodic techno|electronic|melodisk house|
+tropical house|house|deep house|electronic|tropisk house|
+afro house|house|amapiano|electronic|afrohouse|
+french house|house|nu disco|electronic|french touch,fransk house|
+funky house|house|disco house|electronic||
+disco house|house,disco|funky house,nu disco|electronic|discohouse|
+garage house|house|deep house,soulful house|electronic||
+soulful house|house|garage house,deep house|electronic|soul house|
+acid house|house|acid techno|electronic!|acidhouse|
+hard house|house|hard trance|intense!,electronic||
+electro house|house,edm|big room house|intense,electronic||
+big room house|house,edm|electro house|intense!,electronic|big room|
+future house|house|electro house|electronic||
+hip house|house,hip hop|dance pop|electronic||
+tribal house|house|afro house|electronic||
+italo house|house|euro house|electronic||
+euro house|house|eurodance|electronic|eurohouse|
+lo-fi house|house|deep house|electronic|lofi house,lo fi house|
+techno|electronic,dance|minimal techno,tech house|electronic!,instrumental|tekno,technomusik|
+melodic techno|techno|melodic house,progressive house|electronic!,instrumental|melodisk techno,melodic house and techno|
+minimal techno|techno|dub techno|electronic!,instrumental||
+dub techno|techno|ambient techno|electronic!,instrumental||
+detroit techno|techno|electro|electronic||
+ambient techno|techno,ambient|dub techno|electronic||
+acid techno|techno|acid house|electronic!,intense||
+hard techno|techno|industrial techno,hardstyle|fast,intense!,electronic|hardtechno,hård techno|
+industrial techno|techno,industrial|hard techno|intense!,electronic||
+trance|electronic|progressive house|electronic!,fast|trancemusik|
+progressive trance|trance|progressive house|electronic||
+uplifting trance|trance|progressive trance|electronic,intense||
+hard trance|trance|hard house|electronic,intense||
+psytrance|trance|goa trance|electronic!,fast|psy trance,psychedelic trance,psykedelisk trance|
+goa trance|trance|psytrance|electronic,fast|goatrance|
+hardstyle|electronic,dance|hardcore techno|intense!,fast!,electronic|hard style|
+hardcore techno|electronic|gabber,hardstyle|fast!,intense!|gabba techno|
+happy hardcore|hardcore techno|hardstyle|fast!,intense||
+gabber|hardcore techno|speedcore|fast!,intense!|gabba|
+speedcore|hardcore techno|gabber|fast!,intense!||
+drum and bass|electronic|jungle,breakbeat|fast!,electronic!|drum bass,drum n bass,drum and base,dnb,d and b,d n b,d b,drumandbass,drum og bas|
+liquid drum and bass|drum and bass|atmospheric drum and bass|fast,electronic!|liquid funk,liquid dnb,liquid drum n bass,liquid drum bass,liquid d and b,liquid d b,liquid d n b|
+atmospheric drum and bass|drum and bass|liquid drum and bass|fast,electronic|atmospheric dnb,intelligent drum and bass,ambient drum and bass|
+neurofunk|drum and bass|jungle|fast!,intense!,electronic||
+jungle|electronic|drum and bass,breakbeat|fast!,electronic|junglemusik|
+breakbeat|electronic|big beat,jungle|electronic|breakbeats|
+breaks|electronic|breakbeat,broken beat|electronic||
+broken beat|electronic|breaks,nu jazz||
+breakcore|electronic|jungle,hardcore techno|fast!,intense!,electronic||
+big beat|electronic|breakbeat|intense,electronic|bigbeat|
+dubstep|electronic|uk garage|electronic!,intense|dub step|
+uk garage|electronic|2 step garage,grime|electronic|ukg,british garage,garage|
+2 step garage|uk garage|speed garage|electronic|two step garage,2 step|
+speed garage|uk garage|2 step garage|electronic||
+future bass|electronic,edm|dubstep|electronic||
+electro|electronic|synth pop|electronic!|elektro|
+electroclash|electronic|electro,synth pop|electronic||
+synthwave|electronic|synth pop,retrowave|electronic!|synth wave|
+retrowave|electronic|synthwave|electronic||
+vaporwave|electronic|synthwave|electronic||
+chiptune|electronic|video game music|electronic!|8 bit music,8 bit|
+idm|electronic|glitch,ambient techno|electronic!,instrumental|intelligent dance music|
+glitch|electronic|idm|electronic||
+industrial|electronic|ebm,industrial rock|electronic|industriel musik|industrial music
+ebm|electronic,industrial|industrial techno|electronic|electronic body music|
+ambient|electronic|drone,new age|gentle,instrumental|ambientmusik|ambient music
+dark ambient|ambient|drone|instrumental|mørk ambient|
+drone|ambient|dark ambient|instrumental||
+new age||ambient,modern classical|gentle,instrumental|newage|new age music
+downtempo|electronic|trip hop,chillout|gentle,slow|down tempo|
+chillout|electronic|downtempo,lounge|gentle|chill out,chillout music|
+trip hop|electronic|downtempo|slow|triphop|
+lounge||chillout,easy listening|gentle|loungemusik|
+easy listening||lounge,soft rock|gentle||
+eurodance|dance,electronic|euro house|fast,electronic|euro dance|
+eurobeat|dance,electronic|eurodance|fast,electronic||
+jazz||swing,bebop||jazzmusik,jazz musik|
+bebop|jazz|hard bop,post bop|fast,instrumental|be bop,bop|
+hard bop|jazz|bebop,soul jazz|instrumental|hardbop|
+post bop|jazz|hard bop,modal jazz|instrumental|postbop|
+modal jazz|jazz|post bop,cool jazz|instrumental|modaljazz|modal
+cool jazz|jazz|modal jazz,west coast jazz|gentle,instrumental|cooljazz|
+west coast jazz|jazz|cool jazz|instrumental||
+soul jazz|jazz|hard bop,jazz funk|instrumental|souljazz|
+jazz funk|jazz,funk|soul jazz,jazz fusion||jazzfunk|
+jazz fusion|jazz|jazz rock,jazz funk|instrumental|fusion jazz|fusion
+jazz rock|jazz,rock|jazz fusion||
+free jazz|jazz|avant garde jazz|instrumental|freejazz,fri jazz|
+avant garde jazz|jazz|free jazz|instrumental|avantgarde jazz|
+spiritual jazz|jazz|modal jazz|instrumental||
+smooth jazz|jazz|cool jazz|gentle,instrumental|blød jazz|
+contemporary jazz|jazz|jazz fusion||moderne jazz|
+vocal jazz|jazz|traditional pop|vocal!|vokaljazz,vokal jazz,jazz vocals,jazz med sang|
+latin jazz|jazz,latin|afro cuban jazz,bossa nova||latinjazz|
+afro cuban jazz|latin jazz|salsa||
+gypsy jazz|jazz|swing|acoustic|jazz manouche|
+acid jazz|jazz|jazz funk,nu jazz||
+nu jazz|jazz,electronic|acid jazz,broken beat|electronic|nujazz,future jazz|
+big band|jazz|swing||bigband|big band music
+swing|jazz|big band||swingmusik|
+dixieland|jazz|swing||dixieland jazz,trad jazz|
+ragtime||dixieland|instrumental||
+electro swing|electronic,dance|swing|electronic|electroswing|
+blues||soul blues,blues rock||bluesmusik|
+delta blues|blues|country blues|acoustic||
+chicago blues|blues|electric blues||
+electric blues|blues|chicago blues,blues rock||elektrisk blues|
+country blues|blues|delta blues|acoustic||
+texas blues|blues|electric blues||
+piano blues|blues|boogie woogie||
+boogie woogie|blues|piano blues||
+country||country rock,bluegrass||countrymusik,country music,country musik,country and western|
+bluegrass|country,folk|old time|fast,acoustic!|blue grass|bluegrass music
+old time|folk|bluegrass|acoustic|old time music|
+honky tonk|country|outlaw country||
+outlaw country|country|honky tonk||
+alternative country|country|americana||alt country,alternativ country|
+americana|folk|alternative country,roots rock||
+folk||folk rock,indie folk|acoustic|folk music,folkemusik,folkeviser,folkevise,folkesange,folkesang|traditional folk music,traditional folk song,contemporary folk music
+indie folk|indie,folk|folk pop|acoustic|indiefolk|
+celtic|folk|irish folk|acoustic|keltisk,keltisk musik|
+irish folk|folk|celtic|acoustic|irsk folkemusik,irsk folk|irish folk music
+acoustic||folk,singer songwriter|acoustic!|akustisk,akustisk musik,unplugged|acoustic music
+singer songwriter||acoustic,folk|vocal|sangskriver,singer songwriters|
+reggae||dub,roots reggae||reggaemusik|
+roots reggae|reggae|dub,rocksteady||rootsreggae|
+dancehall|reggae|ragga||
+ragga|reggae|dancehall||
+dub|reggae|roots reggae|instrumental|dub reggae|
+lovers rock|reggae|roots reggae||
+ska||rocksteady,ska punk||
+rocksteady||ska,reggae||
+soca||calypso|||soca music
+calypso||soca||
+latin||salsa,latin pop||latino,latinamerikansk musik,latinmusik|latin music,music of latin america
+latin pop|latin,pop|reggaeton||latino pop,latinpop|
+latin rock|latin,rock|latin pop||
+reggaeton|latin|latin trap,dancehall||reggaetón,reggaeton musik|
+latin trap|latin,trap|reggaeton||
+salsa|latin|mambo||salsamusik|
+merengue|latin|salsa||
+bachata|latin|bolero||
+cumbia|latin|salsa||
+mambo|latin|salsa||
+bolero|latin|bachata||
+tango|latin|waltz||tangomusik|
+bossa nova|latin|samba,latin jazz|gentle|bossanova,bossa|
+samba|latin|bossa nova||
+mpb|latin|samba||musica popular brasileira|
+funk carioca|latin|reggaeton||baile funk,brazilian funk|
+afrobeat||highlife,funk||
+afrobeats||amapiano,dancehall||afro beats,afropop|
+amapiano||afro house,afrobeats|electronic||
+highlife||afrobeat||
+world music||folk||verdensmusik|
+chanson||french pop|vocal|chansons,fransk chanson|
+fado||chanson|vocal||
+flamenco||latin|acoustic||
+bhangra||indian pop||
+indian pop|pop|bollywood||indipop,indisk pop|
+bollywood||indian pop||bollywood musik|indian film music
+classical||modern classical,baroque|acoustic|classical music,klassisk musik,klassisk,klassik,klassiske værker|
+modern classical|classical|ambient|instrumental|moderne klassisk,neoklassisk,neoclassical|neo classical
+baroque|classical|chamber music||barok,barokmusik|baroque music
+romantic classical|classical|chamber music||romantisk klassisk|romantic
+chamber music|classical|baroque|acoustic|kammermusik|
+opera|classical|choral|vocal!|operamusik|
+choral|classical|gospel|vocal!|kormusik,korsang,choir music|
+a cappella||choral|vocal!|acapella,a capella|
+film score|soundtrack|modern classical|instrumental|filmscore,filmmusik,film music,movie score|score
+soundtrack||film score||soundtracks,ost,movie soundtrack|
+video game music|soundtrack|chiptune||game music,spilmusik,videospilsmusik|
+musical||soundtrack|vocal|musicals,show tunes|show tune,musical play
+christmas||christmas carol||christmas music,jul,julemusik,julesange,julesang,xmas|
+christmas carol|christmas|choral|vocal|julesalmer,christmas carols|
+lullaby||new age|gentle!,slow|lullabies,vuggevise,vuggeviser|
+children's music||lullaby||kids music,børnemusik,børnesange,børnesang|children's song
+waltz||tango||vals,valse|
+polka||waltz||
+lo-fi rock|indie rock|garage rock||lofi rock,lo fi indie rock|
+chillwave|electronic|synthwave,dream pop|gentle,electronic||
+slowcore|indie rock|dream pop|slow,gentle||
+deep techno|techno|minimal techno|electronic||
+dark jazz|jazz|dark ambient|slow||
+mathcore|metalcore|progressive metal|intense||
+western swing|country|swing||
+indian classical|classical|world music||indisk klassisk musik|
+noise||noise rock,industrial|intense|støjmusik|
+piano||solo piano,modern classical|acoustic|klaver,klavermusik,piano music|
+solo piano|piano|modern classical,new age|instrumental!,acoustic|kun klaver,soloklaver,solo klaver,piano solo|
+jùjú||highlife,afrobeat||juju,juju music,jùjú music|
+acoustic soul|soul,acoustic|neo soul,singer songwriter|vocal,acoustic!|akustisk soul|

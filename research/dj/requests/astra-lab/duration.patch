@@ -1,0 +1,15 @@
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -1816,6 +1816,12 @@
+     // MARK: - The Player Itself
+ 
+     private func respond(to intent: ListenerRouter, said: String, gen: UInt64) async {
++        // TimedRequest may have removed a duration. Never apply the remainder indefinitely.
++        if wantedEnd != nil {
++            wantedEnd = nil
++            acknowledge("I can’t time that command.")
++            return
++        }
+         switch intent {
+         case .volume(let up):
+             if !(await carryOut(.volume(up: up), said: said, gen: gen)) {

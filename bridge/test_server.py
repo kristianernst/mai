@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 import time
 from datetime import datetime
@@ -10,22 +11,27 @@ import httpx
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from starlette.requests import ClientDisconnect
 
 import server
 
 
 @pytest.fixture(autouse=True)
-def reset_bridge_state(monkeypatch):
+def reset_bridge_state(monkeypatch, tmp_path):
     server._stream_cache.clear()
     server._resolve_locks.clear()
+    server._search_cache.clear()
+    server._related_cache.clear()
     server._new_releases_cache = None
     server._new_releases_lock = None
     server._ytm_client = None
-    server._ytm_mtime = None
     monkeypatch.setattr(server, "BRIDGE_TOKEN", "")
+    monkeypatch.setattr(server, "AUTH_FILE", str(tmp_path / "no-auth.json"))
     yield
     server._stream_cache.clear()
     server._resolve_locks.clear()
+    server._search_cache.clear()
+    server._related_cache.clear()
     server._new_releases_cache = None
     server._new_releases_lock = None
 
@@ -36,7 +42,45 @@ def test_health_endpoint():
         assert resp.status_code == 200
         body = resp.json()
         assert body["status"] == "ok"
-        assert isinstance(body["authenticated"], bool)
+        assert body["authenticated"] is False
+
+
+def test_access_logs_omit_request_text_and_recording_ids(caplog):
+    log = logging.getLogger("uvicorn.access")
+    previous = log.filters[:]
+    with TestClient(server.app), caplog.at_level(logging.INFO, logger=log.name):
+        for path in ("/search?q=private-query", "/stream/Private1234", "/related/Private1234",
+                     "/like/Private1234", "/prefetch/Private1234", "/Private1234?key=private-query"):
+            log.info('%s - "%s %s HTTP/%s" %d', "local", "GET", path, "1.1", 401)
+        log.info("Unexpected format: %s", "private-query")
+    assert log.filters == previous
+    assert "private-query" not in caplog.text and "Private1234" not in caplog.text
+    assert 'GET /search HTTP/1.1" 401' in caplog.text
+    assert caplog.text.count("/{video_id}") == 4
+
+
+def test_upstream_errors_are_private(monkeypatch, tmp_path, caplog, capsys):
+    auth_file = tmp_path / "fake.json"
+    auth_file.write_text("{}")
+    monkeypatch.setattr(server, "AUTH_FILE", str(auth_file))
+    secret = "private-upstream-credential"
+    with TestClient(server.app) as client, patch.object(server, "_get_ytm", side_effect=RuntimeError(secret)):
+        for method, path in (("GET", "/search?q=test"), ("GET", "/taste"),
+                             ("GET", "/related/Example1234"), ("POST", "/like/Example1234")):
+            response = client.request(method, path)
+            assert response.status_code == 502 and secret not in response.text
+
+        with patch("yt_dlp.YoutubeDL") as resolver:
+            resolver.return_value.__enter__.return_value.extract_info.side_effect = RuntimeError(secret)
+            response = client.get("/stream/Example1234")
+            assert response.status_code == 502 and secret not in response.text
+            resolver.call_args.args[0]["logger"].error(secret)
+
+        server._cache_put("Example1234", "https://example.invalid/audio", {}, "audio/mp4")
+        with patch.object(server._get_http_client(), "send", side_effect=httpx.ConnectError(secret)):
+            response = client.get("/stream/Example1234")
+            assert response.status_code == 502 and secret not in response.text
+    assert secret not in caplog.text and secret not in capsys.readouterr().err
 
 
 def test_token_auth_enforced(monkeypatch):
@@ -113,6 +157,104 @@ def test_search_and_related_endpoints_with_mock_ytm():
         tracks = r_resp.json()["tracks"]
         assert [t["id"] for t in tracks] == ["z9y8x7w6v5u"]
         assert tracks[0]["duration_seconds"] == 227.0
+
+
+def test_album_returns_its_songs_in_order_with_shared_details():
+    fake_ytm = MagicMock()
+    fake_ytm.search.return_value = [{"title": "A playlist"}, {"title": "Rumours", "browseId": "MPREb_1"}]
+    fake_ytm.get_album.return_value = {
+        "title": "Rumours", "year": "1977", "artists": [{"name": "Fleetwood Mac"}],
+        "thumbnails": [{"url": "https://lh3.googleusercontent.com/x=w120-h120-l90-rj", "width": 120}],
+        "tracks": [
+            {"videoId": "a1b2c3d4e5f", "title": "Second Hand News", "artists": [{"name": "Fleetwood Mac"}], "album": "Rumours", "duration": "2:57"},
+            {"videoId": None, "title": "Not available", "isAvailable": False},
+            {"videoId": "z9y8x7w6v5u", "title": "Dreams", "artists": None, "duration_seconds": 258},
+        ],
+    }
+    server._album_cache.clear()
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        for _ in range(2):
+            tracks = client.get("/album", params={"q": "Rumours Fleetwood Mac"}).json()["tracks"]
+        assert [(t["title"], t["artist"], t["album"], t["release_year"]) for t in tracks] == [
+            ("Second Hand News", "Fleetwood Mac", "Rumours", 1977), ("Dreams", "Fleetwood Mac", "Rumours", 1977)]
+        assert all(t["artwork_url"] for t in tracks)
+        fake_ytm.search.assert_called_once_with("Rumours Fleetwood Mac", filter="albums", limit=5)
+        fake_ytm.search.return_value = []
+        assert client.get("/album", params={"q": "nothing like it"}).json() == {"tracks": []}
+
+
+def test_artist_returns_the_best_known_songs():
+    def song(video_id, title):
+        return {"videoId": video_id, "title": title, "artists": [{"name": "Brødrene Olsen"}], "duration_seconds": 184}
+
+    fake_ytm = MagicMock()
+    fake_ytm.search.return_value = [{"artist": "Brødrene Olsen", "browseId": "UC1"}]
+    fake_ytm.get_artist.return_value = {"songs": {"browseId": "VLPL1", "results": [song("a1b2c3d4e5f", "One")]}}
+    fake_ytm.get_playlist.return_value = {"tracks": [song("a1b2c3d4e5f", "One"), song("z9y8x7w6v5u", "Two"), {"title": "Gone"}]}
+    server._artist_cache.clear()
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        tracks = client.get("/artist", params={"q": "olsen brothers"}).json()["tracks"]
+        assert [(t["title"], t["artist"]) for t in tracks] == [("One", "Brødrene Olsen"), ("Two", "Brødrene Olsen")]
+        fake_ytm.get_playlist.assert_called_once_with("VLPL1", limit=30)
+        fake_ytm.get_artist.return_value = {"songs": {"results": [song("a1b2c3d4e5f", "One")]}}
+        assert len(client.get("/artist", params={"q": "someone else"}).json()["tracks"]) == 1
+        fake_ytm.search.return_value = []
+        assert client.get("/artist", params={"q": "nobody"}).json() == {"tracks": []}
+
+
+def test_about_names_the_people_behind_a_song():
+    fake_ytm = MagicMock()
+    credits = {
+        "MPTCa1b2c3d4e5f": {"performed_by": {"data": ["Fleetwood Mac"]}, "written_by": None, "produced_by": {"data": ["Ken Caillat"]},
+                            "music_metadata_provided_by": {"data": ["Rhino"]}, "other_sections": [{"localized_title": "Drums", "data": ["Mick Fleetwood"]}]},
+        "MPTCz9y8x7w6v5u": {"performed_by": {"data": ["Fleetwood Mac"]}, "written_by": {"data": ["Stevie Nicks"]}},
+    }
+    fake_ytm.get_song_credits.side_effect = lambda i: credits[i]
+    songs = [{"videoId": "a1b2c3d4e5f", "title": "Dreams", "artists": [{"name": "Fleetwood Mac"}]},
+             {"videoId": "ccccccccccc", "title": "Dreams", "artists": [{"name": "The Cranberries"}]},
+             {"videoId": "z9y8x7w6v5u", "title": "DREAMS (Live)", "artists": [{"name": "Fleetwood Mac"}]}]
+    fake_ytm.search.side_effect = lambda q, filter, limit: songs if filter == "songs" else [{"artist": "Fleetwood Mac", "browseId": "UC1"}]
+    fake_ytm.get_artist.return_value = {"name": "Fleetwood Mac", "description": "Fleetwood Mac were a rock band." + "x" * 900, "songs": {"results": [{"title": "The Chain"}, {"title": None}]}}
+    server._about_cache.clear()
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        for _ in range(2):
+            told = client.get("/about/a1b2c3d4e5f", params={"title": "Dreams (2004 Remaster)", "artist": "Fleetwood Mac"}).json()
+        assert told["performers"] == ["Fleetwood Mac"] and told["writers"] == ["Stevie Nicks"] and told["producers"] == ["Ken Caillat"]
+        assert told["others"] == [{"role": "Drums", "names": ["Mick Fleetwood"]}] and told["label"] == "Rhino"
+        assert told["artist"]["songs"] == ["The Chain"] and len(told["artist"]["about"]) == 600
+        fake_ytm.get_artist.assert_called_once()
+        # A song without credits and an artist without a page still get an answer.
+        fake_ytm.get_song_credits.side_effect = RuntimeError("no credits")
+        fake_ytm.get_artist.side_effect = RuntimeError("no page")
+        told = client.get("/about/z9y8x7w6v5u", params={"artist": "Fleetwood Mac"}).json()
+        assert told["writers"] == [] and told["artist"] is None
+        assert client.get("/about/not-an-id").status_code == 400
+
+
+def test_artist_knows_what_is_new():
+    fake_ytm = MagicMock()
+    fake_ytm.search.return_value = [{"artist": "Taylor Swift", "browseId": "UC1"}]
+
+    def page(single_year, album_year):
+        return {"singles": {"results": [{"title": "Patient Zero", "year": single_year, "browseId": "single"}]},
+                "albums": {"results": [{"title": "Encore", "year": album_year, "browseId": "album"}, {"title": "Old", "year": "1999", "browseId": "old"}]}}
+
+    def record(browse_id):
+        ids = {"single": ["a1b2c3d4e5f"], "album": ["b1b2c3d4e5f", "a1b2c3d4e5f"]}[browse_id]
+        return {"title": browse_id, "year": "2026", "artists": [{"name": "Taylor Swift"}], "tracks": [{"videoId": i, "title": i[0]} for i in ids]}
+
+    fake_ytm.get_artist.return_value = page("2026", "2026")
+    fake_ytm.get_album.side_effect = record
+    server._artist_cache.clear()
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        def new(kind):
+            return [t["title"] for t in client.get("/artist", params={"q": "taylor swift", "new": kind}).json()["tracks"]]
+
+        assert new("any") == ["a", "b"] and new("song") == ["a"] and new("album") == ["b", "a"]
+        server._artist_cache.clear()
+        fake_ytm.get_artist.return_value = page("2026", "2024")
+        assert new("any") == ["a"] and new("album") == ["b", "a"]
+        assert client.get("/artist", params={"q": "x", "new": "everything"}).status_code == 422
 
 
 def test_search_prefers_standard_song_durations_over_hour_long_meditations():
@@ -864,3 +1006,851 @@ def test_lifespan_warms_new_releases_and_cancels_cleanly_on_shutdown(monkeypatch
             assert started.wait(timeout=2.0)
             assert client.get("/health").status_code == 200
         assert cancelled.is_set()
+
+
+def _make_raw_tracks(prefix: str, count: int) -> list[dict]:
+    tracks = []
+    for idx in range(count):
+        vid = f"{prefix[:7]:0<7}{idx:04d}"[:11]
+        tracks.append(
+            {
+                "videoId": vid,
+                "title": f"{prefix} Track {idx}",
+                "artists": [{"name": f"{prefix} Artist"}],
+                "album": {"name": f"{prefix} Album"},
+                "duration_seconds": 180 + idx * 10,
+                "thumbnails": [
+                    {"url": f"https://lh3.googleusercontent.com/{vid}=w120-h120-l90-rj", "width": 120}
+                ],
+                "year": "2024",
+            }
+        )
+    return tracks
+
+
+def test_catalog_cache_preserves_auth_and_does_not_leak_cached_data(monkeypatch):
+    monkeypatch.setattr(server, "BRIDGE_TOKEN", "catalog-secret-token")
+    fake_ytm = MagicMock()
+    fake_ytm.search.return_value = _make_raw_tracks("srch", 3)
+    fake_ytm.get_watch_playlist.return_value = {"tracks": _make_raw_tracks("rela", 3)}
+
+    headers = {"X-Mai-Token": "catalog-secret-token"}
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        # Unauthenticated calls before cache prime fail with 401 and never hit upstream
+        assert client.get("/search", params={"q": "daft punk", "limit": 2}).status_code == 401
+        assert client.get("/related/dQw4w9WgXcQ", params={"limit": 2}).status_code == 401
+        assert fake_ytm.search.call_count == 0
+        assert fake_ytm.get_watch_playlist.call_count == 0
+
+        # Authorized calls prime both caches
+        assert client.get("/search", params={"q": "daft punk", "limit": 2}, headers=headers).status_code == 200
+        assert client.get("/related/dQw4w9WgXcQ", params={"limit": 2}, headers=headers).status_code == 200
+        assert fake_ytm.search.call_count == 1
+        assert fake_ytm.get_watch_playlist.call_count == 1
+
+        # Unauthenticated / wrong-token calls after cache prime STILL fail with 401
+        assert client.get("/search", params={"q": "daft punk", "limit": 2}).status_code == 401
+        assert client.get("/search", params={"q": "daft punk", "limit": 2}, headers={"X-Mai-Token": "wrong"}).status_code == 401
+        assert client.get("/related/dQw4w9WgXcQ", params={"limit": 2}).status_code == 401
+        assert client.get("/related/dQw4w9WgXcQ", params={"limit": 2}, headers={"X-Mai-Token": "wrong"}).status_code == 401
+
+        # Authorized repeat hits cache cleanly
+        assert client.get("/search", params={"q": "daft punk", "limit": 2}, headers=headers).status_code == 200
+        assert client.get("/related/dQw4w9WgXcQ", params={"limit": 2}, headers=headers).status_code == 200
+        assert fake_ytm.search.call_count == 1
+        assert fake_ytm.get_watch_playlist.call_count == 1
+
+
+def test_catalog_cache_follows_auth_replacement_and_removal(tmp_path, monkeypatch):
+    auth_file = tmp_path / "browser.json"
+    monkeypatch.setattr(server, "AUTH_FILE", str(auth_file))
+    fake = MagicMock()
+    with patch.object(server, "_get_ytm", return_value=fake), \
+            patch.object(server, "_load_new_releases_sync") as releases, TestClient(server.app) as client:
+        for label in ("one1", "two2", "free"):
+            if label == "free":
+                auth_file.unlink()
+            else:
+                replacement = tmp_path / "next.json"
+                replacement.write_text("{}")
+                replacement.replace(auth_file)
+            fake.search.return_value = _make_raw_tracks(label, 1)
+            fake.get_watch_playlist.return_value = {"tracks": _make_raw_tracks(label, 1)}
+            releases.return_value = [{"id": label}]
+            for path in ("/search?q=test", "/related/Example1234", "/explore/new"):
+                assert client.get(path).json()["tracks"][0]["id"].startswith(label)
+
+
+def test_catalog_discards_results_if_account_changes_during_lookup(tmp_path, monkeypatch):
+    auth_file = tmp_path / "browser.json"
+    auth_file.write_text("{}")
+    monkeypatch.setattr(server, "AUTH_FILE", str(auth_file))
+    fake = MagicMock()
+
+    def search(*args, **kwargs):
+        auth_file.unlink()
+        return _make_raw_tracks("old", 1)
+
+    fake.search.side_effect = search
+    with patch.object(server, "_get_ytm", return_value=fake), TestClient(server.app) as client:
+        response = client.get("/search?q=test")
+        assert response.status_code == 503
+        assert "old" not in response.text
+        assert server._search_cache.stats()["size"] == 0
+
+
+def test_catalog_cache_opaque_keys_no_query_leak_and_ttl_expiry(monkeypatch):
+    now = [5000.0]
+    monkeypatch.setattr(server.time, "monotonic", lambda: now[0])
+
+    fake_ytm = MagicMock()
+
+    def fake_search(q: str, filter: str = "songs", limit: int = 12):
+        tag = "priv" if "therapy" in q.lower() else ("vidq" if q == "dQw4w9WgXcQ" else "othr")
+        return _make_raw_tracks(tag, limit)
+
+    fake_ytm.search.side_effect = fake_search
+    fake_ytm.get_watch_playlist.side_effect = lambda videoId, limit: {
+        "tracks": _make_raw_tracks("wrel" if videoId == "dQw4w9WgXcQ" else "orel", limit)
+    }
+
+    sensitive_query = "My Private Therapy Journal Playlist"
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        r1 = client.get("/search", params={"q": sensitive_query, "limit": 3})
+        assert r1.status_code == 200
+        assert all(t["id"].startswith("priv") for t in r1.json()["tracks"])
+
+        # Keys in cache must be opaque 64-char hex HMAC digests, never raw query strings
+        search_keys = list(server._search_cache._entries.keys())
+        assert len(search_keys) == 1
+        assert len(search_keys[0]) == 64
+        assert all(c in "0123456789abcdef" for c in search_keys[0])
+        assert "therapy" not in search_keys[0].lower()
+        assert "private" not in search_keys[0].lower()
+
+        # Case / whitespace variant hits the same cached entry
+        r1_variant = client.get("/search", params={"q": "  my   private therapy journal playlist ", "limit": 3})
+        assert r1_variant.status_code == 200
+        assert r1_variant.json() == r1.json()
+        assert fake_ytm.search.call_count == 1
+
+        # Distinct query never leaks metadata from the first query
+        r2 = client.get("/search", params={"q": "completely different artist", "limit": 3})
+        assert r2.status_code == 200
+        assert all(t["id"].startswith("othr") for t in r2.json()["tracks"])
+        assert fake_ytm.search.call_count == 2
+
+        # Search query matching a video ID never collides with /related/{video_id}
+        r_vid_search = client.get("/search", params={"q": "dQw4w9WgXcQ", "limit": 3})
+        r_vid_related = client.get("/related/dQw4w9WgXcQ", params={"limit": 3})
+        assert all(t["id"].startswith("vidq") for t in r_vid_search.json()["tracks"])
+        assert all(t["id"].startswith("wrel") for t in r_vid_related.json()["tracks"])
+
+        # Advance time past SEARCH_CACHE_TTL -> search expires & refreshes, related still cached
+        now[0] += server.SEARCH_CACHE_TTL + 1.0
+        r1_refreshed = client.get("/search", params={"q": sensitive_query, "limit": 3})
+        assert r1_refreshed.status_code == 200
+        assert fake_ytm.search.call_count == 4
+
+        r_vid_related_hit = client.get("/related/dQw4w9WgXcQ", params={"limit": 3})
+        assert r_vid_related_hit.status_code == 200
+        assert fake_ytm.get_watch_playlist.call_count == 1
+
+        # Advance past RELATED_CACHE_TTL -> related expires & refreshes
+        now[0] += server.RELATED_CACHE_TTL + 1.0
+        r_vid_related_refreshed = client.get("/related/dQw4w9WgXcQ", params={"limit": 3})
+        assert r_vid_related_refreshed.status_code == 200
+        assert fake_ytm.get_watch_playlist.call_count == 2
+
+    stats = server.get_catalog_cache_stats()
+    assert stats["search"]["hits"] == 1
+    assert stats["search"]["expirations"] >= 1
+    assert stats["related"]["hits"] == 1
+    assert stats["related"]["expirations"] >= 1
+
+
+def test_catalog_cache_defensive_copy_prevents_mutation():
+    fake_ytm = MagicMock()
+    fake_ytm.search.return_value = _make_raw_tracks("muta", 2)
+
+    async def run():
+        with patch.object(server, "_get_ytm", return_value=fake_ytm):
+            first = await server.search(q="immutable check", limit=2)
+            first["tracks"][0]["title"] = "CORRUPTED"
+            second = await server.search(q="immutable check", limit=2)
+            return second
+
+    second = asyncio.run(run())
+    assert second["tracks"][0]["title"] == "muta Track 0"
+    assert fake_ytm.search.call_count == 1
+
+
+def test_catalog_cache_query_limits_and_lru_capacity_bounds(monkeypatch):
+    fake_ytm = MagicMock()
+    fake_ytm.search.side_effect = lambda q, filter="songs", limit=12: _make_raw_tracks(q[:4], limit)
+    fake_ytm.get_watch_playlist.side_effect = lambda videoId, limit: {
+        "tracks": _make_raw_tracks(videoId[:4], limit)
+    }
+
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        # Small limit followed by larger limit MUST miss and refetch so results are never truncated
+        s2 = client.get("/search", params={"q": "alph", "limit": 2})
+        assert len(s2.json()["tracks"]) == 2
+        assert fake_ytm.search.call_count == 1
+
+        s6 = client.get("/search", params={"q": "alph", "limit": 6})
+        assert len(s6.json()["tracks"]) == 6
+        assert fake_ytm.search.call_count == 2
+
+        # Smaller limit after larger limit hits cache cleanly without hitting upstream
+        s3 = client.get("/search", params={"q": "alph", "limit": 3})
+        assert len(s3.json()["tracks"]) == 3
+        assert [t["id"] for t in s3.json()["tracks"]] == [t["id"] for t in s6.json()["tracks"][:3]]
+        assert fake_ytm.search.call_count == 2
+
+        # Same upgrade/downgrade semantics for /related/{video_id}
+        r2 = client.get("/related/aaaa0000001", params={"limit": 2})
+        assert len(r2.json()["tracks"]) == 2
+        assert fake_ytm.get_watch_playlist.call_count == 1
+
+        r7 = client.get("/related/aaaa0000001", params={"limit": 7})
+        assert len(r7.json()["tracks"]) == 7
+        assert fake_ytm.get_watch_playlist.call_count == 2
+
+        r5 = client.get("/related/aaaa0000001", params={"limit": 5})
+        assert len(r5.json()["tracks"]) == 5
+        assert [t["id"] for t in r5.json()["tracks"]] == [t["id"] for t in r7.json()["tracks"][:5]]
+        assert fake_ytm.get_watch_playlist.call_count == 2
+
+    # LRU capacity bound test with small max_items
+    server._search_cache.clear()
+    monkeypatch.setattr(server._search_cache, "max_items", 3)
+    fake_ytm.search.reset_mock()
+
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        assert client.get("/search", params={"q": "q111", "limit": 2}).status_code == 200
+        assert client.get("/search", params={"q": "q222", "limit": 2}).status_code == 200
+        assert client.get("/search", params={"q": "q333", "limit": 2}).status_code == 200
+        # Touch q111 so q222 becomes least-recently-used
+        assert client.get("/search", params={"q": "q111", "limit": 2}).status_code == 200
+        assert fake_ytm.search.call_count == 3
+
+        # Inserting q444 evicts q222, preserving q111, q333, q444
+        assert client.get("/search", params={"q": "q444", "limit": 2}).status_code == 200
+        assert len(server._search_cache._entries) == 3
+        assert server._search_cache.stats()["evictions"] == 1
+        assert fake_ytm.search.call_count == 4
+
+        # q111 still cached (no new upstream call); q222 evicted (triggers new upstream call)
+        assert client.get("/search", params={"q": "q111", "limit": 2}).status_code == 200
+        assert fake_ytm.search.call_count == 4
+        assert client.get("/search", params={"q": "q222", "limit": 2}).status_code == 200
+        assert fake_ytm.search.call_count == 5
+
+
+def test_catalog_coalescing_deterministic_search_and_related():
+    search_entered = threading.Event()
+    search_release = threading.Event()
+    related_entered = threading.Event()
+    related_release = threading.Event()
+
+    fake_ytm = MagicMock()
+
+    def gated_search(q: str, filter: str = "songs", limit: int = 12):
+        search_entered.set()
+        assert search_release.wait(timeout=3.0)
+        return _make_raw_tracks("coal", limit)
+
+    def gated_related(videoId: str, limit: int = 8):
+        related_entered.set()
+        assert related_release.wait(timeout=3.0)
+        return {"tracks": _make_raw_tracks("rcoa", limit)}
+
+    fake_ytm.search.side_effect = gated_search
+    fake_ytm.get_watch_playlist.side_effect = gated_related
+
+    async def run():
+        with patch.object(server, "_get_ytm", return_value=fake_ytm):
+            search_tasks = [
+                asyncio.create_task(server.search(q="Daft Punk", limit=4)),
+                asyncio.create_task(server.search(q="daft punk", limit=4)),
+                asyncio.create_task(server.search(q="  DAFT   PUNK ", limit=4)),
+                asyncio.create_task(server.search(q="daft punk", limit=4)),
+            ]
+            while not search_entered.is_set() or server._search_cache.stats()["coalesced"] < 3:
+                await asyncio.sleep(0.002)
+            assert server._search_cache.stats()["inflight"] == 1
+            search_release.set()
+            search_results = await asyncio.gather(*search_tasks)
+
+            related_tasks = [
+                asyncio.create_task(server.related(video_id="dQw4w9WgXcQ", limit=5)),
+                asyncio.create_task(server.related(video_id="dQw4w9WgXcQ", limit=5)),
+                asyncio.create_task(server.related(video_id="dQw4w9WgXcQ", limit=5)),
+            ]
+            while not related_entered.is_set() or server._related_cache.stats()["coalesced"] < 2:
+                await asyncio.sleep(0.002)
+            assert server._related_cache.stats()["inflight"] == 1
+            related_release.set()
+            related_results = await asyncio.gather(*related_tasks)
+            return search_results, related_results
+
+    search_results, related_results = asyncio.run(run())
+    assert fake_ytm.search.call_count == 1
+    assert fake_ytm.get_watch_playlist.call_count == 1
+    assert len(search_results) == 4
+    assert all(res == search_results[0] for res in search_results)
+    assert len(related_results) == 3
+    assert all(res == related_results[0] for res in related_results)
+
+    s_stats = server._search_cache.stats()
+    assert s_stats["upstream_calls"] == 1
+    assert s_stats["coalesced"] == 3
+    assert s_stats["inflight"] == 0
+
+    r_stats = server._related_cache.stats()
+    assert r_stats["upstream_calls"] == 1
+    assert r_stats["coalesced"] == 2
+    assert r_stats["inflight"] == 0
+
+
+def test_catalog_failures_and_empty_responses_are_not_cached():
+    entered = threading.Event()
+    release = threading.Event()
+    fail_mode = [True]
+
+    fake_ytm = MagicMock()
+
+    def flaky_search(q: str, filter: str = "songs", limit: int = 12):
+        entered.set()
+        assert release.wait(timeout=3.0)
+        if fail_mode[0]:
+            raise RuntimeError("upstream 503")
+        return _make_raw_tracks("recov", limit)
+
+    fake_ytm.search.side_effect = flaky_search
+
+    async def run_coalesced_failure():
+        with patch.object(server, "_get_ytm", return_value=fake_ytm):
+            t1 = asyncio.create_task(server.search(q="flaky query", limit=3))
+            t2 = asyncio.create_task(server.search(q="flaky query", limit=3))
+            while not entered.is_set() or server._search_cache.stats()["coalesced"] < 1:
+                await asyncio.sleep(0.002)
+            release.set()
+            return await asyncio.gather(t1, t2, return_exceptions=True)
+
+    outcomes = asyncio.run(run_coalesced_failure())
+    assert len(outcomes) == 2
+    assert all(isinstance(exc, HTTPException) and exc.status_code == 502 for exc in outcomes)
+    assert fake_ytm.search.call_count == 1
+    assert server._search_cache.stats()["size"] == 0
+    assert server._search_cache.stats()["inflight"] == 0
+    assert server._search_cache.stats()["upstream_errors"] == 1
+
+    # Next request retries immediately (failure was not cached) and succeeds
+    fail_mode[0] = False
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        ok = client.get("/search", params={"q": "flaky query", "limit": 3})
+        assert ok.status_code == 200
+        assert len(ok.json()["tracks"]) == 3
+        assert fake_ytm.search.call_count == 2
+
+    # Related upstream failure -> 502, not cached, recovers on retry
+    fake_ytm.get_watch_playlist.side_effect = [
+        RuntimeError("related down"),
+        {"tracks": _make_raw_tracks("rrec", 4)},
+    ]
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        assert client.get("/related/dQw4w9WgXcQ", params={"limit": 3}).status_code == 502
+        assert server._related_cache.stats()["size"] == 0
+        ok_rel = client.get("/related/dQw4w9WgXcQ", params={"limit": 3})
+        assert ok_rel.status_code == 200
+        assert len(ok_rel.json()["tracks"]) == 3
+        assert fake_ytm.get_watch_playlist.call_count == 2
+
+    # Empty upstream response is not persisted in cache (subsequent call retries)
+    server._search_cache.clear()
+    fake_ytm.search.side_effect = [[], _make_raw_tracks("fill", 2)]
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        empty = client.get("/search", params={"q": "transient empty", "limit": 2})
+        assert empty.status_code == 200
+        assert empty.json() == {"tracks": []}
+        assert server._search_cache.stats()["size"] == 0
+        filled = client.get("/search", params={"q": "transient empty", "limit": 2})
+        assert filled.status_code == 200
+        assert len(filled.json()["tracks"]) == 2
+
+    # HTTPException (e.g. missing ytmusicapi -> 500) is preserved and not cached
+    server._search_cache.clear()
+    with (
+        patch.object(
+            server,
+            "_get_ytm",
+            side_effect=HTTPException(status_code=500, detail="ytmusicapi is not installed"),
+        ),
+        TestClient(server.app) as client,
+    ):
+        err = client.get("/search", params={"q": "missing dep", "limit": 2})
+        assert err.status_code == 500
+        assert server._search_cache.stats()["size"] == 0
+
+
+def test_catalog_cache_purges_expired_entries_before_evicting_live(monkeypatch):
+    now = [8000.0]
+    monkeypatch.setattr(server.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(server._search_cache, "max_items", 2)
+
+    fake_ytm = MagicMock()
+    fake_ytm.search.side_effect = lambda q, filter="songs", limit=12: _make_raw_tracks(q[:4], limit)
+
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        assert client.get("/search", params={"q": "old1", "limit": 2}).status_code == 200
+        now[0] += server.SEARCH_CACHE_TTL - 10.0
+        assert client.get("/search", params={"q": "live", "limit": 2}).status_code == 200
+
+        # Advance so old1 expires while live stays valid; inserting new1 purges old1 without LRU eviction
+        now[0] += 15.0
+        assert client.get("/search", params={"q": "new1", "limit": 2}).status_code == 200
+        assert server._search_cache.stats()["size"] == 2
+        assert server._search_cache.stats()["expirations"] == 1
+        assert server._search_cache.stats()["evictions"] == 0
+
+        # live is still cached (no new upstream call)
+        assert client.get("/search", params={"q": "live", "limit": 2}).status_code == 200
+        assert fake_ytm.search.call_count == 3
+
+
+def test_catalog_cancellation_partial_and_full():
+    # 1. Partial cancellation: cancelling one waiter does NOT abort sibling waiter
+    entered_1 = threading.Event()
+    release_1 = threading.Event()
+    fake_ytm = MagicMock()
+
+    def gated_search_1(q: str, filter: str = "songs", limit: int = 12):
+        entered_1.set()
+        assert release_1.wait(timeout=3.0)
+        return _make_raw_tracks("part", limit)
+
+    fake_ytm.search.side_effect = gated_search_1
+
+    async def run_partial_cancel():
+        with patch.object(server, "_get_ytm", return_value=fake_ytm):
+            t1 = asyncio.create_task(server.search(q="partial cancel", limit=3))
+            t2 = asyncio.create_task(server.search(q="partial cancel", limit=3))
+            while not entered_1.is_set() or server._search_cache.stats()["coalesced"] < 1:
+                await asyncio.sleep(0.002)
+
+            t1.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await t1
+
+            # In-flight task must remain active for sibling waiter t2
+            assert server._search_cache.stats()["inflight"] == 1
+            release_1.set()
+            return await t2
+
+    res_t2 = asyncio.run(run_partial_cancel())
+    assert len(res_t2["tracks"]) == 3
+    assert fake_ytm.search.call_count == 1
+    assert server._search_cache.stats()["size"] == 1
+    assert server._search_cache.stats()["inflight"] == 0
+    assert server._search_cache.stats()["cancellations"] == 1
+
+    # 2. Full cancellation: cancelling all waiters cancels in-flight task, clears table, skips caching
+    server._search_cache.clear()
+    entered_2 = threading.Event()
+    release_2 = threading.Event()
+    calls_2 = [0]
+
+    def gated_search_2(q: str, filter: str = "songs", limit: int = 12):
+        calls_2[0] += 1
+        if calls_2[0] == 1:
+            entered_2.set()
+            assert release_2.wait(timeout=3.0)
+            return _make_raw_tracks("aban", limit)
+        return _make_raw_tracks("frsh", limit)
+
+    fake_ytm.search.side_effect = gated_search_2
+
+    async def run_full_cancel():
+        with patch.object(server, "_get_ytm", return_value=fake_ytm):
+            t1 = asyncio.create_task(server.search(q="full cancel", limit=2))
+            t2 = asyncio.create_task(server.search(q="full cancel", limit=2))
+            while not entered_2.is_set() or server._search_cache.stats()["coalesced"] < 1:
+                await asyncio.sleep(0.002)
+
+            t1.cancel()
+            t2.cancel()
+            res = await asyncio.gather(t1, t2, return_exceptions=True)
+            assert all(isinstance(r, asyncio.CancelledError) for r in res)
+
+            # In-flight table cleared immediately on full cancellation
+            assert server._search_cache.stats()["inflight"] == 0
+
+            # Even after the orphaned thread unblocks, abandoned flight must NOT populate cache
+            release_2.set()
+            await asyncio.sleep(0.02)
+            assert server._search_cache.stats()["size"] == 0
+
+            # Subsequent caller starts a fresh upstream call and succeeds
+            return await server.search(q="full cancel", limit=2)
+
+    fresh = asyncio.run(run_full_cancel())
+    assert all(t["id"].startswith("frsh") for t in fresh["tracks"])
+    assert calls_2[0] == 2
+    assert server._search_cache.stats()["size"] == 1
+    assert server._search_cache.stats()["cancellations"] == 2
+
+
+def test_catalog_max_inflight_bound_caps_tracking_and_still_serves(monkeypatch):
+    monkeypatch.setattr(server._search_cache, "max_inflight", 2)
+    entered = [threading.Event(), threading.Event(), threading.Event()]
+    release = threading.Event()
+    peak_inflight_map = [0]
+
+    fake_ytm = MagicMock()
+
+    def gated_search(q: str, filter: str = "songs", limit: int = 12):
+        idx = int(q[-1])
+        entered[idx].set()
+        peak_inflight_map[0] = max(peak_inflight_map[0], len(server._search_cache._inflight))
+        assert release.wait(timeout=3.0)
+        return _make_raw_tracks(f"inf{idx}", limit)
+
+    fake_ytm.search.side_effect = gated_search
+
+    async def run():
+        with patch.object(server, "_get_ytm", return_value=fake_ytm):
+            t0 = asyncio.create_task(server.search(q="query0", limit=2))
+            t1 = asyncio.create_task(server.search(q="query1", limit=2))
+            while not (entered[0].is_set() and entered[1].is_set()):
+                await asyncio.sleep(0.002)
+            t2 = asyncio.create_task(server.search(q="query2", limit=2))
+            while not entered[2].is_set():
+                await asyncio.sleep(0.002)
+            assert len(server._search_cache._inflight) <= 2
+            release.set()
+            return await asyncio.gather(t0, t1, t2)
+
+    results = asyncio.run(run())
+    assert [r["tracks"][0]["id"][:4] for r in results] == ["inf0", "inf1", "inf2"]
+    assert peak_inflight_map[0] <= 2
+    assert server._search_cache.stats()["inflight_bypasses"] == 1
+    assert server._search_cache.stats()["inflight"] == 0
+    assert server._search_cache.stats()["size"] == 3
+
+
+def test_taste_endpoint_is_never_cached(tmp_path, monkeypatch):
+    auth_file = tmp_path / "browser.json"
+    auth_file.write_text("{}")
+    monkeypatch.setattr(server, "AUTH_FILE", str(auth_file))
+
+    fake_ytm = MagicMock()
+    fake_ytm.get_history.side_effect = [
+        _make_raw_tracks("his1", 1),
+        _make_raw_tracks("his2", 1),
+    ]
+    fake_ytm.get_liked_songs.side_effect = [
+        {"tracks": _make_raw_tracks("lik1", 1)},
+        {"tracks": _make_raw_tracks("lik2", 1)},
+    ]
+
+    with patch.object(server, "_get_ytm", return_value=fake_ytm), TestClient(server.app) as client:
+        r1 = client.get("/taste")
+        r2 = client.get("/taste")
+        assert r1.status_code == 200
+        assert r2.status_code == 200
+        assert r1.json()["recent"][0]["id"] != r2.json()["recent"][0]["id"]
+        assert r1.json()["liked"][0]["id"] != r2.json()["liked"][0]["id"]
+        assert fake_ytm.get_history.call_count == 2
+        assert fake_ytm.get_liked_songs.call_count == 2
+        assert server._search_cache.stats()["size"] == 0
+        assert server._related_cache.stats()["size"] == 0
+
+
+def test_avplayer_ranges_share_one_read_and_keep_exact_offsets():
+    # AVPlayer first probes 0-1, opens the file, jumps ahead through MP4
+    # fragments and then fills gaps. Every slice must be byte-exact.
+    content = bytes(range(251)) * 2200
+    requests = []
+
+    def respond(request):
+        requests.append(request.headers["range"])
+        start, end = request.headers["range"].removeprefix("bytes=").split("-")
+        a, b = int(start), int(end or len(content) - 1)
+        return httpx.Response(206, content=content[a:b + 1], headers={
+            "Content-Type": "audio/mp4", "ETag": '"track-one"',
+            "Content-Range": f"bytes {a}-{b}/{len(content)}",
+        })
+
+    upstream = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    with (patch.object(server, "_get_http_client", return_value=upstream),
+          patch.object(server, "_extract_stream_sync", return_value=("https://cdn.example/a", {}, "audio/mp4")),
+          TestClient(server.app) as client):
+        for start, end in [(0, 1), (0, len(content)-1), (147456, None), (65328, 147455), (311296, 475135)]:
+            last = len(content) - 1 if end is None else end
+            response = client.get("/stream/khnokW3Mw24", headers={"Range": f"bytes={start}-{end or ''}"})
+            assert response.status_code == 206
+            assert response.content == content[start:last + 1]
+            assert response.headers["etag"] == '"track-one"'
+            assert response.headers["content-length"] == str(last - start + 1)
+            assert response.headers["content-range"] == f"bytes {start}-{last}/{len(content)}"
+        assert requests == ["bytes=0-1", f"bytes=0-{len(content)-1}"]
+        client.get("/stream/khnokW3Mw24", headers={"Range": "bytes=0-16", "If-Range": '"different"'})
+        assert requests[-1] == "bytes=0-16"
+    assert not server.stream_window._windows
+    asyncio.run(upstream.aclose())
+
+
+def _box(kind, *content):
+    body = b"".join(content)
+    return (len(body) + 8).to_bytes(4, "big") + kind + body
+
+
+def _song(samples_in_header=0, wide=False, fragmented=True):
+    """The start of a song as YouTube sends it, and the same with no length in its header."""
+    def header(length):
+        n = lambda *values: b"".join(v.to_bytes(4, "big") for v in values)
+        long = length.to_bytes(8 if wide else 4, "big")
+        version, dates = (n(1 << 24), bytes(16)) if wide else (n(0), bytes(8))
+        movie = _box(b"mvhd", version, dates, n(44100), long, bytes(80))
+        track = _box(b"trak", _box(b"tkhd", version, dates, n(1, 0), long, bytes(60)),
+                     _box(b"edts", _box(b"elst", version, n(1), long, (1600).to_bytes(8 if wide else 4, "big"), n(1 << 16))),
+                     _box(b"mdia", _box(b"mdhd", version, dates, n(44100), long, n(0)),
+                          _box(b"minf", _box(b"stbl", _box(b"stts", n(0, 0)), _box(b"stsz", n(0, 0, samples_in_header))))))
+        fragments = _box(b"mvex", _box(b"trex", bytes(24))) if fragmented else b""
+        return _box(b"ftyp", b"dash", bytes(12)) + _box(b"moov", movie, fragments, track)
+    rest = _box(b"moof", bytes(1808)) + (200_000).to_bytes(4, "big") + b"mdat" + bytes(range(251)) * 800
+    return header(3_891_384) + rest, header(0) + rest
+
+
+@pytest.mark.parametrize("wide", [False, True])
+def test_a_song_in_pieces_no_longer_claims_its_length_twice(wide):
+    sent, honest = _song(wide=wide)
+    assert len(sent) == len(honest) and sent != honest
+    assert server.mp4_header.honest_length(sent) == honest
+    # A cut-off header, an ordinary file and anything else pass through untouched.
+    assert server.mp4_header.honest_length(sent[:200]) == sent[:200]
+    for other in (_song(samples_in_header=9)[0], _song(fragmented=False)[0], b"", b"ab", bytes(range(251)) * 9):
+        assert server.mp4_header.honest_length(other) == other
+
+
+@pytest.mark.parametrize("shared", [True, False])
+def test_player_gets_the_honest_length_and_exact_bytes_everywhere_else(monkeypatch, shared):
+    sent, honest = _song()
+
+    def respond(request):
+        start, end = request.headers["range"].removeprefix("bytes=").split("-")
+        a, b = int(start), int(end or len(sent) - 1)
+        return httpx.Response(206, content=sent[a:b + 1], headers={
+            "Content-Type": "audio/mp4", "Content-Range": f"bytes {a}-{b}/{len(sent)}"})
+
+    if not shared:
+        monkeypatch.setattr(server.stream_window, "MAX_WINDOWS", 0)
+    upstream = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    with (patch.object(server, "_get_http_client", return_value=upstream),
+          patch.object(server, "_extract_stream_sync", return_value=("https://cdn.example/a", {}, "audio/mp4")),
+          TestClient(server.app) as client):
+        for start, end in [(0, 1), (0, len(sent) - 1), (4096, len(sent) - 1), (90_000, 120_000)]:
+            response = client.get("/stream/khnokW3Mw24", headers={"Range": f"bytes={start}-{end}"})
+            assert response.content == honest[start:end + 1]
+            assert response.headers["content-length"] == str(end + 1 - start)
+    asyncio.run(upstream.aclose())
+
+
+class _HeldAudio(httpx.AsyncByteStream):
+    def __init__(self):
+        self.release = asyncio.Event()
+        self.closed = asyncio.Event()
+
+    async def __aiter__(self):
+        yield b"a" * 65536
+        await self.release.wait()
+        yield b"b" * 65536
+
+    async def aclose(self):
+        self.closed.set()
+
+
+def _open_audio_window(body, key=("id", "url")):
+    upstream = httpx.Response(206, headers={
+        "Content-Length": "131072", "Content-Range": "bytes 0-131071/131072"
+    }, stream=body)
+    return server.stream_window.begin(key, "bytes=0-", upstream, "audio/mp4")
+
+
+def test_range_join_while_streaming_disconnect_and_clock_expiry():
+    windows = server.stream_window
+
+    async def run():
+        body = _HeldAudio()
+        first = _open_audio_window(body)
+        try:
+            assert await asyncio.wait_for(anext(first.body_iterator), 1) == b"a" * 65536
+            key = ("id", "url")
+            assert windows.join(("id", "refreshed"), "bytes=0-1") is None
+            for invalid in ("bytes=-10", "bytes=0-3,7-9", "bytes=8-1", "bytes=131072-"):
+                assert windows.join(key, invalid) is None
+            overlapping = windows.join(key, "bytes=65534-65537")
+            first.window.last_progress -= 5
+            assert windows.join(key, "bytes=65536-") is None
+            await first.body_iterator.aclose()
+            body.release.set()
+            result = b"".join([part async for part in overlapping.body_iterator])
+            assert result == b"aabb"
+            await asyncio.wait_for(body.closed.wait(), 1)
+            # Exercise the actual response lifetime on a disconnect between yields.
+            async def disconnect(message):
+                if message["type"] == "http.response.body":
+                    raise asyncio.CancelledError
+            response = windows.join(key, "bytes=0-15")
+            with pytest.raises(asyncio.CancelledError):
+                await response({"type": "http", "asgi": {"spec_version": "2.4"}}, None, disconnect)
+            assert first.window.readers == 0
+            assert not first.window.expiry.cancelled()
+            first.window.close()
+            assert windows.join(key, "bytes=0-1") is None
+        finally:
+            await windows.shutdown()
+
+    asyncio.run(run())
+
+
+def test_range_windows_bound_memory_and_release_unstarted_reads(monkeypatch):
+    windows = server.stream_window
+    monkeypatch.setattr(windows, "MAX_WINDOWS", 1)
+
+    async def run():
+        first = _HeldAudio()
+        assert _open_audio_window(first)
+        assert _open_audio_window(_HeldAudio(), ("other", "url")) is None
+        await windows.shutdown()
+        assert first.closed.is_set()
+        assert not windows._windows
+        monkeypatch.setattr(windows, "MAX_BYTES", 100000)
+        assert _open_audio_window(_HeldAudio()) is None
+
+    asyncio.run(run())
+
+
+def test_truncated_or_stalled_stream_allows_retry(monkeypatch):
+    windows = server.stream_window
+    monkeypatch.setattr(windows, "PROGRESS_TIMEOUT", 0.1)
+
+    async def run():
+        body = _HeldAudio()
+        response = _open_audio_window(body)
+        try:
+            assert len(await anext(response.body_iterator)) == 65536
+            with pytest.raises(IOError, match="Interrupted"):
+                await asyncio.wait_for(anext(response.body_iterator), 1)
+            assert body.closed.is_set()
+            assert windows.join(("id", "url"), "bytes=65536-") is None
+            assert _open_audio_window(_HeldAudio())
+        finally:
+            await windows.shutdown()
+
+    asyncio.run(run())
+
+
+def test_short_read_keeps_memory_slot_until_the_last_slow_response_exits(monkeypatch):
+    windows = server.stream_window
+    monkeypatch.setattr(windows, "MAX_WINDOWS", 1)
+
+    async def run():
+        sending = asyncio.Event()
+        resume = asyncio.Event()
+
+        class Interrupted(_HeldAudio):
+            async def __aiter__(self):
+                yield b"a" * 65536
+                await sending.wait()
+                raise httpx.ReadError("interrupted")
+
+        async def send(message):
+            if message["type"] == "http.response.body":
+                sending.set()
+                await resume.wait()
+
+        body = Interrupted()
+        response = _open_audio_window(body)
+        reader = asyncio.create_task(response({"type": "http", "asgi": {"spec_version": "2.4"}}, None, send))
+        try:
+            await asyncio.wait_for(body.closed.wait(), 1)
+            assert windows.join(("id", "url"), "bytes=0-15") is None
+            assert _open_audio_window(_HeldAudio(), ("other", "url")) is None
+            resume.set()
+            with pytest.raises(ClientDisconnect):
+                await asyncio.wait_for(reader, 1)
+            assert not windows._windows
+        finally:
+            reader.cancel()
+            await asyncio.gather(reader, return_exceptions=True)
+            await windows.shutdown()
+
+    asyncio.run(run())
+
+
+def test_hearts_can_be_added_and_removed_and_guest_mode_says_so(monkeypatch, tmp_path):
+    song = "Example1234"
+    with TestClient(server.app) as client:
+        assert client.post(f"/like/{song}").json() == {"liked": False, "saved": False}
+        assert client.delete(f"/like/{song}").json() == {"liked": False, "saved": False}
+
+        account = tmp_path / "browser.json"
+        account.write_text("{}")
+        monkeypatch.setattr(server, "AUTH_FILE", str(account))
+        ytm = MagicMock()
+        monkeypatch.setattr(server, "_get_ytm", lambda: ytm)
+        assert client.post(f"/like/{song}").json() == {"liked": True, "saved": True}
+        assert client.delete(f"/like/{song}").json() == {"liked": False, "saved": True}
+        assert [call.args for call in ytm.rate_song.call_args_list] == [(song, "LIKE"), (song, "INDIFFERENT")]
+
+        # A failure must reach the app, which keeps the heart and tries again.
+        ytm.rate_song.side_effect = RuntimeError("private account detail")
+        failed = client.delete(f"/like/{song}")
+        assert failed.status_code == 502
+        assert "private" not in failed.text
+        monkeypatch.setattr(server, "BRIDGE_TOKEN", "secret")
+        assert client.delete(f"/like/{song}").status_code == 401
+
+
+@pytest.mark.parametrize("refusals, expected", [(1, 206), (2, 206), (3, 403)])
+def test_stream_outlasts_a_brief_refusal_but_not_a_lasting_one(monkeypatch, refusals, expected):
+    monkeypatch.setattr(server, "STREAM_RETRY_PAUSES", (0.0, 0.0))
+    extracted = []
+
+    def extract(video_id):
+        extracted.append(video_id)
+        return f"https://media.example/{len(extracted)}", {}, "audio/mp4"
+
+    def upstream(request):
+        if int(request.url.path.strip("/")) <= refusals:
+            return httpx.Response(403)
+        return httpx.Response(206, content=b"ab", headers={"Content-Range": "bytes 0-1/2"})
+
+    monkeypatch.setattr(server, "_extract_stream_sync", extract)
+    with TestClient(server.app) as client:
+        server._http_client = httpx.AsyncClient(transport=httpx.MockTransport(upstream))
+        assert client.get("/stream/Example1234", headers={"Range": "bytes=0-1"}).status_code == expected
+    assert len(extracted) == min(refusals, 2) + 1
+
+
+def test_overlapping_refused_reads_share_one_new_url(monkeypatch):
+    extracted = []
+
+    def extract(video_id):
+        extracted.append(video_id)
+        time.sleep(0.02)
+        return f"https://media.example/{len(extracted)}", {}, "audio/mp4"
+
+    monkeypatch.setattr(server, "_extract_stream_sync", extract)
+
+    async def scenario():
+        first = await server._resolve_stream("Example1234")
+        return first, await asyncio.gather(*(server._resolve_stream("Example1234", refused=first[0]) for _ in range(6)))
+
+    first, retried = asyncio.run(scenario())
+    assert len(extracted) == 2
+    assert {url for url, _, _ in retried} == {"https://media.example/2"}
+    assert first[0] == "https://media.example/1"

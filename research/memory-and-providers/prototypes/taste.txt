@@ -1,0 +1,4 @@
+stable neutral/global/blended 0.5 0.982 0.965 blend wins/losses/ties 1 27 92
+situational neutral/global/blended 0.5 0.501 0.739 blend wins/losses/ties 114 1 5
+drift neutral/global/blended 0.5 0.499 0.509 blend wins/losses/ties 55 54 11
+noise neutral/global/blended 0.5 0.489 0.494 blend wins/losses/ties 49 48 23

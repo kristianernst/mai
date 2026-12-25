@@ -1,0 +1,2101 @@
+style	artist	source tag or proxy	source ID
+rock	The Beatles	rock	Q176098
+rock	Queen	rock	Q326487
+rock	U2	rock	Q1165194
+rock	Bruce Springsteen	rock	Q522215
+rock	David Bowie	rock	Q701655
+rock	The Kinks	rock	Q572709
+hard rock	AC/DC	hard rock	Q27593
+hard rock	Guns N' Roses	hard rock	Q11895
+hard rock	Led Zeppelin	hard rock	Q2331
+hard rock	Deep Purple	hard rock	Q101505
+hard rock	Aerosmith	hard rock	Q126826
+hard rock	Bon Jovi	hard rock	Q259254
+classic rock	The Rolling Stones	classic rock	M38569
+classic rock	Led Zeppelin	classic rock	M4498
+classic rock	Pink Floyd	classic rock	Q1761399
+classic rock	Queen	classic rock	M5303
+classic rock	The Who	classic rock	M68516
+classic rock	Status Quo	classic rock	M44009
+arena rock	Queen	arena rock	Q326487
+arena rock	Toto	arena rock	Q2319497
+arena rock	Europe	arena rock	M61559
+arena rock	Coldplay	arena rock	Q615063
+arena rock	Asia	arena rock	M94357
+arena rock	Def Leppard	arena rock	M31075
+album oriented rock	Deen	album oriented rock	M1549336
+album oriented rock	AOR	album oriented rock	M658979
+album oriented rock	Last Autumn's Dream	album oriented rock	M527458
+album oriented rock	Unruly Child	album oriented rock	M707430
+album oriented rock	Tommy Denander	album oriented rock	M2557382
+album oriented rock	Praying Mantis	album oriented rock	M267594
+blues rock	Cream	blues rock	Q746775
+blues rock	ZZ Top	blues rock	Q1166204
+blues rock	The Jimi Hendrix Experience	blues rock	Q277807
+blues rock	Canned Heat	blues rock	Q3293023
+blues rock	The Doors	blues rock	Q903649
+blues rock	Gary Moore	blues rock	Q7137472
+southern rock	Lynyrd Skynyrd	southern rock	Q251304
+southern rock	The Allman Brothers Band	southern rock	Q6812617
+southern rock	Outlaws	southern rock	Q7782698
+southern rock	The Marshall Tucker Band	southern rock	M148143
+southern rock	38 Special	southern rock	Q7443157
+southern rock	Molly Hatchet	southern rock	M129341
+roots rock	Dire Straits	roots rock	Q927954
+roots rock	Creedence Clearwater Revival	roots rock	Q3776345
+roots rock	The Beatles	roots rock	Q2412360
+roots rock	The Band	roots rock	Q5259760
+roots rock	Mark Knopfler	roots rock	Q14518806
+roots rock	Eric Clapton	roots rock	Q660340
+folk rock	Bob Dylan	folk rock	Q214430
+folk rock	The Byrds	folk rock	Q1941299
+folk rock	Simon & Garfunkel	folk rock	Q1281320
+folk rock	The Mamas & the Papas	folk rock	Q1026811
+folk rock	Neil Young	folk rock	Q3266334
+folk rock	Fairport Convention	folk rock	Q12716821
+country rock	Eagles	country rock	Q2782977
+country rock	Carrie Underwood	country rock	Q2720287
+country rock	Poco	country rock	M100601
+country rock	Shania Twain	country rock	Q2806350
+country rock	The Marshall Tucker Band	country rock	M148143
+country rock	The Flying Burrito Bros	country rock	M12299
+soft rock	James Taylor	soft rock	Q1813448
+soft rock	America	soft rock	Q7807782
+soft rock	Richard Marx	soft rock	Q391559
+soft rock	Christopher Cross	soft rock	Q1172628
+soft rock	Elton John	soft rock	Q2454066
+soft rock	Toto	soft rock	Q2399260
+yacht rock	Christopher Cross	yacht rock	Q445438
+yacht rock	Toto	yacht rock	Q207472
+yacht rock	Steely Dan	yacht rock	Q852435
+yacht rock	Michael McDonald	yacht rock	Q282002
+yacht rock	Kenny Loggins	yacht rock	Q435965
+heartland rock	Bruce Springsteen	heartland rock	Q2734366
+heartland rock	Tom Petty and the Heartbreakers	heartland rock	Q1759602
+heartland rock	U2	heartland rock	Q1979569
+heartland rock	Allan Clarke	heartland rock	Q2734366
+heartland rock	Tom Petty	heartland rock	Q5979954
+heartland rock	The Killers	heartland rock	Q623199
+pop rock	The Beatles	pop rock	Q184259
+pop rock	Roxette	pop rock	Q184842
+pop rock	Elton John	pop rock	Q1622940
+pop rock	The Police	pop rock	Q1330171
+pop rock	Billy Joel	pop rock	Q7761026
+pop rock	U2	pop rock	Q2656095
+power pop	Badfinger	power pop	Q698481
+power pop	Cheap Trick	power pop	Q3288759
+power pop	Avril Lavigne	power pop	Q543362
+power pop	Kelly Clarkson	power pop	Q1423509
+power pop	Blondie	power pop	Q518254
+power pop	One Direction	power pop	Q27979
+rock and roll	Elvis Presley	rock and roll	Q1353423
+rock and roll	Chuck Berry	rock and roll	Q931481
+rock and roll	Little Richard	rock and roll	Q2982565
+rock and roll	Jerry Lee Lewis	rock and roll	Q1028032
+rock and roll	Eddie Cochran	rock and roll	Q1513756
+rock and roll	Buddy Holly	rock and roll	Q5190460
+rockabilly	Carl Perkins	rockabilly	Q2565246
+rockabilly	Stray Cats	rockabilly	Q7622563
+rockabilly	Dale Hawkins	rockabilly	Q2281058
+rockabilly	Elvis Presley	rockabilly	Q1426427
+rockabilly	Crazy Cavan And The Rhythm Rockers	rockabilly	M252391
+rockabilly	Buddy Holly	rockabilly	Q285919
+psychobilly	The Meteors	psychobilly	M113933
+psychobilly	The Cramps	psychobilly	M53344
+psychobilly	Demented Are Go	psychobilly	M115694
+psychobilly	P. Paul Fenech	psychobilly	M272391
+psychobilly	Frantic Flintstones	psychobilly	M177667
+psychobilly	Mad Sin	psychobilly	M115686
+surf rock	The Beach Boys	surf rock	Q897636
+surf rock	The Surfaris	surf rock	Q778913
+surf rock	The Ventures	surf rock	M112749
+surf rock	Jan & Dean	surf rock	M98635
+surf rock	The Chantays	surf rock	Q7197262
+surf rock	Dick Dale	surf rock	Q6532434
+instrumental rock	The Shadows	instrumental rock	Q3296673
+instrumental rock	Booker T. & the M.G.'s	instrumental rock	Q1544632
+instrumental rock	The Alan Parsons Project	instrumental rock	Q6129496
+instrumental rock	Boots Randolph	instrumental rock	Q3486623
+instrumental rock	Hans Wahlgren	instrumental rock	Q3486623
+instrumental rock	Ken Mackintosh	instrumental rock	Q3486623
+progressive rock	Genesis	progressive rock	Q11704563
+progressive rock	Pink Floyd	progressive rock	Q1130223
+progressive rock	King Crimson	progressive rock	Q2576532
+progressive rock	Yes	progressive rock	Q1078140
+progressive rock	Marillion	progressive rock	Q540201
+progressive rock	Rush	progressive rock	Q2630950
+symphonic rock	Electric Light Orchestra	symphonic rock	Q2922977
+symphonic rock	The Enid	symphonic rock	M3028
+symphonic rock	Queen	symphonic rock	Q517591
+symphonic rock	Evanescence	symphonic rock	Q93977480
+symphonic rock	Ekseption	symphonic rock	M41403
+symphonic rock	Tarja Turunen	symphonic rock	M12863
+psychedelic rock	Pink Floyd	psychedelic rock	Q830073
+psychedelic rock	The Doors	psychedelic rock	Q510066
+psychedelic rock	The Jimi Hendrix Experience	psychedelic rock	Q1241630
+psychedelic rock	Jefferson Airplane	psychedelic rock	Q1138361
+psychedelic rock	The Beatles	psychedelic rock	Q723178
+psychedelic rock	Cream	psychedelic rock	Q2314748
+acid rock	Jefferson Airplane	acid rock	Q1138361
+acid rock	Pink Floyd	acid rock	Q858465
+acid rock	Steppenwolf	acid rock	Q3276876
+acid rock	Uncle Acid & The Deadbeats	acid rock	M372317
+acid rock	Dr. Brown	acid rock	M469226
+acid rock	God Street Wine	acid rock	M207861
+space rock	Hawkwind	space rock	M27977
+space rock	Astral Magic	space rock	M1830468
+space rock	Schroedinger's Cat	space rock	M2824004
+space rock	Øresund Space Collective	space rock	M372354
+space rock	Ozric Tentacles	space rock	M53468
+space rock	Pink Floyd	space rock	Q752063
+art rock	Kate Bush	art rock	Q56056001
+art rock	David Bowie	art rock	Q21762398
+art rock	Peter Gabriel	art rock	Q593978
+art rock	The Velvet Underground	art rock	Q2606951
+art rock	Queen	art rock	Q517591
+art rock	Tindersticks	art rock	M13127
+krautrock	Can	krautrock	M11429
+krautrock	Dynamo Snackbar	krautrock	M2614235
+krautrock	Electric Orange	krautrock	M102260
+krautrock	Guru Guru	krautrock	M3403
+krautrock	Grobschnitt	krautrock	M28837
+krautrock	Jane	krautrock	M28917
+experimental rock	The Velvet Underground	experimental rock	Q1613803
+experimental rock	Alanis Morissette	experimental rock	Q2544980
+experimental rock	Tom Waits	experimental rock	Q1401447
+experimental rock	Animal Collective	experimental rock	Q5452047
+experimental rock	Riverside	experimental rock	Q16389816
+electronic rock	Linkin Park	electronic rock	Q19987
+electronic rock	Depeche Mode	electronic rock	Q577366
+electronic rock	Imagine Dragons	electronic rock	Q7281218
+electronic rock	30 Seconds to Mars	electronic rock	Q6614121
+electronic rock	Pendulum	electronic rock	Q112436
+electronic rock	Bring Me the Horizon	electronic rock	Q20715483
+glam rock	T. Rex	glam rock	Q3272484
+glam rock	The Sweet	glam rock	Q4346021
+glam rock	Slade	glam rock	Q2002544
+glam rock	David Bowie	glam rock	Q2077201
+glam rock	Gary Glitter	glam rock	Q3503883
+glam rock	The Ark	glam rock	Q2466816
+garage rock	The White Stripes	garage rock	Q1420378
+garage rock	The Stooges	garage rock	Q2610546
+garage rock	The Hives	garage rock	Q3391841
+garage rock	The Troggs	garage rock	Q225027
+garage rock	The Fuzztones	garage rock	M69432
+garage rock	The Seeds	garage rock	Q5028945
+stoner rock	Queens of the Stone Age	stoner rock	Q3877506
+stoner rock	Fu Manchu	stoner rock	M36050
+stoner rock	Lungrot	stoner rock	M1007965
+stoner rock	The Heads	stoner rock	M55603
+stoner rock	Spider Kitten	stoner rock	M476505
+stoner rock	Across Tundras	stoner rock	M78032
+alternative rock	R.E.M.	alternative rock	Q901333
+alternative rock	The Smashing Pumpkins	alternative rock	Q2733678
+alternative rock	Pearl Jam	alternative rock	Q1179882
+alternative rock	Placebo	alternative rock	Q2577326
+alternative rock	Red Hot Chili Peppers	alternative rock	Q1764046
+alternative rock	Foo Fighters	alternative rock	Q163226
+grunge	Nirvana	grunge	Q485907
+grunge	Pearl Jam	grunge	Q1786535
+grunge	Soundgarden	grunge	Q1639736
+grunge	Alice in Chains	grunge	Q74667019
+grunge	Hole	grunge	Q3325466
+grunge	Mudhoney	grunge	Q2536343
+post grunge	Nickelback	post grunge	Q2452188
+post grunge	Puddle of Mudd	post grunge	Q737901
+post grunge	Creed	post grunge	Q2630128
+post grunge	Avril Lavigne	post grunge	Q846503
+post grunge	Seether	post grunge	Q4567438
+post grunge	Foo Fighters	post grunge	Q2306319
+indie	Arctic Monkeys	indie pop	Q2574281
+indie	Franz Ferdinand	indie pop	M586598
+indie	The Strokes	indie pop	M4188930
+indie	Blur	indie rock	Q2565452
+indie	Beach House	indie pop	M43954
+indie rock	Arctic Monkeys	indie rock	Q2030955
+indie rock	Franz Ferdinand	indie rock	Q2041518
+indie rock	Blur	indie rock	Q2565452
+indie rock	Kaiser Chiefs	indie rock	Q595623
+indie rock	Arcade Fire	indie rock	Q2568963
+indie rock	The Smiths	indie rock	Q2705605
+post rock	Mogwai	post rock	Q6945399
+post rock	Sigur Rós	post rock	Q1883108
+post rock	Mono	post rock	M9419
+post rock	Ranges	post rock	M1505530
+post rock	God Is An Astronaut	post rock	M53590
+post rock	iLiKETRAiNS	post rock	M117965
+math rock	tricot	math rock	M761534
+math rock	Don Caballero	math rock	M42676
+math rock	Rustycore	math rock	M3825213
+math rock	Hella	math rock	M46910
+math rock	Elephant Gym	math rock	M1325755
+math rock	Mudvayne	math rock	M133220
+noise rock	A Place to Bury Strangers	noise rock	Q588251
+noise rock	Sonic Youth	noise rock	Q2656245
+noise rock	Metz	noise rock	M450345
+noise rock	Big'n	noise rock	M247107
+noise rock	Paul McCartney	noise rock	Q7046580
+noise rock	USA Nails	noise rock	M909223
+shoegaze	My Bloody Valentine	shoegaze	Q3772268
+shoegaze	Ride	shoegaze	Q3542575
+shoegaze	Vlimmer	shoegaze	M903872
+shoegaze	A Place to Bury Strangers	shoegaze	M1106
+shoegaze	Slowdive	shoegaze	M9473
+shoegaze	The Verve	shoegaze	Q3043346
+britpop	Oasis	britpop	Q1045517
+britpop	Blur	britpop	Q2713436
+britpop	Suede	britpop	Q2352223
+britpop	Supergrass	britpop	Q3755306
+britpop	Pulp	britpop	Q11680820
+britpop	Ocean Colour Scene	britpop	Q17011516
+funk rock	Red Hot Chili Peppers	funk rock	Q523345
+funk rock	Queen	funk rock	Q568065
+funk rock	David Bowie	funk rock	Q1821319
+funk rock	Michael Jackson	funk rock	Q935020
+funk rock	Lenny Kravitz	funk rock	Q1406419
+funk rock	OneRepublic	funk rock	Q24067889
+rap rock	Eminem	rap rock	Q957616
+rap rock	Linkin Park	rap rock	Q19976
+rap rock	Michael Jackson	rap rock	Q214113
+rap rock	Twenty One Pilots	rap rock	Q24664844
+rap rock	Kanye West	rap rock	Q2664338
+rap rock	Crazy Town	rap rock	Q582848
+gothic rock	The Sisters of Mercy	gothic rock	Q7785664
+gothic rock	Bauhaus	gothic rock	Q815090
+gothic rock	HIM	gothic rock	Q26450
+gothic rock	The Cure	gothic rock	Q3047725
+gothic rock	Malice Mizer	gothic rock	Q1782492
+gothic rock	Lacrimosa	gothic rock	Q4049123
+industrial rock	Nine Inch Nails	industrial rock	Q239076
+industrial rock	Rammstein	industrial rock	Q136709
+industrial rock	maNga	industrial rock	Q500003
+industrial rock	Depeche Mode	industrial rock	Q949181
+industrial rock	David Bowie	industrial rock	Q3782735
+industrial rock	Marilyn Manson	industrial rock	Q2664294
+beat music	The Beatles	beat music	Q754877
+beat music	Herman's Hermits	beat music	Q11990157
+beat music	The Dave Clark Five	beat music	Q2437143
+beat music	Yao Su Yong	beat music	M587804
+beat music	Los Shakers	beat music	M410197
+beat music	Los Bravos	beat music	Q537128
+pub rock	Dr. Feelgood	pub rock	M105935
+pub rock	The Pirates	pub rock	M209497
+pub rock	Brinsley Schwarz	pub rock	M294772
+pub rock	The Inmates	pub rock	M228997
+pub rock	Wilko Johnson	pub rock	M174934
+pub rock	Ducks Deluxe	pub rock	M231384
+j rock	L'Arc~en~Ciel	j rock	M408113
+j rock	Band-Maid	j rock	M1006727
+j rock	Kana-Boon	j rock	Q85871851
+j rock	Roselia	j rock	M3245074
+j rock	One Ok Rock	j rock	Q11196726
+j rock	Unison Square Garden	j rock	M3338551
+punk	Ramones	pop punk	M366779
+punk	The Clash	pop punk	M594585
+punk	Sex Pistols	punk rock	M30611
+punk	The Damned	punk rock	M18718
+punk	Dead Kennedys	hardcore punk	Q2724968
+punk rock	Sex Pistols	punk rock	M30611
+punk rock	The Clash	punk rock	M14939
+punk rock	Balzac	punk rock	M281612
+punk rock	The Damned	punk rock	M18718
+punk rock	Ramones	punk rock	M3922
+punk rock	UK Subs	punk rock	M86076
+pop punk	Green Day	pop punk	Q1751842
+pop punk	Blink-182	pop punk	Q2122509
+pop punk	Good Charlotte	pop punk	Q3501212
+pop punk	Simple Plan	pop punk	Q2419257
+pop punk	Fall Out Boy	pop punk	Q2551151
+pop punk	Avril Lavigne	pop punk	Q543058
+post punk	Joy Division	post punk	Q2746112
+post punk	The Cure	post punk	Q62051509
+post punk	New Order	post punk	Q2599950
+post punk	Echo & the Bunnymen	post punk	Q4968312
+post punk	This Is The Bridge	post punk	M1335331
+post punk	U2	post punk	Q1779491
+hardcore punk	Dead Kennedys	hardcore punk	Q2724968
+hardcore punk	Agnostic Front	hardcore punk	M86451
+hardcore punk	Hüsker Dü	hardcore punk	Q4573752
+hardcore punk	Suicidal Tendencies	hardcore punk	Q6041253
+hardcore punk	Poison Idea	hardcore punk	M49639
+hardcore punk	Integrity	hardcore punk	M18088
+post hardcore	Funeral for a Friend	post hardcore	Q1441922
+post hardcore	Bilmuri	post hardcore	M2134756
+post hardcore	Dérive	post hardcore	M1596115
+post hardcore	Ling Tosite Sigure	post hardcore	Q11189945
+post hardcore	Pierce the Veil	post hardcore	Q15823540
+post hardcore	Billy Talent	post hardcore	Q265009
+garage punk	Yegor Letov	garage punk	Q363371
+garage punk	Grazhdanskaya Oborona	garage punk	Q912340
+garage punk	The Donnas	garage punk	Q1056412
+garage punk	The Cramps	garage punk	Q1361146
+garage punk	Viagra Boys	garage punk	Q60970146
+garage punk	Foxboro Hot Tubs	garage punk	Q1003262
+skate punk	The Offspring	skate punk	Q157041
+skate punk	Sum 41	skate punk	Q483558
+skate punk	NOFX	skate punk	Q265222
+skate punk	Deryck Whibley	skate punk	Q216913
+skate punk	Pennywise	skate punk	Q754051
+skate punk	N.E.R.D.	skate punk	Q941293
+ska punk	The Offspring	ska punk	Q2082791
+ska punk	No Doubt	ska punk	Q2301491
+ska punk	Millencolin	ska punk	Q4405467
+ska punk	Rancid	ska punk	Q3991411
+horror punk	Misfits	horror punk	Q2337653
+horror punk	AFI	horror punk	Q2323873
+emo	Jimmy Eat World	emo	Q2345874
+emo	The Used	emo	Q4729738
+emo	Hawthorne Heights	emo	Q3304610
+emo	Fall Out Boy	emo	Q3246635
+emo	Olivia Rodrigo	emo	Q106830344
+emo	Lil Peep	emo	M1288059
+metal	Metallica	metal	Q15920
+metal	Iron Maiden	metal	Q42482
+metal	Judas Priest	metal	Q83468
+metal	Black Sabbath	doom metal	Q860604
+metal	Megadeth	alternative metal	M32940
+metal	Slayer	death metal	M819259
+heavy metal	Iron Maiden	heavy metal	Q961842
+heavy metal	Metallica	heavy metal	Q672508
+heavy metal	Judas Priest	heavy metal	Q2713093
+heavy metal	Ozzy Osbourne	heavy metal	Q2421294
+heavy metal	Black Sabbath	heavy metal	Q782143
+heavy metal	Megadeth	heavy metal	Q2277543
+thrash metal	Slayer	thrash metal	Q532024
+thrash metal	Metallica	thrash metal	Q938656
+thrash metal	Megadeth	thrash metal	Q30874
+thrash metal	Sepultura	thrash metal	Q3441440
+thrash metal	Anthrax	thrash metal	Q3790046
+thrash metal	Pantera	thrash metal	Q2260321
+speed metal	X Japan	speed metal	Q1368612
+speed metal	Metallica	speed metal	Q26387279
+speed metal	Judas Priest	speed metal	Q1769209
+speed metal	Witches Hammer	speed metal	M364426
+speed metal	Midnight	speed metal	M119232
+speed metal	Exciter	speed metal	M127090
+glam metal	Mötley Crüe	glam metal	Q2888839
+glam metal	Kiss	glam metal	Q1533610
+glam metal	Def Leppard	glam metal	Q4020746
+glam metal	Europe	glam metal	Q2205292
+glam metal	Queen	glam metal	Q1033415
+glam metal	FireHouse	glam metal	Q3264268
+black metal	Mayhem	black metal	Q5869211
+black metal	Sabbat	black metal	M119283
+black metal	Cradle of Filth	black metal	Q2377356
+black metal	Satyricon	black metal	Q1753952
+black metal	Darkthrone	black metal	Q1990203
+black metal	Drowning The Light	black metal	M167362
+death metal	Obituary	death metal	Q5291504
+death metal	NunSlaughter	death metal	M86705
+death metal	Cannibal Corpse	death metal	M4396
+death metal	Vader	death metal	M29299
+death metal	Morbid Angel	death metal	M4595
+death metal	Death	death metal	M15883
+melodic death metal	Children of Bodom	melodic death metal	Q3797199
+melodic death metal	In Flames	melodic death metal	Q2549508
+melodic death metal	Amon Amarth	melodic death metal	M40307
+melodic death metal	Dark Tranquillity	melodic death metal	M27727
+melodic death metal	Paul Wardingham	melodic death metal	M2400109
+melodic death metal	Arch Enemy	melodic death metal	M113275
+technical death metal	Psycroptic	technical death metal	M271652
+technical death metal	Revocation	technical death metal	M396770
+technical death metal	Ulcerate	technical death metal	M292286
+technical death metal	Allegaeon	technical death metal	M731685
+technical death metal	Inferi	technical death metal	M754276
+technical death metal	Obscura	technical death metal	M313182
+doom metal	My Dying Bride	doom metal	Q1094275
+doom metal	Candlemass	doom metal	M42706
+doom metal	Black Sabbath	doom metal	Q860604
+doom metal	Nadja	doom metal	M4824
+doom metal	Beastmaker	doom metal	M947809
+doom metal	人間椅子	doom metal	M561628
+sludge metal	Fistula	sludge metal	M230957
+sludge metal	EyeHateGod	sludge metal	M7545
+sludge metal	Slomatics	sludge metal	M471065
+sludge metal	At The Graves	sludge metal	M738581
+sludge metal	Fange	sludge metal	M731333
+sludge metal	Thou	sludge metal	M665360
+power metal	Blind Guardian	power metal	Q267229
+power metal	Helloween	power metal	Q2447344
+power metal	DragonForce	power metal	Q2329494
+power metal	Powerwolf	power metal	Q66736055
+power metal	Sonata Arctica	power metal	Q929131
+power metal	Edguy	power metal	Q2261209
+symphonic metal	Nightwish	symphonic metal	Q901277
+symphonic metal	Within Temptation	symphonic metal	Q692474
+symphonic metal	Versailles	symphonic metal	Q3277177
+symphonic metal	After Forever	symphonic metal	Q4809452
+symphonic metal	Therion	symphonic metal	Q3312986
+symphonic metal	Apocalyptica	symphonic metal	Q3488743
+gothic metal	Lacuna Coil	gothic metal	Q2250536
+gothic metal	Type O Negative	gothic metal	Q746129
+gothic metal	Moonspell	gothic metal	Q3884189
+gothic metal	Theatre of Tragedy	gothic metal	Q1406343
+gothic metal	Within Temptation	gothic metal	Q2035501
+gothic metal	Crematory	gothic metal	M28132
+progressive metal	Dream Theater	progressive metal	Q67864730
+progressive metal	Tool	progressive metal	Q2236558
+progressive metal	Fates Warning	progressive metal	M106090
+progressive metal	Queen	progressive metal	Q611381
+progressive metal	Queensrÿche	progressive metal	Q3177772
+progressive metal	Ayreon	progressive metal	Q7400139
+groove metal	Pantera	groove metal	Q2260269
+groove metal	Sepultura	groove metal	Q3441440
+groove metal	Machine Head	groove metal	Q5243348
+groove metal	Five Finger Death Punch	groove metal	Q11899496
+groove metal	Lamb of God	groove metal	Q3445073
+groove metal	Skid Row	groove metal	Q4353858
+folk metal	Ensiferum	folk metal	Q2024028
+folk metal	Аркона	folk metal	M144082
+folk metal	Saurom	folk metal	M1359827
+folk metal	Feuerschwanz	folk metal	M1014608
+folk metal	Panopticon	folk metal	M260909
+folk metal	Калевала	folk metal	M556919
+viking metal	Týr	viking metal	Q2343288
+viking metal	Helheim	viking metal	M41372
+viking metal	Månegarm	viking metal	M115369
+viking metal	Amon Amarth	viking metal	M40307
+viking metal	Bathory	viking metal	M5816
+viking metal	Einherjer	viking metal	M41147
+alternative metal	System of a Down	alternative metal	Q842880
+alternative metal	Evanescence	alternative metal	Q1981958
+alternative metal	Deftones	alternative metal	Q135271446
+alternative metal	Alice in Chains	alternative metal	Q2704242
+alternative metal	Slipknot	alternative metal	Q428583
+alternative metal	Linkin Park	alternative metal	Q108368458
+nu metal	Korn	nu metal	Q1083323
+nu metal	Linkin Park	nu metal	Q19995
+nu metal	Slipknot	nu metal	Q550204
+nu metal	Limp Bizkit	nu metal	Q2262201
+nu metal	P.O.D.	nu metal	Q2403065
+nu metal	System of a Down	nu metal	Q41227
+rap metal	Rage Against the Machine	rap metal	Q2167393
+rap metal	Linkin Park	rap metal	Q19998
+rap metal	Slipknot	rap metal	Q1089180
+rap metal	Limp Bizkit	rap metal	Q427126
+rap metal	Insane Clown Posse	rap metal	Q3300690
+rap metal	Deftones	rap metal	Q3632630
+funk metal	Red Hot Chili Peppers	funk metal	Q2337263
+funk metal	Living Colour	funk metal	Q6510536
+funk metal	Faith No More	funk metal	Q1964772
+funk metal	Rage Against the Machine	funk metal	Q2187090
+funk metal	Primus	funk metal	Q6184615
+funk metal	Dog Eat Dog	funk metal	M28419
+industrial metal	Rammstein	industrial metal	Q753118
+industrial metal	Marilyn Manson	industrial metal	Q2298911
+industrial metal	Nine Inch Nails	industrial metal	Q45228
+industrial metal	Static-X	industrial metal	Q2627165
+industrial metal	Godflesh	industrial metal	M13142
+industrial metal	Oomph!	industrial metal	Q2357056
+metalcore	Bring Me the Horizon	metalcore	Q7460559
+metalcore	Bullet for My Valentine	metalcore	Q548093
+metalcore	Killswitch Engage	metalcore	Q4346496
+metalcore	AWS	metalcore	Q50104078
+metalcore	SiM	metalcore	Q110684109
+metalcore	Depresszió	metalcore	M1241751
+deathcore	Suicide Silence	deathcore	Q16737983
+deathcore	Distant	deathcore	M1280348
+deathcore	Nocturnal Bloodlust	deathcore	M1362386
+deathcore	Carnifex	deathcore	M505020
+deathcore	HARD LOOK	deathcore	M2265376
+deathcore	Ingested	deathcore	M799108
+grindcore	Napalm Death	grindcore	Q1462831
+grindcore	Agathocles	grindcore	M2383
+grindcore	Unholy Grave	grindcore	M2865
+grindcore	Sissy Spacek	grindcore	M134383
+grindcore	Brutal Truth	grindcore	M491
+grindcore	Fuck The Facts	grindcore	M2813
+pop	Céline Dion	pop	Q155577
+pop	Madonna	pop	Q542497
+pop	ABBA	pop	Q32503
+pop	The Beatles	pop	Q202698
+pop	Michael Jackson	pop	Q164599
+pop	Petula Clark	pop	Q1152776
+dance pop	Madonna	dance pop	Q685457
+dance pop	Kylie Minogue	dance pop	Q367376
+dance pop	Britney Spears	dance pop	Q115800
+dance pop	Katy Perry	dance pop	Q844214
+electropop	Taylor Swift	electropop	Q18441355
+electropop	Kylie Minogue	electropop	Q628674
+electropop	Madonna	electropop	Q264286
+electropop	Katy Perry	electropop	Q155512
+electropop	Tove Lo	electropop	Q17091275
+electropop	Kesha	electropop	Q164100
+synth pop	Depeche Mode	synth pop	Q279097
+synth pop	Pet Shop Boys	synth pop	Q2629703
+synth pop	Erasure	synth pop	Q1163910
+synth pop	Orchestral Manoeuvres in the Dark	synth pop	Q2630633
+synth pop	The Human League	synth pop	Q1242392
+synth pop	Modern Talking	synth pop	Q756698
+indie pop	Lana Del Rey	indie pop	Q771253
+indie pop	Olivia Rodrigo	indie pop	Q106291700
+indie pop	Bastille	indie pop	Q13530282
+indie pop	Foster the People	indie pop	Q3500358
+indie pop	Comet Gain	indie pop	M165639
+indie pop	Echosmith	indie pop	Q17986654
+alternative pop	Ariana Grande	alternative pop	Q139713534
+alternative pop	Olivia Rodrigo	alternative pop	Q104774451
+alternative pop	BoyWithUke	alternative pop	M3104943
+alternative pop	Melanie Martinez	alternative pop	M825227
+alternative pop	Taylor Swift	alternative pop	Q141537874
+alternative pop	BTS	alternative pop	Q138751122
+dream pop	Lana Del Rey	dream pop	Q771253
+dream pop	Beach House	dream pop	M43952
+dream pop	Slowdive	dream pop	M9473
+dream pop	Billie Eillish	dream pop	Q30603613
+dream pop	bdrmm	dream pop	M1620277
+dream pop	Luke Black	dream pop	Q116979419
+noise pop	My Bloody Valentine	noise pop	Q841042
+noise pop	The Jesus and Mary Chain	noise pop	Q1126301
+noise pop	Bob Mould	noise pop	Q888152
+noise pop	Dan Snaith	noise pop	Q1036131
+noise pop	Kero Kero Bonito	noise pop	Q19370850
+noise pop	Be Your Own Pet	noise pop	Q1063906
+jangle pop	The Smiths	jangle pop	Q2640904
+jangle pop	Fine.	jangle pop	M2742383
+jangle pop	Kevin Robertson	jangle pop	M2146813
+jangle pop	The Catherines	jangle pop	M1649730
+jangle pop	The Cure	jangle pop	Q2704285
+jangle pop	Herr Wade	jangle pop	M2658593
+art pop	David Bowie	art pop	Q1950768
+art pop	The Beatles	art pop	Q210397
+art pop	Olivia Rodrigo	art pop	Q106291700
+art pop	Viktoria Leléka	art pop	Q138033692
+art pop	Florence + the Machine	art pop	Q2701639
+art pop	Aqua	art pop	Q1773749
+baroque pop	The Beatles	baroque pop	Q842168
+baroque pop	Lana Del Rey	baroque pop	Q771253
+baroque pop	Adele	baroque pop	Q21172725
+baroque pop	The Left Banke	baroque pop	Q2264484
+baroque pop	Bee Gees	baroque pop	Q4354353
+baroque pop	Madonna	baroque pop	Q1181198
+chamber pop	Alex Warren	chamber pop	Q132746150
+chamber pop	Olivia Rodrigo	chamber pop	Q138992851
+chamber pop	Lana Del Rey	chamber pop	Q20857074
+chamber pop	Taylor Swift	chamber pop	Q97653233
+chamber pop	The Beach Boys	chamber pop	Q717639
+chamber pop	Céline Dion	chamber pop	Q28232967
+psychedelic pop	The Beatles	psychedelic pop	Q176098
+psychedelic pop	Pink Floyd	psychedelic pop	Q830073
+psychedelic pop	Madonna	psychedelic pop	Q1181198
+psychedelic pop	The Mamas & the Papas	psychedelic pop	Q1026811
+psychedelic pop	Olivia Rodrigo	psychedelic pop	Q106291700
+psychedelic pop	Glass Animals	psychedelic pop	Q104540815
+sunshine pop	The Mamas & the Papas	sunshine pop	Q1639216
+sunshine pop	The Millennium	sunshine pop	M85913
+sunshine pop	The 5th Dimension	sunshine pop	Q623177
+sunshine pop	Margo Guryan	sunshine pop	M235678
+sunshine pop	Sandy Salisbury	sunshine pop	M420639
+sunshine pop	Yellow Balloon	sunshine pop	M368360
+sophisti pop	Bryan Ferry	sophisti pop	Q12718436
+sophisti pop	George Michael	sophisti pop	Q1556111
+sophisti pop	Sade	sophisti pop	Q4049660
+sophisti pop	Swing Out Sister	sophisti pop	Q4959646
+sophisti pop	Madness	sophisti pop	Q2567679
+sophisti pop	The Style Council	sophisti pop	Q7502808
+folk pop	Britney Spears	folk pop	Q130826
+folk pop	Simon & Garfunkel	folk pop	Q1281320
+folk pop	Kelly Clarkson	folk pop	Q666168
+folk pop	Nelly Furtado	folk pop	Q1996003
+folk pop	Taylor Swift	folk pop	Q104092599
+folk pop	Blackpink	folk pop	Q30606988
+country pop	Taylor Swift	country pop	Q1648799
+country pop	Shania Twain	country pop	Q3045853
+country pop	Carrie Underwood	country pop	Q2403133
+country pop	Sabrina Carpenter	country pop	Q126415085
+country pop	Faith Hill	country pop	Q5955370
+country pop	Kylie Minogue	country pop	Q47414468
+teen pop	Britney Spears	teen pop	Q155016
+teen pop	Taylor Swift	teen pop	Q276585
+teen pop	Cody Simpson	teen pop	Q2707417
+teen pop	Olivia Rodrigo	teen pop	Q106830344
+teen pop	Becky G	teen pop	Q17496216
+teen pop	NSYNC	teen pop	Q5841534
+bubblegum pop	Taylor Swift	bubblegum pop	Q1256838
+bubblegum pop	1910 Fruitgum Company	bubblegum pop	Q7519729
+bubblegum pop	Ohio Express	bubblegum pop	Q532709
+bubblegum pop	Daimaou Kosaka	bubblegum pop	Q27037419
+bubblegum pop	One Direction	bubblegum pop	Q2352543
+bubblegum pop	Brian Hyland	bubblegum pop	Q662327
+hyperpop	Dorian Electra	hyperpop	Q5297785
+hyperpop	Nadya Tolokonnikova	hyperpop	Q288956
+hyperpop	PinkPantheress	hyperpop	Q107570416
+hyperpop	Sophie	hyperpop	Q18161827
+hyperpop	Jane Remover	hyperpop	Q115920342
+hyperpop	Chloe Moriondo	hyperpop	Q86383347
+traditional pop	Salvador Sobral	traditional pop	Q28874403
+traditional pop	Frank Sinatra	traditional pop	Q5151154
+traditional pop	Vaughn Monroe and His Orchestra	traditional pop	Q1089150
+traditional pop	Elvis Presley	traditional pop	Q1426427
+traditional pop	Doris Day	traditional pop	Q2560170
+traditional pop	Nat King Cole	traditional pop	Q1164190
+adult contemporary	Whitney Houston	adult contemporary	Q2460910
+adult contemporary	t.A.T.u.	adult contemporary	Q984229
+adult contemporary	Firelight	adult contemporary	Q15715936
+adult contemporary	Elton John	adult contemporary	Q2602901
+adult contemporary	Chicago	adult contemporary	Q6674987
+adult contemporary	Céline Dion	adult contemporary	Q3181496
+europop	ABBA	europop	Q571722
+europop	Ace of Base	europop	Q3013215
+europop	t.A.T.u.	europop	Q740808
+europop	Modern Talking	europop	Q2877873
+europop	Aqua	europop	Q2158351
+europop	Hooverphonic	europop	Q105749872
+k pop	BTS	k pop	Q56247953
+k pop	Blackpink	k pop	Q30638028
+k pop	Exo	k pop	Q27998280
+k pop	Red Velvet	k pop	Q17504964
+k pop	T-ara	k pop	Q485745
+k pop	SHINee	k pop	Q249172
+j pop	Morning Musume	j pop	Q1188007
+j pop	AKB48	j pop	Q13559844
+j pop	Ayumi Hamasaki	j pop	Q2071888
+j pop	Kumi Koda	j pop	Q2602009
+j pop	Namie Amuro	j pop	Q601149
+j pop	Mai Kuraki	j pop	Q308054
+city pop	Miki Matsubara	city pop	Q3313730
+city pop	Mariya Takeuchi	city pop	Q1143704
+city pop	Anri	city pop	Q2761128
+city pop	Yumi Matsutoya	city pop	Q267471
+city pop	Toshiki Kadomatsu	city pop	Q7827686
+city pop	Akira Terao	city pop	Q633278
+mandopop	蔡幸娟	mandopop	M1406646
+mandopop	Fei Yu Qing	mandopop	M1573923
+mandopop	Irene Yeh	mandopop	M1863981
+mandopop	林慧萍	mandopop	M1280541
+mandopop	Feng Fei Fei	mandopop	M1037781
+mandopop	龍飄飄	mandopop	M2305357
+cantopop	Joey Yung	cantopop	M1399142
+cantopop	Sammi Cheng	cantopop	M365098
+cantopop	George Lam	cantopop	M661201
+cantopop	Danny Chan	cantopop	M813020
+cantopop	Leslie Cheung	cantopop	M846768
+cantopop	Anita Mui	cantopop	M846350
+french pop	Josephine Baker	french pop	Q151972
+french pop	Julio Iglesias	french pop	Q122003
+french pop	Carla Bruni	french pop	Q143945
+french pop	Françoise Hardy	french pop	Q53939
+french pop	Joe Dassin	french pop	Q272943
+french pop	Léo Ferré	french pop	Q320146
+schlager	Udo Jürgens	schlager	M150241
+schlager	Peter Alexander	schlager	M233718
+schlager	Die Flippers	schlager	M233192
+schlager	Siw Malmkvist	schlager	Q6317432
+schlager	Freddy Quinn	schlager	M222691
+schlager	Karel Gott	schlager	M109393
+ballad	Milva	ballad	M220502
+ballad	Camilo Sesto	ballad	M266211
+ballad	Elvis Presley	ballad	Q2053454
+ballad	José José	ballad	M632016
+ballad	Mariah Carey	ballad	Q927841
+ballad	Sarah Connor	ballad	Q638360
+new wave	The Cure	new wave	Q1823033
+new wave	The Stranglers	new wave	Q449707
+new wave	The Cars	new wave	Q3432165
+new wave	Talking Heads	new wave	Q1625706
+new wave	Blondie	new wave	Q725835
+new wave	Devo	new wave	Q7993694
+darkwave	Blutengel	darkwave	M42700
+darkwave	Vlimmer	darkwave	M903872
+darkwave	Sopor Aeternus & The Ensemble Of Shadows	darkwave	M34185
+darkwave	Kirlian Camera	darkwave	M19001
+darkwave	Diary Of Dreams	darkwave	M38363
+darkwave	Whispers In The Shadow	darkwave	M40243
+r&b	Mariah Carey	r&b	Q252878
+r&b	R. Kelly	r&b	Q15077646
+r&b	Destiny's Child	r&b	Q149443
+r&b	Usher	r&b	Q935373
+r&b	Toni Braxton	r&b	Q225871
+r&b	Ray Charles	r&b	Q1113979
+alternative r&b	Selena Gomez	alternative r&b	Q83287
+alternative r&b	Zayn Malik	alternative r&b	Q3626950
+alternative r&b	Travis Scott	alternative r&b	Q13605596
+alternative r&b	Halsey	alternative r&b	Q18534249
+alternative r&b	Willow Smith	alternative r&b	Q298209
+alternative r&b	Donald Glover	alternative r&b	Q1239933
+new jack swing	Michael Jackson	new jack swing	Q214113
+new jack swing	Bobby Brown	new jack swing	Q5291439
+new jack swing	Color Me Badd	new jack swing	Q5979427
+new jack swing	Bell Biv DeVoe	new jack swing	Q7208441
+new jack swing	TLC	new jack swing	Q524845
+new jack swing	Hi-Five	new jack swing	Q5977993
+hip hop soul	Kanye West	hip hop soul	Q15935
+hip hop soul	Aaliyah	hip hop soul	Q11617
+hip hop soul	Lauryn Hill	hip hop soul	Q214226
+hip hop soul	Janelle Monáe	hip hop soul	Q234356
+hip hop soul	Keri Hilson	hip hop soul	Q152453
+hip hop soul	Yasiin Bey	hip hop soul	Q38875
+soul	Stevie Wonder	soul	Q727067
+soul	The Temptations	soul	Q1541182
+soul	Aretha Franklin	soul	Q3596307
+soul	Marvin Gaye	soul	Q2517476
+soul	The Miracles	soul	Q2565550
+soul	Four Tops	soul	Q2334683
+neo soul	Erykah Badu	neo soul	M43627
+neo soul	D'Angelo	neo soul	M151760
+neo soul	Maxwell	neo soul	Q16156194
+blue eyed soul	Meghan Trainor	blue eyed soul	Q17489280
+blue eyed soul	Ed Sheeran	blue eyed soul	Q17332468
+blue eyed soul	Hall & Oates	blue eyed soul	Q1143166
+blue eyed soul	David Bowie	blue eyed soul	Q2706376
+blue eyed soul	Bee Gees	blue eyed soul	Q2322142
+blue eyed soul	Billie Eillish	blue eyed soul	Q106627156
+psychedelic soul	Sly and the Family Stone	psychedelic soul	Q5909991
+psychedelic soul	Gnarls Barkley	psychedelic soul	Q2083222
+psychedelic soul	The 5th Dimension	psychedelic soul	Q623177
+psychedelic soul	Smash Mouth	psychedelic soul	Q4017809
+psychedelic soul	The Temptations	psychedelic soul	Q2669036
+psychedelic soul	Morcheeba	psychedelic soul	Q3940812
+soul blues	Bobby Bland	soul blues	Q3790401
+soul blues	Garnet Mimms	soul blues	Q5190381
+soul blues	Ray Charles	soul blues	Q2819751
+soul blues	The Temptations	soul blues	Q5979918
+soul blues	Vaya Con Dios	soul blues	Q2309865
+doo wop	The Penguins	doo wop	Q281624
+doo wop	The Crests	doo wop	Q3875629
+doo wop	The Five Satins	doo wop	Q6012950
+doo wop	The Dell-Vikings	doo wop	M231674
+doo wop	The Skyliners	doo wop	Q2623532
+doo wop	The Coasters	doo wop	Q5302952
+gospel	Mahalia Jackson	gospel	Q2919234
+gospel	The Blackwood Brothers Quartet	gospel	M456197
+gospel	The Dixie Hummingbirds	gospel	M452392
+gospel	The Mighty Clouds Of Joy	gospel	M140019
+gospel	The Soul Stirrers	gospel	M473092
+gospel	The Swan Silvertones	gospel	M609957
+funk	James Brown	funk	Q2079853
+funk	Prince	funk	Q2342791
+funk	Ohio Players	funk	Q2488513
+funk	Rick James	funk	Q2454593
+funk	Kool & The Gang	funk	Q5502926
+funk	Earth, Wind & Fire	funk	Q2406780
+p funk	Parliament	p funk	M15776
+p funk	Funkadelic	p funk	M16065
+p funk	George Clinton	p funk	M14542
+p funk	Bootsy's Rubber Band	p funk	M14565
+p funk	Bootsy Collins	p funk	M15738
+p funk	Malka Family	p funk	M195562
+boogie	Saucy Lady	boogie	M1107455
+boogie	Diamond Ortiz	boogie	M1119018
+boogie	Carlos Toshiki And Omega Tribe	boogie	M1018034
+boogie	Aurra	boogie	M90943
+boogie	1986 Omega Tribe	boogie	M1017511
+boogie	E. Live	boogie	M1358056
+disco	Boney M.	disco	Q3503685
+disco	Village People	disco	Q592696
+disco	Donna Summer	disco	Q1523310
+disco	Gloria Gaynor	disco	Q1067670
+disco	Chic	disco	Q1011938
+disco	Michael Jackson	disco	Q380825
+nu disco	Kungs	nu disco	Q107643291
+nu disco	Purple Disco Machine	nu disco	Q96463307
+nu disco	Madonna	nu disco	Q1407276
+nu disco	Kylie Minogue	nu disco	Q97580046
+nu disco	Re-Tide	nu disco	M973404
+nu disco	Alcazar	nu disco	Q1406589
+post disco	Michael Jackson	post disco	Q193319
+post disco	David Bowie	post disco	Q1821319
+post disco	Prince	post disco	Q2342791
+post disco	Earth, Wind & Fire	post disco	Q6532446
+post disco	The Pussycat Dolls	post disco	Q2333682
+post disco	Wham!	post disco	Q1103155
+italo disco	Gazebo	italo disco	Q16574475
+italo disco	Baltimora	italo disco	Q6398050
+italo disco	Savage	italo disco	M98404
+italo disco	Righeira	italo disco	Q109519595
+italo disco	Eddy Huntington	italo disco	Q72607535
+italo disco	Miko Mission	italo disco	Q9005044
+euro disco	Modern Talking	euro disco	Q1580342
+euro disco	Fancy	euro disco	Q30917043
+euro disco	Bad Boys Blue	euro disco	Q6170336
+euro disco	C. C. Catch	euro disco	Q2445363
+euro disco	AlimkhanOV A.	euro disco	M2087977
+euro disco	Amanda Lear	euro disco	Q5464699
+hi nrg	Divine	hi nrg	Q7500505
+hi nrg	Pet Shop Boys	hi nrg	Q2629703
+hi nrg	Britney Spears	hi nrg	Q179715
+hi nrg	Peter Wilson	hi nrg	M456155
+hi nrg	Bobby Orlando	hi nrg	M26515
+hi nrg	Dead or Alive	hi nrg	Q4000675
+hip hop	Eminem	hip hop	Q5608
+hip hop	Kanye West	hip hop	Q15935
+hip hop	Beastie Boys	hip hop	Q214039
+hip hop	Drake	hip hop	Q33240
+hip hop	Jay-Z	hip hop	Q21123
+hip hop	Black Eyed Peas	hip hop	Q134541
+boom bap	Nas	boom bap	Q194220
+boom bap	DJ Premier	boom bap	Q380639
+boom bap	KRS-One	boom bap	Q432552
+boom bap	A Tribe Called Quest	boom bap	M45907
+boom bap	Raekwon	boom bap	Q320167
+boom bap	MF DOOM	boom bap	M8478
+old school hip hop	The Sugarhill Gang	old school hip hop	Q944039
+old school hip hop	Kurtis Blow	old school hip hop	Q2410017
+old school hip hop	Melle Mel	old school hip hop	Q3567780
+jazz rap	A Tribe Called Quest	jazz rap	Q300602
+jazz rap	Common	jazz rap	Q286022
+jazz rap	Nas	jazz rap	Q194220
+jazz rap	Rakim	jazz rap	Q364214
+jazz rap	Us3	jazz rap	Q1755857
+instrumental hip hop	J Dilla	instrumental hip hop	M172675
+instrumental hip hop	jinsang	instrumental hip hop	M1036825
+instrumental hip hop	Idealism	instrumental hip hop	M1562852
+instrumental hip hop	Kupla	instrumental hip hop	M1550811
+instrumental hip hop	tomppabeats	instrumental hip hop	M1073047
+instrumental hip hop	Saib.	instrumental hip hop	M838093
+lo-fi	jinsang	instrumental hip hop + jazzy or downtempo	M1036825
+lo-fi	Idealism	instrumental hip hop + jazzy or downtempo	M1562852
+lo-fi	Kupla	lo-fi	M1550811
+lo-fi	tomppabeats	instrumental hip hop + jazzy or downtempo	M1323466
+lo-fi	Eevee	instrumental hip hop + jazzy or downtempo	M1167726
+lo-fi	Saib.	instrumental hip hop + jazzy or downtempo	M838093
+chillhop	Idealism	instrumental hip hop + jazzy or downtempo	M1562852
+chillhop	Saib.	instrumental hip hop + jazzy or downtempo	M838093
+chillhop	jinsang	instrumental hip hop + jazzy or downtempo	M1036825
+chillhop	tomppabeats	instrumental hip hop + jazzy or downtempo	M1323466
+chillhop	Eevee	instrumental hip hop + jazzy or downtempo	M1167726
+chillhop	Birocratic	instrumental hip hop + jazzy or downtempo	M1189642
+jazzhop	Saib.	instrumental hip hop + jazzy	M838093
+jazzhop	Birocratic	instrumental hip hop + jazzy	M1189642
+jazzhop	Idealism	instrumental hip hop + jazzy	M1562852
+jazzhop	jinsang	instrumental hip hop + jazzy	M1036825
+jazzhop	Eevee	instrumental hip hop + jazzy	M1167726
+ambient hip hop	Matt Bloom	ambient hip hop	M1961155
+ambient hip hop	Autumn Keys	ambient hip hop	M2018035
+ambient hip hop	Konejo	ambient hip hop	M1982425
+ambient hip hop	Hitsuzi	ambient hip hop	M1815807
+ambient hip hop	El Huervo	ambient hip hop	M1893474
+ambient hip hop	Odd Nosdam	ambient hip hop	M58603
+alternative hip hop	Black Eyed Peas	alternative hip hop	Q134541
+alternative hip hop	Twenty One Pilots	alternative hip hop	Q7857806
+alternative hip hop	Kendrick Lamar	alternative hip hop	Q130798
+alternative hip hop	Beastie Boys	alternative hip hop	Q214039
+alternative hip hop	M.I.A.	alternative hip hop	Q204019
+alternative hip hop	Travis Scott	alternative hip hop	Q13605596
+conscious hip hop	Kendrick Lamar	conscious hip hop	Q19954301
+conscious hip hop	Eminem	conscious hip hop	Q2164631
+conscious hip hop	K-Rino	conscious hip hop	M121668
+conscious hip hop	Nas	conscious hip hop	Q1134286
+conscious hip hop	Public Enemy	conscious hip hop	M30225
+conscious hip hop	Paris	conscious hip hop	M97661
+political hip hop	Eminem	political hip hop	Q2146230
+political hip hop	The Notorious B.I.G.	political hip hop	Q2701727
+political hip hop	N.W.A.	political hip hop	Q5421692
+political hip hop	Ice Cube	political hip hop	Q5478945
+political hip hop	Oxxxymiron	political hip hop	Q114021817
+hardcore hip hop	Eminem	hardcore hip hop	Q957616
+hardcore hip hop	Onyx	hardcore hip hop	Q7505518
+hardcore hip hop	Mobb Deep	hardcore hip hop	Q1432438
+hardcore hip hop	D12	hardcore hip hop	Q2635313
+hardcore hip hop	Wu-Tang Clan	hardcore hip hop	Q286807
+hardcore hip hop	XXXTentacion	hardcore hip hop	Q65127832
+gangsta rap	Snoop Dogg	gangsta rap	Q129834
+gangsta rap	The Game	gangsta rap	Q2447915
+gangsta rap	Eazy-E	gangsta rap	Q2630072
+gangsta rap	N.W.A.	gangsta rap	Q3737445
+gangsta rap	Ice Cube	gangsta rap	Q4019659
+gangsta rap	MC Ren	gangsta rap	Q5449400
+east coast hip hop	Jay-Z	east coast hip hop	Q3287098
+east coast hip hop	Nas	east coast hip hop	Q1134286
+east coast hip hop	Mobb Deep	east coast hip hop	Q1432438
+east coast hip hop	Olivia	east coast hip hop	Q2447506
+east coast hip hop	Wu-Tang Clan	east coast hip hop	Q286807
+east coast hip hop	Ne-Yo	east coast hip hop	Q2406930
+west coast hip hop	Snoop Dogg	west coast hip hop	Q129834
+west coast hip hop	Dr. Dre	west coast hip hop	Q1933481
+west coast hip hop	Tupac Shakur	west coast hip hop	Q1990281
+west coast hip hop	N.W.A.	west coast hip hop	Q3737445
+west coast hip hop	Eminem	west coast hip hop	Q2348912
+west coast hip hop	The Game	west coast hip hop	Q3498834
+southern hip hop	T.I.	southern hip hop	Q2533658
+southern hip hop	B.o.B	southern hip hop	Q1123388
+southern hip hop	2 Chainz	southern hip hop	Q751446
+southern hip hop	Rick Ross	southern hip hop	Q2276541
+southern hip hop	Static Major	southern hip hop	Q2474196
+southern hip hop	Waka Flocka Flame	southern hip hop	Q860732
+g funk	Snoop Dogg	g funk	Q129834
+g funk	Dr. Dre	g funk	Q1933481
+g funk	Tupac Shakur	g funk	Q1990281
+g funk	Ice Cube	g funk	Q2616926
+g funk	Eazy-E	g funk	Q2630072
+g funk	The Notorious B.I.G.	g funk	Q3491868
+crunk	LMFAO	crunk	Q1676230
+crunk	T-Pain	crunk	Q1579259
+crunk	Three 6 Mafia	crunk	Q7229529
+crunk	Ying Yang Twins	crunk	Q3557417
+crunk	Eminem	crunk	Q2282618
+crunk	Juelz Santana	crunk	Q1968128
+trap	Drake	trap	Q47915404
+trap	Lil Uzi Vert	trap	Q26158002
+trap	Travis Scott	trap	Q70749824
+trap	DaBaby	trap	Q89461958
+trap	Migos	trap	Q30598036
+trap	Post Malone	trap	Q41553138
+drill	Pop Smoke	drill	Q81698554
+drill	King Von	drill	Q94579368
+drill	Lil Durk	drill	Q2899818
+drill	Headie One	drill	Q60736888
+uk drill	Central Cee	drill (UK selection)	Q126101453
+uk drill	Headie One	drill (UK selection)	Q60736888
+uk drill	Tion Wayne	drill (UK selection)	Q96239426
+uk drill	Russ Millions	drill (UK selection)	Q65029167
+grime	Dizzee Rascal	grime	Q3499222
+grime	DJ Garna	grime	M951122
+grime	Wiley	grime	M23890
+grime	Stormzy	grime	Q28753383
+grime	Jon E Cash	grime	M191027
+grime	Lady Sovereign	grime	Q6691094
+cloud rap	Post Malone	cloud rap	Q21428194
+cloud rap	Yung Lean	cloud rap	Q113532538
+cloud rap	XXXTentacion	cloud rap	Q51269207
+cloud rap	Lil Peep	cloud rap	M1288059
+cloud rap	Bladee	cloud rap	M1522232
+cloud rap	Travis Scott	cloud rap	Q20967569
+emo rap	XXXTentacion	emo rap	Q51269207
+emo rap	Lil Peep	emo rap	Q57289357
+emo rap	Trippie Redd	emo rap	Q95721306
+emo rap	Lil Uzi Vert	emo rap	Q29344769
+emo rap	Lil Xan	emo rap	Q48798988
+pop rap	MC Hammer	pop rap	Q597783
+pop rap	Drake	pop rap	Q47915404
+pop rap	Lil Nas X	pop rap	Q107619633
+pop rap	Eminem	pop rap	Q42901232
+pop rap	Soulja Boy	pop rap	Q2329163
+pop rap	Doechii	pop rap	Q133054997
+french hip hop	Aya Nakamura	french hip hop	Q60458752
+french hip hop	Diam's	french hip hop	Q3178020
+french hip hop	Naps	french hip hop	Q109699902
+french hip hop	Orelsan	french hip hop	Q118954950
+french hip hop	Soolking	french hip hop	Q112029946
+country rap	Tim McGraw	country rap	Q3299189
+horrorcore	Insane Clown Posse	horrorcore	Q3300690
+horrorcore	Eminem	horrorcore	Q1457851
+horrorcore	Twiztid	horrorcore	M316993
+horrorcore	Lo Key	horrorcore	M362865
+horrorcore	Murda Ron	horrorcore	M273041
+horrorcore	Hirntot Posse	horrorcore	M1005495
+phonk	SpaceGhostPurrp	phonk	Q2306265
+phonk	Scarlxrd	phonk	Q54887666
+phonk	Night Lovell	phonk	Q50875077
+phonk	1nonly	phonk	Q123399837
+phonk	Dolinau Maksim	phonk	Q121363821
+phonk	Eddy Baker	phonk	Q108552732
+electronic	Kraftwerk	electronic	Q587912
+electronic	Daft Punk	electronic	Q2617236
+electronic	The Prodigy	electronic	Q1637158
+electronic	The Chemical Brothers	electronic	M23493
+electronica	Madonna	electronica	Q313351
+electronica	Kyary Pamyu Pamyu	electronica	Q4390894
+electronica	Moby	electronica	Q1215845
+electronica	Björk	electronica	Q546399
+electronica	Depeche Mode	electronica	Q2297267
+electronica	Kylie Minogue	electronica	Q426929
+dance	Madonna	acid house	M67797
+dance	Kylie Minogue	dance	Q637919
+dance	Britney Spears	dance	Q179715
+dance	Daft Punk	dance	Q2617236
+edm	The Chainsmokers	edm	Q26257738
+edm	Martin Garrix	edm	Q14544318
+edm	David Guetta	electro house	M303634
+edm	Avicii	electro house	M308274
+house	Daft Punk	house	Q2617236
+house	Kerri Chandler	house	M2910
+house	Basement Jaxx	house	Q7303628
+house	Paul Johnson	house	Q3104609
+house	DJ Sneak	house	M1910
+deep house	Kerri Chandler	deep house	M2910
+deep house	Rick Wade	deep house	M2651
+deep house	Glenn Underground	deep house	M9099
+deep house	Ron Trent	deep house	M12376
+deep house	The Rurals	deep house	M129545
+deep house	Theo Parrish	deep house	M1867
+tech house	Terry Lee Brown Jr.	tech house	M56869
+tech house	Henrik Stelter	tech house	M2267551
+tech house	Circulation	tech house	M10107
+tech house	Jeff Bennett	tech house	M11340
+tech house	Gui Boratto	tech house	M23826
+tech house	DJ T.	tech house	M5392
+progressive house	Deadmau5	progressive house	Q386679
+progressive house	Swedish House Mafia	progressive house	Q1546189
+progressive house	Nicky Romero	progressive house	Q2944106
+progressive house	Quivver	progressive house	M98706
+progressive house	John Digweed	progressive house	M22640
+progressive house	Guy J	progressive house	M95218
+melodic house	Anyma	melodic house	Q99678050
+tropical house	Sigala	tropical house	Q21539967
+tropical house	Kygo	tropical house	Q88690296
+tropical house	Becky G	tropical house	Q48964998
+tropical house	Mabel	tropical house	Q61829799
+tropical house	Winner	tropical house	Q29138713
+tropical house	Jonas Blue	tropical house	Q25352531
+afro house	Kaysha	afro house	Q740711
+afro house	Play House	afro house	Q139148918
+afro house	Dino D'Santiago	afro house	Q94788108
+afro house	Shawn Louis Germain	afro house	Q105658669
+french house	Daft Punk	french house	Q2617236
+french house	Modjo	french house	Q3215984
+french house	Stardust	french house	Q1110639
+french house	Pet Shop Boys	french house	Q1984660
+french house	Steve Edwards	french house	Q2626722
+french house	The Supermen Lovers	french house	Q3497188
+funky house	Barbara Tucker	funky house	Q3300218
+funky house	Clean Bandit	funky house	Q19627572
+funky house	Dino Dvornik	funky house	M112547
+funky house	Purple Disco Machine	funky house	Q106998914
+funky house	Fabiolous Barker	funky house	M1721946
+funky house	Cro-Magnon	funky house	M179016
+disco house	Stromae	disco house	Q313453
+disco house	Duck Sauce	disco house	Q596113
+disco house	The Tabledancers	disco house	M385368
+disco house	DiscoKris	disco house	M529221
+disco house	Disco Darlings	disco house	M205058
+disco house	Discobuster	disco house	M815638
+garage house	Kenny Bobien	garage house	M139282
+garage house	Todd Edwards	garage house	M98985
+garage house	Michael Watford	garage house	M136660
+garage house	Ten City	garage house	M94843
+garage house	Tony Humphries	garage house	M14998
+garage house	Blaze	garage house	M11594
+soulful house	Dee Fredrix	soulful house	M86896
+soulful house	Norman Jay	soulful house	M98951
+soulful house	Tortured Soul	soulful house	M140232
+soulful house	Love Unlimited Vibes	soulful house	M525478
+soulful house	Dina Carroll	soulful house	M163299
+soulful house	Dino Dvornik	soulful house	M489552
+acid house	Bam Bam	acid house	M18397
+acid house	Phuture	acid house	Q2823190
+acid house	Seri	acid house	M822232
+acid house	Daft Punk	acid house	Q2609127
+acid house	808 State	acid house	Q7122707
+acid house	Guru Josh	acid house	Q25558
+hard house	OD404	hard house	M31753
+hard house	BK	hard house	M85987
+hard house	Tony De Vit	hard house	M60191
+hard house	Klubbheads	hard house	M71637
+hard house	DJ Trajic	hard house	M245380
+hard house	Chris C	hard house	M49192
+electro house	Deadmau5	electro house	Q3078629
+electro house	Alan Walker	electro house	Q22041338
+electro house	Benny Benassi	electro house	Q2709654
+electro house	Wolfgang Gartner	electro house	M123391
+electro house	Martin Garrix	electro house	Q14565308
+electro house	Joe Garston	electro house	M1605250
+big room house	Martin Garrix	big room house	Q14544318
+big room house	Nicky Romero	big room house	Q260214
+big room house	R3hab	big room house	Q3414998
+big room house	KSHMR	big room house	Q19816655
+big room house	W&W	big room house	Q1891477
+big room house	Ummet Ozcan	big room house	Q15636208
+future house	Martin Solveig	future house	Q20856778
+future house	Oliver Heldens	future house	Q17303169
+future house	Showtek	future house	Q55773387
+future house	Zhu	future house	Q17492562
+future house	Duck Sauce	future house	Q2902120
+future house	Red Velvet - Irene & Seulgi	future house	Q99669311
+hip house	Technotronic	hip house	Q1418324
+hip house	Psy	hip house	Q10856905
+hip house	Black Eyed Peas	hip house	Q2310866
+hip house	Azealia Banks	hip house	Q8061261
+hip house	BigBang	hip house	Q20651534
+hip house	T-Pain	hip house	Q2419874
+tribal house	Marcelo Castelli	tribal house	M130049
+tribal house	Victor Calderone	tribal house	M274842
+tribal house	Magic Cucumbers	tribal house	M1345963
+tribal house	Jesse Garcia	tribal house	M340946
+tribal house	Antonio Ocasio	tribal house	M139215
+tribal house	Oscar Gaetan	tribal house	M128826
+italo house	Gala	italo house	Q3076139
+italo house	Gigi D'Agostino	italo house	Q718459
+italo house	FPI Project	italo house	M33898
+italo house	DJ H. Feat. Stefy	italo house	M147057
+italo house	Magic Marmalade	italo house	M67374
+italo house	Olimpia	italo house	M167690
+euro house	DJ BoBo	euro house	M24049
+euro house	Dr. Alban	euro house	M70829
+euro house	2 Unlimited	euro house	M27767
+euro house	Captain Jack	euro house	M63743
+euro house	E-type	euro house	M37137
+euro house	Abbacadabra	euro house	M91697
+lo-fi house	Cult Member	lo-fi house	Q140368426
+lo-fi house	Beren	lo-fi house	M3392950
+lo-fi house	もののあはれ	lo-fi house	M2023849
+lo-fi house	Suki	lo-fi house	M2348971
+lo-fi house	Uncle Po	lo-fi house	M2228656
+lo-fi house	No_4mat	lo-fi house	M2436175
+techno	Jeff Mills	techno	M628
+techno	Robert Hood	techno	M834
+techno	Umek	techno	M17966
+techno	Underworld	techno	Q3408348
+melodic techno	Anyma	melodic techno	Q99678050
+melodic techno	Miss Monique	melodic techno	Q111208579
+melodic techno	Mathame	melodic techno	Q121536528
+melodic techno	Youree	melodic techno	Q105758347
+melodic techno	ZAC	melodic techno	Q114881837
+minimal techno	Floating Mind	minimal techno	M3031046
+minimal techno	Zark	minimal techno	M2732615
+minimal techno	Boris Brejcha	minimal techno	M56263
+minimal techno	Downscope	minimal techno	M921280
+minimal techno	Ricardo Villalobos	minimal techno	M11385
+minimal techno	Sakin Bozkurt	minimal techno	M3033098
+dub techno	DeepChord	dub techno	M4421
+dub techno	cv313	dub techno	M30176
+dub techno	Ohrwert	dub techno	M2178
+dub techno	Grad_U	dub techno	M247031
+dub techno	Mr. Cloudy	dub techno	M281711
+dub techno	Fluxion	dub techno	M84133
+detroit techno	St Germain	detroit techno	Q612068
+detroit techno	Gerald Donald	detroit techno	Q2743696
+detroit techno	James Stinson	detroit techno	Q597799
+detroit techno	Claude Young	detroit techno	Q603620
+detroit techno	Mathew Jonson	detroit techno	Q1668188
+detroit techno	Mike Huckaby	detroit techno	Q3313368
+ambient techno	Aphex Twin	ambient techno	Q223161
+ambient techno	The Orb	ambient techno	Q924993
+ambient techno	Boards of Canada	ambient techno	Q722778
+ambient techno	Carl Craig	ambient techno	Q962197
+ambient techno	Mike Paradinas	ambient techno	Q446572
+ambient techno	The Jaffa Kid	ambient techno	M1590713
+acid techno	Aphex Twin	acid techno	Q223161
+acid techno	Sascha Müller	acid techno	M371134
+acid techno	Josh Wink	acid techno	Q1399103
+acid techno	Ceephax Acid Crew	acid techno	Q2799860
+acid techno	Air Liquide	acid techno	Q325911
+acid techno	Luke Vibert	acid techno	Q1352724
+hard techno	Boris S.	hard techno	M529212
+hard techno	Mario Ranieri	hard techno	M17722
+hard techno	Alextrem	hard techno	M1211990
+hard techno	THE D3VI7	hard techno	M2465806
+hard techno	Arkus P.	hard techno	M17732
+hard techno	Ruffneck Prime	hard techno	M1552152
+industrial techno	Vatican Shadow	industrial techno	M435388
+industrial techno	Ancient Methods	industrial techno	M173378
+industrial techno	I-F	industrial techno	M209306
+industrial techno	Rhys Fulber	industrial techno	M1201218
+industrial techno	Blush Response	industrial techno	M887488
+industrial techno	Depeche Mode	industrial techno	Q578265
+trance	Armin van Buuren	trance	Q2437008
+trance	ATB	trance	Q4178824
+trance	Paul van Dyk	trance	Q1131654
+trance	Darude	trance	Q1763539
+trance	Talla 2XLC	trance	M16194
+trance	Miroslav Vrlik	trance	M603039
+progressive trance	Markus Schulz	progressive trance	M4782
+progressive trance	Above & Beyond	progressive trance	M18637
+progressive trance	Armin van Buuren	progressive trance	M933
+progressive trance	Haldolium	progressive trance	M37212
+progressive trance	Symphonix	progressive trance	M153935
+progressive trance	Kyau & Albert	progressive trance	M27076
+uplifting trance	Armin van Buuren	uplifting trance	Q62617
+uplifting trance	Paul van Dyk	uplifting trance	Q77034
+uplifting trance	Andrew Rayel	uplifting trance	Q1095397
+uplifting trance	Solarstone	uplifting trance	Q457652
+uplifting trance	Andy Blueman	uplifting trance	Q2666010
+uplifting trance	Giuseppe Ottaviani	uplifting trance	Q954477
+hard trance	Scooter	hard trance	Q1100771
+hard trance	M-Zone	hard trance	M118251
+hard trance	Gary D.	hard trance	M101162
+hard trance	Lab 4	hard trance	M115796
+hard trance	Technikal	hard trance	M163137
+hard trance	K-Series	hard trance	M218500
+psytrance	Corn Flakes 3d	psytrance	M1760608
+psytrance	DJ Bim	psytrance	M43094
+psytrance	Sixsense	psytrance	M1630950
+psytrance	Infected Mushroom	psytrance	M5227
+psytrance	Man Machine	psytrance	M587944
+psytrance	Astrix	psytrance	M14532
+goa trance	Astral Projection	goa trance	M8781
+goa trance	Prana	goa trance	M14664
+goa trance	Toxeed	goa trance	M989027
+goa trance	Asia 2001	goa trance	M86680
+goa trance	Dimension 5	goa trance	M45360
+goa trance	X-Dream	goa trance	M28961
+hardstyle	Scooter	hardstyle	Q1415952
+hardstyle	Brennan Heart	hardstyle	M38831
+hardstyle	D-Block & S-te-Fan	hardstyle	M205760
+hardstyle	Headhunterz	hardstyle	M37917
+hardstyle	DJ Zany	hardstyle	M51051
+hardstyle	Showtek	hardstyle	M233557
+hardcore techno	Angerfist	hardcore techno	Q318760
+hardcore techno	Promo	hardcore techno	Q714899
+hardcore techno	Paul Elstak	hardcore techno	Q960974
+hardcore techno	DJ Mad Dog	hardcore techno	Q2084517
+hardcore techno	Neophyte	hardcore techno	Q1448889
+hardcore techno	Hellsystem	hardcore techno	Q17150231
+happy hardcore	Scooter	happy hardcore	Q367744
+happy hardcore	Party Animals	happy hardcore	Q2760411
+happy hardcore	Scott Brown	happy hardcore	M16017
+happy hardcore	Sy & Unknown	happy hardcore	M118296
+happy hardcore	DJ Stompy	happy hardcore	M28144
+happy hardcore	Force & Styles	happy hardcore	M12475
+gabber	The Stunned Guys	gabber	M2477
+gabber	The Blaster	gabber	M48266
+gabber	Promo	gabber	M1545
+gabber	Asterroid Incubator	gabber	M719273
+gabber	Rotterdam Terror Corps	gabber	M36995
+gabber	Hellsystem	gabber	M93147
+speedcore	DJ Freak	speedcore	M9713
+speedcore	m1dy	speedcore	M163109
+speedcore	Asterroid Incubator	speedcore	M719273
+speedcore	Passenger Of Shit	speedcore	M455
+speedcore	Nihil Fist	speedcore	M12654
+speedcore	Coakira	speedcore	M941997
+drum and bass	LTJ Bukem	drum and bass	Q921236
+drum and bass	High Contrast	drum and bass	Q538289
+drum and bass	Netsky	drum and bass	Q44399
+drum and bass	Pendulum	drum and bass	Q20672
+drum and bass	London Elektricity	drum and bass	Q1858715
+liquid drum and bass	High Contrast	liquid drum and bass	Q538289
+liquid drum and bass	Calibre	liquid drum and bass	Q1844152
+liquid drum and bass	Netsky	liquid drum and bass	Q44399
+liquid drum and bass	Lenzman	liquid drum and bass	Q6523460
+liquid drum and bass	Monrroe	liquid drum and bass	Q124054394
+atmospheric drum and bass	A Himitsu	atmospheric drum and bass	M1406376
+atmospheric drum and bass	C418	atmospheric drum and bass	M955221
+atmospheric drum and bass	Pizza Hotline	atmospheric drum and bass	M2532067
+atmospheric drum and bass	Arcologies	atmospheric drum and bass	M3518470
+atmospheric drum and bass	Larry Rouse	atmospheric drum and bass	M1623168
+atmospheric drum and bass	Bill Laswell	atmospheric drum and bass	M13740
+neurofunk	Pendulum	neurofunk	Q20672
+neurofunk	Noisia	neurofunk	Q47227
+neurofunk	Black Sun Empire	neurofunk	Q158442
+neurofunk	Cause 4 Concern	neurofunk	Q4035937
+jungle	Kid Lib	jungle	M540416
+jungle	DJ Harmony	jungle	M81707
+jungle	Coco Bryce	jungle	M996181
+jungle	Bay B Kane	jungle	M837
+jungle	Tim Reaper	jungle	M773158
+jungle	Subjects	jungle	M1802994
+breakbeat	The Prodigy	breakbeat	Q1349326
+breakbeat	DJ Icey	breakbeat	M169280
+breakbeat	Luna-C	breakbeat	M4088
+breakbeat	DJ Seduction	breakbeat	M3731
+breakbeat	Stanton Warriors	breakbeat	M154495
+breakbeat	Takeni Powers	breakbeat	M1704449
+breaks	DJ Icey	breaks	M169280
+breaks	Plump DJs	breaks	M32969
+breaks	Hybrid	breaks	M718
+breaks	DJ Sharaz	breaks	M153505
+breaks	DJ Fixx	breaks	M577312
+breaks	Amper Clap	breaks	M768538
+broken beat	Olive Oil	broken beat	M330972
+broken beat	New Sector Movements	broken beat	M125659
+broken beat	Kaidi Tatham	broken beat	M199306
+broken beat	Domu	broken beat	M20070
+broken beat	Bugz In The Attic	broken beat	M113981
+broken beat	Kyoto Jazz Massive	broken beat	M109777
+breakcore	CDR	breakcore	M252169
+breakcore	Napkin Terrorizer	breakcore	M736873
+breakcore	Venetian Snares	breakcore	M3408
+breakcore	Enduser	breakcore	M1306
+breakcore	Doormouse	breakcore	M25669
+breakcore	ræntgen	breakcore	M3487975
+big beat	The Prodigy	big beat	Q371487
+big beat	Fatboy Slim	big beat	Q2713911
+big beat	The Chemical Brothers	big beat	M23493
+big beat	Apollo 440	big beat	Q4697299
+big beat	The Crystal Method	big beat	Q4035328
+big beat	Bomfunk MC's	big beat	Q2580462
+dubstep	Nero	dubstep	Q1636307
+dubstep	Oscuro	dubstep	M1732773
+dubstep	Kromestar	dubstep	M17649
+dubstep	Skream	dubstep	M15223
+dubstep	Caspa	dubstep	M15417
+dubstep	DJ Distance	dubstep	M15440
+uk garage	Todd Edwards	uk garage	M141982
+uk garage	Disclosure	uk garage	Q20856994
+uk garage	Craig David	uk garage	Q22075261
+uk garage	D.E.A. Project	uk garage	M60458
+uk garage	Dem 2	uk garage	M7662
+uk garage	Dub Syndicate Productions	uk garage	M7913
+2 step garage	The Underdog Project	2 step garage	Q1531504
+2 step garage	Craig David	2 step garage	Q5448781
+2 step garage	PinkPantheress	2 step garage	Q135005415
+speed garage	Big Ang	speed garage	M416478
+speed garage	Soul Mass Transit System	speed garage	M2404759
+speed garage	Tex	speed garage	M2584754
+speed garage	The Heavymen	speed garage	M1104604
+speed garage	Michael King	speed garage	M160486
+speed garage	Strickly Dubz	speed garage	M2381395
+future bass	The Chainsmokers	future bass	Q26257738
+future bass	Martin Garrix	future bass	Q28451096
+future bass	Ninajirachi	future bass	M1750581
+future bass	San Holo	future bass	M1087029
+future bass	Dimitri Vegas & Like Mike	future bass	Q35144140
+future bass	Odesza	future bass	M731730
+electro	Kraftwerk	electro	Q2539121
+electro	DMX Krew	electro	M7027
+electro	Scape One	electro	M19071
+electro	Madonna	electro	Q1921394
+electro	Anthony Rother	electro	M12493
+electro	Binalog Freq	electro	M273028
+electroclash	Miss Kittin	electroclash	Q235770
+electroclash	Peaches	electroclash	Q235095
+electroclash	DJ Hell	electroclash	Q62061
+electroclash	Goldfrapp	electroclash	Q7332513
+synthwave	The Midnight	synthwave	Q48700546
+synthwave	Perturbator	synthwave	Q20685120
+synthwave	Trevor Something	synthwave	Q28402820
+synthwave	Carpenter Brut	synthwave	Q24666176
+synthwave	Timecop1983	synthwave	Q66708620
+synthwave	Dynatron	synthwave	Q48720109
+retrowave	Wolfclub	retrowave	M1380741
+retrowave	Peter Zimmermann	retrowave	M1662833
+retrowave	The Midnight	retrowave	M1181226
+retrowave	The Lightning Kids	retrowave	M2897503
+retrowave	Mind Machine	retrowave	M1713738
+retrowave	2DCAT	retrowave	M1942467
+vaporwave	Waterfront Dining	vaporwave	M850939
+vaporwave	Zadig The Jasp	vaporwave	M1237433
+vaporwave	Death's Dynamic Shroud.wmv	vaporwave	M841495
+vaporwave	Macroblank	vaporwave	M1815282
+vaporwave	Haircuts For Men	vaporwave	M931166
+vaporwave	desert sand feels warm at night	vaporwave	M1497420
+chiptune	Konami Kukeiha Club	chiptune	M697528
+chiptune	She	chiptune	M1168192
+chiptune	Dubmood	chiptune	M435527
+chiptune	Master Boot Record	chiptune	M1051980
+chiptune	Disasterpeace	chiptune	M424803
+chiptune	Anamanaguchi	chiptune	M166054
+idm	ps	idm	M2964061
+idm	Autechre	idm	M1302
+idm	Exm	idm	M1080099
+idm	Boards of Canada	idm	Q13416267
+idm	The Jaffa Kid	idm	M829691
+idm	Plaid	idm	M6739
+glitch	The Power Of Hot Iron Rods	glitch	M739198
+glitch	allyxD	glitch	M4048057
+glitch	Pleq	glitch	M305175
+glitch	Oval	glitch	M14190
+glitch	Valance Drakes	glitch	M518773
+glitch	Dagshenma	glitch	M1257566
+industrial	Nine Inch Nails	industrial	Q135405534
+industrial	Marilyn Manson	industrial	Q4781281
+industrial	This Is What I Hear When You Talk	industrial	M3120918
+industrial	Dissecting Table	industrial	M44448
+industrial	Rammstein	industrial	M56084
+industrial	Throbbing Gristle	industrial	M6814
+ebm	Leæther Strip	ebm	M29221
+ebm	Front 242	ebm	M15451
+ebm	Orange Sector	ebm	M30767
+ebm	:wumpscut:	ebm	M27139
+ebm	Nitzer Ebb	ebm	M11713
+ebm	Suicide Commando	ebm	M13189
+ambient	Steve Roach	ambient	M52655
+ambient	Celer	ambient	M73798
+ambient	Blank Embrace	ambient	M1178532
+dark ambient	Maximum Movement Theatre	dark ambient	M1787172
+dark ambient	Lustmord	dark ambient	M40136
+dark ambient	Henrik Nordvargr Björkk	dark ambient	M23800
+dark ambient	HELLBERG	dark ambient	M3646566
+dark ambient	Harkan	dark ambient	M1343373
+dark ambient	Humanfobia	dark ambient	M1113542
+drone	The Ambient Drones Of Bill Baxter	drone	M1052467
+drone	This Is What I Hear When You Talk	drone	M3120918
+drone	Body 13	drone	M482685
+drone	Extraordinary Deaths For Ordinary Men	drone	M3710301
+drone	Evergreen Avenue	drone	M1251995
+drone	Roland Kayn	drone	M84822
+new age	Enya	new age	Q690623
+new age	Enigma	new age	Q2358646
+new age	Era	new age	Q4742420
+new age	Medwyn Goodall	new age	M439727
+new age	Fritz Mayr	new age	M2467096
+new age	Steven Halpern	new age	M207031
+downtempo	Moby	downtempo	Q304881
+downtempo	L. V. Morris	downtempo	M2814395
+downtempo	Oscuro	downtempo	M1732796
+downtempo	Air	downtempo	M1622
+downtempo	Thievery Corporation	downtempo	M10169
+downtempo	DΛRKNΣSS	downtempo	M2090356
+chillout	Moby	chillout	Q14045
+chillout	Hooverphonic	chillout	Q952337
+chillout	Mr. Scruff	chillout	Q933315
+chillout	José Padilla	chillout	Q1709555
+chillout	Tokimonsta	chillout	Q16957577
+chillout	Mike Francis	chillout	Q367201
+trip hop	Massive Attack	trip hop	Q951962
+trip hop	Portishead	trip hop	Q3109152
+trip hop	Morcheeba	trip hop	M55727
+trip hop	Tricky	trip hop	M50195
+trip hop	Hooverphonic	trip hop	Q290252
+trip hop	Lana Del Rey	trip hop	Q951715
+lounge	RadioSilence	lounge	M2881783
+lounge	Andy Pickford	lounge	M2876749
+lounge	The Coctails	lounge	M290924
+lounge	Combustible Edison	lounge	M108890
+lounge	Monster Rally	lounge	M684489
+lounge	Richard Cheese & Lounge Against The Machine	lounge	M96783
+easy listening	Bert Kaempfert	easy listening	Q1989353
+easy listening	Fausto Papetti	easy listening	M48986
+easy listening	James Last	easy listening	M67983
+easy listening	Martin Denny	easy listening	M172401
+easy listening	Paul Mauriat	easy listening	M334455
+easy listening	Caravelli	easy listening	M327635
+eurodance	Cascada	eurodance	Q3197308
+eurodance	E-Rotic	eurodance	Q5504968
+eurodance	DJ BoBo	eurodance	Q4038390
+eurodance	2 Unlimited	eurodance	Q1897031
+eurodance	Mr. President	eurodance	Q2918656
+eurodance	Haddaway	eurodance	Q550158
+eurobeat	Tipsy & Tipsy	eurobeat	M227548
+eurobeat	Mega NRG Man	eurobeat	M1760923
+eurobeat	F.C.F.	eurobeat	M161550
+eurobeat	Go Go Girls	eurobeat	M2104015
+eurobeat	Alpha Town	eurobeat	M161454
+eurobeat	Norma Sheffield	eurobeat	M185987
+jazz	Miles Davis	jazz	Q510852
+jazz	John Coltrane	jazz	M32236
+jazz	Louis Armstrong	jazz	Q944632
+jazz	The Dave Brubeck Quartet	jazz	Q844299
+jazz	Ella Fitzgerald	jazz	M105903
+bebop	Charlie Parker	bebop	Q103767
+bebop	Dizzy Gillespie	bebop	Q49575
+bebop	Thelonious Monk	bebop	Q109612
+bebop	Miles Davis	bebop	Q93341
+bebop	Clifford Brown	bebop	Q354490
+bebop	Oscar Peterson	bebop	Q105349
+hard bop	Art Blakey & The Jazz Messengers	hard bop	M62448
+hard bop	John Coltrane	hard bop	M32236
+hard bop	Sonny Rollins	hard bop	M169232
+hard bop	The Horace Silver Quintet	hard bop	M155008
+hard bop	Lee Morgan	hard bop	M145619
+hard bop	Hank Mobley	hard bop	M62791
+post bop	Charles Mingus	post bop	M176882
+post bop	Bill Evans	post bop	M68365
+post bop	The Bill Evans Trio	post bop	M104370
+post bop	Eric Dolphy	post bop	M172694
+post bop	McCoy Tyner	post bop	M175054
+post bop	Elvin Jones	post bop	M254583
+modal jazz	Miles Davis	modal jazz	Q919291
+modal jazz	John Coltrane	modal jazz	M32265
+modal jazz	The Bill Evans Trio	modal jazz	M258215
+modal jazz	Bill Evans	modal jazz	M178729
+modal jazz	Muriel Grossmann	modal jazz	M1453520
+modal jazz	Yusef Lateef	modal jazz	M84297
+cool jazz	Chet Baker	cool jazz	M53586
+cool jazz	The Dave Brubeck Quartet	cool jazz	M34081
+cool jazz	Gerry Mulligan	cool jazz	M175090
+cool jazz	Stan Getz	cool jazz	M123545
+cool jazz	The Modern Jazz Quartet	cool jazz	M154856
+cool jazz	Gerry Mulligan Quartet	cool jazz	M343401
+west coast jazz	Dave Brubeck	west coast jazz	Q108597
+west coast jazz	Stan Kenton	west coast jazz	Q315780
+west coast jazz	Tom Scott	west coast jazz	Q1651279
+west coast jazz	Vince Guaraldi	west coast jazz	Q706953
+soul jazz	Nina Simone	soul jazz	M107963
+soul jazz	The Ramsey Lewis Trio	soul jazz	M56896
+soul jazz	Jimmy Smith	soul jazz	M33108
+soul jazz	Brother Jack McDuff	soul jazz	M157057
+soul jazz	Ramsey Lewis	soul jazz	M56322
+soul jazz	Lou Donaldson	soul jazz	M64242
+jazz funk	Mezzoforte	jazz funk	M99144
+jazz funk	Eumir Deodato	jazz funk	Q2455273
+jazz funk	Morrissey Mullen	jazz funk	M148262
+jazz funk	George Duke	jazz funk	M36885
+jazz funk	Tom Scott	jazz funk	M41674
+jazz funk	Ronnie Laws	jazz funk	M135572
+jazz fusion	Steely Dan	jazz fusion	Q5245017
+jazz fusion	Casiopea	jazz fusion	M221546
+jazz fusion	T-Square	jazz fusion	M458058
+jazz fusion	Masayoshi Takanaka	jazz fusion	M392507
+jazz fusion	Weather Report	jazz fusion	M21679
+jazz fusion	Passport	jazz fusion	M60279
+jazz rock	Soft Machine	jazz rock	M16783
+jazz rock	Frank Zappa	jazz rock	Q5174152
+jazz rock	Nucleus	jazz rock	M23574
+jazz rock	Blood, Sweat And Tears	jazz rock	M35383
+jazz rock	Colosseum	jazz rock	M37468
+jazz rock	Magma	jazz rock	M7484
+free jazz	Anthony Braxton	free jazz	M62239
+free jazz	Art Ensemble Of Chicago	free jazz	M81706
+free jazz	The Sun Ra Arkestra	free jazz	M16338
+free jazz	Ornette Coleman	free jazz	M46719
+free jazz	Cecil Taylor	free jazz	M42708
+free jazz	Albert Ayler	free jazz	M26134
+avant garde jazz	Anthony Braxton	avant garde jazz	M197747
+avant garde jazz	Sun Ra	avant garde jazz	M84385
+avant garde jazz	The Sun Ra Arkestra	avant garde jazz	M143603
+avant garde jazz	Happy Apple	avant garde jazz	M484601
+avant garde jazz	Shake Stew	avant garde jazz	M1102621
+avant garde jazz	Alan Braufman	avant garde jazz	M1359753
+spiritual jazz	Ethnic Heritage Ensemble	spiritual jazz	M254055
+spiritual jazz	Pharoah Sanders	spiritual jazz	M54110
+spiritual jazz	Gary Bartz NTU Troop	spiritual jazz	M94954
+spiritual jazz	Ancient Infinity Orchestra	spiritual jazz	M4016464
+spiritual jazz	Angles 9	spiritual jazz	M711593
+spiritual jazz	Brother Ahh	spiritual jazz	M185318
+smooth jazz	Kenny G	smooth jazz	Q5469502
+smooth jazz	Sade	smooth jazz	Q4049660
+smooth jazz	Keiko Matsui	smooth jazz	M358530
+smooth jazz	Brian Culbertson	smooth jazz	M530023
+smooth jazz	Marc Antoine	smooth jazz	M183580
+smooth jazz	Earl Klugh	smooth jazz	M65009
+contemporary jazz	Chihiro Yamanaka	contemporary jazz	M1035446
+contemporary jazz	Ralph Towner	contemporary jazz	M53991
+contemporary jazz	Scott Bradlee & Postmodern Jukebox	contemporary jazz	M842937
+contemporary jazz	Oregon	contemporary jazz	M60903
+contemporary jazz	Bill Frisell	contemporary jazz	M47659
+contemporary jazz	Diana Krall	contemporary jazz	M139442
+vocal jazz	Ella Fitzgerald	vocal jazz	M203986
+vocal jazz	Frank Sinatra	vocal jazz	M137966
+vocal jazz	Peggy Lee	vocal jazz	M143814
+vocal jazz	Julie London	vocal jazz	M117393
+vocal jazz	Lena Horne	vocal jazz	M299946
+vocal jazz	Sarah Vaughan	vocal jazz	M191777
+latin jazz	Cal Tjader	latin jazz	M13705
+latin jazz	Herb Alpert & The Tijuana Brass	latin jazz	M80169
+latin jazz	Xavier Cugat And His Orchestra	latin jazz	M172448
+latin jazz	Perez Prado And His Orchestra	latin jazz	M163433
+latin jazz	Perez Prado	latin jazz	M308132
+latin jazz	Esquivel And His Orchestra	latin jazz	M140575
+afro cuban jazz	Irakere	afro cuban jazz	M160776
+afro cuban jazz	Mongo Santamaria	afro cuban jazz	M84208
+afro cuban jazz	Lou Bega	afro cuban jazz	M76081
+afro cuban jazz	Chucho Valdés	afro cuban jazz	M723688
+afro cuban jazz	Omar Sosa	afro cuban jazz	M443626
+afro cuban jazz	Juan Pablo Torres	afro cuban jazz	M438394
+gypsy jazz	Django Reinhardt	gypsy jazz	M185043
+gypsy jazz	Zaz	gypsy jazz	Q3163598
+gypsy jazz	The Rosenberg Trio	gypsy jazz	M603887
+gypsy jazz	Schnuckenack Reinhardt Quintett	gypsy jazz	M526700
+gypsy jazz	Biréli Lagrène	gypsy jazz	M343897
+gypsy jazz	Stéphane Grappelli	gypsy jazz	M255509
+acid jazz	Jamiroquai	acid jazz	Q2567858
+acid jazz	The Brand New Heavies	acid jazz	M77766
+acid jazz	Galliano	acid jazz	M62072
+acid jazz	The James Taylor Quartet	acid jazz	M37834
+acid jazz	Incognito	acid jazz	M62136
+acid jazz	United Future Organization	acid jazz	M35207
+nu jazz	The Cinematic Orchestra	nu jazz	M17629
+nu jazz	Funki Porcini	nu jazz	M18492
+nu jazz	Jazzanova	nu jazz	M37560
+nu jazz	Nils Petter Molvær	nu jazz	M59423
+nu jazz	Jimi Tenor	nu jazz	M43355
+nu jazz	Jazztronik	nu jazz	M43300
+big band	Glenn Miller And His Orchestra	big band	M159955
+big band	Harry James And His Orchestra	big band	M324842
+big band	Duke Ellington And His Orchestra	big band	M136658
+big band	Tommy Dorsey And His Orchestra	big band	M225834
+big band	Count Basie Orchestra	big band	M68437
+big band	Glenn Miller	big band	M275777
+swing	Benny Goodman	swing	Q46755
+swing	Duke Ellington	swing	Q4030
+swing	Glenn Miller	swing	Q103651
+swing	Ella Fitzgerald	swing	Q1768
+dixieland	Firehouse Five Plus Two	dixieland	M336716
+dixieland	The Dukes Of Dixieland	dixieland	M212099
+dixieland	The Dutch Swing College Band	dixieland	M166869
+dixieland	Banjo Band Ivana Mládka	dixieland	M304497
+dixieland	Chris Barber's Jazz Band	dixieland	M130530
+dixieland	Turk Murphy's Jazz Band	dixieland	M379751
+ragtime	Scott Joplin	ragtime	M275695
+ragtime	Joe "Fingers" Carr	ragtime	M301476
+ragtime	Jelly Roll Morton	ragtime	M649238
+ragtime	Winifred Atwell	ragtime	M429265
+ragtime	Johnny Maddox	ragtime	M581698
+ragtime	Del Wood	ragtime	M270322
+electro swing	Parov Stelar	electro swing	Q89525
+electro swing	Caravan Palace	electro swing	Q1035442
+electro swing	Caro Emerald	electro swing	Q236510
+blues	Muddy Waters	blues	Q1142455
+blues	Howlin' Wolf	blues	Q125949
+blues	John Lee Hooker	blues	Q4942849
+blues	Jimmy Reed	blues	Q858570
+blues	Bo Diddley	blues	Q2907491
+blues	Bessie Smith	blues	Q3082552
+delta blues	Charley Patton	delta blues	M268261
+delta blues	Robert Johnson	delta blues	M102666
+delta blues	Skip James	delta blues	M266649
+delta blues	Son House	delta blues	M141387
+delta blues	Big Joe Williams	delta blues	M296638
+delta blues	Fred McDowell	delta blues	M249626
+chicago blues	Muddy Waters	chicago blues	Q1580949
+chicago blues	Howlin' Wolf	chicago blues	Q7545947
+chicago blues	Little Walter	chicago blues	Q1711590
+chicago blues	Buddy Guy	chicago blues	M190230
+chicago blues	Otis Rush	chicago blues	M258523
+chicago blues	J.B. Lenoir	chicago blues	M630515
+electric blues	Albert King	electric blues	M158212
+electric blues	B.B. King	electric blues	M146583
+electric blues	John Lee Hooker	electric blues	M68427
+electric blues	B.B. King Orchestra	electric blues	M435906
+electric blues	The Siegel-Schwall Band	electric blues	M294979
+electric blues	Jimmy Reed	electric blues	M252418
+country blues	Leadbelly	country blues	M131002
+country blues	Rev. Gary Davis	country blues	M238127
+country blues	Blind Willie McTell	country blues	M239707
+country blues	Blind Lemon Jefferson	country blues	M251688
+country blues	Johnny Cash and the Tennessee Two	country blues	Q742829
+country blues	Big Bill Broonzy	country blues	M143898
+texas blues	Lightnin' Hopkins	texas blues	M164881
+texas blues	Albert Collins	texas blues	M186465
+texas blues	Clarence "Gatemouth" Brown	texas blues	M271650
+texas blues	Texas Alexander	texas blues	M789687
+texas blues	Blind Lemon Jefferson	texas blues	M424219
+texas blues	Mance Lipscomb	texas blues	M397088
+piano blues	Memphis Slim	piano blues	M219651
+piano blues	Nina Simone	piano blues	M122255
+piano blues	Jimmy Yancey	piano blues	M497193
+piano blues	Che & Ray	piano blues	M482087
+piano blues	Roosevelt Sykes	piano blues	M406882
+piano blues	Champion Jack Dupree	piano blues	M274258
+boogie woogie	Albert Ammons And His Rhythm Kings	boogie woogie	M695269
+boogie woogie	Meade "Lux" Lewis	boogie woogie	M508317
+boogie woogie	Pete Johnson	boogie woogie	M752739
+boogie woogie	Che & Ray	boogie woogie	M482087
+boogie woogie	Albert Ammons	boogie woogie	M680476
+boogie woogie	Sammy Price	boogie woogie	M671074
+country	Dolly Parton	country	Q666856
+country	Johnny Cash	country	Q2412695
+country	Willie Nelson	country	Q528674
+country	George Jones	country	Q3481676
+country	Waylon Jennings	country	Q7094165
+country	Kenny Rogers	country	Q1163515
+bluegrass	Bill Monroe	bluegrass	Q170042
+bluegrass	Bill Monroe & His Blue Grass Boys	bluegrass	Q885787
+bluegrass	Mac Wiseman	bluegrass	Q1882498
+bluegrass	Ralph Stanley	bluegrass	Q3302436
+bluegrass	Earl Scruggs	bluegrass	Q74032
+bluegrass	Béla Fleck	bluegrass	Q561390
+old time	Ralph Stanley	old time	Q3302436
+old time	Rhiannon Giddens	old time	Q7320514
+old time	Abigail Washburn	old time	Q3603703
+old time	Mike Seeger	old time	Q4992201
+old time	Old Crow Medicine Show	old time	Q7083804
+old time	Carolina Chocolate Drops	old time	Q1044384
+honky tonk	Hank Williams With His Drifting Cowboys	honky tonk	M196449
+honky tonk	"Big" Tiny Little	honky tonk	M436443
+honky tonk	Wayne Hancock	honky tonk	M281371
+honky tonk	Hank Williams	honky tonk	M196450
+honky tonk	Knuckles O'Toole	honky tonk	M412911
+honky tonk	Mike And The Moonpies	honky tonk	M1400719
+outlaw country	Johnny Cash	outlaw country	Q42775
+outlaw country	Willie Nelson	outlaw country	Q206112
+outlaw country	Waylon Jennings	outlaw country	Q251287
+outlaw country	Jerry Reed	outlaw country	Q712914
+outlaw country	Hank Williams Jr.	outlaw country	Q552819
+outlaw country	David Allan Coe	outlaw country	Q711892
+alternative country	Wilco	alternative country	Q637771
+alternative country	Lucinda Williams	alternative country	Q256813
+alternative country	Ryan Adams	alternative country	Q618337
+americana	Bob Dylan	americana	Q392
+americana	Willie Nelson	americana	Q206112
+americana	Bonnie Raitt	americana	Q234693
+americana	Ry Cooder	americana	Q318374
+americana	The Band	americana	Q600344
+americana	k.d. lang	americana	Q230454
+folk	Bob Dylan	folk	Q653794
+folk	Pete Seeger	folk	Q1346886
+folk	Joan Baez	folk	Q4038639
+folk	Judy Collins	folk	Q1796940
+folk	The Dubliners	folk	Q2262704
+folk	Šaban Šaulić	folk	M137697
+indie folk	Phoebe Bridgers	indie folk	Q24883319
+indie folk	Elliott Smith	indie folk	Q210428
+indie folk	Of Monsters and Men	indie folk	Q509702
+indie folk	Birdy	indie folk	Q288525
+celtic	Jimmy Shand And His Band	celtic	M489269
+celtic	Alan Stivell	celtic	M5705
+celtic	Runrig	celtic	M104129
+celtic	The Chieftains	celtic	M54409
+celtic	Harry Lauder	celtic	M321535
+celtic	Celtic Woman	celtic	M254924
+irish folk	The Dubliners	irish folk	Q478629
+irish folk	Dervish	irish folk	Q841481
+irish folk	Luke Kelly	irish folk	Q369933
+irish folk	The Wolfe Tones	irish folk	Q976122
+irish folk	Barney McKenna	irish folk	Q723053
+irish folk	Planxty	irish folk	Q763092
+acoustic	Jack Johnson	acoustic	Q1801380
+acoustic	Mister X	acoustic	M1181095
+acoustic	Александр Башлачёв	acoustic	M180429
+acoustic	Tracy Chapman	acoustic	Q587614
+acoustic	Stare Dobre Małżeństwo	acoustic	M348828
+acoustic	John Fahey	acoustic	M18602
+singer songwriter	Patxi Andión	singer songwriter	Q7148804
+singer songwriter	Sarah Jaffe	singer songwriter	Q7422425
+singer songwriter	Jabier Muguruza	singer songwriter	Q11684287
+singer songwriter	Gontzal Mendibil	singer songwriter	Q12258635
+singer songwriter	Hibai Rekondo	singer songwriter	Q12259115
+singer songwriter	Thierry Biscary	singer songwriter	Q5399233
+reggae	Bob Marley & The Wailers	reggae	Q497506
+reggae	Bob Marley	reggae	Q655373
+reggae	UB40	reggae	Q2010693
+reggae	Jimmy Cliff	reggae	Q7738878
+reggae	Gregory Isaacs	reggae	M137392
+reggae	Dennis Brown	reggae	M135041
+roots reggae	Bob Marley & The Wailers	roots reggae	Q2464708
+roots reggae	Burning Spear	roots reggae	M108133
+roots reggae	Culture	roots reggae	M109825
+roots reggae	Barry Brown	roots reggae	M177457
+roots reggae	Johnny Clarke	roots reggae	M37360
+roots reggae	Twinkle Brothers	roots reggae	M220933
+dancehall	Beenie Man	dancehall	M79392
+dancehall	Bounty Killer	dancehall	M85432
+dancehall	Capleton	dancehall	M70457
+dancehall	Mad Cobra	dancehall	M160197
+dancehall	Elephant Man	dancehall	M79384
+dancehall	Ninjaman	dancehall	M197408
+ragga	Fidel Nadal	ragga	M1109914
+ragga	Daddy Yod	ragga	M338275
+ragga	Ninjaman	ragga	M197408
+ragga	Ragga Oktay	ragga	M950187
+ragga	Bounty Killer	ragga	M113020
+ragga	Raggasonic	ragga	M180580
+dub	Augustus Pablo	dub	M131443
+dub	Scientist	dub	M21554
+dub	King Tubby	dub	M131466
+dub	The Revolutionaries	dub	M16922
+dub	Lee Perry	dub	M79251
+dub	Alpha & Omega	dub	M143764
+lovers rock	Janet Kay	lovers rock	M79068
+lovers rock	Carroll Thompson	lovers rock	M163152
+lovers rock	Honey Boy	lovers rock	M329981
+lovers rock	Beres Hammond	lovers rock	M183677
+lovers rock	Gregory Isaacs	lovers rock	M137392
+lovers rock	Donna Marie	lovers rock	M336131
+ska	Madness	ska	Q1147612
+ska	The Specials	ska	Q25218660
+ska	Bad Manners	ska	M23551
+ska	The Selecter	ska	M73277
+ska	No Doubt	ska	Q2700844
+ska	Tokyo Ska Paradise Orchestra	ska	M242503
+rocksteady	Desmond Dekker & The Aces	rocksteady	M200417
+rocksteady	Desmond Dekker	rocksteady	M195923
+rocksteady	Jim Murple Memorial	rocksteady	M180993
+rocksteady	Lynn Taitt & The Jets	rocksteady	M372476
+rocksteady	The Gaylads	rocksteady	M164001
+rocksteady	Keith & Tex	rocksteady	M669967
+soca	Arrow	soca	M138990
+soca	Shadow	soca	M241612
+soca	Sundar Popo	soca	M822279
+soca	Crazy	soca	M679209
+soca	Babla & Kanchan	soca	M491095
+soca	Burning Flames	soca	M385202
+calypso	Mighty Sparrow	calypso	M120904
+calypso	Harry Belafonte	calypso	Q7935404
+calypso	The Merrymen	calypso	M246229
+calypso	Lord Kitchener	calypso	M137240
+calypso	Calypso Rose	calypso	M467709
+calypso	Lord Melody	calypso	M404760
+latin	Carlos Gardel	latin	M518426
+latin	Trio Los Panchos	latin	M193642
+latin	Julio Jaramillo	latin	M713231
+latin	Roberto Carlos	latin	M241193
+latin	El Gran Combo	latin	M280593
+latin	Perez Prado And His Orchestra	latin	M163433
+latin pop	Shakira	latin pop	Q1780500
+latin pop	Thalía	latin pop	Q687280
+latin pop	Enrique Iglesias	latin pop	Q2467593
+latin pop	Paulina Rubio	latin pop	Q600216
+latin pop	Juanes	latin pop	Q3280290
+latin pop	Jennifer Lopez	latin pop	Q553053
+latin rock	Santana	latin rock	Q873384
+latin rock	Juanes	latin rock	Q369062
+latin rock	Shakira	latin rock	Q34424
+reggaeton	Daddy Yankee	reggaeton	Q272591
+reggaeton	Don Omar	reggaeton	Q310539
+reggaeton	Karol G	reggaeton	Q22001324
+reggaeton	Maluma	reggaeton	Q17517186
+reggaeton	Bad Bunny	reggaeton	Q44333953
+reggaeton	Ivy Queen	reggaeton	Q292135
+latin trap	Camila Cabello	latin trap	Q67020368
+latin trap	Bad Bunny	latin trap	Q112271410
+latin trap	Anuel AA	latin trap	Q98126600
+latin trap	Karol G	latin trap	Q64748818
+latin trap	Nicki Nicole	latin trap	Q105360614
+latin trap	Ozuna	latin trap	Q48817140
+salsa	El Gran Combo	salsa	M280593
+salsa	Celia Cruz	salsa	Q3927854
+salsa	Willie Colón	salsa	M215731
+salsa	Grupo Niche	salsa	M433891
+salsa	Oscar D' León	salsa	M350459
+salsa	La Sonora Ponceña	salsa	M520256
+merengue	Elvis Crespo	merengue	Q24964749
+merengue	Wilfrido Vargas	merengue	M338990
+merengue	Jossie Esteban Y La Patrulla 15	merengue	M467026
+merengue	Johnny Ventura Y Su Combo	merengue	M581166
+merengue	Los Hermanos Rosario	merengue	M640376
+merengue	Johnny Ventura	merengue	M617554
+bachata	Aventura	bachata	Q1168546
+bachata	Prince Royce	bachata	Q15409975
+bachata	Romeo Santos	bachata	Q15613967
+bachata	Antony Santos	bachata	M465333
+bachata	Raulin Rodriguez	bachata	M468417
+bachata	Juan Luis Guerra 4.40	bachata	M219449
+cumbia	La Sonora Dinamita	cumbia	M358109
+cumbia	Los Corraleros de Majagual	cumbia	M371767
+cumbia	Los Wawanco	cumbia	M714368
+cumbia	Los Mirlos	cumbia	M742007
+cumbia	Los Destellos	cumbia	M368587
+cumbia	Cuarteto Imperial	cumbia	M1020630
+mambo	Perez Prado And His Orchestra	mambo	M163433
+mambo	Perez Prado	mambo	M308132
+mambo	Tito Puente And His Orchestra	mambo	M469998
+mambo	Tito Rodriguez & His Orchestra	mambo	M444004
+mambo	Tito Puente	mambo	M212118
+mambo	Benny Bennet Et Son Orchestre De Musique Latine-Américaine	mambo	M848918
+bolero	Trio Los Panchos	bolero	M326962
+bolero	Antonio Machín	bolero	M313955
+bolero	Olga Guillot	bolero	M660906
+bolero	La Sonora Matancera	bolero	M475943
+bolero	Lucho Gatica	bolero	M678626
+bolero	Julio Jaramillo	bolero	M907923
+tango	Carlos Gardel	tango	M518426
+tango	Francisco Canaro Y Su Orquesta Típica	tango	M881876
+tango	Juan D'Arienzo Y Su Orquesta Típica	tango	M576896
+tango	Malando And His Tango Orchestra	tango	M403019
+tango	Osvaldo Pugliese Y Su Orquesta Típica	tango	M830886
+tango	Astor Piazzolla	tango	M34405
+bossa nova	João Gilberto	bossa nova	Q2723492
+bossa nova	Astrud Gilberto	bossa nova	M107175
+bossa nova	Marcos Valle	bossa nova	Q7637419
+bossa nova	Antonio Carlos Jobim	bossa nova	M96341
+bossa nova	Lisa Ono	bossa nova	M704821
+bossa nova	Baden Powell	bossa nova	M187676
+samba	Benito di Paula	samba	Q1066831
+samba	Martinho Da Vila	samba	M224349
+samba	Alcione	samba	M531247
+samba	Elizeth Cardoso	samba	M480295
+samba	Beth Carvalho	samba	M368335
+samba	Clara Nunes	samba	M363725
+mpb	Maria Bethânia	mpb	M351638
+mpb	Gal Costa	mpb	M117412
+mpb	Chico Buarque	mpb	M192638
+mpb	Ivan Lins	mpb	M332491
+mpb	Elis Regina	mpb	M192633
+mpb	Caetano Veloso	mpb	M102236
+funk carioca	Anitta	funk carioca	Q13476301
+funk carioca	Ludmilla	funk carioca	Q16337938
+funk carioca	Lexa	funk carioca	Q19921685
+funk carioca	Pabllo Vittar	funk carioca	Q23893181
+afrobeat	Fela Kuti	afrobeat	M59900
+afrobeat	Antibalas	afrobeat	M34595
+afrobeat	Femi Kuti	afrobeat	M39869
+afrobeat	Manu Dibango	afrobeat	M61847
+afrobeat	BTS	afrobeat	Q56247953
+afrobeat	Donald Glover	afrobeat	Q52808665
+afrobeats	Tyla	afrobeats	Q118105408
+afrobeats	Wizkid	afrobeats	Q16233663
+afrobeats	Rema	afrobeats	Q65071082
+afrobeats	Davido	afrobeats	Q16234484
+afrobeats	Simi	afrobeats	Q23899788
+afrobeats	AKA	afrobeats	Q15987642
+amapiano	Asake	amapiano	M3495882
+amapiano	St Germain	amapiano	M1953769
+highlife	African Brothers	highlife	M378958
+highlife	Oliver De Coque And His Expo'76-Ogene Sound Super Of Africa	highlife	M680250
+highlife	Sir Victor Uwaifo & His Melody Maestroes	highlife	M579324
+highlife	Cardinal Rex Jim Lawson & His Mayors Band Of Nigeria	highlife	M735873
+highlife	E. T. Mensah & His Tempos Band	highlife	M1114850
+highlife	The Wonderful Alex Konadu's Band	highlife	M565029
+world music	Rona Nishliu	world music	Q1068442
+world music	Edurne	world music	Q18763226
+world music	Peter Gabriel	world music	Q2902619
+world music	Kofia	world music	Q123291106
+world music	Mory Kanté	world music	Q2918494
+world music	Shania Twain	world music	Q2469043
+chanson	Dalida	chanson	Q32979759
+chanson	Françoise Hardy	chanson	Q3333860
+chanson	Charles Trenet	chanson	Q1638497
+chanson	Gilbert Bécaud	chanson	Q3336529
+chanson	Jacques Brel	chanson	Q122781
+chanson	Charles Aznavour	chanson	Q2620371
+fado	Amália Rodrigues	fado	M332224
+fado	Carlos Do Carmo	fado	M578620
+fado	Fernando Farinha	fado	M1140657
+fado	Fernanda Maria	fado	M635130
+fado	Madredeus	fado	M20437
+fado	António Mourão	fado	M1317211
+flamenco	Paco De Lucía	flamenco	M60545
+flamenco	El Camarón De La Isla	flamenco	M217954
+flamenco	Carlos Montoya	flamenco	M307642
+flamenco	Gipsy Kings	flamenco	M64215
+flamenco	Sabicas	flamenco	M480051
+flamenco	Rafael Farina	flamenco	M526151
+bhangra	Kuldip Manak	bhangra	M1271451
+bhangra	Gurdas Maan	bhangra	M1721031
+bhangra	Surinder Shinda	bhangra	M1768511
+bhangra	Sukshinder Shinda	bhangra	M1587463
+bhangra	A.S. Kang	bhangra	M1179311
+bhangra	Premi	bhangra	M985916
+indian pop	B Praak	indian pop	Q85760886
+bollywood	Shankar-Jaikishan	bollywood	M479955
+bollywood	Laxmikant-Pyarelal	bollywood	M342329
+bollywood	R. D. Burman	bollywood	M467751
+bollywood	Kalyanji-Anandji	bollywood	M655749
+bollywood	Bappi Lahiri	bollywood	M463872
+bollywood	Anu Malik	bollywood	M1223769
+classical	Johann Sebastian Bach	classical	M159413
+classical	Wolfgang Amadeus Mozart	classical	M115145
+classical	Ludwig van Beethoven	classical	M200518
+modern classical	Dead Can Dance	modern classical	M7174
+modern classical	Christopher Young	modern classical	M71623
+modern classical	In The Nursery	modern classical	M11940
+modern classical	An Old Sad Ghost	modern classical	M1748940
+modern classical	Nox Arcana	modern classical	M2379457
+modern classical	Rondò Veneziano	modern classical	M73034
+baroque	Johann Sebastian Bach	baroque	M159413
+baroque	Antonio Vivaldi	baroque	M115166
+baroque	Georg Friedrich Händel	baroque	M468832
+baroque	Georg Philipp Telemann	baroque	M494726
+baroque	Maurice André	baroque	M778557
+baroque	Claudio Monteverdi	baroque	M487666
+romantic classical	Frédéric Chopin	romantic classical	M106493
+romantic classical	Pyotr Ilyich Tchaikovsky	romantic classical	M140052
+romantic classical	Johannes Brahms	romantic classical	M516177
+romantic classical	Franz Schubert	romantic classical	M355925
+romantic classical	Ludwig van Beethoven	romantic classical	M200518
+romantic classical	Felix Mendelssohn-Bartholdy	romantic classical	M310123
+chamber music	Wolfgang Amadeus Mozart	chamber music	Q254
+chamber music	Gustav Mahler	chamber music	Q7304
+chamber music	Alexander Borodin	chamber music	Q164004
+chamber music	Dmitri Shostakovich	chamber music	Q80135
+chamber music	Igor Stravinsky	chamber music	Q7314
+chamber music	Antonio Vivaldi	chamber music	Q1340
+opera	Maria Callas	opera	M277026
+opera	Giuseppe Verdi	opera	M436147
+opera	Enrico Caruso	opera	M185580
+opera	Giacomo Puccini	opera	M551175
+opera	Luciano Pavarotti	opera	M172704
+opera	Kiri Te Kanawa	opera	Q4387499
+choral	Trinity Choir	choral	M862136
+choral	Mormon Tabernacle Choir	choral	M208804
+choral	The Cricketone Chorus & Orchestra	choral	M848054
+choral	The Caroleers	choral	M488999
+choral	The King's College Choir Of Cambridge	choral	M734473
+choral	Obernkirchen Children's Choir	choral	M773449
+a cappella	The Chordettes	a cappella	Q931296
+a cappella	Witloof Bay	a cappella	Q1190107
+a cappella	Björk	a cappella	Q746692
+a cappella	Tori Amos	a cappella	Q3853420
+a cappella	Pentatonix	a cappella	Q21427200
+a cappella	Shai	a cappella	Q5990430
+film score	Ennio Morricone	film score	Q2468061
+film score	Jerry Goldsmith	film score	M90746
+film score	Stelvio Cipriani	film score	M60329
+film score	Christopher Young	film score	M71623
+film score	Hans Zimmer	film score	M41521
+film score	James Newton Howard	film score	M151886
+soundtrack	Ennio Morricone	soundtrack	M38081
+soundtrack	Shankar-Jaikishan	soundtrack	M479955
+soundtrack	Laxmikant-Pyarelal	soundtrack	M342329
+soundtrack	Jerry Goldsmith	soundtrack	M90746
+soundtrack	Kalyanji-Anandji	soundtrack	M244156
+soundtrack	R. D. Burman	soundtrack	M467751
+video game music	Konami Kukeiha Club	video game music	M697528
+video game music	Nobuo Uematsu	video game music	M112525
+video game music	Koji Kondo	video game music	M279007
+video game music	Falcom Sound Team J.D.K.	video game music	M1761567
+video game music	Capcom Sound Team	video game music	M1684382
+video game music	Toby Fox	video game music	Q85978483
+musical	Angela Lansbury	musical	Q2454384
+musical	Andrew Lloyd Webber	musical	M93774
+musical	Idina Menzel	musical	Q15282326
+musical	Rodgers & Hammerstein	musical	M275681
+musical	Stephen Sondheim	musical	M193154
+musical	Julie Covington	musical	Q954934
+christmas	Bing Crosby	christmas	Q1131761
+christmas	Mariah Carey	christmas	Q653991
+christmas	John Lennon and Yoko Ono	christmas	Q889240
+christmas	Roxette	christmas	Q1507812
+christmas	Vaughn Monroe and His Orchestra	christmas	Q1089150
+christmas	Queen	christmas	Q935512
+christmas carol	Magdalena Buczek	christmas carol	Q975707
+christmas carol	Teresa Werner	christmas carol	Q16610266
+christmas carol	Hermanos Galindo	christmas carol	Q115785433
+christmas carol	Macedònia	christmas carol	Q11924757
+christmas carol	Markus Hottiger	christmas carol	Q64985337
+christmas carol	Hansruedi Willisegger	christmas carol	Q64938994
+lullaby	Michael Armstrong	lullaby	M833786
+lullaby	Andrew Bissell	lullaby	M1575048
+lullaby	The Beatles	lullaby	Q2075370
+lullaby	Steven Charles Boone	lullaby	M494289
+lullaby	Akai Tori	lullaby	Q6148516
+lullaby	Malvina Reynolds	lullaby	Q11989954
+children's music	Gummibär	children's music	Q650342
+children's music	Kumiko Ōsugi	children's music	Q5363605
+children's music	Morgana Giovannetti	children's music	Q94045
+children's music	Hikaru Utada	children's music	Q2762206
+children's music	Lena Wisborg	children's music	Q4580878
+children's music	Donald Duck	children's music	Q3521853
+waltz	Peter Sarstedt	waltz	Q25668
+waltz	Bob Dylan	waltz	Q7811089
+waltz	ABBA	waltz	Q4044601
+waltz	Kim Larsen & Bellami	waltz	Q121862920
+polka	Frankie Yankovic And His Yanks	polka	M460157
+polka	Eddie Blazonczyk's Versatones	polka	M807011
+polka	Frank Yankovic	polka	M828403
+polka	Lil' Wally	polka	M518128
+polka	Johnny Vadnal And His Orchestra	polka	M748897
+polka	Eddie Habat And His Orchestra	polka	M906719
+lo-fi rock	Daniel Johnston	lo-fi rock	M58448
+lo-fi rock	The Reds, Pinks And Purples	lo-fi rock	M1589271
+lo-fi rock	Weird Paul	lo-fi rock	M354855
+lo-fi rock	R. Stevie Moore	lo-fi rock	M179929
+lo-fi rock	The Frogs	lo-fi rock	M178415
+lo-fi rock	Gorillaz	lo-fi rock	Q55312273
+chillwave	Neon Indian	chillwave	Q2986540
+chillwave	Memory Tapes	chillwave	Q6815694
+chillwave	DΛRKNΣSS	chillwave	M2090356
+slowcore	Codeine	slowcore	M17344
+slowcore	I'll Wait Here	slowcore	M3837651
+slowcore	Duster	slowcore	M188509
+slowcore	Cobolt	slowcore	M159736
+slowcore	Bedhead	slowcore	M65084
+slowcore	Horse Jumper Of Love	slowcore	M1156410
+deep techno	Luigi Tozzi	deep techno	M757682
+deep techno	Foreign Material	deep techno	M1701905
+deep techno	Tim Jackiw	deep techno	M1374058
+deep techno	Rambadu	deep techno	M1798920
+deep techno	Feral	deep techno	M1336917
+deep techno	Birds Ov Paradise	deep techno	M1697115
+dark jazz	Bohren & Der Club Of Gore	dark jazz	M60846
+dark jazz	The Lovecraft Sextet	dark jazz	M2492389
+dark jazz	The Kilimanjaro Darkjazz Ensemble	dark jazz	M188433
+dark jazz	Trigg & Gusset	dark jazz	M1269926
+dark jazz	Manet	dark jazz	M2455315
+dark jazz	Phonothek	dark jazz	M1017421
+mathcore	Monochrome.	mathcore	M4171885
+mathcore	The Hirsch Effekt	mathcore	M833532
+mathcore	Clock Strikes Lightning	mathcore	M3345382
+mathcore	Suicide Cages	mathcore	M3154359
+mathcore	Car Bomb	mathcore	M1620866
+mathcore	This Or The Apocalypse	mathcore	M642721
+western swing	Bob Wills & His Texas Playboys	western swing	M283513
+western swing	Asleep at the Wheel	western swing	Q7747002
+western swing	Leon McAuliffe & His Western Swing Band	western swing	M1266906
+western swing	Spade Cooley And His Orchestra	western swing	M917732
+western swing	Pee Wee King	western swing	M649422
+western swing	Milton Brown And His Brownies	western swing	M906913
+indian classical	Ravi Shankar	indian classical	M96860
+indian classical	Hariprasad Chaurasia	indian classical	M526971
+indian classical	Bhimsen Joshi	indian classical	M754108
+indian classical	Ali Akbar Khan	indian classical	M291809
+indian classical	Amjad Ali Khan	indian classical	M377428
+indian classical	Nikhil Banerjee	indian classical	M504626
+noise	This Is What I Hear When You Talk	noise	M3120918
+noise	Merzbow	noise	M2320
+noise	Dissecting Table	noise	M44448
+noise	Disfigured Robot Child	noise	M1539949
+noise	Black Leather Jesus	noise	M32152
+noise	Никонов Дмитрий Альбертович	noise	M1622117
+piano	Ludovico Einaudi	pianist + piano (editorial selection)	Q83182
+piano	Yiruma	pianist + piano (editorial selection)	Q299395
+piano	Nils Frahm	pianist + piano (editorial selection)	Q1493073
+piano	Bill Evans	pianist + piano (editorial selection)	Q208205
+piano	Oscar Peterson	pianist + piano (editorial selection)	Q105349
+piano	Keith Jarrett	pianist + piano (editorial selection)	Q207034
+solo piano	George Winston	pianist + piano (editorial selection)	Q432302
+solo piano	Yiruma	pianist + piano (editorial selection)	Q299395
+solo piano	Ludovico Einaudi	pianist + piano (editorial selection)	Q83182
+solo piano	Glenn Gould	pianist + piano (editorial selection)	Q216924
+solo piano	Víkingur Ólafsson	pianist + piano (editorial selection)	Q27916341
+solo piano	Claudio Arrau	pianist + piano (editorial selection)	Q160223
+jùjú	King Sunny Adé	jùjú	Q982678
+jùjú	Ebenezer Obey	jùjú	Q982857
+jùjú	I. K. Dairo	jùjú	Q3155106
+jùjú	Ayinde Bakare	jùjú	Q4831274
+acoustic soul	Corinne Bailey Rae	acoustic + soul	M174124 + M174127
+acoustic soul	Tracy Chapman	acoustic + soul	Q587614 + M180468
+acoustic soul	Adele	acoustic + soul	M28398 + Q21172725

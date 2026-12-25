@@ -1,0 +1,123 @@
+--- a/project.yml
++++ b/project.yml
+@@ -25,9 +25,7 @@
+         excludes:
+           - Resources/PhononVoice
+           # Still being designed. Remove these lines when they are connected.
+-          - UI/Companion
+           - UI/Player
+-          - Resources/Companion
+           - Resources/Player
+       # Core ML bundles must reach the app exactly as published.
+       - path: Mai/Resources/PhononVoice
+--- a/Mai/App/MaiApp.swift
++++ b/Mai/App/MaiApp.swift
+@@ -10,6 +10,7 @@
+ 
+     init() {
+         // Siri can start the app without a window, so share the session first.
++        CompanionBody.prepare()
+         let mai = MaiOrchestrator()
+         AppDependencyManager.shared.add(dependency: mai)
+         _orchestrator = State(initialValue: mai)
+--- a/Mai/UI/Components/MaiCompanionView.swift
++++ b/Mai/UI/Components/MaiCompanionView.swift
+@@ -16,6 +16,7 @@
+     @Environment(\.scenePhase) private var scenePhase
+     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+ 
++    @AppStorage("mai.companion") private var savedLook = Data()
+     @State private var motion = CompanionMotion()
+     @State private var isPressing = false
+     @GestureState private var isTouching = false
+@@ -42,16 +43,17 @@
+ 
+     var body: some View {
+         let pose = pose
++        let look = (try? JSONDecoder().decode(CompanionLook.self, from: savedLook)) ?? CompanionLook()
+         GeometryReader { geo in
+             let side = max(1, min(geo.size.width, geo.size.height))
+             // Draw every frame the display offers while something is changing,
+             // then save power once Mai is only floating.
+-            TimelineView(.animation(minimumInterval: isTalking || !isSettled ? nil : 1 / 30,
++            TimelineView(.animation(minimumInterval: isTalking || state == .playing || !isSettled ? nil : 1 / 30,
+                                     paused: scenePhase != .active || isCovered || reduceMotion)) { tick in
+-                orb(side: side, date: tick.date, pose: pose)
++                figure(side: side, date: tick.date, pose: pose, look: look)
+             }
+         }
+-        .contentShape(Circle().scale(0.65))
++        .contentShape(RoundedRectangle(cornerRadius: 40).scale(0.76))
+         .gesture(unifiedTouchGesture)
+         // iOS can take a touch away, say for Notification Center. The gesture
+         // never ends then, but it does reset.
+@@ -87,37 +89,9 @@
+         }
+     }
+ 
+-    private func orb(side: CGFloat, date: Date, pose: CompanionMotion.Pose) -> some View {
++    private func figure(side: CGFloat, date: Date, pose: CompanionMotion.Pose, look: CompanionLook) -> some View {
+         if reduceMotion { motion.place(pose) } else { motion.advance(to: date, pose: pose, sound: voice.level) }
+-        let m = motion
+-        let beat = pose.state == .playing ? m.pulse : 0
+-        let lift = reduceMotion ? 0 : 0.012 * m.float - 0.011 * beat - 0.012 * m.attention.value
+-        let tint = m.tint, face = CompanionFace(m)
+-        let look = CGSize(width: 0.011 * sin(m.time * 0.8) * (1 - m.attention.value) + m.lean.value,
+-                          height: m.rise.value - 0.014)
+-        return ZStack {
+-            Ellipse()
+-                .fill(Color.black.opacity(scheme == .dark ? 0.42 : 0.19))
+-                .frame(width: side * (0.32 + lift * 2), height: side * 0.038)
+-                .blur(radius: side * 0.024)
+-                .offset(y: side * 0.35)
+-            ZStack {
+-                Rectangle()
+-                    .colorEffect(ShaderLibrary.maiOrb(
+-                        .float(Float(side)), .float(Float(m.swirl)), .float(Float(min(1, max(0, m.level.value)))),
+-                        .color(tint), .float(scheme == .dark ? 1 : 0)
+-                    ))
+-                Canvas { context, size in
+-                    context.addFilter(.shadow(color: tint.opacity(0.5), radius: side * 0.044))
+-                    context.addFilter(.shadow(color: tint.opacity(0.9), radius: side * 0.016))
+-                    let center = CGPoint(x: size.width / 2 + side * look.width, y: size.height / 2 + side * look.height)
+-                    face.draw(in: &context, side: side, center: center)
+-                }
+-            }
+-            .rotationEffect(.degrees(m.tilt.value + beat * 3))
+-            .scaleEffect(1 - 0.07 * m.press.value + 0.05 * m.level.value + 0.02 * m.hearts.value)
+-            .offset(x: side * 0.03 * m.shake, y: side * lift)
+-        }
++        return CompanionBody(look: look, motion: motion, side: side, tint: motion.tint, isDark: scheme == .dark, pose: pose)
+     }
+ 
+     // One recognizer decides between a tap and a hold, so neither can also fire the other.
+--- a/Mai/UI/Views/SettingsSheetView.swift
++++ b/Mai/UI/Views/SettingsSheetView.swift
+@@ -4,6 +4,8 @@
+     @Bindable var orchestrator: MaiOrchestrator
+     @Environment(\.dismiss) private var dismiss
+ 
++    @AppStorage("mai.companion") private var savedLook = Data()
++    @State private var showStudio = false
+     @State private var confirmResetMemory = false
+     @State private var memoryReset: MemoryReset = .ready
+     @State private var memoryResetFailed = false
+@@ -21,8 +23,18 @@
+         NavigationStack {
+             Form {
+                 musicSection
++                Section {
++                    Button("Your Mai", systemImage: "headphones") { showStudio = true }
++                }
+                 voiceSection
+                 memorySection
++            }
++            .sheet(isPresented: $showStudio) {
++                let look = Binding<CompanionLook>(
++                    get: { (try? JSONDecoder().decode(CompanionLook.self, from: savedLook)) ?? CompanionLook() },
++                    set: { if let data = try? JSONEncoder().encode($0) { savedLook = data } }
++                )
++                CompanionStudioView(look: look, tint: orchestrator.vibe.primaryColor) { showStudio = false }
+             }
+             .scrollDismissesKeyboard(.interactively)
+             .navigationTitle("Settings")

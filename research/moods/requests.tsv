@@ -1,0 +1,81 @@
+id	split	category	language	current	request
+01	dev	mood	en		something slow and calm
+02	dev	mood	en		sad songs for a rainy day
+03	dev	mood	en		something upbeat
+04	dev	mood	da		noget varmt og hyggeligt
+05	dev	mood	da		mørk elektronisk musik
+06	test	mood	da		glad musik til en solskinsdag
+07	test	mood	da		noget trist til en regnvejrsdag
+08	test	mood	da		stille og rolig musik
+09	test	mood	en		bright feel good songs
+10	test	mood	en		brooding synth music
+11	dev	activity	da		noget stille til at falde i søvn til
+12	dev	activity	da		musik til en løbetur
+13	dev	activity	da		rolig klaver til læsning
+14	dev	activity	en		something fun for cooking
+15	dev	activity	en		aggressive gym music
+16	test	activity	en		romantic dinner music
+17	test	activity	en		instrumental music to focus
+18	test	activity	en		high energy running music
+19	test	activity	da		noget sjovt til madlavning
+20	test	activity	da		hård musik til styrketræning
+21	dev	sound	en		songs with whistling
+22	dev	sound	en		jazz with a female singer
+23	dev	sound	en		guitar instrumentals
+24	dev	sound	da		musik med saxofon
+25	dev	sound	da		noget med tunge basgange
+26	test	sound	da		numre hvor de fløjter
+27	test	sound	da		jazz med kvindelig vokal
+28	test	sound	da		akustisk guitar uden sang
+29	test	sound	en		songs with handclaps
+30	test	sound	en		piano with no vocals
+31	dev	era	da		dansk pop fra 80erne
+32	dev	era	da		soul fra tresserne
+33	dev	era	da		rock fra 00erne
+34	dev	era	en		90s hip hop
+35	dev	era	en		80s synth pop
+36	test	era	en		seventies disco
+37	test	era	en		early 2000s pop
+38	test	era	en		fifties rock and roll
+39	test	era	da		90'er dance hits
+40	test	era	da		hiphop fra halvfemserne
+41	dev	language	en		pop songs in French
+42	dev	language	en		sad songs in Spanish
+43	dev	language	en		something in Danish
+44	dev	language	da		glade danske sange
+45	dev	language	da		svenske sange
+46	test	language	da		musik på fransk
+47	test	language	da		noget på dansk med rolig vokal
+48	test	language	da		glad spansk pop
+49	test	language	en		Italian love songs
+50	test	language	en		rap in German
+51	dev	blend	da		lidt funk lidt disco
+52	dev	blend	da		jazz og hiphop
+53	dev	blend	da		moderne disco
+54	dev	blend	en		kinda soul, kinda pop
+55	dev	blend	en		latin music for dancing
+56	test	blend	en		funky house music
+57	test	blend	en		a blend of folk and rock
+58	test	blend	en		jazz mixed with soul
+59	test	blend	da		soul og pop blandet
+60	test	blend	da		latin musik at danse til
+61	dev	change	en	Nightcall / Kavinsky	more like this but faster
+62	dev	change	en	Nightcall / Kavinsky	same vibe but in danish
+63	dev	change	en	Take Five / Dave Brubeck	like this but with vocals
+64	dev	change	da	Instant Crush / Daft Punk	det samme bare langsommere
+65	dev	change	da	Let's Stay Together / Al Green	samme stil men mere energi
+66	test	change	da	Nightcall / Kavinsky	mere som det her men hurtigere
+67	test	change	da	Take Five / Dave Brubeck	samme stil men med en kvinde der synger
+68	test	change	da	Yellow / Coldplay	samme vibe men på dansk
+69	test	change	en	Instant Crush / Daft Punk	same sound but more upbeat
+70	test	change	en	Let's Stay Together / Al Green	like this but more modern
+71	dev	discovery	da		skjulte perler
+72	dev	discovery	da		ukendt indie pop
+73	dev	discovery	da		ny musik fra i år
+74	dev	discovery	en		hidden gems, something nobody knows
+75	dev	discovery	en		underrated soul
+76	test	discovery	en		new music from this year
+77	test	discovery	en		indie songs nobody knows
+78	test	discovery	en		obscure funk tracks
+79	test	discovery	da		noget overset dansk musik
+80	test	discovery	da		underrated elektronisk musik

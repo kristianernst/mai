@@ -1,0 +1,21 @@
+id	kind	request
+L001	mood	play something happy
+L002	mood	spil noget stille og roligt
+L003	mood	put on some sad songs
+L004	mood	spil noget man kan danse til
+L005	occasion	play music for the gym
+L006	occasion	spil musik til aftensmaden
+L007	occasion	give me music for cooking
+L008	occasion	play some road trip music
+L009	decade	play songs from the seventies
+L010	decade	spil musik fra firserne
+L011	decade	play 90s hits
+L012	decade	spil de største hits fra 00'erne
+L013	year	play hits from 1971
+L014	year	spil musik fra 1987
+L015	year	give me the hits of 1996
+L016	year	spil noget fra 2005
+L017	year	play music from 2016
+L018	charts	play the top 40
+L019	charts	spil hitlisten
+L020	season	play Christmas songs

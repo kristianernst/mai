@@ -1,0 +1,6 @@
+{
+  "blues": [["B.B. King","The Thrill Is Gone"],["Muddy Waters","Mannish Boy"],["Howlin' Wolf","Smokestack Lightnin'"],["Buddy Guy","Damn Right, I've Got the Blues"],["Etta James","I'd Rather Go Blind"],["Stevie Ray Vaughan","Pride and Joy"]],
+  "rock": [["AC/DC","Back in Black"],["Guns N' Roses","Paradise City"],["Led Zeppelin","Black Dog"],["Deep Purple","Highway Star"],["Black Sabbath","Paranoid"],["Van Halen","Jump"]],
+  "pop": [["Taylor Swift","Style"],["Adele","Hello"],["Dua Lipa","Levitating"],["The Weeknd","Blinding Lights"],["Beyoncé","Halo"],["Billie Eilish","bad guy"]],
+  "beats": [["Nujabes","Aruarian Dance"],["J Dilla","Time: The Donut of the Heart"],["DJ Shadow","Midnight in a Perfect World"],["Jinsang","affection"],["Bonobo","Kiara"],["Tycho","Awake"]]
+}

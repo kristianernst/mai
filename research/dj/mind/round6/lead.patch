@@ -1,0 +1,259 @@
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -170,6 +170,8 @@
+     private var asksInDanish = false
+     /// Songs the listener named, until they have started.
+     private var requestedIDs: Set<String> = []
++    private var requestedEnd: String?
++    private var mixTurn = Int.random(in: 0..<1_000_000)
+     let catalog: LocalCatalog
+     private(set) var catalogGeneration: UInt64 = 0
+     let spotifyAuth: SpotifyAuthManager
+@@ -1047,8 +1049,14 @@
+ 
+             // Advance the queue first. Replan the tail in the background.
+             if !upcomingQueue.isEmpty {
++                let inOrder = requestedEnd.map { end in upcomingQueue.contains { $0.id == end } } == true
++                if localMix, !inOrder, !limits.active, !followsWish,
++                   let next = upcomingQueue.firstIndex(where: { $0.leadKey != skipped.leadKey || requestedIDs.contains($0.id) }),
++                   next > 0 {
++                    upcomingQueue.removeFirst(next)
++                }
+                 await advanceAutonomously(manualSkip: true, gen: gen)
+-                guard isCurrent(gen) else { return }
++                guard isCurrent(gen), !inOrder, !upcomingQueue.contains(where: { requestedIDs.contains($0.id) }) else { return }
+                 startBackgroundTailReplan(afterSkipping: skipped, gen: gen)
+                 return
+             }
+@@ -1084,7 +1092,8 @@
+                 self.pruneDiscoveryIDs()
+                 if let dir = plan.updatedDirection { self.activeDirection = dir }
+                 if let first = clean.first {
+-                    self.pendingSetTransition = (first.id, plan.spokenIntro, plan.mood, plan.updatedDirection)
++                    let line = !self.localMix || first.id == plan.tracks.first?.id ? plan.spokenIntro : nil
++                    self.pendingSetTransition = (first.id, line, plan.mood, plan.updatedDirection)
+                 }
+                 await self.syncUpcomingProviderQueue(clean, replacing: true)
+             }
+@@ -1278,6 +1287,7 @@
+         repeatsSong = false
+         diary.finish(.stopped)
+         requestedIDs.removeAll()
++        requestedEnd = nil
+         found = nil
+         let outgoing = provider(for: activeProviderKind)
+         invalidateActions()
+@@ -3109,7 +3119,7 @@
+ 
+     /// “Sad”, “1984”, “Queen” or “Bohemian Rhapsody”, understood the way it is when a listener says it.
+     private func songs(saying words: String) async -> [Track] {
+-        if words == SetPlan.mix { return ((try? await dj.planNextSet(reason: .autonomous, context: await buildContext(), tools: makeTools()))?.tracks) ?? [] }
++        if words == SetPlan.mix { return (try? await curatePlan(reason: .autonomous).tracks) ?? [] }
+         if let years = Years(words) ?? Years("music from " + words), years.music == nil { return await find(.years(years.range)) }
+         if let occasion = Occasion(words) {
+             for list in occasion.lists { if let songs = await songs(about: Topic(list: list), for: occasion) { return songs } }
+@@ -3761,20 +3771,6 @@
+         lastError = nil
+         guard await bridgeReady(for: .mix, gen: gen) else { return }
+ 
+-        if !limits.active, currentTrack == nil, activeDirection == nil, !usesCloudKey {
+-            var context = makeContext(library: ([], []))
+-            if context.taste.artistLoveAffinities.values.contains(where: { $0 >= 1 }) {
+-                context.taste.localModel = await memory.fittedModel()
+-                guard isCurrent(gen) else { return }
+-                let opener = await catalog.openingTrack(for: context, provider: activeProviderKind)
+-                guard isCurrent(gen) else { return }
+-                if let opener {
+-                    await applyPlan(DJPlan(tracks: [opener], spokenIntro: nil, mood: .serene, updatedDirection: nil), gen: gen)
+-                    return
+-                }
+-            }
+-        }
+-
+         do {
+             let plan = try await curatePlan(reason: .autonomous)
+             guard isCurrent(gen) else { return }
+@@ -4216,7 +4212,8 @@
+         }
+ 
+         let replaced = userRequested ? moment : nil
+-        let line = [preface ?? plan.spokenIntro, end?.line ?? wantedSongs.map(DJLine.ending(songs:)), promise].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
++        let opener = !localMix || first.id == plan.tracks.first?.id ? plan.spokenIntro : nil
++        let line = [preface ?? opener, end?.line ?? wantedSongs.map(DJLine.ending(songs:)), promise].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+         let isAnswer = preface != nil
+         (promise, preface) = (nil, nil)
+         let intro = settings.talksBetweenSongs && (userRequested || isAnswer || end != nil || tracksSinceLastSpoke >= 2) && !line.isEmpty ? isSecret ? line : DJLine.introduce(first, after: line) : nil
+@@ -4244,6 +4241,7 @@
+             if let end { stop(at: end.date) }
+             wantedEnd = nil
+             spareSongs = spare
++            requestedEnd = plan.isList || plan.directRequestTrackID != nil ? cleanTracks.last?.id : nil
+             if plan.directRequestTrackID == first.id { requestedIDs.insert(first.id) }
+             if userRequested { heardForWish = [] }
+             // Its own suggestions don't count as wishes, or it would only ever hear itself.
+@@ -4427,7 +4425,7 @@
+             topicShelf = (shelf.topic, Array(shelf.songs.dropFirst(8)))
+             return DJPlan(tracks: Array(shelf.songs.prefix(8)), spokenIntro: nil, mood: .golden, updatedDirection: nil)
+         }
+-        if !limits.active, direction?.hasNamedStyle != true, let seed = currentTrack, upcomingQueue.isEmpty {
++        if !localMix, !limits.active, direction?.hasNamedStyle != true, let seed = currentTrack, upcomingQueue.isEmpty {
+             let tools = makeTools()
+             let related = (try? await tools.fetchRelated(seed, stopsAt == nil ? 16 : 20)) ?? []
+             try Task.checkCancellation()
+@@ -4475,7 +4473,8 @@
+                     self.lastFailedRefillAt = Date()
+                     return
+                 }
+-                if clean.isEmpty, let near = await self.songsNearTheLast() { clean = near }
++                if clean.isEmpty, !self.localMix || self.followsWish,
++                   let near = await self.songsNearTheLast() { clean = near }
+                 guard self.isCurrent(refillGen) else { return }
+                 guard let firstNew = clean.first else {
+                     self.lastFailedRefillAt = Date()
+@@ -4490,7 +4489,8 @@
+                     self.pendingSetTransition = (firstNew.id, dry.line, .golden, dry.direction)
+                     self.drySpell = nil
+                 } else if nextPlan.spokenIntro != nil || nextPlan.updatedDirection != nil {
+-                    self.pendingSetTransition = (firstNew.id, nextPlan.spokenIntro, nextPlan.mood, nextPlan.updatedDirection)
++                    let line = !self.localMix || firstNew.id == nextPlan.tracks.first?.id ? nextPlan.spokenIntro : nil
++                    self.pendingSetTransition = (firstNew.id, line, nextPlan.mood, nextPlan.updatedDirection)
+                 }
+                 await self.syncUpcomingProviderQueue(clean, replacing: false)
+             }
+@@ -4555,7 +4555,67 @@
+ 
+     // MARK: - Inline Implicit Intelligence Router & Fallback
+ 
++    private var localMix: Bool {
++        forceAgentOverride == nil && (activeProviderKind == .spotify || !usesCloudKey)
++    }
++
++    private var followsWish: Bool {
++        MoodShelf.follows(direction) || direction?.qualities.isEmpty == false || direction?.occasion != nil
++    }
++
++    private func personalPlan(_ reason: SetPlanReason) async throws -> DJPlan {
++        let kind = activeProviderKind, provider = activeProvider, version = catalogGeneration
++        let cached = cachedLibrary.flatMap { $0.provider == kind ? $0 : nil }
++        let libraryIsFresh = cached.map { Date().timeIntervalSince($0.fetchedAt) < 300 } == true
++        let readHistory = kind.allowsLearning && !memory.isPrivate
++        let budget = Duration.milliseconds(420)
++        async let library = PersonalMix.load(within: budget) {
++            guard kind.allowsLearning, !libraryIsFresh else { return nil as (recent: [Track], liked: [Track])? }
++            return try? await provider.fetchTasteLibrary()
++        }
++        async let journal = PersonalMix.load(within: budget) { [diary] in
++            readHistory ? await diary.dreamRows() : nil
++        }
++        async let fitted = PersonalMix.load(within: budget) { [memory] in
++            readHistory ? await memory.fittedModel() : nil
++        }
++        let (fresh, rows, model) = await (library, journal, fitted)
++        try Task.checkCancellation()
++        guard kind == activeProviderKind, version == catalogGeneration else { throw CancellationError() }
++        let answered = fresh.flatMap { $0.liked.isEmpty && $0.recent.isEmpty ? nil : $0 }
++        if let answered { cachedLibrary = (kind, Date(), answered.recent, answered.liked) }
++        let account = kind.allowsLearning ? answered?.liked ?? cached?.liked ?? [] : []
++        let recent = kind.allowsLearning ? answered?.recent ?? cached?.recent ?? [] : []
++        var scene = makeContext(library: (recent, account))
++        if kind.allowsLearning {
++            let hearts = memory.lovedSongs(limit: 80).filter { $0.provider == kind }
++            scene.taste.likedTracks = hearts + account.filter { !memory.isUnloved($0) }
++        }
++        if let model { scene.taste.localModel = model }
++        if reason == .refill {
++            scene.recentQueueHistory = Array((upcomingQueue.reversed() + recentHistory).prefix(30))
++            scene.currentTrack = upcomingQueue.last ?? currentTrack
++        }
++        let last = scene.currentTrack
++        let follow = reason == .refill && (last?.id == requestedEnd || last.map { requestedIDs.contains($0.id) } == true)
++        let wishes = rows?.asks.prefix(24).map(\.topic) ?? []
++        let styles = wishes.compactMap { topic -> String? in
++            switch topic {
++            case .style(let name): name
++            case .sound(let sound): sound.rawValue
++            default: nil
++            }
++        }
++        mixTurn += 1
++        let history = MixHistory(provider: kind, plays: rows?.plays ?? [], artists: wishes.compactMap(\.artist),
++                                 styles: styles, following: follow ? last : nil, turn: mixTurn)
++        return try await PersonalMix.make(reason, context: scene, tools: makeTools(), history: history).plan
++    }
++
+     private func curatePlan(reason: SetPlanReason) async throws -> DJPlan {
++        if localMix, !limits.active, reason == .discoverFresh || !followsWish {
++            return try await personalPlan(reason)
++        }
+         var context = await buildContext()
+         if case .autonomous = reason { context.isFirstMix = currentTrack == nil && recentHistory.isEmpty && direction == nil }
+         try Task.checkCancellation()
+@@ -4769,6 +4829,8 @@
+         currentTrack = track
+         limits.started(track)
+         let isRequested = requestedIDs.remove(track.id) != nil
++        if requestedEnd != track.id, !upcomingQueue.contains(where: { $0.id == requestedEnd }) { requestedEnd = nil }
++        if isRequested, requestedEnd == nil { requestedEnd = track.id }
+         diary.begin(track, requested: isRequested)
+         let likedInAccount = cachedLibrary?.liked.contains { $0.id == track.id } == true && !memory.isUnloved(track)
+         if likedInAccount || memory.isLoved(track) {
+--- a/MaiTests/OrchestratorStateMachineTests.swift
++++ b/MaiTests/OrchestratorStateMachineTests.swift
+@@ -218,7 +218,8 @@
+     private func makeSuite(
+         providerKind: MusicProviderKind = .youtubeMusic,
+         talksBetweenSongs: Bool = true,
+-        lyricsService: (any LyricsProviding)? = nil
++        lyricsService: (any LyricsProviding)? = nil,
++        useLocalMix: Bool = false
+     ) -> (MaiOrchestrator, MockMusicProvider, MockMusicProvider, MockAgentEngine, SilentMockVoice, TasteMemoryStore) {
+         let suiteName = "mai.tests.\(UUID().uuidString)"
+         let defaults = UserDefaults(suiteName: suiteName)!
+@@ -250,11 +251,46 @@
+             onDeviceAgent: agent,
+             cloudAgent: agent,
+             heuristicAgent: agent,
+-            forceAgentOverride: agent,
++            forceAgentOverride: useLocalMix ? nil : agent,
+             systemVoice: voice,
+             cloudVoice: voice
+         )
+         return (orchestrator, ytm, spotify, agent, voice, memory)
++    }
++
++    func testPersonalMixButtonWordsAndSurpriseNeverNeedAnAgent() async {
++        for action: MaiOrchestrator.Action in [.togglePlayPause, .submitSteering("play my mix"), .submitSteering("play something"), .submitSteering("surprise me")] {
++            let (orch, music, _, agent, _, memory) = makeSuite(talksBetweenSongs: false, useLocalMix: true)
++            let heart = Track.fixture(id: "home", title: "Old Friend", artist: "The Palms")
++            let neighbour = Track.fixture(id: "guest", title: "A Visitor", artist: "West Park")
++            memory.recordSignal(track: heart, kind: .loved, at: Date().addingTimeInterval(-3 * 86400))
++            await music.setRelated([neighbour])
++            orch.send(action)
++            await orch.waitForCurrentAction()
++            XCTAssertEqual(Set([orch.currentTrack?.id].compactMap { $0 } + orch.upcomingQueue.map(\.id)), [heart.id, neighbour.id])
++            XCTAssertTrue(agent.planReasons.isEmpty)
++        }
++    }
++
++    func testPersonalMixContinuesAfterLastRequestedSongAndRespectsASkipInTheList() async {
++        let (orch, music, _, agent, _, _) = makeSuite(talksBetweenSongs: false, useLocalMix: true)
++        let songs = [Track.fixture(id: "1", title: "Dreams", artist: "Fleetwood Mac"),
++                     Track.fixture(id: "2", title: "Yellow", artist: "Coldplay"),
++                     Track.fixture(id: "3", title: "Nightcall", artist: "Kavinsky")]
++        let next = Track.fixture(id: "4", title: "Ocean Drive", artist: "Duke Dumont")
++        await music.setOnline(true, results: songs)
++        await music.setRelated([next])
++        orch.send(.submitSteering("play these: dreams, yellow, nightcall"))
++        await orch.waitForCurrentAction()
++        XCTAssertEqual(orch.currentTrack?.id, "1")
++        orch.send(.next)
++        await orch.waitForCurrentAction()
++        XCTAssertEqual(orch.currentTrack?.id, "2")
++        XCTAssertEqual(orch.upcomingQueue.first?.id, "3")
++        orch.startProactiveRefill()
++        await orch.waitForRefill()
++        XCTAssertEqual(orch.upcomingQueue.prefix(2).map(\.id), ["3", "4"])
++        XCTAssertTrue(agent.planReasons.isEmpty)
+     }
+ 
+     func testPlayFiltersBannedArtistsDeduplicatesAndSpeaksIntro() async {

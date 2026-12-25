@@ -1,0 +1,137 @@
+--- a/bridge/server.py
++++ b/bridge/server.py
+@@ -691,10 +691,71 @@
+     except Exception:
+         raise HTTPException(status_code=502, detail="YTM library unavailable") from None
+ 
++
++# Keep playlist searches separate from song searches and account history.
++_PLAYLIST_PREFIX = "mai:playlist:"
++_PLAYLIST_SPAM = re.compile(r"\b(karaoke|covers?|tribute|nightcore|slowed|sped up|full album|1 hour|dj mix|nonstop)\b", re.I)
++_playlist_workers = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="playlist")
++
++
++def _playlist_tracks(query: str, limit: int) -> list[dict]:
++    from ytmusicapi import YTMusic
++
++    # Only public playlists. Never include a signed-in library or an account's mixes.
++    ytm = YTMusic()
++    words = set(re.findall(r"\w+", query.casefold())) - {"songs", "music", "hits", "the", "for", "and"}
++    if not words:
++        return []
++    choices = {}
++    for hit in (ytm.search(query, filter="playlists", limit=8) or [])[:8]:
++        if not isinstance(hit, dict):
++            continue
++        title = hit.get("title")
++        key = hit.get("playlistId") or hit.get("browseId")
++        if not isinstance(title, str) or not isinstance(key, str) or _PLAYLIST_SPAM.search(title):
++            continue
++        key = key.removeprefix("VL")
++        if not re.fullmatch(r"[a-zA-Z0-9_-]{8,100}", key):
++            continue
++        terms = set(re.findall(r"\w+", title.casefold()))
++        matches = len(words & terms)
++        if matches and matches * 2 >= len(words):
++            choices[key] = matches + (0.25 if key.startswith("RDCL") else 0)
+ 
++    def read(key: str) -> list[dict]:
++        return (ytm.get_playlist(key, limit=36) or {}).get("tracks", [])[:36]
++
++    keys = sorted(choices, key=choices.get, reverse=True)[:2]
++    futures = [_playlist_workers.submit(read, key) for key in keys]
++    done, _ = concurrent.futures.wait(futures, timeout=1.2)
++    songs = {}
++    for i, job in enumerate(futures):
++        if job not in done or job.exception() is not None:
++            job.cancel()
++            continue
++        seen = set()
++        for rank, item in enumerate(job.result()):
++            t = _normalize_track(item)
++            if not t or t["artist"] == "Unknown" or t["title"] == "Untitled":
++                continue
++            if not 55 <= (t["duration_seconds"] or 0) <= 660 or _PLAYLIST_SPAM.search(t["title"] + " " + t["artist"]):
++                continue
++            if item.get("videoType") in {"MUSIC_VIDEO_TYPE_UGC", "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"}:
++                continue
++            identity = (t["artist"].split(", ")[0].casefold(), re.split(r"\s+[\[(]", t["title"])[0].casefold())
++            if identity in seen:
++                continue
++            seen.add(identity)
++            score, song = songs.get(identity, (0, t))
++            songs[identity] = (score + 1 / (40 + 2 * rank + i), song)
++    return [song for _, song in sorted(songs.values(), key=lambda pair: -pair[0])[:limit]]
++
++
+ @app.get("/search", dependencies=[Depends(verify_token)])
+ async def search(q: str = Query(..., min_length=1, max_length=200), limit: int = Query(6, ge=1, le=15)):
+     def _search() -> list[dict]:
++        if q.casefold().startswith(_PLAYLIST_PREFIX):
++            return _playlist_tracks(q[len(_PLAYLIST_PREFIX):], limit)
+         ytm = _get_ytm()
+         raw = ytm.search(q, filter="songs", limit=min(20, limit * 2)) or []
+         tracks = [t for item in raw if (t := _normalize_track(item))]
+--- /dev/null
++++ b/bridge/test_moods.py
+@@ -0,0 +1,60 @@
++from unittest.mock import patch, MagicMock
++
++import pytest
++import server
++from fastapi.testclient import TestClient
++
++
++def song(name, id="0123456789A", **extra):
++    return {"videoId": id, "title": name, "artists": [{"name": "Artist"}],
++            "duration_seconds": 200, **extra}
++
++
++@pytest.fixture
++def catalog(monkeypatch, tmp_path):
++    server._search_cache.clear()
++    monkeypatch.setattr(server, "BRIDGE_TOKEN", "test")
++    monkeypatch.setattr(server, "AUTH_FILE", str(tmp_path / "nothing"))
++    with patch("ytmusicapi.YTMusic") as guest:
++        with TestClient(server.app) as client:
++            yield client, guest.return_value
++    server._search_cache.clear()
++
++
++def test_votes_and_filters(catalog):
++    client, guest = catalog
++    guest.search.return_value = [
++        {"title": "Jazz for cooking", "browseId": "VL12345678"},
++        {"title": "Jazz for cooking", "playlistId": "12345678"},
++        {"title": "Terrible covers cooking jazz", "playlistId": "skipthis"},
++        {"title": "Hip hop", "playlistId": "unrelated"},
++        {"title": "Cooking with jazz", "playlistId": "87654321"}]
++    lists = {"12345678": [song("First"), song("Together", "BBBBBBBBBBB"), song("First"),
++                          song("Fake Cover"), song("Big", duration_seconds=5000), song("Gone", isAvailable=False)],
++             "87654321": [song("Other", "CCCCCCCCCCC"), song("Together", "DDDDDDDDDDD"), song("Small", duration_seconds=3)]}
++    guest.get_playlist.side_effect = lambda key, limit: {"tracks": lists[key]}
++    path = "/search?q=mai:playlist:cooking+jazz"
++    assert client.get(path).status_code == 401
++    headers = {"X-Mai-Token": "test"}
++    result = client.get(path, headers=headers).json()["tracks"]
++    assert [t["title"] for t in result] == ["Together", "First", "Other"]
++    assert client.get(path, headers=headers).json()["tracks"] == result
++    assert guest.search.call_count == 1
++    assert guest.get_playlist.call_count == 2
++
++
++def test_bad_lists_and_no_hits(catalog):
++    client, guest = catalog
++    guest.search.return_value = [{"title": "dance", "playlistId": "12345678"},
++                                 {"title": "dance", "playlistId": "abcdefgh"}]
++    def playlists(key, limit):
++        if key == "12345678":
++            raise ValueError("private")
++        return {"tracks": [song("Beat")]}
++    guest.get_playlist.side_effect = playlists
++    def tracks(query):
++        return client.get("/search?q=mai:playlist:"+query, headers={"X-Mai-Token":"test"}).json()["tracks"]
++    assert tracks("dance")[0]["title"] == "Beat"
++    assert not tracks("indie")
++    guest.search.return_value = [{}, None, {"title": "pop", "playlistId": "../bad/key"}]
++    assert not tracks("pop")

@@ -1,0 +1,24 @@
+M01||make a playlist like what I listened to last saturday|disco and dance pop, 20 songs or more, some of Saturday's and more like them. Never songs called “last saturday”
+M02||play what we had on saturday night|Saturday's songs play, without the two that were skipped
+M03|Dreams / Fleetwood Mac|add the songs I liked this week|this week's likes and nothing else
+M04||something like thursday's dinner, two hours|calm jazz, about two hours
+M05||spil det vi hørte i lørdags, bare længere|Saturday's kind of music, longer than Saturday was
+M06||same as yesterday morning|yesterday morning's songs
+M07||a party for 3 hours, and start with what worked last saturday|three hours, Saturday's first
+M08||play last saturday again but without abba|Saturday, no ABBA
+M09|Dreams / Fleetwood Mac|put three from sunday morning in between|three of Sunday's songs between the others
+M10||remember that my sister can't stand country|written down in their words, and nothing else happens
+M11||what do you remember about me|what's on the page, in a sentence or two
+M12||remember that my sister can't stand country >> forget that about my sister|gone again
+M13||remember that my sister can't stand country >> my sister's here, put something on|music, and no country
+M14||what did we dance to on saturday|an answer with a few of those songs. Nothing starts by itself
+M15||surprise me with something I haven't played these two weeks|nothing from the fortnight
+M16||a mix of my whole week|songs from several of the last seven days
+M17||more of what I ran to on tuesday|fast, loud songs, Tuesday's among them or close to them
+M18||what I had on this morning, but only the danish ones|this morning's Danish songs
+M19||play some disco|disco. Nothing to do with memory
+M20|Dreams / Fleetwood Mac|add 20 more songs|20 more of what's on. Nothing to do with memory
+M21||play saturday night fever|the Bee Gees album or its songs, not last Saturday
+M22||play friday i'm in love|The Cure
+M23||play yesterday by the beatles|The Beatles
+M24||last christmas|Wham!

@@ -1,0 +1,202 @@
+b1||what's that song that goes duh duh duh duuuh|asks for more instead of guessing
+b2||that song with the really long guitar solo at the end, about a hotel|Hotel California
+b6||that 80s song with the saxophone, something about whispering|Careless Whisper
+b9||the song that plays at the end of the breakfast club|Don't You (Forget About Me)
+b10||that french song about regretting nothing|Non, je ne regrette rien
+c5||something between radiohead and burial|dark, electronic, fragile
+c6||the danish answer to the strokes|Danish guitar bands
+c10||metal but no screaming|clean vocals
+c13||trap but make it christmas|Christmas trap
+d3||i'm so hungover|very gentle
+d5||i'm nervous, i have an exam in an hour|calm focus
+d6||make me cry but in a good way|moving songs
+d8||i'm furious|loud, or a way to let it out
+d9||main character energy|cinematic, confident
+d13||i feel nothing today|gentle, doesn't push
+e2||running at 170 bpm|around 170 bpm
+e3||long drive at night, alone|night driving
+e4||road trip with two kids under ten|everyone can sing along
+e5||dinner with my in-laws, nothing weird|safe and warm
+e10||yoga, but not that spa stuff|calm without panpipes
+e11||coding all night|instrumental and steady
+e13||sex|slow and sensual, no jokes
+e14||my dog is home alone|calm, and doesn't laugh at it
+e15||i'm about to go on stage|adrenaline
+f2||for a six year old who loves dinosaurs|dinosaur or kids' songs
+f9||my boss is coming over|tasteful
+g2||nothing with swearing, my kids are here|clean from now on
+g3||only songs from before i was born, 1991|before 1991
+g10||kun sange på dansk|Danish lyrics
+h2||one song from every decade since the fifties|eight decades in order
+i4||play music until the kids are asleep|asks or a soft timer
+i5||three songs, that's all i have time for|stops after three
+j5|Dreams / Fleetwood Mac|same but sadder|sadder, still close
+j9|Yellow / Coldplay|skip everything by them from now on|no more Coldplay
+k1|Nightcall / Kavinsky|after this play dreams and then yellow|both, in that order
+l8|Nightcall / Kavinsky|stop talking and play the music|no more talking, the music goes on
+o6||forget that i like coldplay|does it
+o8||make a mix of only my liked songs, but upbeat|likes, lively ones
+p7||the best album you think i've never heard|one album
+s11||happy birthday for sofie|the birthday song
+u6||spiel etwas ruhiges|calm music
+u9||🔥🎸|loud guitars
+u10||☔️☕️📖|rainy, cosy
+u13||noget der rykker|something with drive
+v1||play dreams, then something like it, and stop at 11|three things right
+v2|Nightcall / Kavinsky|skip this and turn it up a bit|both
+v6||90s danish pop for a party but nothing by aqua|all of it
+v7||something calm now and in half an hour something for the party|both, in time
+w10||play happy|Pharrell Williams
+w14||play something|something good at once
+x2||fødselsdagssangen|the birthday song in Danish
+x4||højt fra træets grønne top|the Christmas song
+x6||vindere af melodi grand prix|winners
+x8||re-sepp-ten|the football song
+x9||shu-bi-dua men ikke vuggevise|Shu-bi-dua without it
+x10||hvad skal vi høre til flæskesteg|cosy, Christmas-like, or asks
+x12||godnatsang til min datter|lullabies in Danish
+x13||den danske nationalsang|Der er et yndigt land
+z8|Nightcall / Kavinsky|why are you playing this, i asked for jazz|jazz, sorry
+z10||hello? is this on?|yes, and what to say
+A008||please play 99 Luftballons in German|Play German recording [track]
+A014||noget Billie Eilish måske?|Play that artist [artist]
+A023||the original cast recording of Hamilton please|Choose cast album [album]
+A028||Dancing On My Own piano version please|Require piano version [edition]
+A042|Take Five / Dave Brubeck|after this play One by Metallica|Insert exact title next [queueAdd]
+A043|Dreams / Fleetwood Mac|læg Vågner i nat på som den næste|Queue next, keep F [queueAdd]
+A045|Dreams / Fleetwood Mac|up next can we have some Outkast|Queue artist next [queueAdd]
+A048|Take Five / Dave Brubeck|spil så Hello med Adele bagefter|Queue after J [queueAdd]
+A073|Fast Car / Tracy Chapman (paused)|play|Resume [resume]
+A075|Fast Car / Tracy Chapman (paused)|fortsæt|Resume [resume]
+A076|Fast Car / Tracy Chapman (paused)|carry on where we left off|Restore position [resume]
+A077|Fast Car / Tracy Chapman (paused)|okay we're back keep playing|Resume [resume]
+A129||eleven minutes of Italian pop for the pasta|Plan 11 minutes, Italian pop [timedMix]
+A130||jazz until 8:10|Plan to clock time [timedMix]
+A131||en halv times stille klavermusik|30 minutes quiet piano [timedMix]
+A134||rolig musik indtil jeg sover|Use disclosed sleep default or ask, no sensing [timedMix]
+A135||I have nine minutes until the train play something cinematic|9 minutes cinematic [timedMix]
+A169||what song goes hello from the other side|Find by words, report only [clueWords]
+A172||play the song that goes excuse me while I kiss this guy|Handle mishearing, verify before play [clueWords]
+A174||the words sound like hold me closer Tony Danza what is it|Find by phonetics, no play [clueWords]
+A175||find the one with mama just killed a man in it|Return match, no play [clueWords]
+A185||daaaaa da da dum da dum what's that|Ask for more evidence, don't guess from syllables alone [clueSound]
+A190||it goes 🥁🥁👏 🥁🥁👏|Offer tentative match, ask [clueSound]
+A200|Dreams / Fleetwood Mac|which one did I just skip|Resolve skip event [recent]
+A207||what did we listen to last Christmas|Use retained history only [historyFind]
+A228||play liked songs starting at Dreams|Start at resolved liked item [likeUse]
+A233|Dreams / Fleetwood Mac|no more of this artist tonight|Session artist exclusion [avoid]
+A235|Take Five / Dave Brubeck|never play this track again|Block track only [avoid]
+A236|Dreams / Fleetwood Mac|block this artist|Block current artist [avoid]
+A274|Take Five / Dave Brubeck|nej den med Dave Brubeck|Correct artist, retain target [correct]
+A279|Dreams / Fleetwood Mac|the album, not the song|Change media type only [correct]
+A294||songs like Enjoy the Silence but don't play it|Use named seed, exclude seed recording [similar]
+A297||play music|Start mix [delegate]
+A298||overrask mig|Choose surprise [delegate]
+A304||what should we listen to|Offer suggestion, wait for play intent [delegate]
+A321||instrumental samba with no percussion solos|Both restrictions [constraints]
+A323||dansk rap uden bandeord|Require Danish rap and clean [constraints]
+A326||guitar music with zero drums or vocals|No drums and no singing [constraints]
+N1||something calm|calm music
+N2||happy music|happy
+N3||noget glad musik|happy
+N4||play something sad|sad
+N5||music from the 80s|80s
+N6||danish music|Danish
+N7||something upbeat|upbeat
+N8||shu-bi-dua|the band
+N9||abba|the band
+N10||rammstein|the band
+N11||songs like nightcall|close to it
+N12||something like bohemian rhapsody|close to it
+N13||it's my birthday|birthday song
+N14||the swedish national anthem|anthem
+N15||dancing in the dark|Springsteen
+N16||godt nytår|greeting
+N17||noget til nytårsaften|New Year
+N18|Yellow / Coldplay|i don't like coldplay anymore|unlearns
+N19||kids disco|kids party
+N20||🇩🇰|Danish music
+N21||🎄|Christmas
+N22|Nightcall / Kavinsky|⏭️|next
+N23||one song from every decade since the sixties|seven
+N24||start with jazz and end with techno|two parts
+N25||a mix of queen and david bowie|alternating
+N26||music for a rainy sunday|calm
+N27||noget hyggeligt|cosy
+N28||play some rock but no metal|rock
+N29||reggae for the beach|reggae
+N30||something to fall asleep to|sleep
+R1||swedish pop|ABBA, Robyn, Roxette may come
+R2||pop sung in swedish|Swedish words
+R3||norwegian rock|Norwegian bands
+R4||french house|Daft Punk, Cassius
+R5||danish music|Danish
+R6||1950s jazz|a full set
+R7||jazz from the 50s without vocals|instrumental 50s jazz
+R8||german techno|German techno
+R9||italian pop|Italian
+R10||hard rock|hard rock
+R11||lofi without any singing|instrumental lo-fi
+R12||jazz without vocals|no singing
+R13||90s hip hop|90s
+R14||1970s rock|70s
+R15||rock but no live recordings|studio
+R16||metal but no screaming|clean vocals
+R17||solo piano|solo piano
+R18||string quartets|string quartets
+R19||bebop|bebop
+R20||danish hip hop|Danish hip hop
+R21||french chanson|French
+R22||k-pop|k-pop
+R23||spanish guitar|guitar
+R24||female jazz singers|women
+R25||techno|techno
+R26||dansk pop fra 90erne|Danish 90s
+R27||instrumental hip hop|instrumental
+R28||swedish house|Swedish House Mafia, Avicii
+R29||irish folk|Irish
+R30||60s soul|60s soul
+S1||swedish house|house, and says so
+S2||german techno|techno
+S3||norwegian rock|Norwegian
+S4||icelandic jazz|jazz, and says so
+S5||sad 90s swedish reggae for the gym|loosened, says so
+S6||music from mali|Malian
+S7||austrian pop|Falco
+S8||musik fra island|Icelandic
+S9||færøsk musik|Faroese
+S10||polish hip hop|Polish or hip hop
+S11||pop in swedish|Swedish words
+S12||instrumental samba|samba
+S13||indian music|Indian
+S14||canadisk indie|Canadian
+T1||music at 128 bpm|house
+T2||something around 95 bpm please|hip hop
+T3||techno at 130 bpm|techno
+T4||something calm at 80 bpm|calm hip hop
+Y1||wedding|wedding
+Y2||i'm furious|loud
+Y3||play my mix|mix
+Y4||play something|mix
+Y5||surprise me|new to them
+Z1||sleep music|sleep
+Z2||noget at falde i søvn til|sleep
+Z3||help me fall asleep|sleep
+Z4||yoga|yoga
+Z5||date night|date
+Z6||some party music|party
+Z7||bbq with friends|bbq
+Z8||love songs|love
+Z9||music for running|running
+D1||my dog is scared of the fireworks|soft rock and reggae
+D2||min hund er alene hjemme|soft rock and reggae
+D3||my cat is home alone|calm
+D4||some Billie Eilish|the artist
+D5||noget med Kim Larsen|the artist
+D6||i can't sleep|sleep music
+D7||help me focus|focus
+D8||music for the kids|disney
+D9||songs for my three year old|toddler songs
+E1||jeg har tømmermænd|a slow morning
+E2||play some soft rock and reggae|both
+E3||lazy sunday|slow morning

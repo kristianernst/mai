@@ -1,0 +1,22 @@
+miss 49 what was that fast house song I asked for last Monday? expected 2 got ["10"] routed true
+miss 97 what did I skip last Wednesday night, hip hop maybe? expected 10 got [] routed true
+miss 27 den jazz ting fra torsdag evening with horns expected 3 got [] routed true
+miss 39 the one before Blue Hour sidste uge expected 11 got ["3"] routed true
+miss 99 which rap track did I ask for this week? expected 10 got [] routed true
+miss 53 hvilken hurtig sang med elektronisk lyd hørte jeg to gange i sidste uge expected 2 got [] routed true
+miss 78 what was that indie pop song I went back to on Sunday? expected 7 got ["22"] routed true
+miss 102 I remember hearing Passenger two days ago, who was it by? expected 10 got [] routed true
+miss 67 den rolige ambient one fra sidste mandag morgen expected 5 got ["22"] routed true
+miss 70 what was that slow instrumental we listened to last Monday? expected 5 got ["29", "22", "55"] routed true
+miss 11 Hvilken sang spillede vi to gange lige efter hinanden i sidste uge? expected 0 got [] routed true
+miss 12 what did I play twice in a row last week? expected 0 got ["20"] routed true
+miss 72 which instrumental played sidste mandag morgen expected 5 got [] routed true
+Most recent top1 0 top3 5 of 108 MRR@3 0.017
+Labels only top1 48 top3 67 of 108 MRR@3 0.520
+Recall top1 90 top3 95 of 108 MRR@3 0.855
+da top1 34 top3 35 of 37 MRR@3 0.932
+en top1 38 top3 41 of 48 MRR@3 0.823
+mix top1 18 top3 19 of 23 MRR@3 0.797
+Empty with explanation 36 of 36 unrouted 0 unwanted actions 0 unverified play IDs or empty reasons 0 clarifications 5
+Parse 144 p50 0.3095 p95 0.7312 max 4.6993 ms
+Lookup 144 p50 2.9861 p95 11.0633 max 40.7192 ms

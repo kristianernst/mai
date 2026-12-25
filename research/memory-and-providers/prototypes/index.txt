@@ -1,0 +1,19 @@
+3.12.10 3.49.1
+10000 table+tree bytes 712704 with FTS bytes 1085440 base + FTS build sec 0.014 0.01
+exact 51 ms med/p95 0.006 0.008
+scan 11 ms med/p95 0.6 0.695
+prefix 51 ms med/p95 0.022 0.023
+broad 11 ms med/p95 2.0 2.216
+week-first 51 ms med/p95 0.359 0.399
+100000 table+tree bytes 7294976 with FTS bytes 10813440 base + FTS build sec 0.125 0.072
+exact 51 ms med/p95 0.007 0.01
+scan 11 ms med/p95 3.469 3.558
+prefix 51 ms med/p95 0.043 0.046
+broad 11 ms med/p95 21.214 21.576
+week-first 51 ms med/p95 0.386 0.444
+1000000 table+tree bytes 75194368 with FTS bytes 109846528 base + FTS build sec 1.41 0.949
+exact 51 ms med/p95 0.008 0.009
+scan 11 ms med/p95 37.956 38.474
+prefix 51 ms med/p95 0.123 0.137
+broad 11 ms med/p95 247.466 255.507
+week-first 51 ms med/p95 0.938 1.103

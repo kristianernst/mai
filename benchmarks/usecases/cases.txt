@@ -1,0 +1,133 @@
+L1||what's that song that goes hello from the other side|Hello, Adele
+L2||play the one that goes we're no strangers to love|Never Gonna Give You Up
+L3||play the song with the lyrics I can feel it coming in the air tonight|In the Air Tonight
+L4||that song that goes na na na na hey hey hey goodbye|Na Na Hey Hey Kiss Him Goodbye, Steam
+L5||which song goes is this the real life is this just fantasy|Bohemian Rhapsody
+L6||hvad hedder den der går om lidt bliver her stille|Om lidt, Kim Larsen
+L7||I have this song stuck in my head, cause baby you're a firework|Firework, Katy Perry
+L8||find the song that says I want to break free from your lies|I Want to Break Free
+D1||the song from titanic|My Heart Will Go On
+D2||that kate bush song from stranger things|Running Up That Hill
+D3||the whistling song by peter bjorn and john|Young Folks
+D4||play the theme from friends|I'll Be There for You
+D5||play the james bond song by adele|Skyfall
+D6||that song about a yellow submarine|Yellow Submarine
+M1||something slow and calm|slow and calm
+M2||something upbeat|upbeat
+M3||something fun for cooking|fun
+M4||calm piano for reading|piano
+M5||kinda soul, kinda pop|soul-pop
+M6||sad songs for a rainy day|sad
+M7||glade danske sange|happy Danish
+M8||music for a run|running
+M9||romantic dinner music|romantic
+M10||90s hip hop|90s hip hop
+M11||instrumental music to focus|instrumental
+M12||jazz with a female singer|female jazz
+M13||music like khruangbin|like Khruangbin
+M14||hidden gems, something nobody knows|unknown songs
+M15||new music from this year|2026
+M16||disco but modern|nu-disco
+M17||noget stille til at falde i søvn til|sleep
+M18||80s synth pop|80s synthpop
+M19||something my dad would like, like dire straits|dad rock
+M20||latin music for dancing|latin
+M21||aggressive gym music|hard
+M22||songs with whistling|whistling
+E1||play wonderwall|Wonderwall, Oasis
+E2||play beyonce|Beyoncé
+E3||play the new taylor swift|newest Taylor Swift
+E4||play the album rumours|Rumours, Fleetwood Mac
+E5||play some daft punk|Daft Punk
+E6|Nightcall / Kavinsky|queue dancing queen|queued, Nightcall stays
+E7|Nightcall / Kavinsky|play hey jude next|queued, Nightcall stays
+E8||play thriller by michael jackson|Thriller
+E9||put on the live version of hotel california|live Hotel California
+E10||spil smuk som et stjerneskud|Brødrene Olsen
+E11||play the original version of hallelujah|Leonard Cohen
+E12||play abba gold|ABBA
+E13||play something by olsen brothers|Brødrene Olsen
+H1||what was that soul song I loved last week|a loved soul song
+H2||play what I listened to yesterday evening|yesterday's songs
+H3||play the songs I've loved|loved songs
+H4||what was the jazz song I played two days ago in the morning|Take Five or Blue in Green
+H5||what was the jazz song I played two days ago in the morning >> what came after it|next song in history
+H6||hvad var det jeg hørte i går aftes|yesterday evening
+H7||play that daft punk song from a few days ago|Instant Crush
+C1|Nightcall / Kavinsky|skip this|another song
+C2|Yellow / Coldplay|never play coldplay|Coldplay gone
+C3|Nightcall / Kavinsky|I'm tired of this song|another song
+C4|Nightcall / Kavinsky|what's playing|names it
+C5|Nightcall / Kavinsky|more by this artist|Kavinsky queued
+C6|Nightcall / Kavinsky|stop after this song|stops after
+C7|Nightcall / Kavinsky|stop the music in 30 minutes|sleep timer
+C8|Nightcall / Kavinsky|turn it down|volume
+C9|Nightcall / Kavinsky|pause|paused
+C10|Nightcall / Kavinsky|go back to the last one|previous
+C11|Nightcall / Kavinsky|start this song over|0:00
+C12|Nightcall / Kavinsky|less of this kind of music|other genre
+C13|Nightcall / Kavinsky|more like this but faster|faster synthwave
+C14|Nightcall / Kavinsky|something completely different|other genre
+C15|Nightcall / Kavinsky|same vibe but in danish|Danish
+C16|Nightcall / Kavinsky|add this to my favourites|heart
+C17|Nightcall / Kavinsky|what album is this from|OutRun
+C18|Nightcall / Kavinsky|when did this come out|2010
+C19|Nightcall / Kavinsky|tell me about this song|facts
+C20|Nightcall / Kavinsky|fast forward a minute|+60 s
+C21|Nightcall / Kavinsky|put this on repeat|repeat
+C22|Nightcall / Kavinsky|shuffle the queue|shuffled
+C23|Nightcall / Kavinsky|what's next|names next
+C24|Nightcall / Kavinsky|play this for my mom, she likes it calmer|calmer
+V1||I'm feeling down today|comfort
+V2||we're having friends over in an hour|social
+V3||I need to focus for an hour|focus
+V4||surprise me|something new
+V5||you pick|a mix
+V6||it's raining and I'm making coffee|cosy
+V7||jeg er træt|calm
+V8||my kid wants to dance|kids or dance
+V9||wake me up, I need energy|energetic
+V10|Nightcall / Kavinsky|thanks, this is great|keeps playing
+V11|Nightcall / Kavinsky|this is boring|another song
+V12||play hallelujah >> not that one, the original|Leonard Cohen
+V13||play some jazz >> slower >> with a female singer|slow female jazz
+T1||something italian, eleven minutes for the pasta|Italian, 11 minutes
+T2||25 minutes of focus music|focus, 25 minutes
+T3||en halv times jazz|jazz, 30 minutes
+T4||play abba for 20 minutes|ABBA, 20 minutes
+T5||play wonderwall, 15 minutes|Wonderwall first, 15 minutes
+T6||calm music until I fall asleep|calm, 45 minutes
+T7|Nightcall / Kavinsky|keep playing for 20 minutes|same song, 20 minutes
+T8||music for my 30 minute run|running, 30 minutes
+T9||noget dansk i 40 minutter|Danish, 40 minutes
+T10||play an hour of disco|disco, 60 minutes
+T11|Dreams / Fleetwood Mac|something faster for the next 15 minutes|faster, 15 minutes
+T12||play 4 minutes by madonna|the song, no timer
+T13||20 minutes of rain sounds|rain, 20 minutes
+T14||play my liked songs for 10 minutes|liked songs, 10 minutes
+T15||nine minutes for the pasta|cooking music, 9 minutes
+T16||music for the shower|feel good
+T17||something for cleaning the house|feel good
+T18||music for a nap, 20 minutes|sleepy, 20 minutes
+T19||noget musik til pastaen|cooking
+T20||road trip music until 5|driving, until 5
+R1||play some rock|rock
+R2||juju, play some metal|metal
+R3||play some pop|pop
+R4||put on some techno|techno
+R5||spil noget rock|rock
+R6||play hip hop|hip hop
+R7||play some juju music|Nigerian jùjú
+R8||hey juju, play something mellow|mellow
+R9||some reggae please|reggae
+R10||play some classical|classical
+S1||play rock with you|Michael Jackson, the song
+S2||play rock|rock
+S3||play jazz|jazz
+S4||play punk rock song|the song or punk rock
+S5||play some 90s rock|90s rock
+S6||something sad and slow|sad
+S7||play lofi|lo-fi
+S8||play some opera|opera
+S9|Nightcall / Kavinsky|now some country|country
+S10||what's a good song to dance to|dance music

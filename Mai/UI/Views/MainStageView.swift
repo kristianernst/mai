@@ -1,423 +1,526 @@
 import SwiftUI
 
-/// Mai's two-surface Liquid Glass stage:
-/// 1. Companion (Home): Mai headphone buddy + optional floating Now Playing pill when playing
-/// 2. Now Playing: Vinyl sleeve + scrubber + in-place Apple Music synced lyrics toggle
 struct MainStageView: View {
-    @Bindable var orchestrator: MaiOrchestrator
-    @Environment(\.scenePhase) private var scenePhase
+    let orchestrator: MaiOrchestrator
+    @Environment(\.hasStageSidebar) private var sidebar
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
 
-    @State private var showNowPlaying = false
-    @State private var showLyrics = false
-    @State private var showSettings = false
-    @State private var showQueue = false
-    @State private var steerDraft = ""
-    @FocusState private var isSteerFieldFocused: Bool
-    @Namespace private var glassNamespace
+    // Keep user choices above the view hierarchy that reflows.
+    @State private var showRecord: Bool?
+    @State private var panel: PlayerPanel?
+    /// Where Profile is open, if it is.
+    @State private var profile: ProfilePlace?
+    @State private var dances = false
+    @State private var shared: Track?
+    @State private var picksSpeaker = false
+    private var isCovered: Bool { profile != nil || dances }
+    /// True for a moment after a heart, to show where the song went.
+    @State private var justLiked = false
+    @State private var visual = TabletopVisual.orbit
+
+    /// Mai has the stage from the listener's first word until the reply ends.
+    /// Copies of the session's state, so that one animation moves everything on
+    /// stage. Observed directly, each pane would update alone and jump.
+    @State private var conversing = false
+    @State private var remarking = false
+    @State private var hasSong = false
+    /// The height without the keyboard, so the player keeps its shape while it leaves.
+    @State private var room = CGFloat.infinity
+    private var motion: Animation? { reduceMotion ? nil : MaiTaste.Motion.morph }
+    private var stageMotion: Animation { reduceMotion ? .easeInOut(duration: 0.2) : MaiTaste.Motion.stage }
 
     var body: some View {
-        ZStack {
-            AmbientAtmosphereView(vibe: orchestrator.vibe, state: orchestrator.state)
-
-            if showNowPlaying {
-                SongStageCardView(
-                    orchestrator: orchestrator,
-                    showLyrics: $showLyrics,
-                    onOpenQueue: { showQueue = true },
-                    onDismiss: {
-                        withAnimation(MaiTaste.Motion.morph) {
-                            showNowPlaying = false
-                            showLyrics = false
-                        }
-                    }
-                )
-                .padding(.top, 64)
-                .padding(.bottom, 16)
-                .transition(.opacity.combined(with: .scale(scale: 0.96)))
-            } else {
-                companionSurface
-                    .padding(.top, 64)
-                    .padding(.bottom, 16)
-                    .transition(.opacity.combined(with: .scale(scale: 0.94)))
+        NavigationStack {
+            stage
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(sidebar ? .visible : .hidden, for: .navigationBar)
+                .toolbarBackground(.hidden, for: .navigationBar)
+        }
+        .onChange(of: orchestrator.conversation?.isInvited ?? (orchestrator.state == .listening), initial: true) { _, talking in
+            withAnimation(stageMotion) { conversing = talking }
+        }
+        .onChange(of: orchestrator.conversation?.isInvited == false, initial: true) { _, talking in
+            withAnimation(stageMotion) { remarking = talking }
+        }
+        .profile($profile, orchestrator: orchestrator)
+        .fullScreenCover(isPresented: $dances) { DanceView(orchestrator: orchestrator) }
+        .onChange(of: HomeScreenMenu.shared.wanted, initial: true) { _, wanted in
+            guard let wanted else { return }
+            HomeScreenMenu.shared.wanted = nil
+            dances = false
+            profile = wanted == .icon ? .icon : nil
+            switch wanted {
+            case .play: orchestrator.send(.shortcut(.mix, ""))
+            case .talk: orchestrator.send(.beginVoiceSteer(held: false))
+            case .dance: dances = true
+            case .icon: break
             }
         }
-        .ignoresSafeArea(.keyboard)
-        .overlay(alignment: .top) {
-            topBar
-                .padding(.top, MaiTaste.Spacing.topBarTop)
-                .padding(.horizontal, MaiTaste.Spacing.screenHorizontal)
-                .opacity(orchestrator.state == .listening ? 0 : 1)
-                .allowsHitTesting(orchestrator.state != .listening)
-                .animation(.easeOut(duration: 0.22), value: orchestrator.state == .listening)
+        .onChange(of: orchestrator.wish) { _, wish in
+            guard let wish else { return }
+            orchestrator.wish = nil
+            show(wish)
         }
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 14) {
-                if !showNowPlaying,
-                   orchestrator.state != .listening,
-                   let track = orchestrator.currentTrack {
-                    floatingNowPlayingPill(track: track)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-
-                morphingLiquidGlassDock
-            }
-            .padding(.bottom, orchestrator.isListeningKeyboardMode ? 12 : 22)
-            .padding(.horizontal, MaiTaste.Spacing.screenHorizontal)
-            .animation(MaiTaste.Motion.morph, value: showNowPlaying)
-            .animation(MaiTaste.Motion.morph, value: orchestrator.currentTrack?.id)
+        .sheet(item: $shared) { ShareSheet(song: $0).presentationDetents([.medium, .large]).ignoresSafeArea() }
+        .background { SpeakerPicker(isOpen: $picksSpeaker).frame(width: 1, height: 1).opacity(0.01).accessibilityHidden(true) }
+        .onChange(of: orchestrator.lovePulseCount) { justLiked = true }
+        .onChange(of: orchestrator.isCurrentTrackLoved) { _, liked in if !liked { justLiked = false } }
+        .onChange(of: orchestrator.currentTrack?.id) { justLiked = false }
+        .task(id: orchestrator.lovePulseCount) {
+            guard justLiked else { return }
+            try? await Task.sleep(for: .seconds(3.2))
+            if !Task.isCancelled { justLiked = false }
         }
-        .sheet(isPresented: $showSettings) {
-            SettingsSheetView(orchestrator: orchestrator)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $showQueue) {
-            UpNextSheetView(orchestrator: orchestrator)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-        }
-        .onChange(of: orchestrator.isListeningKeyboardMode) { _, keyboardMode in
-            isSteerFieldFocused = keyboardMode
-        }
-        .onChange(of: orchestrator.state) { _, newState in
-            if newState == .listening && showNowPlaying {
-                withAnimation(MaiTaste.Motion.morph) { showNowPlaying = false }
+        .onChange(of: orchestrator.currentTrack != nil, initial: true) { _, playing in
+            withAnimation(stageMotion) {
+                hasSong = playing
+                if !playing { panel = nil; showRecord = nil }
             }
         }
     }
 
-    // MARK: - Companion Surface (Home)
+    /// What someone asked for by voice opens the same way as with a finger.
+    private func show(_ wish: StageWish) {
+        if case .page(let place) = wish { profile = place; return }
+        profile = nil
+        switch wish {
+        case .dance: dances = true
+        case .queue: withAnimation(motion) { panel = .queue }
+        case .lyrics(let isOpen): withAnimation(motion) { panel = isOpen ? .lyrics : nil }
+        case .speakers: picksSpeaker = true
+        case .share(let song): shared = song
+        case .page: break
+        }
+    }
 
-    private var companionSurface: some View {
-        VStack(spacing: 18) {
+    private var stage: some View {
+        GeometryReader { geo in
+            let layout = StageLayout(geo) { TabletopSurface.isAvailable }
+            // Keep the room dark while Mai stands in front of the visualizer.
+            let immersive = layout.hasVisualizer && panel == nil && hasSong
+            let menus = StageToolbar(orchestrator: orchestrator, layout: layout, panel: $panel, profile: profileButton) { dances = true }
+            let axis = layout.stacked
+                ? AnyLayout(VStackLayout(spacing: layout.gap))
+                : AnyLayout(HStackLayout(spacing: layout.gap))
+
+            GeometryReader { full in
+                let balance = sidebar ? EdgeInsets() : layout.coverInsets(in: full, safe: geo.safeAreaInsets)
+                axis {
+                    if layout.split {
+                        Group {
+                            if immersive && !conversing {
+                                TabletopStage(orchestrator: orchestrator, visual: $visual,
+                                              layout: layout, safeArea: geo.safeAreaInsets,
+                                              covered: isCovered)
+                                    .transition(.opacity)
+                            } else {
+                                primaryPane(layout)
+                                    .transition(.opacity)
+                            }
+                        }
+                        .frame(width: layout.primary.width, height: layout.primary.height)
+                    }
+                    controlPane(layout, balance: balance, floor: geo.safeAreaInsets.bottom)
+                        .frame(width: layout.secondary.width, height: layout.secondary.height)
+                        .overlay(alignment: .bottomTrailing) {
+                            if layout.fitsLowerSidebar && !sidebar && !conversing {
+                                // Down where the composer is, like the system's own bar.
+                                menus.lowerSidebar.padding(.trailing, 24).padding(.bottom, 16)
+                                    .transition(.opacity)
+                            }
+                        }
+                }
+                .padding(.leading, geo.safeAreaInsets.leading)
+                .foregroundStyle(MaiTaste.ink(immersive ? .dark : scheme))
+            }
+            .environment(\.colorScheme, immersive ? .dark : scheme)
+            .preferredColorScheme(immersive ? .dark : nil)
+            .ignoresSafeArea(.container, edges: .horizontal)
+            #if compiler(>=6.4)
+            .toolbar {
+                if #available(iOS 27.1, *), sidebar, !conversing {
+                    menus.native
+                }
+            }
+            #endif
+        }
+        .background { AmbientAtmosphereView(vibe: orchestrator.vibe, state: orchestrator.state) }
+        .background {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
+                .ignoresSafeArea(.keyboard)
+        }
+        .animation(motion, value: panel)
+        .animation(stageMotion, value: showRecord)
+        .animation(motion, value: orchestrator.lastError)
+    }
+
+    private func primaryPane(_ layout: StageLayout) -> some View {
+        let inset = margin(layout.primary)
+        return VStack(spacing: 0) {
+            if layout.primary.height > 180 {
+                masthead(layout)
+                    .padding(.horizontal, inset)
+            }
+
+            if layout.stacked {
+                HStack(spacing: 0) {
+                    hero(layout)
+                    if hasSong && !conversing {
+                        detail.padding(.horizontal, 18)
+                            .transition(.opacity)
+                    }
+                }
+            } else if layout.mode == .landscape && panel != nil && hasSong && !conversing {
+                detail.padding(.horizontal, inset)
+                    .transition(.opacity)
+            } else {
+                hero(layout)
+            }
+            if layout.controlsWithArt && hasSong {
+                controls(layout)
+                    .padding(.horizontal, inset)
+                    .padding(.bottom, 14)
+                    // Keep the full layout while it takes no room, or a long title comes
+                    // back on one line and then wraps in plain sight.
+                    .fixedSize(horizontal: false, vertical: conversing)
+                    .modifier(StageDepth(isOn: !conversing, drop: 12))
+                    .frame(height: conversing ? 0 : nil, alignment: .bottom)
+            }
+        }
+        .padding(.vertical, 12)
+    }
+
+    /// The composer lives in this pane in every posture, including while typing.
+    private func controlPane(_ layout: StageLayout, balance: EdgeInsets, floor: CGFloat) -> some View {
+        @Bindable var session = orchestrator
+        let size = layout.secondary
+        // Leave the lower-right controls a 48 pt group, a 24 pt outer
+        // margin and a 12 pt gap without shifting the player off centre.
+        let inset = layout.fitsLowerSidebar && !sidebar ? 84 : margin(size)
+        let short = layout.isShort
+        let showDetails = hasSong && layout.activePanel(panel) != nil
+        let separatePanel = layout.mode == .spread || layout.mode == .book
+        return VStack(spacing: 0) {
+            if layout.mode == .single && size.height > 200 {
+                masthead(layout).padding(.horizontal, inset)
+            } else if sidebar && separatePanel && hasSong && !conversing {
+                Text((panel ?? .queue).title)
+                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, inset)
+                    .transition(title)
+            } else if !sidebar && !conversing && (separatePanel || layout.mode == .landscape) && size.height > 320 {
+                HStack {
+                    if separatePanel && hasSong { tabs }
+                    Spacer(minLength: 4)
+                    roundProfile
+                }
+                .padding(.horizontal, inset)
+            }
+
+            // Preserve gesture identity as a press on the companion starts voice input.
+            if !layout.split && (conversing || !showDetails) {
+                // Center the record on the actual display without letting the
+                // exposed edge of the disc reach into the status area.
+                let rail = -(balance.leading + balance.trailing)
+                hero(layout)
+                    .padding(.horizontal, recordVisible(layout) ? max(0, rail - 12) : 0)
+                    .padding(balance)
+                if conversing && size.height > 300 {
+                    ConversationView(orchestrator: orchestrator, isRoomy: false)
+                        .padding(.horizontal, inset)
+                        .padding(balance)
+                        .padding(.bottom, 14)
+                        .transition(exit)
+                }
+            } else if showDetails && (separatePanel || !layout.split) {
+                // The queue and lyrics wait off stage and keep their place.
+                detail
+                    .padding(.horizontal, inset)
+                    .padding(.vertical, short ? 0 : 10)
+                    .modifier(StageDepth(isOn: !conversing, drop: 8))
+                    .transition(.opacity)
+                    .overlay(alignment: .bottom) {
+                        if remarking && !layout.split { remark }
+                    }
+            } else {
+                Spacer(minLength: 0)
+            }
+
+            VStack(spacing: 0) {
+                if orchestrator.bridgeRecovery != nil, !conversing {
+                    MusicRecoveryView(orchestrator: orchestrator,
+                                       compact: hasSong, showSources: { profile = .music($0) })
+                        .frame(maxWidth: 440)
+                        .padding(.bottom, hasSong ? 8 : 0)
+                } else if let error = orchestrator.lastError, !conversing || orchestrator.isListeningKeyboardMode {
+                    Text(error)
+                        .font(.footnote.weight(.medium))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                        .padding(.bottom, 6)
+                        .transition(.opacity)
+                }
+
+                if hasSong && !layout.controlsWithArt {
+                    VStack(spacing: 0) {
+                        if layout.stacked && !layout.fitsLowerSidebar && !sidebar {
+                            tabs.padding(.bottom, 24)
+                        }
+                        controls(layout)
+                    }
+                    .fixedSize(horizontal: false, vertical: conversing)
+                    .modifier(StageDepth(isOn: !conversing, drop: 12))
+                    .frame(height: conversing ? 0 : nil, alignment: .bottom)
+                } else if !hasSong, !conversing {
+                    if orchestrator.bridgeRecovery == nil {
+                        StartMixView(orchestrator: orchestrator,
+                                     expanded: layout.split && (size.height > 510 || layout.stacked),
+                                     compact: size.height < 360, chooseSource: { profile = .music() }, dance: { dances = true })
+                            .frame(maxWidth: 470)
+                            .transition(exit)
+                    }
+                }
+            }
+            .padding(.horizontal, inset)
+            .padding(balance)
+
+            if layout.split && !conversing && (!hasSong || !separatePanel) {
+                Spacer(minLength: 0)
+            }
+
+            SteeringBar(orchestrator: orchestrator, draft: $session.requestDraft,
+                        suggestionLimit: size.height < 210 ? 0 : (size.height < 410 ? 1 : 2),
+                        onType: typeRequest)
+                .frame(maxWidth: 470)
+                .padding(.horizontal, inset)
+                .padding(balance)
+                .padding(.top, short || conversing ? 6 : 20)
+        }
+        .padding(.top, short ? 4 : 12)
+        // With buttons beside it, the composer stands on the same line as they do.
+        .padding(.bottom, orchestrator.isListeningKeyboardMode ? 6 : sidebar ? StageToolbar.margin - floor : short ? 6 : 16)
+        // Words float over the pane. Inside the stack they would push the
+        // controls around as each line arrives.
+        .overlay {
+            if conversing && layout.split && size.height > 200 {
+                ConversationView(orchestrator: orchestrator, isRoomy: !layout.stacked && size.height > 320)
+                    .frame(maxWidth: 470)
+                    .padding(.horizontal, inset)
+                    .padding(.bottom, 76)
+                    .transition(exit)
+            }
+        }
+    }
+
+    /// Controls make way for Mai and come back from the same place.
+    /// Whatever is leaving goes first, so words never sit on top of each other.
+    private var exit: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: 16)).animation(MaiTaste.Motion.stage.delay(0.1)),
+            removal: .opacity.combined(with: .offset(y: 8)).animation(.easeOut(duration: 0.15))
+        )
+    }
+
+    private var title: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.14)),
+                    removal: .opacity.animation(.easeOut(duration: 0.12)))
+    }
+
+    private func typeRequest() {
+        // Recover the original query before entering edit mode clears the retry.
+        if orchestrator.requestDraft.isEmpty {
+            orchestrator.requestDraft = orchestrator.bridgeRecovery?.draft ?? ""
+        }
+        // Clear the stage before the keyboard moves it, without waiting for the session.
+        withAnimation(stageMotion) { conversing = true }
+        orchestrator.send(.toggleKeyboardSteer)
+    }
+
+    private func margin(_ size: CGSize) -> CGFloat {
+        size.width < 345 ? 14 : min(36, size.width * 0.066)
+    }
+
+    @ViewBuilder
+    private func controls(_ layout: StageLayout) -> some View {
+        if let track = orchestrator.currentTrack {
+            PlayerControls(orchestrator: orchestrator, track: track,
+                           compact: room < 545 && !layout.stacked,
+                           showThumbnail: !recordChosen(layout) || (layout.replacesArt && panel != nil),
+                           showPanels: layout.replacesArt && !sidebar,
+                           panel: $panel, justLiked: justLiked,
+                           openLiked: { profile = .liked }, openRecord: {
+                               if layout.replacesArt { panel = nil }
+                               if layout.hasVisualizer && panel == nil { panel = .queue }
+                               showRecord = true
+                           })
+                .frame(maxWidth: 470)
+        }
+    }
+
+    /// Where the record belongs once nobody is talking.
+    private func recordChosen(_ layout: StageLayout) -> Bool {
+        hasSong && !(layout.hasVisualizer && panel == nil) && (showRecord ?? layout.split)
+    }
+
+    private func recordVisible(_ layout: StageLayout) -> Bool { !conversing && !remarking && recordChosen(layout) }
+
+    private func hero(_ layout: StageLayout) -> some View {
+        let record = recordVisible(layout)
+        return ZStack {
+            if hasSong {
+                VinylSleeve(orchestrator: orchestrator, covered: isCovered || !record) {
+                    showRecord = false
+                }
+                .padding(.horizontal, layout.split ? 24 : 18)
+                .modifier(StageDepth(isOn: record, scale: 0.82))
+            }
+            companion(covered: isCovered || record)
+                .modifier(StageDepth(isOn: !record, scale: 0.7))
+        }
+        .overlay(alignment: .bottom) {
+            if remarking { remark.padding(.bottom, 6) }
+        }
+    }
+
+    /// What Mai says between songs, without asking for anyone's full attention.
+    private var remark: some View {
+        ConversationView(orchestrator: orchestrator, isRoomy: false, isAside: true)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 11)
+            .glassEffect(.regular, in: .rect(cornerRadius: 22))
+            .padding(.horizontal, 20)
+            .fixedSize(horizontal: false, vertical: true)
+            .transition(exit)
+            .allowsHitTesting(false)
+    }
+
+    private func companion(covered: Bool) -> some View {
+        GeometryReader { geo in
+            let side = max(0, min(geo.size.width * 1.05, geo.size.height * 1.11, 448))
             MaiCompanionView(
                 state: orchestrator.state,
                 vibe: orchestrator.vibe,
-                voiceAmplitude: orchestrator.voiceAmplitude,
+                voice: orchestrator.voice,
                 lovePulseCount: orchestrator.lovePulseCount,
                 attentionPulseCount: orchestrator.attentionPulseCount,
-                compact: orchestrator.isListeningKeyboardMode,
-                isCovered: showSettings || showQueue,
-                onBoopLove: { orchestrator.send(.loveCurrentTrack) },
-                onHoldStart: { orchestrator.send(.beginVoiceSteer) },
-                onHoldEnd: { orchestrator.send(.finishVoiceSteer) }
+                trickCount: orchestrator.trickCount,
+                trick: orchestrator.trick,
+                isCovered: covered,
+                onTap: {
+                    let talking = orchestrator.state == .listening && !orchestrator.isListeningKeyboardMode
+                    orchestrator.send(talking ? .finishVoiceSteer : .beginVoiceSteer(held: false))
+                },
+                onHoldStart: { orchestrator.send(.beginVoiceSteer(held: true)) },
+                onHoldEnd: {
+                    if orchestrator.state == .listening && !orchestrator.isListeningKeyboardMode {
+                        orchestrator.send(.finishVoiceSteer)
+                    }
+                }
             )
-
-            if let error = orchestrator.lastError, orchestrator.state != .listening {
-                Text(error)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 28)
-                    .transition(.opacity)
+            .companionMusic(style: orchestrator.style,
+                            request: orchestrator.history.exchanges.last { !$0.isQueued && $0.direction?.style != nil }?.said,
+                            selected: orchestrator.direction?.style != nil,
+                            trackID: orchestrator.currentTrack?.id, meter: orchestrator.audioDirector)
+            .onChange(of: !covered && phase == .active && !reduceMotion && orchestrator.state == .playing
+                      && orchestrator.currentTrack?.provider.service.hasOwnPlayer == false, initial: true) { _, isDancing in
+                orchestrator.audioDirector.watchSound(.companion, isOn: isDancing)
             }
+            .onDisappear { orchestrator.audioDirector.watchSound(.companion, isOn: false) }
+            .frame(width: side, height: side)
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .offset(y: orchestrator.isListeningKeyboardMode ? -14 : -10)
-        .animation(.easeInOut(duration: 0.25), value: orchestrator.lastError)
     }
 
-    // MARK: - Minimal Top Bar
-
-    private var topBar: some View {
-        HStack {
-            if showNowPlaying {
-                Button {
-                    withAnimation(MaiTaste.Motion.morph) {
-                        showNowPlaying = false
-                        showLyrics = false
+    private func masthead(_ layout: StageLayout) -> some View {
+        let showingDetail = layout.replacesArt && panel != nil && !conversing && hasSong
+        let holdsProfile = !sidebar && !layout.fitsLowerSidebar &&
+            (!layout.split || layout.stacked || layout.primary.height <= 320)
+        return HStack(spacing: 12) {
+            if showingDetail || recordVisible(layout) {
+                HStack(spacing: 12) {
+                    RoundAction(symbol: "chevron.down", label: showingDetail ? "Close panel" : "Back to Juju") {
+                        if showingDetail { panel = nil } else { showRecord = false }
                     }
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.primary.opacity(0.82))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    if showingDetail {
+                        Text((panel ?? .queue).title)
+                            .font(.system(.headline, design: .rounded, weight: .bold))
+                            .accessibilityAddTraits(.isHeader)
+                    }
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .transition(.scale(scale: 0.8).combined(with: .opacity))
-                .accessibilityLabel("Back to Mai")
+                .transition(title)
             }
 
-            Spacer()
-
-            Button {
-                showSettings = true
-            } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.primary.opacity(0.80))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
+            if holdsProfile && hasSong && !conversing && !showingDetail && !recordVisible(layout) {
+                RoundAction(symbol: "figure.dance", label: "Dance with me") { dances = true }
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .transition(title)
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .accessibilityLabel("Settings")
+
+            Spacer(minLength: 0)
+            if layout.stacked && (sidebar || layout.fitsLowerSidebar) && hasSong && !conversing {
+                Text((panel ?? .queue).title)
+                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(width: layout.primary.width / 2 - margin(layout.primary) - 18, alignment: .leading)
+            } else if holdsProfile && !conversing {
+                roundProfile
+            }
         }
-        .animation(MaiTaste.Motion.morph, value: showNowPlaying)
+        // Keep the row while a song is loaded, so the stage doesn't shift when
+        // Mai steps in. Without one, Mai gets the whole space.
+        .frame(minHeight: hasSong || holdsProfile ? 44 : 0)
     }
 
-    // MARK: - Floating Liquid Glass Now-Playing Pill (Door to Now Playing & Lyrics)
+    private var profileButton: ProfileButton {
+        ProfileButton(tint: orchestrator.vibe.primaryColor, catchesHeart: justLiked) { profile = .mai }
+    }
 
-    private func floatingNowPlayingPill(track: Track) -> some View {
-        let duration = max(1, orchestrator.durationSeconds)
-        let progress = max(0, min(1, orchestrator.elapsedSeconds / duration))
+    private var roundProfile: some View {
+        profileButton.glassEffect(.regular.interactive(), in: .circle)
+    }
 
-        return HStack(spacing: 11) {
-            Button {
-                withAnimation(MaiTaste.Motion.morph) {
-                    showLyrics = false
-                    showNowPlaying = true
-                }
-            } label: {
-                HStack(spacing: 11) {
-                    TrackArtworkView(track: track, vibe: orchestrator.vibe, cornerRadius: MaiTaste.Radii.miniSleeve)
-                        .frame(width: 38, height: 38)
+    private var tabs: some View {
+        HStack(spacing: 18) {
+            tab(.queue)
+            tab(.lyrics)
+        }
+    }
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(track.title)
-                            .font(MaiTaste.Typography.miniTitle)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-
-                        Text(track.artist)
-                            .font(MaiTaste.Typography.miniArtist)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(.primary.opacity(0.10))
-                                Capsule()
-                                    .fill(orchestrator.vibe.primaryColor.opacity(0.85))
-                                    .frame(width: max(4, geo.size.width * progress))
-                            }
-                        }
-                        .frame(height: 2.5)
-                        .padding(.top, 2)
-                    }
+    private func tab(_ item: PlayerPanel) -> some View {
+        let selected = (panel ?? .queue) == item
+        return Button {
+            panel = item
+        } label: {
+            Text(item.title)
+                .font(.system(.title3, design: .rounded, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(selected ? .primary : .secondary)
+                .frame(minHeight: 44)
+                .overlay(alignment: .bottom) {
+                    if selected { Capsule().frame(width: 20, height: 3) }
                 }
                 .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                withAnimation(MaiTaste.Motion.morph) {
-                    showLyrics = true
-                    showNowPlaying = true
-                }
-            } label: {
-                Image(systemName: "quote.bubble")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.primary.opacity(0.75))
-                    .frame(width: 34, height: 34)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Lyrics")
         }
-        .padding(.leading, 9)
-        .padding(.trailing, 8)
-        .padding(.vertical, 8)
-        .glassEffect(.regular.interactive(), in: .capsule)
-        .frame(maxWidth: 340)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    // MARK: - Morphing Liquid Glass Dock
-
-    private var morphingLiquidGlassDock: some View {
-        GlassEffectContainer(spacing: 12) {
-            Group {
-                if orchestrator.state == .listening && orchestrator.isListeningKeyboardMode {
-                    keyboardSteerDock
-                } else if orchestrator.state == .listening {
-                    activeListeningDock
-                } else {
-                    defaultControlDock
-                }
+    @ViewBuilder
+    private var detail: some View {
+        if panel == .lyrics {
+            LyricsStageView(orchestrator: orchestrator)
+        } else {
+            UpNextView(orchestrator: orchestrator) {
+                panel = nil
             }
         }
-        .animation(MaiTaste.Motion.morph, value: orchestrator.state)
-        .animation(.spring(duration: 0.42, bounce: 0.22), value: orchestrator.isListeningKeyboardMode)
-    }
-
-    private var defaultControlDock: some View {
-        let isAnimatingSymbol = scenePhase == .active && (orchestrator.state == .speaking || orchestrator.state == .thinking)
-
-        return HStack(spacing: MaiTaste.Spacing.dockButtonGap) {
-            Button {
-                orchestrator.send(.togglePlayPause)
-            } label: {
-                Image(systemName: playPauseSymbol)
-                    .font(.system(size: 19, weight: .medium))
-                    .contentTransition(.symbolEffect(.replace))
-                    .foregroundStyle(.primary.opacity(0.82))
-                    .frame(width: 58, height: 58)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .glassEffectID("dock.left", in: glassNamespace)
-            .glassEffectTransition(.matchedGeometry)
-            .accessibilityLabel((orchestrator.state == .playing || orchestrator.state == .speaking) ? "Pause" : "Play")
-
-            Button {
-                orchestrator.send(.beginVoiceSteer)
-            } label: {
-                Image(systemName: centerActionSymbol)
-                    .font(.system(size: 23, weight: .medium))
-                    .symbolEffect(.variableColor.iterative, isActive: isAnimatingSymbol)
-                    .foregroundStyle(.primary.opacity(0.92))
-                    .frame(width: 72, height: 72)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(
-                .regular.tint(orchestrator.vibe.primaryColor.opacity(0.22)).interactive(),
-                in: .circle
-            )
-            .glassEffectID("dock.center", in: glassNamespace)
-            .glassEffectTransition(.matchedGeometry)
-            .accessibilityLabel("Speak to Mai")
-
-            Button {
-                orchestrator.send(.next)
-            } label: {
-                Image(systemName: "forward.fill")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(.primary.opacity(0.82))
-                    .frame(width: 58, height: 58)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .glassEffectID("dock.right", in: glassNamespace)
-            .glassEffectTransition(.matchedGeometry)
-            .accessibilityLabel("Next")
-        }
-    }
-
-    private var activeListeningDock: some View {
-        HStack(spacing: 16) {
-            Button {
-                orchestrator.send(.toggleKeyboardSteer)
-            } label: {
-                Image(systemName: "keyboard")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(.primary.opacity(0.82))
-                    .frame(width: 54, height: 54)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .glassEffectID("dock.left", in: glassNamespace)
-            .glassEffectTransition(.matchedGeometry)
-            .accessibilityLabel("Type")
-
-            Button {
-                orchestrator.send(.finishVoiceSteer)
-            } label: {
-                Image(systemName: "waveform")
-                    .font(.system(size: 22, weight: .semibold))
-                    .symbolEffect(.variableColor.iterative, isActive: scenePhase == .active)
-                    .foregroundStyle(.primary.opacity(0.92))
-                    .frame(width: 112, height: 64)
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(
-                .regular.tint(orchestrator.vibe.primaryColor.opacity(0.32)).interactive(),
-                in: .capsule
-            )
-            .glassEffectID("dock.center", in: glassNamespace)
-            .glassEffectTransition(.matchedGeometry)
-            .accessibilityLabel("Send speech")
-
-            Button {
-                orchestrator.send(.cancelVoiceSteer)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.primary.opacity(0.82))
-                    .frame(width: 54, height: 54)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .glassEffectID("dock.right", in: glassNamespace)
-            .glassEffectTransition(.matchedGeometry)
-            .accessibilityLabel("Cancel")
-        }
-    }
-
-    private var keyboardSteerDock: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 8) {
-                TextField("Steer the vibe…", text: $steerDraft)
-                    .textInputAutocapitalization(.sentences)
-                    .submitLabel(.send)
-                    .focused($isSteerFieldFocused)
-                    .padding(.leading, 20)
-                    .onSubmit {
-                        submitSteerDraft()
-                    }
-
-                Button {
-                    submitSteerDraft()
-                } label: {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.primary.opacity(0.88))
-                        .frame(width: 38, height: 38)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .disabled(steerDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .padding(.trailing, 8)
-            }
-            .frame(height: 56)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .glassEffectID("dock.center", in: glassNamespace)
-            .glassEffectTransition(.matchedGeometry)
-
-            Button {
-                steerDraft = ""
-                isSteerFieldFocused = false
-                orchestrator.send(.cancelVoiceSteer)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.primary.opacity(0.82))
-                    .frame(width: 54, height: 54)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .glassEffectID("dock.right", in: glassNamespace)
-            .glassEffectTransition(.matchedGeometry)
-            .accessibilityLabel("Close")
-        }
-    }
-
-    private var playPauseSymbol: String {
-        switch orchestrator.state {
-        case .playing, .speaking: "pause.fill"
-        default: "play.fill"
-        }
-    }
-
-    private var centerActionSymbol: String {
-        switch orchestrator.state {
-        case .speaking, .thinking: "waveform"
-        default: "mic.fill"
-        }
-    }
-
-    private func submitSteerDraft() {
-        let text = steerDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        steerDraft = ""
-        isSteerFieldFocused = false
-        orchestrator.send(.submitSteering(text))
     }
 }

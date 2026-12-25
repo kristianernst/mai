@@ -1,0 +1,81 @@
+id	lang	kind	prior	request	must	exclude
+O001	en	style		hard rock	hard-rock	
+O002	da	style		spil noget hård rock	hard-rock	
+O003	en	style		some bebop	bebop	
+O004	da	style		kan vi høre noget drill	drill	
+O005	en	style		play thrash metal	thrash-metal	
+O006	da	style		sæt noget southern rock på	southern-rock	
+O007	en	style		give me some chillhop	chillhop,beats	
+O008	da	style		jeg vil høre melodisk techno	melodic-techno	
+O009	en	style		can we get some shoegaze	shoegaze	
+O010	da	style		lidt bossa nova tak	bossa-nova	
+O011	en	style		put on some UK garage	uk-garage	
+O012	da	style		spil noget dub reggae	dub	
+O013	en	style		let's hear some yacht rock	yacht-rock	
+O014	da	style		noget drum and bass	drum-and-bass	
+O015	en	style		old school bluegrass please	bluegrass,traditional	
+O016	da	style		kan du sætte lidt synthpop på	synthpop	
+O017	en	style		give me some doom metal	doom-metal	
+O018	da	style		jeg er til house lige nu	house	
+O019	en	style		how about some funk	funk	
+O020	da	style		spil noget grunge	grunge	
+O021	en	trait		play lofi	lofi-beats,beats	lead-vocal
+O022	da	trait		noget lofi uden sang	lofi-beats,beats	vocals
+O023	en	trait		lofi beats to study to	lofi-beats,beats,restrained	lead-vocal
+O024	da	trait		lofi med lidt mere gang i	lofi-beats,beats,driving	lead-vocal
+O025	en	trait		instrumental hip hop please	hip-hop,beats	vocals
+O026	da	trait		kun klaver, helt stille og roligt	solo-piano,restrained	vocals
+O027	en	trait		play a cappella	a-cappella,vocals	instruments
+O028	da	trait		jazz med sang på	jazz,vocals	
+O029	en	trait		I want to hear some proper disco with strings	disco,strings	
+O030	da	trait		akustisk folk med guitar	folk,acoustic-guitar	
+O031	en	trait		play rock with a big guitar riff	rock,riff	
+O032	da	trait		klassisk musik for strygekvartet	string-quartet,classical	vocals
+O033	en	mood		yacht rock for a sunday	yacht-rock,smooth	
+O034	da	mood		tung techno	techno,heavy	
+O035	en	mood		angry punk for the gym	punk,aggressive	
+O036	da	mood		noget rolig jazz til aftensmaden	jazz,restrained	
+O037	en	mood		upbeat soul for cooking	soul,upbeat	
+O038	da	mood		mørk synthwave til en køretur	synthwave,dark	
+O039	en	mood		play some sad country	country,sad	
+O040	da	mood		glad pop man kan danse til	pop,danceable,upbeat	
+O041	en	mood		chilled out deep house	deep-house,restrained	
+O042	da	mood		hård rock med masser af energi	hard-rock,driving	
+O043	en	mood		quiet ambient for sleep	ambient,restrained	
+O044	da	mood		fyr op for noget hurtig punk	punk,fast	
+O045	en	era		90s boom bap	boom-bap,1990..1999	
+O046	da	era		rock fra halvfjerdserne	rock,1970..1979	
+O047	en	era		eighties hard rock	hard-rock,1980..1989	
+O048	da	era		noget jazz fra 50'erne	jazz,1950..1959	
+O049	en	era		give me 2000s pop punk	pop-punk,2000..2009	
+O050	da	era		sæt 90'er eurodance på	eurodance,1990..1999	
+O051	en	era		play 60s soul	soul,1960..1969	
+O052	da	era		disco fra 70'erne tak	disco,1970..1979	
+O053	en	language		play pop sung in Danish	pop,lang-da	
+O054	da	language		rap på dansk	rap,lang-da	
+O055	en	language		some rock in Spanish	rock,lang-es	
+O056	da	language		kan du spille pop på fransk	pop,lang-fr	
+O057	en	language		hip hop in English	hip-hop,lang-en	
+O058	da	language		danske rocksange på dansk	rock,lang-da	
+O059	en	language		give me some Italian love songs in Italian	love-song,lang-it	
+O060	da	language		pop hvor de synger på svensk	pop,lang-sv	
+O061	en	exclusion		metal but no screaming	metal	harsh-vocal
+O062	da	exclusion		hård rock men ingen blues	hard-rock	blues
+O063	en	exclusion		lo-fi beats, no rapping	lofi-beats,beats	rap,lead-vocal
+O064	da	exclusion		spil jazz uden vokal	jazz	vocals
+O065	en	exclusion		rock but no live recordings	rock	live
+O066	da	exclusion		spil pop men ikke julesange	pop	christmas
+O067	en	exclusion		no vocals, just techno	techno	vocals
+O068	da	exclusion		punk uden poppunk	punk	pop-punk
+O069	en	exclusion		hard rock, skip the ballads	hard-rock	ballad
+O070	da	exclusion		rolig elektronisk musik uden sang	electronic,restrained	vocals
+O071	en	follow	play rock	harder	rock,harder	
+O072	da	follow	spil jazz	uden sang tak	jazz	vocals
+O073	en	follow	play hard rock	that's not hard rock	hard-rock,change	
+O074	da	follow	spil techno	lidt hurtigere	techno,faster	
+O075	en	follow	play some soul	more like the first one	soul,like-first	
+O076	da	follow	spil noget pop	på dansk i stedet	pop,lang-da	
+O077	en	follow	play lo-fi beats	no, no vocals at all	lofi-beats,beats	vocals
+O078	da	follow	spil rock	kun fra firserne	rock,1980..1989	
+O079	en	follow	play some house	make it more mellow	house,softer	
+O080	da	follow	spil hård rock	det der er ikke hård rock	hard-rock,change	

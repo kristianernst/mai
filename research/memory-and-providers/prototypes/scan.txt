@@ -1,0 +1,3 @@
+10000 x 256 int8, 2560000 bytes, top10 ms med=0.070 p95=0.071 checksum=97378551
+100000 x 256 int8, 25600000 bytes, top10 ms med=0.726 p95=0.752 checksum=130643622
+1000000 x 256 int8, 256000000 bytes, top10 ms med=7.131 p95=7.344 checksum=299058386

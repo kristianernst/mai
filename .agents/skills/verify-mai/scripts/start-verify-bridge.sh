@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 RUN_ID="${1:?Usage: start-verify-bridge.sh <RUN_ID> [PORT]}"
 PORT="${2:-18765}"
@@ -23,6 +24,10 @@ fi
 (
   cd "$ROOT/bridge"
   unset MAI_BRIDGE_TOKEN
+  # Never inherit a listener's auth file or fall back to bridge/browser.json.
+  export YTM_AUTH_FILE="$SCRATCH_DIR/no-auth.json"
+  export XDG_CACHE_HOME="$SCRATCH_DIR/cache"
+  [[ ! -e "$YTM_AUTH_FILE" ]] || { echo "Unexpected verification credentials" >&2; exit 1; }
   nohup "$ROOT/bridge/.venv/bin/uvicorn" server:app --host 127.0.0.1 --port "$PORT" > "$LOG_FILE" 2>&1 < /dev/null &
   echo $! > "$PID_FILE"
 )

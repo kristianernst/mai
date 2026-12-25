@@ -1,0 +1,10 @@
+scenario	samples_each	base_median_ms	new_median_ms	relative_percent	base_p95_ms	new_p95_ms
+ranker_autonomous_realistic	30	2.8445	2.9424	3.44	3.1271	3.0499
+ranker_discovery_realistic	30	2.8314	2.8389	0.26	3.242	3.3485
+ranker_autonomous_adversarial	15	20.0837	19.6508	-2.16	21.1858	20.039
+ranker_discovery_adversarial	15	20.099	19.2306	-4.32	20.6075	19.8571
+local_agent_autonomous_realistic	25	5.7017	5.8049	1.81	6.0038	6.2783
+local_agent_autonomous_adversarial	15	27.229	31.3973	15.31	28.3108	37.967
+local_agent_direct_anchor_realistic	20	5.3815	5.4916	2.05	5.9002	5.8295
+local_agent_discovery_realistic	25	5.395	5.789	7.3	5.8313	6.958
+local_agent_discovery_adversarial	15	26.1531	26.6306	1.83	27.242	27.5137

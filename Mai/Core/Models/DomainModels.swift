@@ -1,35 +1,6 @@
 import Foundation
 import SwiftUI
-
-// MARK: - Music Source
-
-enum MusicProviderKind: String, CaseIterable, Codable, Identifiable, Sendable {
-    case spotify = "spotify"
-    case youtubeMusic = "youtube_music"
-    #if DEBUG
-    case ambient = "ambient"
-    #endif
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .spotify: "Spotify"
-        case .youtubeMusic: "YouTube Music"
-        #if DEBUG
-        case .ambient: "Preview"
-        #endif
-        }
-    }
-
-    static var defaultForBuild: MusicProviderKind {
-        #if targetEnvironment(simulator) && DEBUG
-        return .ambient
-        #else
-        return .youtubeMusic
-        #endif
-    }
-}
+import Synchronization
 
 // MARK: - Optical State & Curated Mood Palettes
 
@@ -90,10 +61,12 @@ struct Track: Identifiable, Hashable, Codable, Sendable {
     let title: String
     let artist: String
     let album: String?
-    let durationSeconds: Double?
+    var durationSeconds: Double?
     let provider: MusicProviderKind
     let artworkURL: URL?
     let releaseYear: Int?
+    /// A missing provider badge is unknown unless the provider supplies a boolean.
+    let isExplicit: Bool?
 
     init(
         id: String,
@@ -104,7 +77,8 @@ struct Track: Identifiable, Hashable, Codable, Sendable {
         durationSeconds: Double?,
         provider: MusicProviderKind,
         artworkURL: URL? = nil,
-        releaseYear: Int? = nil
+        releaseYear: Int? = nil,
+        isExplicit: Bool? = nil
     ) {
         self.id = id
         self.uri = uri
@@ -115,6 +89,7 @@ struct Track: Identifiable, Hashable, Codable, Sendable {
         self.provider = provider
         self.artworkURL = artworkURL
         self.releaseYear = releaseYear
+        self.isExplicit = isExplicit
     }
 
     var summaryLine: String {
@@ -130,33 +105,48 @@ struct Track: Identifiable, Hashable, Codable, Sendable {
             .lowercased()
     }
 
-    /// Canonical `(normalizedTitle|primaryArtist)` key so audio and music-video duplicates
-    /// (e.g. `"Instant Crush"` vs `"Instant Crush (Official Video)"` / `"[Official Audio]"`) collapse cleanly.
-    var normalizedDedupKey: String {
-        let withoutParentheticals = title.replacingOccurrences(
-            of: #"\s*[\(\[][^\)\]]*[\)\]]"#,
-            with: "",
-            options: .regularExpression
-        )
-        let withoutTrailingTag = withoutParentheticals.replacingOccurrences(
-            of: #"\s*-\s*official\s+(?:music\s+)?(?:video|audio|lyric\s+video|visualizer)\b.*$"#,
-            with: "",
-            options: [.regularExpression, .caseInsensitive]
-        )
-        let cleanTitle = withoutTrailingTag
-            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
+    private static let duplicateTags = [
+        #"\s*[\(\[][^\)\]]*[\)\]]"#,
+        #"\s*-\s*official\s+(?:music\s+)?(?:video|audio|lyric\s+video|visualizer)\b.*$"#
+    ].map { try! NSRegularExpression(pattern: $0, options: .caseInsensitive) }
+
+    var normalizedTitle: String { Self.normalizeTitle(title) }
+
+    private static func normalizeTitle(_ title: String) -> String {
+        var stripped = title
+        if title.contains("(") || title.contains("[") || title.contains("-") {
+            for pattern in Self.duplicateTags {
+                let range = NSRange(stripped.startIndex..<stripped.endIndex, in: stripped)
+                stripped = pattern.stringByReplacingMatches(in: stripped, range: range, withTemplate: "")
+            }
+        }
+        let cleanTitle = stripped.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased()
         let fallbackTitle = title
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
-        let effectiveTitle = cleanTitle.isEmpty ? fallbackTitle : cleanTitle
-        let artistKey = primaryArtistNormalized
-        if effectiveTitle.isEmpty && artistKey.isEmpty {
-            return id.lowercased()
-        }
-        return "\(effectiveTitle)|\(artistKey)"
+        return cleanTitle.isEmpty ? fallbackTitle : cleanTitle
     }
+
+    /// The same song by the same artist, in any version and from any upload. Nobody
+    /// wants to hear it again a few songs later because the second one is live.
+    var normalizedDedupKey: String {
+        Self.recordingKey(title: title, artistKey: primaryArtistNormalized, id: id)
+    }
+
+    static func recordingKey(title: String, artistKey: String, id: String) -> String {
+        // The same few hundred names are compared again for every plan.
+        let name = title + "\u{1F}" + artistKey
+        if let known = recordingKeys.withLock({ $0[name] }) { return known }
+        let song = SongTitle(title).base, artist = SongTitle.fold(artistKey)
+        guard !song.isEmpty || !artist.isEmpty else { return id.lowercased() }
+        let key = song + "|" + artist
+        recordingKeys.withLock { keys in
+            if keys.count >= 4000 { keys.removeAll(keepingCapacity: true) }
+            keys[name] = key
+        }
+        return key
+    }
+    private static let recordingKeys = Mutex<[String: String]>([:])
 }
 
 struct LyricLine: Identifiable, Hashable, Sendable {
@@ -192,6 +182,10 @@ struct PlaybackSnapshot: Equatable, Sendable {
     var isPlaying: Bool
     var elapsedSeconds: Double
     var durationSeconds: Double
+    /// What the player goes on with, where it can say so.
+    var upcoming: [Track]?
+    /// The last song is over, and nothing waits.
+    var hasEnded = false
 
     var remainingSeconds: Double {
         max(0, durationSeconds - elapsedSeconds)
@@ -311,9 +305,12 @@ struct TasteSnapshot: Sendable {
     var recentlySkipped: [String]
     var recentlyLoved: [String]
     var recentlyCompleted: [String]
+    /// Those of them that may go to OpenAI, because the service they're from allows it.
+    var shareable: Set<String> = []
 
     // Wave 2: Persistent 14-day exposure ledger & adaptive curiosity bandit signals
     var recentPlayedTrackDates: [String: Date] = [:]
+    var recentPlayedRecordingDates: [String: Date] = [:]
     var recentPlayedArtistCounts: [String: Int] = [:]
     var recentArtistLastPlayed: [String: Date] = [:]
     var artistSkipPenalties: [String: Double] = [:]
@@ -321,9 +318,24 @@ struct TasteSnapshot: Sendable {
     var explorationTemperature: Double = 0.30
     var isStagnating: Bool = false
     var consecutiveEarlySkips: Int = 0
+    var localModel = LocalTasteModel()
+
+    func lastPlayed(_ track: Track) -> Date? {
+        let byID = recentPlayedTrackDates[track.id]
+        guard !recentPlayedRecordingDates.isEmpty,
+              let byName = recentPlayedRecordingDates[track.normalizedDedupKey] else { return byID }
+        return max(byID ?? byName, byName)
+    }
 }
 
 struct DJContext: Sendable {
+    /// Where the music comes from. The app says so. Otherwise the songs do.
+    var provider: MusicProviderKind? {
+        get { said ?? currentTrack?.provider ?? taste.likedTracks.first?.provider ?? taste.recentTracks.first?.provider }
+        set { said = newValue }
+    }
+    private var said: MusicProviderKind?
+
     var currentTrack: Track?
     var recentQueueHistory: [Track]
     var taste: TasteSnapshot
@@ -332,6 +344,14 @@ struct DJContext: Sendable {
     var timeOfDayLabel: String
     var multimodal: MultimodalContext
     var lastTrackWasInstrumental: Bool?
+    /// What has been said so far, and where it has led the music.
+    var conversation = ConversationHistory()
+    var direction: Direction?
+    var knowledge: (any SongKnowledge)?
+    /// The first songs of a session set the tone: something familiar, a neighbour, then a contrast.
+    var isFirstMix = false
+    /// More to choose from when the music has to end on time.
+    var songCount = 8
 
     init(
         currentTrack: Track?,
@@ -485,6 +505,13 @@ struct DJPlan: Sendable {
     var updatedDirection: String?
     var discoveryTrackIDs: Set<String>
     var directRequestTrackID: String? = nil
+    /// An album or someone's own songs, played as they are.
+    var isList = false
+    /// All sources answered, but fewer songs qualified than requested.
+    /// The caller alone decides whether to say anything about this.
+    var isShort = false
+    /// Somebody didn't answer in time, so no songs doesn't mean that there are none.
+    var isLate = false
 
     init(
         tracks: [Track],
@@ -509,6 +536,7 @@ enum DJResponseKind: Sendable {
     case pause(spoken: String?)
     case resume(spoken: String?)
     case say(String)
+    case followUp(FollowUp)
 }
 
 // MARK: - Errors
@@ -518,7 +546,8 @@ enum MaiError: LocalizedError, Sendable {
     case missingConfiguration(String)
     case providerUnavailable(String)
     case networkFailure(String)
-    case noActiveSpotifyDevice
+    /// The service's own player can't be reached. Says what to do about it.
+    case playerAsleep(String)
     case speechUnavailable(String)
     case onDeviceModelUnavailable(String)
 
@@ -532,8 +561,8 @@ enum MaiError: LocalizedError, Sendable {
             detail
         case .networkFailure(let detail):
             detail
-        case .noActiveSpotifyDevice:
-            "Open Spotify on your iPhone or speaker once so Mai can connect."
+        case .playerAsleep(let advice):
+            advice
         case .speechUnavailable(let detail):
             detail
         case .onDeviceModelUnavailable(let detail):

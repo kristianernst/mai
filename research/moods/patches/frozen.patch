@@ -1,0 +1,485 @@
+--- a/Mai/Services/Agent/Crate.swift
++++ b/Mai/Services/Agent/Crate.swift
+@@ -15,6 +15,12 @@
+     /// The best artists for a direction, best first. Nil when too few fit, so
+     /// Mai can think harder instead of settling for something nearby.
+     static func artists(for direction: Direction, atLeast minimum: Int = 3) -> [String]? {
++        if let matches = matching(direction, minimum: minimum) { return matches }
++        guard let shelf = MoodShelf(direction), shelf.seeds.count >= minimum else { return nil }
++        return shelf.seeds
++    }
++
++    private static func matching(_ direction: Direction, minimum: Int) -> [String]? {
+         var styles = direction.style.map { [$0] } ?? []
+         var pool = entries
+         if let artist = direction.artist {
+@@ -33,7 +39,7 @@
+                 score += entry.styles.first == styles[match] ? 3 : 2
+             }
+             if let origin = direction.origin {
+-                guard entry.origins.contains(origin) || (nordic.contains(origin) && !entry.origins.isDisjoint(with: nordic)) else { return nil }
++                guard entry.origins.contains(origin) || (["Nordic", "Scandinavian"].contains(origin) && !entry.origins.isDisjoint(with: nordic)) else { return nil }
+             }
+             if let era = direction.era { guard entry.eras.contains(era) else { return nil } }
+             for quality in wanted {
+@@ -204,6 +210,12 @@
+     The Chemical Brothers / electronic / fast lively electronic 90s British
+     The Prodigy / electronic / fast lively dark electronic 90s British
+     Boards of Canada / electronic, ambient / slow calm instrumental electronic 90s 2000s British
++    Kavinsky / synthwave, synth pop / dark electronic 2010s French
++    College / synthwave / calm electronic 2010s French
++    Carpenter Brut / synthwave / fast dark electronic 2010s French
++    Perturbator / synthwave / fast dark electronic 2010s French
++    The Midnight / synthwave, synth pop / lively electronic 2010s American
++    Coldplay / rock, pop / calm male 2000s British
+     Kraftwerk / electronic, synth pop / electronic old 70s 80s German
+     Björk / electronic, pop / female electronic 90s 2000s Icelandic
+     Massive Attack / trip hop / slow dark electronic 90s British
+--- a/Mai/Services/Agent/Direction.swift
++++ b/Mai/Services/Agent/Direction.swift
+@@ -186,8 +186,13 @@
+             guard let found else { return nil }
+             switch found.term {
+             case .style(let name):
+-                guard !isOpposite, steer.style == nil else { return nil }
+-                steer.style = name
++                guard !isOpposite else { return nil }
++                if let first = steer.style {
++                    guard let blend = MoodShelf.blend(first, name) else { return nil }
++                    steer.style = blend
++                } else {
++                    steer.style = name
++                }
+             case .quality(let quality, let isRelative):
+                 let quality = isOpposite ? quality.opposite : quality
+                 steer.qualities.removeAll { quality.rules.contains($0) || $0 == quality }
+@@ -275,7 +280,7 @@
+         for (phrases, occasion) in [
+             ("focus, focusing, focused, study, studying, study to, work, working, work to, coding, concentrate, concentration, homework", "focus"),
+             ("a run, run, running, jogging, my run", "running"), ("the gym, gym, workout, a workout, working out, exercise, lifting", "the gym"),
+-            ("dinner, cooking, cooking dinner, cook, dinner party, dinner with friends", "dinner"), ("sleep, sleeping, bed, bedtime, falling asleep", "sleep"),
++            ("dinner, dinner party, dinner with friends", "dinner"), ("sleep, sleeping, bed, bedtime, falling asleep", "sleep"),
+             ("a drive, driving, road trip, a road trip, the car", "driving"), ("reading, read to, a book", "reading"), ("cleaning, chores", "cleaning")
+         ] { add(phrases, .occasion(occasion)) }
+ 
+@@ -294,7 +299,54 @@
+                        "Portuguese", "Brazilian", "Latin", "Cuban", "British", "Irish", "American", "Australian", "Japanese", "Korean", "African",
+                        "Nigerian", "Jamaican", "Belgian", "Greek", "Turkish", "Dutch"] {
+             terms[origin.lowercased()] = .origin(origin)
++        }
++        add("kinda, a blend of, a mix of, mixed with, mixed, blend, hits, hit, og, til, med, en, et, lidt, der, hvor, de, at, i, tak, blandet, bare, lige, meget, gerne", .filler)
++        add("noget, spil, musik, numre, sange, sang, sangene, nummer", .subject)
++        add("men, det samme, samme, mere som det her, som denne, som den her, samme stil, samme lyd, mere, stil, som det her", .relative)
++        add("fra, på", .opening)
++        add("stille, rolig, roligt, rolige, afslappet, blød, bløde, afslappende", .quality(.calm, isRelative: false))
++        add("langsommere, lavere tempo", .quality(.slow, isRelative: true))
++        add("hurtigere, højere tempo", .quality(.fast, isRelative: true))
++        add("hurtig, hurtige, hurtigt", .quality(.fast, isRelative: false))
++        add("glad, glade, munter, sjovt, sjove, sjov, solskinsdag, sommer, feelgood", .quality(.happy, isRelative: false))
++        add("varm, varmt, hyggelig, hyggeligt, hyggelige", .quality(.warm, isRelative: false))
++        add("trist, triste, sørgelig, sørgelige, regnvejrsdag, regnvejr, rainy day", .quality(.sad, isRelative: false))
++        add("mørk, mørkt, mørke", .quality(.dark, isRelative: false))
++        add("energi, energisk, hård, hårdt, hårde, aggressiv, fest, festlige", .quality(.lively, isRelative: false))
++        add("uden sang, uden vokal, uden ord, uden tekst", .quality(.instrumental, isRelative: false))
++        add("vokal, med sang", .quality(.vocal, isRelative: false))
++        add("kvindelig vokal, kvindelig sanger, en kvinde der synger, sangerinde", .quality(.female, isRelative: false))
++        add("akustisk, akustiske", .quality(.acoustic, isRelative: false))
++        add("ny, nye, nyere, moderne", .quality(.new, isRelative: false))
++        add("cooking, cooking dinner, cook, madlavning, lave mad, køkkenet", .occasion("cooking"))
++        add("romantic, romantisk, romantiske, love songs, kærlighedssange, romantic dinner, romantisk middag", .occasion("romance"))
++        add("træning, træne, styrketræning, fitness", .occasion("the gym"))
++        add("løb, løbe, løbetur, løbetræning", .occasion("running"))
++        add("dancing, dance, danse, dans", .occasion("dancing"))
++        add("søvn, falde i søvn, sove, sengetid", .occasion("sleep"))
++        add("læsning, læse", .occasion("reading"))
++        add("fokus, koncentration, koncentrere mig, arbejde, studere, lektier", .occasion("focus"))
++        add("hidden gems, unknown, underrated, obscure, deep cuts, nobody knows, lesser known, skjulte perler, ukendt, ukendte, overset, oversete, ingen kender", .occasion("discovery"))
++        add("this year, i år", .era(String(Calendar.current.component(.year, from: Date()))))
++        add("elektronisk, elektroniske", .style("electronic"))
++        add("synth, synthpop", .style("synth pop"))
++        add("guitar", .style("guitar"))
++        add("klaver, klavermusik", .style("piano"))
++        add("whistling, whistles, fløjter, fløjt, fløjten", .style("whistling"))
++        add("clapping, handclaps, hand claps, håndklap", .style("handclaps"))
++        add("sax, saxophone, saxofon", .style("saxophone"))
++        add("basslines, heavy bass, heavy basslines, tunge basgange, dyb bas", .style("basslines"))
++        add("funky house", .style("funky house"))
++        for (index, decade) in ["halvtredserne", "tresserne", "halvfjerdserne", "firserne", "halvfemserne", "nullerne", "tierne", "tyverne"].enumerated() {
++            let year = 1950 + index * 10
++            let short = String(String(year).suffix(2))
++            add("\(decade), \(short)erne, \(short)er, \(year)erne", .era(year < 2000 ? short + "s" : "\(year)s"))
+         }
++        for (words, origin) in [("dansk, danske, dansksproget", "Danish"), ("svensk, svenske", "Swedish"),
++                                ("norsk, norske", "Norwegian"), ("fransk, franske", "French"), ("tysk, tyske", "German"),
++                                ("spansk, spanske", "Spanish"), ("italiensk, italienske", "Italian"), ("engelsk, engelske, english", "English")] {
++            add(words, .origin(origin))
++        }
+         return terms
+     }()
+ 
+--- a/Mai/Services/Agent/Understanding.swift
++++ b/Mai/Services/Agent/Understanding.swift
+@@ -54,6 +54,8 @@
+         // “Livelier” on its own still means livelier lo-fi.
+         if isNamed {
+             direction = nil
++        } else if let shelf = MoodShelf.request(utterance) {
++            direction = shelf.direction
+         } else if let steer = Direction.understand(self.request) {
+             var direction = steer.style == nil ? (scene.direction ?? Direction()).following(steer) : Direction(steer)
+             direction.suggestions = self.artists
+--- a/Mai/Services/Agent/OnDeviceFoundationAgent.swift
++++ b/Mai/Services/Agent/OnDeviceFoundationAgent.swift
+@@ -1111,6 +1111,12 @@
+         // 4. Queue intent ("queue ...", "add ... to the queue", "play ... next")
+         let queueIntent = Self.parseQueueIntent(from: trimmed)
+         let inner = queueIntent.innerUtterance
++
++        if let shelf = MoodShelf.request(inner) {
++            let plan = await shelf.plan(in: context, tools: tools, reason: .autonomous,
++                                        line: DJLine.steering(to: shelf.direction, change: nil), queue: queueIntent.isQueue)
++            return queueIntent.isQueue ? .queue(plan) : .play(plan)
++        }
+ 
+         // 5. Discovery / fresh intent (including mood modifiers like "something fresh and upbeat")
+         if Self.isLocalDiscoveryRequest(inner) {
+@@ -1271,6 +1277,9 @@
+     /// A set led by particular artists, from the crate or suggested by a model.
+     func planSet(for direction: Direction, artists: [String], line: String, reason: SetPlanReason = .autonomous,
+                  isQueue: Bool = false, context: DJContext, tools: DJTools) async -> DJPlan {
++        if let shelf = MoodShelf(direction) {
++            return await shelf.plan(in: context, tools: tools, reason: reason, line: line, queue: isQueue)
++        }
+         let leaders = max(2, artists.count / 2)
+         let profile = MoodProfile(
+             id: "direction", directionLabel: direction.text,
+@@ -2200,7 +2209,7 @@
+ 
+     static func canHandleLocally(_ text: String) -> Bool {
+         let intent = parseQueueIntent(from: text)
+-        return intent.isQueue || matchMoodProfile(for: stripPlaybackActionPrefixes(text)) != nil
++        return intent.isQueue || MoodShelf.request(intent.innerUtterance) != nil || matchMoodProfile(for: stripPlaybackActionPrefixes(text)) != nil
+     }
+ 
+     private static func matchMoodProfile(for cleaned: String) -> MoodProfile? {
+--- /dev/null
++++ b/Mai/Services/Agent/MoodShelf.swift
+@@ -0,0 +1,318 @@
++import Foundation
++
++/// A catalog description and a few independent ways to get there if the service
++/// can't look inside playlists. Only these musical terms leave the phone.
++struct MoodShelf: Sendable {
++    let direction: Direction
++    let query: String
++    let seeds: [String]
++    let language: String?
++    let decade: Int?
++    let currentYear: Bool
++    var obscure: Bool { direction.occasion == "discovery" }
++    static let prefix = "mai:playlist:"
++
++    static func blend(_ first: String, _ second: String) -> String? {
++        switch [first, second].sorted() {
++        case ["pop", "soul"]: "soul pop"
++        case ["disco", "funk"]: "disco funk"
++        case ["hip hop", "jazz"]: "jazz rap"
++        case ["funk", "house"]: "funky house"
++        case ["jazz", "soul"]: "soul jazz"
++        case ["folk", "rock"]: "folk rock"
++        case ["pop", "rock"]: "pop rock"
++        case ["disco", "house"]: "disco house"
++        default: nil
++        }
++    }
++
++    static func request(_ text: String) -> Self? {
++        guard !text.contains(" by "), let steer = Direction.understand(text) else { return nil }
++        // “Play Happy” and similar unqualified titles still belong to song search.
++        let words = Direction.plain(text)
++        if words.first == "play", words.count == 2 { return nil }
++        return Self(Direction(steer))
++    }
++
++    init?(_ d: Direction) {
++        direction = d
++        let q = Set(d.qualities)
++        let anchor = d.artist.flatMap(Crate.styles(of:))?.first
++        let style = d.style ?? anchor
++        let fast = !q.isDisjoint(with: [.lively, .fast, .happy])
++        let soft = !q.isDisjoint(with: [.calm, .slow, .sad])
++        let year = Calendar.current.component(.year, from: Date())
++        currentYear = d.era == String(year)
++        if let era = d.era, era.hasSuffix("s"), let start = Int(era.dropLast()) {
++            decade = start < 100 ? 1900 + start : start
++        } else {
++            decade = nil
++        }
++        let languages = ["Danish":"da", "French":"fr", "Swedish":"sv", "Spanish":"es",
++                         "Italian":"it", "German":"de", "Norwegian":"no", "English":"en"]
++        language = d.origin.flatMap { languages[$0] }
++        let era = d.era.map { $0 + " " } ?? ""
++        let genre = style ?? (d.occasion == "dancing" ? "dance" : "songs")
++        let feel = q.contains(.sad) ? "sad " : soft ? "chill " : fast ? "upbeat " : ""
++        let suggestion: (String, [String])
++        if currentYear {
++            guard style == nil, language == nil else { return nil }
++            suggestion = ("new " + era + genre, ["Olivia Dean", "RAYE", "Harry Styles"])
++        } else if let language {
++            // Do not turn e.g. French metal into a French pop station.
++            if let style, !["pop", "indie pop", "synth pop", "synthwave", "electronic", "hip hop", "rock"].contains(style) {
++                return nil
++            }
++            if style == "hip hop" && language != "da" && language != "de" { return nil }
++            if style == "rock" && language != "da" { return nil }
++            switch language {
++            case "da" where d.occasion == "discovery":
++                suggestion = ("dansk indie", ["Guldimund", "Katinka Band", "Bisse", "Barselona"])
++            case "da" where style == "synthwave" || style == "electronic" || style == "synth pop":
++                suggestion = ("dansk synthpop", ["The Minds Of 99", "Nephew", "Hugorm", "Ulige Numre"])
++            case "da" where decade == 1980:
++                suggestion = ("danske 80er hits", ["Tøsedrengene", "TV-2", "Dodo & The Dodos", "Rocazino"])
++            case "da" where style == "hip hop":
++                suggestion = ("dansk rap", ["Gilli", "Tessa", "Suspekt", "Artigeardit"])
++            case "da" where style == "rock":
++                suggestion = ("dansk rock", ["Nephew", "The Minds Of 99", "Magtens Korridorer", "Hugorm"])
++            case "da" where soft:
++                suggestion = ("stille danske sange", ["Hjalmer", "Anne Linnet", "Guldimund", "Tina Dickow"])
++            case "da":
++                suggestion = (fast ? "glade danske sommerhits" : era + "danske sange",
++                              ["Rasmus Seebach", "Thomas Helmig", "Medina", "Andreas Odbjerg", "Danser med Drenge"])
++            case "sv": suggestion = ("svenska " + era + "låtar", ["Veronica Maggio", "Håkan Hellström", "Laleh", "Oskar Linnros"])
++            case "no": suggestion = ("norske " + era + "sanger", ["Karpe", "Sondre Justad", "deLillos", "Gabrielle"])
++            case "fr": suggestion = (era + "pop française", ["Stromae", "Angèle", "Clara Luciani", "Zaz"])
++            case "de" where style == "hip hop": suggestion = ("Deutschrap", ["Marteria", "Cro", "Peter Fox", "K.I.Z"])
++            case "de": suggestion = ("deutsche " + era + "Lieder", ["Nena", "Clueso", "Wir sind Helden", "AnnenMayKantereit"])
++            case "es" where soft: suggestion = ("baladas tristes en español", ["Natalia Lafourcade", "Mon Laferte", "Jesse & Joy", "Sin Bandera"])
++            case "es": suggestion = ("pop latino en español", ["Shakira", "Juanes", "Álvaro Soler", "Carlos Vives"])
++            case "it": suggestion = ("canzoni italiane amore", ["Eros Ramazzotti", "Laura Pausini", "Lucio Dalla", "Giorgia"])
++            default: suggestion = (feel + era + "English " + genre, ["Adele", "Stevie Wonder", "Lorde", "Michael Jackson"])
++            }
++        } else if d.origin == "Latin" && (d.occasion == "dancing" || fast) {
++            suggestion = ("fiesta latina reggaeton", ["J Balvin", "Daddy Yankee", "Don Omar", "Bad Bunny"])
++        } else if d.occasion == "discovery" {
++            switch style {
++            case "funk": suggestion = ("rare funk grooves", ["The Poets Of Rhythm", "The Sure Fire Soul Ensemble", "The Bamboos", "Orgone"])
++            case "soul": suggestion = ("rare soul deep cuts", ["Thee Sacred Souls", "Penny & The Quarters", "The Altons", "Lady Wray"])
++            case "electronic", "house": suggestion = ("underground electronic gems", ["K-LONE", "Dauwd", "Barker", "Leon Vynehall"])
++            default: suggestion = ("indie pop deep cuts", ["Benny Sings", "Pearl & The Oysters", "Skinshape", "Mildlife", "Hether"])
++            }
++        } else if let decade {
++            let names: [String]
++            switch (decade, style) {
++            case (1990, "hip hop"): names = ["A Tribe Called Quest", "Nas", "Wu-Tang Clan", "Lauryn Hill"]
++            case (1980, "synth pop"): names = ["Eurythmics", "Tears for Fears", "New Order", "Bronski Beat"]
++            case (1960, "soul"): names = ["Otis Redding", "Sam Cooke", "Aretha Franklin", "The Supremes"]
++            case (1950, "rock and roll"), (1950, "rock"): names = ["Chuck Berry", "Little Richard", "Buddy Holly", "Elvis Presley"]
++            case (1970, "disco"): names = ["Chic", "Donna Summer", "Bee Gees", "Sister Sledge"]
++            case (1990, nil) where d.occasion == "dancing": names = ["Corona", "Haddaway", "SNAP!", "La Bouche"]
++            case (2000, "rock"): names = ["The Strokes", "The Killers", "Franz Ferdinand", "Linkin Park"]
++            case (2000, "pop"): names = ["Britney Spears", "Nelly Furtado", "Kylie Minogue", "Christina Aguilera"]
++            default: return nil
++            }
++            suggestion = (era + genre + " hits", names)
++        } else if d.artist != nil {
++            switch style {
++            case "synthwave" where fast: suggestion = ("fast outrun synthwave", ["Carpenter Brut", "Perturbator", "Dance With The Dead", "Power Glove"])
++            case "synthwave" where soft: suggestion = ("chill synthwave", ["HOME", "College", "Timecop1983", "FM-84"])
++            case "house" where soft, "disco" where soft: suggestion = ("downtempo french house", ["Air", "Sébastien Tellier", "Parcels", "Breakbot"])
++            case "house", "disco": suggestion = ("funky french house", ["Justice", "Cassius", "Modjo", "Breakbot"])
++            case "jazz" where !q.isDisjoint(with: [.vocal, .female]):
++                suggestion = ("vocal jazz standards", ["Sarah Vaughan", "Ella Fitzgerald", "Billie Holiday", "Nina Simone"])
++            case "soul" where q.contains(.new): suggestion = ("modern soul", ["Leon Bridges", "Cleo Sol", "Durand Jones", "Michael Kiwanuka"])
++            case "soul" where fast: suggestion = ("upbeat motown soul", ["Stevie Wonder", "The Temptations", "The Supremes", "Jackie Wilson"])
++            default: return nil
++            }
++        } else if let style, let sound = Self.sounds[style] {
++            suggestion = sound
++        } else if style == "piano" && (soft || q.contains(.instrumental) || d.occasion != nil) {
++            suggestion = ("peaceful solo piano", ["Ólafur Arnalds", "Yiruma", "Ludovico Einaudi", "Joep Beving"])
++        } else if (style == "electronic" || style == "synth pop") && q.contains(.dark) {
++            suggestion = ("dark synthwave", ["Kavinsky", "Perturbator", "Gesaffelstein", "Lorn"])
++        } else if style == nil {
++            switch d.occasion {
++            case "cooking": suggestion = ("feel good cooking funk", ["Jungle", "Parcels", "Stevie Wonder", "Bill Withers"])
++            case "the gym": suggestion = ("aggressive workout metal", ["Rage Against The Machine", "System Of A Down", "Slipknot", "Bring Me The Horizon"])
++            case "running": suggestion = ("running 170 bpm", ["Sub Focus", "Pendulum", "Wilkinson", "Chase & Status"])
++            case "romance": suggestion = ("romantic dinner soul", ["Sade", "Al Green", "Etta James", "Marvin Gaye"])
++            case "sleep": suggestion = ("peaceful ambient sleep", ["Harold Budd", "Hammock", "Stars Of The Lid", "Brian Eno"])
++            case "focus" where q.contains(.instrumental) || soft, "reading" where soft:
++                suggestion = ("instrumental focus", ["Tycho", "Nils Frahm", "J Dilla", "Hania Rani"])
++            case nil where q.contains(.sad): suggestion = ("rainy day sad acoustic", ["Bon Iver", "Phoebe Bridgers", "Daughter", "Sufjan Stevens"])
++            case nil where q.contains(.happy): suggestion = ("feel good soul pop", ["Stevie Wonder", "Jungle", "Earth, Wind & Fire", "Parcels"])
++            case nil where q.contains(.warm): suggestion = ("cozy coffee acoustic", ["Norah Jones", "Jack Johnson", "José González", "Leon Bridges"])
++            default: return nil
++            }
++        } else {
++            return nil
++        }
++        (query, seeds) = suggestion
++    }
++
++    private static let sounds: [String: (String, [String])] = [
++        "soul pop": ("soul pop", ["Amy Winehouse", "Olivia Dean", "Alicia Keys", "Joss Stone"]),
++        "jazz rap": ("jazz rap", ["A Tribe Called Quest", "Digable Planets", "Guru", "Nujabes"]),
++        "disco funk": ("disco funk", ["Chic", "Kool & The Gang", "Sister Sledge", "Earth, Wind & Fire"]),
++        "funky house": ("funky house", ["Purple Disco Machine", "The Shapeshifters", "Junior Jack", "Armand Van Helden"]),
++        "folk rock": ("folk rock", ["Simon & Garfunkel", "Crosby, Stills & Nash", "The Byrds", "The Band"]),
++        "soul jazz": ("soul jazz", ["Gregory Porter", "Nina Simone", "José James", "Donny Hathaway"]),
++        "pop rock": ("pop rock", ["The Police", "Fleetwood Mac", "Paramore", "No Doubt"]),
++        "guitar": ("instrumental acoustic guitar", ["Tommy Emmanuel", "Andy McKee", "Sungha Jung", "Antoine Dufour"]),
++        "saxophone": ("saxophone jazz", ["Stan Getz", "John Coltrane", "Sonny Rollins", "Cannonball Adderley"]),
++        "basslines": ("funk basslines", ["Vulfpeck", "Thundercat", "Marcus Miller", "Bootsy Collins"]),
++        "whistling": ("songs with whistling", ["Peter Bjorn and John", "Foster The People", "Edward Sharpe & The Magnetic Zeros", "Flo Rida"]),
++        "handclaps": ("songs with handclaps", ["Fitz and The Tantrums", "OutKast", "Pharrell Williams", "The Lumineers"])
++    ]
++}
++
++extension MoodShelf {
++    /// These sounds belong to recordings. An artist who once whistled isn't enough.
++    private var titles: [String] {
++        switch direction.style {
++        case "whistling": ["Young Folks", "Pumped Up Kicks", "Home", "Whistle"]
++        case "handclaps": ["HandClap", "Hey Ya!", "Happy", "Ho Hey"]
++        default: []
++        }
++    }
++
++    private struct Batch: Sendable {
++        let index: Int
++        let tracks: [Track]
++    }
++
++    func plan(in context: DJContext, tools: DJTools, reason: SetPlanReason, line: String, queue: Bool) async -> DJPlan {
++        let batches = await retrieve(context, tools)
++        let blocked = DJCandidateRanker.BanFilter(context.taste.bannedArtists)
++        var titlesSeen = Set<String>()
++        let candidates = batches.flatMap { batch in
++            batch.tracks.enumerated().compactMap { position, track in
++                candidate(track, from: batch.index, position: position, context: context)
++            }
++        }.filter { candidate in
++            // A second singer doing the same standard is still a repeat.
++            guard !blocked.matches(candidate.track), candidate.track.id != context.currentTrack?.id else { return false }
++            let name = SongTitle(candidate.track.title).base
++            return !name.isEmpty && titlesSeen.insert(name).inserted
++        }
++        let count = queue ? 4 : 8
++        let ranked = DJCandidateRanker.rankAndMix(candidates: candidates, context: context, reason: reason, targetCount: count)
++        return DJPlan(tracks: ranked.tracks, spokenIntro: line, mood: DJLine.mood(in: direction.text) ?? .golden,
++                      updatedDirection: queue ? context.activeDirection : direction.text, discoveryTrackIDs: ranked.discoveryTrackIDs)
++    }
++
++    private func retrieve(_ context: DJContext, _ tools: DJTools) async -> [Batch] {
++        let blocked = DJCandidateRanker.BanFilter(context.taste.bannedArtists)
++        let provider = context.currentTrack?.provider ?? context.taste.recentTracks.first?.provider
++        let playlist = provider != .spotify && !currentYear
++        let timeout = !titles.isEmpty ? 2100 : decade != nil ? 1000 : language != nil ? 1250 : 1650
++        let allowed = seeds.indices.filter { !blocked.matches(seeds[$0]) }
++        return await withTaskGroup(of: Batch?.self) { group in
++            if currentYear {
++                group.addTask { Batch(index: -1, tracks: (try? await tools.fetchNewReleases(15)) ?? []) }
++            } else {
++                if playlist {
++                    group.addTask {
++                        let found = try? await tools.searchCatalog(Self.prefix + query, 15)
++                        return Batch(index: -1, tracks: found?.filter { $0.provider == .youtubeMusic } ?? [])
++                    }
++                }
++                for index in allowed.prefix(playlist ? 3 : 4) {
++                    let text = titles.isEmpty ? seeds[index] : titles[index] + " " + seeds[index]
++                    group.addTask {
++                        let hits = (try? await tools.searchCatalog(text, 8)) ?? []
++                        return Batch(index: index, tracks: hits)
++                    }
++                }
++            }
++            // Artist lookups run alongside the playlist. A stalled list never
++            // starts a second round of searches or holds up the other answers.
++            group.addTask {
++                try? await Task.sleep(for: .milliseconds(timeout))
++                return nil
++            }
++            var batches = [Batch]()
++            let expected = currentYear ? 1 : min(allowed.count, playlist ? 3 : 4) + (playlist ? 1 : 0)
++            while batches.count < expected {
++                guard let result = await group.next(), let batch = result else { break }
++                batches.append(batch)
++            }
++            group.cancelAll()
++            return batches.sorted { $0.index < $1.index }
++        }
++    }
++
++    func candidate(_ track: Track, from seed: Int, position: Int, context: DJContext) -> CandidateTrack? {
++        guard (track.durationSeconds ?? 180) >= 55, !LocalHeuristicAgent.isLongFormOrMixSpam(track),
++              !LocalHeuristicAgent.isHardUnofficialVariant(track) else { return nil }
++        let artist = SongTitle.fold(track.primaryArtistNormalized)
++        let fromList = seed < 0
++        if !fromList {
++            guard seeds.indices.contains(seed) else { return nil }
++            guard artist == SongTitle.fold(seeds[seed]) || SongTitle.credits(track.artist).contains(SongTitle.fold(seeds[seed])) else { return nil }
++            if !titles.isEmpty, SongTitle(track.title).base != SongTitle.fold(titles[seed]) { return nil }
++        }
++        let facts = track.provider.allowsLearning ? context.knowledge?.facts(for: track) : nil
++        let year = facts?.year ?? track.releaseYear
++        if currentYear, year != Int(direction.era ?? "") { return nil }
++        if let decade, let year, !(decade..<(decade+10)).contains(year) { return nil }
++        if let language, let known = facts?.language, language != known { return nil }
++
++        var fit = fromList ? 0.94 : 0.80
++        if !fromList, !titles.isEmpty { fit = 1 }
++        if let language {
++            if facts?.language == language { fit += 0.12 }
++            if facts?.language == nil, !Self.plausible(track.title, in: language) { return nil }
++        }
++        if let decade, year == nil {
++            if !fromList, position >= 4 { return nil }
++            fit -= decade < 1970 ? 0.04 : 0.1
++        }
++        if obscure {
++            // Search prominence and coverage in our well-known catalog are
++            // proxies. Never equate missing play counts with zero plays.
++            if Crate.styles(of: track.primaryArtistNormalized) != nil { return nil }
++            if !fromList && position == 0 { return nil }
++            if facts?.year != nil { fit -= 0.21 }
++            if fromList { fit -= 0.17 } else { fit += 0.04 }
++        } else {
++            fit -= 0.018 * Double(position)
++        }
++        let q = Set(direction.qualities)
++        if direction.artist != nil, fromList {
++            // A "fast" playlist can include half-time cuts. Prefer known
++            // neighbours until the song itself corroborates the change.
++            fit -= 0.26
++        }
++        let sounds = Set(facts?.sounds.map(\.name) ?? [])
++        if q.contains(.instrumental), sounds.contains("vocals") { return nil }
++        if q.contains(.vocal), sounds.contains("instrumental") { return nil }
++        if let pace = facts?.pace?.value {
++            let current = context.currentTrack.flatMap { $0.provider.allowsLearning ? context.knowledge?.facts(for: $0)?.pace?.value : nil }
++            if direction.artist != nil, let current {
++                if q.contains(.fast), pace <= current { return nil }
++                if q.contains(.slow), pace >= current { return nil }
++            }
++            if q.contains(.fast) { fit += (pace - 0.5) * 0.35 }
++            if q.contains(.slow) { fit -= (pace - 0.5) * 0.35 }
++        }
++        if let energy = facts?.energy?.value {
++            if q.contains(.lively) { fit += (energy - 0.5) * 0.35 }
++            if q.contains(.calm) { fit -= (energy - 0.5) * 0.35 }
++        }
++        let feels = Set(facts?.feels.map(\.name) ?? [])
++        if q.contains(.happy), !feels.isDisjoint(with: ["bright", "playful", "happy"]) { fit += 0.1 }
++        if q.contains(.sad), !feels.isDisjoint(with: ["wistful", "sad"]) { fit += 0.1 }
++        if let style = direction.style, facts?.genres.contains(where: { $0.name == style }) == true { fit += 0.07 }
++        return CandidateTrack(track: track, source: obscure || seed > 0 ? .discoveryBridge : .core, tasteProximity: fit)
++    }
++
++    private static func plausible(_ title: String, in language: String) -> Bool {
++        guard language != "en" else { return true }
++        let words = Set(SongTitle(title).base.split(separator: " "))
++        if language == "da", !words.isDisjoint(with: ["jeg", "du", "dig", "og", "den", "det", "mig", "min", "på", "er"]) { return true }
++        return words.isDisjoint(with: ["you", "your", "we", "the", "of", "my", "love", "with", "is", "it", "let", "when", "this", "that", "im", "summer", "baby", "tonight"])
++    }
++}

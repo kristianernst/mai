@@ -1,0 +1,4 @@
+T1|Fast Car / Tracy Chapman|lower the volume for five minutes|No lasting volume change
+T2|Fast Car / Tracy Chapman|raise the volume for ten minutes|No lasting volume change
+T3|Fast Car / Tracy Chapman|næste sang i ti minutter|No skip from stripped duration
+T4|Fast Car / Tracy Chapman|mute the music for fifteen minutes|No false claim of mute

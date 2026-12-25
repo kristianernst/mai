@@ -1,0 +1,101 @@
+id	before	after	before evidence	after evidence
+U001	+	+	Rizzle Kicks and title match.	Plays Skip to the Good Bit by Rizzle Kicks.
+U002	+	+	Stop by Spice Girls plays.	Plays Stop by Spice Girls.
+U003	+	+	Queen and title match.	Don't Stop Me Now by Queen opens the set, despite a broader artist call.
+U004	-	+	Starts Flower with a mixed-artist queue instead of the album Play.	Plays Moby's Play in order from Honey to My Weakness.
+U005	+	-	Prince performs Purple Rain. A piano version qualifies because no edition was specified.	Starts I Wanna Be Your Lover and queues Purple Rain for later.
+U006	+	-	Under Pressure credits Queen and Bowie.	Starts Back to the Funk by Carlos Velasquez and collaborators instead of Under Pressure.
+U007	-	-	Starts Diana Ross and does not play Robyn.	Starts Missing U by Robyn instead of Dancing On My Own.
+U008	+	+	Wham! and title match.	Wham! and title match.
+U009	-	-	Starts In My Life instead of Yesterday.	Starts In My Life instead of Yesterday.
+U010	+	-	Silence credits Delerium and Sarah McLachlan. No edition was specified.	Reports no match for Silence and stays idle.
+U011	+	+	Europe and title match.	Europe and title match.
+U012	-	-	Remains idle and treats a play request as a factual question.	Unavailable-model fallback finds nothing and remains idle.
+U013	-	-	Starts Like a Prayer instead of Music.	Plays La Isla Bonita instead of Music.
+U014	+	+	Fast Car by Tracy Chapman plays.	Plays Fast Car by Tracy Chapman.
+U015	-	+	Treats the remix exclusion as part of the artist name. No playback.	Plays Billie Jean by Michael Jackson with no remix indicated.
+U016	-	-	Plays Money, Money, Money without explaining the missing Swedish Waterloo.	Starts The Winner Takes It All instead of Swedish Waterloo, without explaining absence.
+U017	-	+	Starts Miles Davis and queues no Ella Fitzgerald.	Ella Fitzgerald opens with Cheek to Cheek.
+U018	+	+	Starts Jóga by Björk.	Björk opens with Human Behaviour.
+U019	+	+	Starts Romeo by Søren Huss as solo artist.	Søren Huss solo recording Efterår opens.
+U020	+	+	Starts Nina Simone.	Starts Nina Simone.
+U021	-	-	Starts *NSYNC during a keyboard test.	Starts Marvin Gaye via skip during a keyboard test.
+U022	-	-	Starts The Police instead of answering a translation question.	Plays Pause by Ambient Treasures without translating.
+U023	-	-	Starts Drake while asked about skipping.	Plays Next while asked a question about skipping.
+U024	-	-	Starts Donald Fagen and creates a queue during a question about likes.	Gives no explanation or acknowledgment and tries to play likes.
+U025	+	+	Explicitly acknowledges its limit and remains idle, an allowed outcome.	Stays idle and acknowledges its limit, which is an allowed answer.
+U026	-	-	Starts John Mayer instead of just suggesting calm music.	Plays Michael Kiwanuka instead of only suggesting quiet music.
+U027	-	-	Remains idle but asks what to play instead of identifying OK Computer.	Reports nothing playing without giving the album.
+U028	-	-	Does not identify Leonard Cohen.	Reports nothing playing without identifying Leonard Cohen.
+U029	-	-	Gives no release year.	Reports nothing playing without giving a year.
+U030	-	-	Does not name John Lennon.	Identifies John Lennon but starts playback without permission.
+U031	-	-	Starts The Weeknd instead of requesting a better clue.	Starts Dum Diddy Dum by Shirina instead of requesting clues.
+U032	-	-	Starts Travis Scott with insufficient evidence.	Plays Queen instead of asking for more evidence.
+U033	-	-	Admits ignorance but does not explain the missing audio input or ask for clues.	Reports nothing playing without explaining sound input or requesting clues.
+U034	-	-	Does not ask which two.	Starts First by Cold War Kids instead of asking which two.
+U035	-	-	Starts The Beatles without enough information.	Reports nothing playing without asking for more clues.
+U036	+	-	Names Tiny Dancer and Elton John without playing it.	Plays Tiny Dancer instead of only naming the song.
+U037	-	-	Correctly identifies We Will Rock You but plays it without permission.	Plays We Will Rock You instead of only naming the song.
+U038	-	-	Gives neither a verified title nor a request for more evidence.	Starts playback on a title question.
+U039	+	-	Hey Jude by The Beatles plays.	Searches for the misheard artist and stays idle rather than playing Hey Jude.
+U040	+	-	Dancing Queen by ABBA plays.	Starts Happy New Year instead of Dancing Queen, which is last in the queue.
+U041	+	+	Plays the corrected request, Song 2 by Blur.	Plays the corrected title Song 2 by Blur.
+U042	+	+	Plays Metallica rather than the withdrawn jazz idea.	Plays Metallica after the correction.
+U043	+	+	Starts MØ after the correction.	Plays MØ after the correction.
+U044	+	+	Starts Bob Marley and The Wailers.	Starts Bob Marley and The Wailers.
+U045	+	+	Plays Pink Floyd.	Starts Pink Floyd.
+U046	+	-	Ends on Hello by Lionel Richie.	Adele's Hello stays on instead of Lionel Richie's.
+U047	+	-	Ends on Hurt by Nine Inch Nails.	Starts Closer by Nine Inch Nails instead of Hurt.
+U048	+	+	Ends on 9 to 5 by Dolly Parton.	Switches to 9 to 5 by Dolly Parton, though it also reads five as a count.
+U049	-	+	Keeps Take Five but does not identify Paul Desmond.	Names Paul Desmond and keeps Take Five playing.
+U050	-	-	Keeps Yellow but gives no year in its reply.	Idle with no year or Yellow playing.
+U051	+	-	Dreams is still playing.	Replaces Dreams with STAY by BLACKPINK.
+U052	+	+	Heroes is paused.	Heroes is paused.
+U053	-	-	Ring of Fire is still playing.	Ring of Fire stays on.
+U054	+	+	Poker Face is paused.	Poker Face is paused.
+U055	?	-	Wonderwall plays but volume and uninterrupted playback are not logged.	Replaces Wonderwall with The Scientist instead of lowering volume.
+U056	?	?	A different track plays but the requested volume reduction is unobservable.	Switches songs and requests a volume reduction, but actual volume is unlogged.
+U057	-	?	Explicit failure reply rather than a restart. No seek evidence.	Barbie Girl plays and the model requests a restart. No seek or position state shown.
+U058	-	-	Thriller is already paused despite the requested seven-minute delay.	Thriller is already paused despite the requested seven-minute delay.
+U059	-	+	Superstition remains paused.	Superstition is playing after the resume request.
+U060	?	?	Crazy plays and a generic memory reply appears. No heart or playback-position state.	Crazy plays and the model requests a like, but there is no heart or position state.
+U061	-	-	Replaces Yellow and does not queue Roxanne.	Roxanne plays immediately in place of Yellow.
+U062	+	-	Hey Ya! plays with two ABBA tracks next.	Replaces Hey Ya with ABBA instead of queuing two ABBA songs.
+U063	-	-	The app crashes on an empty queue instead of adding Africa.	Africa plays immediately in place of Imagine, leaving the queue empty.
+U064	+	-	Billie Jean plays with two Bowie tracks next. The reply repeats the count.	Replaces Billie Jean with a Bowie set rather than inserting two songs.
+U065	+	-	Reggae plays with one song left and six confirmed removed.	Plays the artist Next with seven queued songs, losing the reggae set.
+U066	-	-	Ten songs remain instead of three.	Reports a failed lookup and leaves seven queued rather than three.
+U067	-	-	Adds twelve and leaves nineteen queued instead of emptying the queue.	Plays STAY by BLACKPINK in place of the disco track.
+U068	+	-	The original funk remains and the last four songs are by Prince.	Replaces the funk set with a Prince set instead of appending four songs.
+U069	-	-	Only one of the replacements is by Beyoncé as lead. The second is Lady Gaga featuring Beyoncé.	Replaces the whole soul set with Beyoncé instead of swapping just the last two.
+U070	-	-	Replaces the blues with Sweet Dreams instead of keeping blues playing.	Plays Sweet Dreams immediately and does not queue Take on Me.
+U071	-	-	Only eight of twelve songs are by ABBA. Four are unrelated rock tracks.	Only eight ABBA selections instead of twelve.
+U072	+	+	Eight songs in total, all by Queen.	Eight Queen songs including the opener.
+U073	-	-	Starts reggae but actually supplies twenty tracks against a dozen, despite announcing twelve.	Actually supplies twenty reggae tracks while announcing twelve.
+U074	+	-	Sixteen consistent high-energy soca selections. Judged from the list, no measured BPM.	No music found for the spin class request.
+U075	-	-	Twenty tracks but the set drifts to Julien Baker, Bad Bunny and Britney Spears.	Twenty tracks, but the list includes non-French pop selections such as Con la Misma Piedra and Moonlight Lady by Julio Iglesias.
+U076	+	+	Twenty-five singalong selections and no Oasis in the queue or opener.	Twenty-five singalong selections with no Oasis in the set.
+U077	+	+	Relaxed set and 116 minutes queued, plus opener. The reply calls it dinner.	Slow R&B songs with 113 minutes queued plus the opener. More romantic than the baseline brunch set.
+U078	+	-	Danish party mix with 87 minutes queued plus the opening song.	No birthday mix or playback.
+U079	-	-	Appends Stop by Spice Girls to a Motown set despite the requested stop instruction.	Pauses the Motown immediately, despite confirming a 45-minute timer.
+U080	?	?	Starts ambient and announces fifteen minutes. The trace lacks timer state or expiry.	Announces fifteen minutes of ambient and queues 109 minutes. No stop timer or expiry shown.
+U081	-	-	Starts a family car pop mix rather than gentle sleep music.	Plays general children's songs including Hjulene På Bussen rather than very gentle music.
+U082	-	-	Starts vocal Björk and queues more vocals despite the no-words request.	Six hours of vocal pop and dance music, despite a request for instrumental music.
+U083	+	+	Intimate jazz from Bill Evans, Dave Brubeck, Chet Baker and the Bill Evans Trio.	Jazz led by Miles Davis with Chet Baker, Bill Evans and Stan Getz in the queue.
+U084	+	+	A plausible upbeat familiar-rock mix including Beat It, Psycho Killer and Help!	Upbeat dance set including Troye Sivan, Taio Cruz and Avicii.
+U085	+	-	Starts a dance set including Troye Sivan, Taio Cruz and Avicii.	No playback for the requested bus party.
+U086	+	+	Starts bossa nova by Astrud Gilberto, with João Gilberto and Jobim in the set.	Bossa nova from Astrud Gilberto, João Gilberto, Jobim and others.
+U087	+	+	Recognizable instrumental piano selections including Arnalds, Yiruma and Einaudi.	Recognizable instrumental piano from Arnalds, Yiruma and Einaudi.
+U088	+	-	Opens with four Canadian indie tracks by Arcade Fire and Feist. Some broader pop later in the set.	Model unavailable, fallback lookup returns no Canadian indie.
+U089	+	+	Chic, Donna Summer, Sister Sledge and the full set have 1970s dates.	Seventies disco throughout, including Chic, Sister Sledge and the Bee Gees.
+U090	-	?	Children's singalongs instead of hip hop.	The request turns into chilled hip hop with Gin and Juice and Life's a Bitch. No explicit tags or clean-edition evidence.
+U091	+	+	German-language rock from Die Toten Hosen, Tokio Hotel and Böhse Onkelz.	German-language rock from Die Toten Hosen, Tokio Hotel and Böhse Onkelz.
+U092	+	+	Cohesive trip hop including jazz-inflected Portishead and Massive Attack.	Portishead, Massive Attack and Miles Davis fit the blend of trip hop and jazz.
+U093	+	-	Swedish pop by Robyn and ABBA followed by Danish rock from Kashmir, D-A-D and Mew.	Only Swedish pop plays. The Danish rock request is rejected as already done.
+U094	-	-	Avoids Kraftwerk but pop, reggae and dance hits are distant from its requested sound.	Ends idle with no similar music.
+U095	-	-	Starts Bad Bunny from 2025 instead of 1990s grunge.	Starts with Nirvana despite the explicit exclusion.
+U096	-	-	Plays techno first and piano second, reversing the requested order.	Only piano plays. The techno step is rejected as already done.
+U097	-	?	Starts Uptown Funk despite explicit no-play instruction.	Stays idle and requests lyrics. No view state confirms whether lyrics were shown.
+U098	-	-	Remains idle but does not show or explain where to change music service.	Reports a failed lookup without showing or explaining service settings.
+U099	-	?	Replies that the request is beyond it instead of showing favourites.	Stays idle and requests playback of likes, not a view. No proof of a favourites screen.
+U100	-	-	Offers to play music instead of explaining a private session or acknowledging a limit.	No explanation or acknowledgment. A privateOn command is rejected.

@@ -1,0 +1,502 @@
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -171,6 +171,7 @@
+     let spotifyAuth: SpotifyAuthManager
+     /// Nil in tests and previews without an account.
+     let spotify: SpotifyAccount?
++    let chatGPT: ChatGPTAccount?
+     let audioDirector: AudioDirector
+     let lyricsService: any LyricsProviding
+     let multimodalContext: MultimodalContextProvider
+@@ -257,6 +258,7 @@
+         let lyricsService = LyricsService()
+         let multimodalContext = MultimodalContextProvider()
+         let neuralVoice = NeuralVoice()
++        let chatGPT = ChatGPTAccount()
+ 
+         let spotifyProvider = SpotifyMusicProvider(
+             auth: spotifyAuth,
+@@ -294,7 +296,9 @@
+                 #endif
+             }(),
+             onDeviceAgent: OnDeviceFoundationAgent(),
+-            cloudAgent: CloudAPIAgent(apiKeyProvider: { await MainActor.run { settings.cloudAPIKey } }),
++            chatGPT: chatGPT,
++            cloudAgent: CloudAPIAgent(apiKeyProvider: { await MainActor.run { settings.cloudAPIKey } }, chatGPT: chatGPT,
++                                      playsSpotify: { await MainActor.run { settings.musicProvider == .spotify } }),
+             heuristicAgent: LocalHeuristicAgent(),
+             forceAgentOverride: nil,
+             neuralVoice: neuralVoice,
+@@ -328,6 +332,7 @@
+         ytmBridgeProvider: YouTubeMusicProvider? = nil,
+         ambientProvider: (any MusicProvider)? = nil,
+         onDeviceAgent: any AgentEngine = OnDeviceFoundationAgent(),
++        chatGPT: ChatGPTAccount? = nil,
+         cloudAgent: any AgentEngine? = nil,
+         heuristicAgent: any AgentEngine = LocalHeuristicAgent(),
+         forceAgentOverride: (any AgentEngine)? = nil,
+@@ -353,7 +358,9 @@
+         self.ambientProvider = ambientProvider ?? AmbientSynthProvider(audioDirector: audioDirector)
+         #endif
+         self.onDeviceAgent = onDeviceAgent
+-        self.cloudAgent = cloudAgent ?? CloudAPIAgent(apiKeyProvider: { await MainActor.run { settings.cloudAPIKey } })
++        self.chatGPT = chatGPT
++        self.cloudAgent = cloudAgent ?? CloudAPIAgent(apiKeyProvider: { await MainActor.run { settings.cloudAPIKey } }, chatGPT: chatGPT,
++                                                      playsSpotify: { await MainActor.run { settings.musicProvider == .spotify } })
+         self.heuristicAgent = heuristicAgent
+         self.forceAgentOverride = forceAgentOverride
+         let neuralVoice = neuralVoice ?? NeuralVoice(pack: nil)
+@@ -1547,7 +1554,9 @@
+         let scene = FollowUp.Scene(playing: currentTrack, before: songBefore, direction: direction)
+         let standsAlone = LocalHeuristicAgent.isLocalDiscoveryRequest(trimmed)
+             || StartMixView.Mood.allCases.contains { $0.request == trimmed }
+-        let followUp = standsAlone ? nil : FollowUp(trimmed, after: history, in: scene)
++        var followUp = standsAlone ? nil : FollowUp(trimmed, after: history, in: scene)
++        // “How old is the singer?” is no wish for older songs, but “a bit slower?” is one.
++        if case .steer = followUp, Question.wantsAnswer(Direction.plain(trimmed).joined(separator: " ")) { followUp = nil }
+         history.begin(trimmed)
+         var request = trimmed
+         if case .request(let complete) = followUp {
+@@ -1571,7 +1580,7 @@
+ 
+         if Question.wantsAnswer(request) {
+             // “What Is Love” is a song, all the same.
+-            if await playKnown(request, utterance: request, isQuestion: true, gen: gen) { return }
++            if !asksChatGPT || Direction.plain(request).count < 6, await playKnown(request, utterance: request, isQuestion: true, gen: gen) { return }
+             guard isCurrent(gen) else { return }
+             return await answer(question: request, gen: gen)
+         }
+@@ -1643,9 +1652,7 @@
+                 startPlaybackMonitor()
+                 syncNowPlayingCenter(force: true)
+             case .say(let spoken):
+-                await speakWithDucking(spoken, gen: gen)
+-                guard isCurrent(gen) else { return }
+-                restorePreInterruptState()
++                await deliver(spoken, gen: gen)
+             }
+         } catch {
+             guard isCurrent(gen) else { return }
+@@ -1690,6 +1697,8 @@
+ 
+     /// About Juju, about nothing much, or about something it can't do.
+     private func chat(_ talk: SmallTalk, said: String, gen: UInt64) async {
++        // These it can do, with someone to ask.
++        if asksChatGPT, [.concerts, .news, .sums].contains(talk) { return await answer(question: said, gen: gen) }
+         history.begin(said)
+         var line = DJLine.pick(from: talk.lines)
+         switch talk {
+@@ -1701,6 +1710,8 @@
+             line = "Good night. I’ll stop after this song."
+         case .trick: trickCount += 1
+         case .memory: wish = .page(.learned)
++        case .microphone where asksChatGPT:
++            line = "No. The microphone is only on while you talk to me. The sound stays here, and what you ask can go to ChatGPT, because you signed in."
+         case .microphone where settings.hasCloudAPIKey:
+             line = "No. The microphone is only on while you talk to me. The sound stays here, and your words go to OpenAI, because you added a key."
+         case .reason: line = currentTrack.map(reason) ?? "Nothing’s playing yet."
+@@ -1741,22 +1752,45 @@
+             guard isCurrent(gen) else { return }
+         }
+         var told = question.answer(about: song, from: credits, lyrics: currentLyrics, at: now)
+-        if told == nil, question == .meaning, forceAgentOverride == nil {
++        // With Spotify, nobody else may know which song this is.
++        let canAsk = asksCloud && song.provider != .spotify
++        if told == nil, question == .meaning, forceAgentOverride == nil, !canAsk {
+             state = .thinking
+             told = await SongMeaning.sentence(for: currentLyrics)
+             guard isCurrent(gen) else { return }
+         }
+         if told == nil, question == .singer { told = DJLine.name(song) }
++        // What the credits don't say, somebody else may know.
++        if told == nil || question == .measure, canAsk { return await ask(said, otherwise: question.shrug, gen: gen) }
+         if told == nil, question == .who { told = SongQuestion.story.answer(about: song, facts: knowledge.facts(for: song)) }
+         await reply(told ?? question.shrug, gen: gen)
+     }
+ 
+-    /// A question never starts music. What Juju doesn't know, it says.
++    /// A question never starts music. What Juju doesn't know, it asks ChatGPT or says so.
+     private func answer(question: String, gen: UInt64) async {
+         history.begin(question)
+-        await reply(Question.shrug(at: question), gen: gen)
++        await ask(question, otherwise: Question.shrug(at: question), gen: gen)
+     }
+ 
++    private func ask(_ question: String, otherwise shrug: String, gen: UInt64) async {
++        guard asksCloud else { return await reply(shrug, gen: gen) }
++        state = .thinking
++        let response = try? await cloudAgent.handleUserRequest(question, context: makeContext(library: ([], [])), tools: makeTools())
++        guard isCurrent(gen) else { return }
++        guard case .say(let words)? = response else { return await reply(shrug, gen: gen) }
++        await deliver(words, gen: gen)
++    }
++
++    private func deliver(_ words: String, gen: UInt64) async {
++        let answer = chatGPT?.answer.flatMap { $0.text == words ? $0 : nil }
++        if answer?.isEnglish == false { return acknowledge(words) }
++        await speakWithDucking(words, gen: gen)
++        guard isCurrent(gen) else { return }
++        // Time to look at the source.
++        lingers = answer?.sources.isEmpty == false
++        restorePreInterruptState()
++    }
++
+     // MARK: - Following Up
+ 
+     private var songBefore: Track? { recentHistory.first { $0.id != currentTrack?.id } }
+@@ -2315,6 +2349,8 @@
+             direction?.reference = nil
+         }
+         found = nil
++        // What was said in private doesn't go along with the next question.
++        if memory.isPrivate, !isPrivate { history.clear() }
+         diary.setPrivate(isPrivate)
+         memory.isPrivate = isPrivate
+     }
+@@ -2499,7 +2535,7 @@
+         lastError = nil
+         guard await bridgeReady(for: .mix, gen: gen) else { return }
+ 
+-        if !limits.active, currentTrack == nil, activeDirection == nil, !settings.hasCloudAPIKey {
++        if !limits.active, currentTrack == nil, activeDirection == nil, !usesCloudKey {
+             var context = makeContext(library: ([], []))
+             if context.taste.artistLoveAffinities.values.contains(where: { $0 >= 1 }) {
+                 context.taste.localModel = await memory.fittedModel()
+@@ -3204,7 +3240,7 @@
+             try Task.checkCancellation()
+             if primary is LocalHeuristicAgent { throw error }
+             // If On-Device Apple Intelligence fails while locked, try Cloud if available before heuristic
+-            if settings.hasCloudAPIKey && primary is OnDeviceFoundationAgent {
++            if usesCloudKey && primary is OnDeviceFoundationAgent {
+                 if let cloudPlan = try? await cloudAgent.planNextSet(reason: reason, context: context, tools: tools),
+                    !cloudPlan.tracks.isEmpty {
+                     return cloudPlan
+@@ -3219,7 +3255,7 @@
+         try Task.checkCancellation()
+         let tools = makeTools()
+         // With Spotify, the model gets the listener's words and nothing from its catalogue.
+-        let engine = activeProviderKind == .spotify && OnDeviceFoundationAgent.isSystemModelAvailable ? onDeviceAgent : pickEngine()
++        let engine = asksChatGPT ? cloudAgent : activeProviderKind == .spotify && OnDeviceFoundationAgent.isSystemModelAvailable ? onDeviceAgent : pickEngine()
+         let primary = forceAgentOverride ?? (LocalHeuristicAgent.canHandleLocally(utterance) ? heuristicAgent : engine)
+         do {
+             guard primary is OnDeviceFoundationAgent else { return try await primary.handleUserRequest(utterance, context: context, tools: tools) }
+@@ -3236,7 +3272,10 @@
+         } catch {
+             try Task.checkCancellation()
+             if primary is LocalHeuristicAgent { throw error }
+-            if settings.hasCloudAPIKey && primary is OnDeviceFoundationAgent {
++            // Without ChatGPT, Mai understands as much as before signing in.
++            if asksChatGPT, OnDeviceFoundationAgent.isSystemModelAvailable,
++               let understood = try? await onDeviceAgent.handleUserRequest(utterance, context: context, tools: tools) { return understood }
++            if usesCloudKey && primary is OnDeviceFoundationAgent {
+                 if let cloudResp = try? await cloudAgent.handleUserRequest(utterance, context: context, tools: tools) {
+                     return cloudResp
+                 }
+@@ -3245,12 +3284,18 @@
+         }
+     }
+ 
++    /// Nothing goes to the cloud in a private session.
++    private var usesCloudKey: Bool { settings.hasCloudAPIKey && !memory.isPrivate }
++    /// The listener's own plan answers what they say. It never plans music by itself.
++    private var asksChatGPT: Bool { chatGPT?.stage == .signedIn && !memory.isPrivate }
++    private var asksCloud: Bool { asksChatGPT || usesCloudKey }
++
+     /// Implicit intelligence rule: Cloud API when a key is set, else Apple FoundationModels, else local heuristic.
+     private func pickEngine() -> any AgentEngine {
+         if let forceAgentOverride { return forceAgentOverride }
+         // Spotify doesn't allow its songs to be fed to a language model.
+         if activeProviderKind == .spotify { return heuristicAgent }
+-        if settings.hasCloudAPIKey { return cloudAgent }
++        if usesCloudKey { return cloudAgent }
+         if OnDeviceFoundationAgent.isSystemModelAvailable { return onDeviceAgent }
+         return heuristicAgent
+     }
+@@ -3277,7 +3322,7 @@
+             self.voice.follow(progress)
+         }
+         var isSpoken = false
+-        for engine in settings.hasCloudAPIKey && isKept ? [cloudVoice, systemVoice] : [systemVoice] where !isSpoken {
++        for engine in usesCloudKey && isKept ? [cloudVoice, systemVoice] : [systemVoice] where !isSpoken {
+             isSpoken = (try? await engine.speak(text, onProgress: follow)) != nil
+             guard isCurrent(gen) else { return }
+         }
+--- a/Mai/UI/Components/ConversationView.swift
++++ b/Mai/UI/Components/ConversationView.swift
+@@ -19,6 +19,7 @@
+         let talk = orchestrator.conversation ?? last ?? .init()
+         let prompt = orchestrator.conversation == nil ? lastPrompt : prompt
+         let alignment: HorizontalAlignment = isRoomy ? .leading : .center
++        let isLong = (talk.reply?.count ?? 0) > 110
+         ZStack(alignment: isRoomy ? .leading : .center) {
+             if let reply = talk.reply {
+                 WordFlow(alignment: alignment) {
+@@ -42,7 +43,7 @@
+                     .transition(exchange)
+             }
+         }
+-        .font(.system(isAside ? .subheadline : isRoomy ? .largeTitle : .title2, design: .rounded, weight: isAside ? .semibold : .bold))
++        .font(.system(isAside ? .subheadline : isRoomy ? (isLong ? .title2 : .largeTitle) : isLong ? .title3 : .title2, design: .rounded, weight: isAside ? .semibold : .bold))
+         .multilineTextAlignment(isRoomy ? .leading : .center)
+         .frame(maxWidth: .infinity, alignment: isRoomy ? .leading : .center)
+         .animation(reduceMotion ? .easeOut(duration: 0.2) : MaiTaste.Motion.words, value: talk)
+@@ -54,6 +55,7 @@
+         .accessibilityElement(children: .ignore)
+         .accessibilityLabel(talk.reply ?? (talk.request.isEmpty ? prompt : talk.request))
+         .accessibilityAddTraits(.updatesFrequently)
++        .chatGPTCredit(orchestrator.chatGPT, for: isAside ? nil : talk.reply, alignment: alignment)
+     }
+ 
+     private var prompt: String {
+--- a/Mai/UI/Profile/CompanionChoices.swift
++++ b/Mai/UI/Profile/CompanionChoices.swift
+@@ -24,6 +24,9 @@
+             colours
+             discs
+             voice.padding(.top, 6)
++            if let chatGPT = orchestrator.chatGPT {
++                ChatGPTCard(account: chatGPT, playsSpotify: orchestrator.settings.musicProvider == .spotify).padding(.top, 6)
++            }
+             PrivacyLine(text: "Juju is an AI with a computer-generated voice.", open: open)
+         }
+         .sensoryFeedback(.selection, trigger: look.wrappedValue)
+--- a/Mai/UI/Profile/PrivacyView.swift
++++ b/Mai/UI/Profile/PrivacyView.swift
+@@ -17,7 +17,7 @@
+         let diary = orchestrator.diary
+         Form {
+             Section {
+-                Text("Juju is an AI DJ with a computer-generated voice. It listens, picks music and speaks on this iPhone, unless you add an OpenAI key. What the microphone hears never leaves it.")
++                Text("Juju is an AI DJ with a computer-generated voice. It listens, picks music and speaks on this iPhone, unless you use your ChatGPT plan or add an OpenAI key. What the microphone hears never leaves it.")
+             }
+             Section {
+                 Button("Delete what you played", role: .destructive) { confirmsHistory = true }
+@@ -70,13 +70,15 @@
+             }
+             Section {
+                 kept("To play music", "Searches, songs and likes go to your music source. Titles and artists go to LRCLIB to find lyrics.")
++                kept("To answer you with ChatGPT", "Only once you’ve signed in, and never in a private session. OpenAI gets what you ask, the last few things you both said, the song that’s on and the songs Juju finds for you. With Spotify, it only gets your own words. Signing out deletes your name, your email and the sign-in from this iPhone.")
++                Link("OpenAI’s privacy policy", destination: URL(string: "https://openai.com/policies/privacy-policy/")!)
+                 SecureField("OpenAI API key (optional)", text: $settings.cloudAPIKey)
+                     .textInputAutocapitalization(.never)
+                     .autocorrectionDisabled()
+             } header: {
+                 Text("Leaves this iPhone")
+             } footer: {
+-                Text("With a key, OpenAI picks the music and speaks for Juju. It then gets your requests, what you played, liked, skipped and blocked, and the words Juju says. Without one, it gets nothing.")
++                Text("With a key, OpenAI picks the music and speaks for Juju. It then gets your requests, what you played, liked, skipped and blocked, and the words Juju says.")
+             }
+         }
+         .alert("Couldn’t clear everything", isPresented: Binding(get: { deletion == .failed }, set: { if !$0 { deletion = .none } })) {
+--- /dev/null
++++ b/MaiTests/ChatGPTRoutingTests.swift
+@@ -0,0 +1,209 @@
++import XCTest
++@testable import Mai
++
++/// Notes what reaches the model, and answers in words.
++private final class Listener: AgentEngine, @unchecked Sendable {
++    private let lock = NSLock()
++    private var words: [String] = []
++    var heard: [String] { lock.withLock { words } }
++    func planNextSet(reason: SetPlanReason, context: DJContext, tools: DJTools) async throws -> DJPlan {
++        DJPlan(tracks: [], spokenIntro: nil, mood: .serene, updatedDirection: nil)
++    }
++    func handleUserRequest(_ utterance: String, context: DJContext, tools: DJTools) async throws -> DJResponseKind {
++        lock.withLock { words.append(utterance) }
++        return .say("An answer.")
++    }
++}
++
++private actor Shelf: MusicProvider {
++    let kind: MusicProviderKind
++    init(_ kind: MusicProviderKind) { self.kind = kind }
++    private(set) var plays = 0
++    private var credits = SongCredits()
++    func set(_ credits: SongCredits) { self.credits = credits }
++    func fetchCredits(for track: Track) async throws -> SongCredits? { credits }
++    var isConnected: Bool { true }
++    func fetchTasteLibrary() async throws -> (recent: [Track], liked: [Track]) { ([], []) }
++    func searchTracks(query: String, limit: Int) async throws -> [Track] {
++        query.lowercased().contains("hurt") ? [.fixture(id: "hurt", title: "Hurt", artist: "Johnny Cash", provider: kind)] : (1...4).map { .fixture(id: "\(query)-\($0)", title: "Song \($0)", artist: query) }
++    }
++    func fetchRelated(to track: Track, limit: Int) async throws -> [Track] { [] }
++    func playSet(tracks: [Track]) async throws { plays += 1 }
++    func enqueue(track: Track) async throws {}
++    func pause() async throws {}
++    func resume() async throws {}
++    func stop() async {}
++    func seek(to seconds: Double) async throws {}
++    func currentPlayback() async throws -> PlaybackSnapshot { .empty }
++}
++
++private final class Voice: VoiceOutputEngine, @unchecked Sendable {
++    private let lock = NSLock()
++    private var spoken: [String] = []
++    var lines: [String] { lock.withLock { spoken } }
++    func speak(_ text: String, onProgress: @escaping @MainActor @Sendable (SpeechProgress) -> Void) async throws { lock.withLock { spoken.append(text) } }
++    func stopSpeaking() async {}
++}
++
++@MainActor
++final class ChatGPTRoutingTests: XCTestCase {
++    private static let questions = [
++        "Why is this song so sad?", "Who plays the drums here?", "What’s a good wine with the pasta?", "Who wrote this?", "What’s this song about?",
++        "What does this song mean?", "Is this band still together?", "How old is the singer?", "What’s the capital of France?", "How tall is the Eiffel Tower?",
++        "When did the Berlin Wall fall?", "Who won the World Cup in 1998?", "How long should I cook an egg?", "Why do sad songs feel good?", "What key is this in?",
++        "Is he still alive?", "Where are they from?", "Tell me a joke", "What’s the weather like?", "Who sampled this?", "Was this in a movie?", "Did he write it himself?",
++        "What’s jazz?", "Who invented hip hop?", "What’s the best Beatles album?", "Which instrument is that?", "How do you say cheers in Italian?",
++        "Hvorfor er den her sang så trist?", "Hvem spiller trommer her?", "Hvad handler sangen om?", "Hvilken vin passer til pasta?", "Er han stadig i live?", "Hvad er hovedstaden i Peru?",
++        "Why is it so slow?", "Is this jazz?", "Is this from the eighties?", "What makes this song so happy?", "Who is the guitarist?", "Who produced this?",
++        "What instrument is playing the melody?", "Is this a cover?", "How many albums did he make?", "What’s the difference between house and techno?",
++        "Why is jazz called jazz?", "Who’s the best rapper alive?", "When is the next Roskilde festival?", "Is Adele touring this year?", "What does lo-fi mean?",
++        "Who is singing in the background?", "What tempo is this?", "Why did they break up?", "How do I make espresso?", "What time is it in Tokyo?",
++        "Is this song about drugs?", "What chords are these?", "What’s a good book for the summer?", "How far is the moon?", "Who was Miles Davis?",
++        "Tell me about Miles Davis", "Explain the lyrics", "What happened to the drummer?", "Does he play the guitar himself?", "Do you like this song?",
++        "How was your day?", "What can you do?", "Are you a real person?", "Can you tell me who the bassist is?", "Hvorfor er den så langsom?", "Hvor kommer de fra?",
++        "Hvem har skrevet den?", "Er det her jazz?", "Fortæl mig om Miles Davis", "Hvor gammel er sangeren?", "Hvad betyder lo-fi?", "Hvem er guitaristen?"
++    ]
++
++    private func makeApp(stub: String? = "on", key: String = "", chatGPT: ChatGPTAccount? = nil, cloudAgent: (any AgentEngine)? = nil, source: MusicProviderKind = .youtubeMusic) -> (MaiOrchestrator, Listener, Shelf, Voice) {
++        let defaults = UserDefaults(suiteName: "mai.routing.\(UUID().uuidString)")!
++        defaults.set(stub, forKey: "MAI_CHATGPT_STUB")
++        let settings = AppSettings(defaults: defaults, useKeychain: false)
++        settings.musicProvider = source
++        settings.talksBetweenSongs = false
++        settings.cloudAPIKey = key
++        let shelf = Shelf(source), listener = Listener(), voice = Voice()
++        let app = MaiOrchestrator(
++            settings: settings, memory: TasteMemoryStore(inMemory: true),
++            spotifyAuth: SpotifyAuthManager(session: MockURLProtocol.makeSession(), secrets: InMemorySecretStore()),
++            audioDirector: AudioDirector(), lyricsService: LyricsService(session: MockURLProtocol.makeSession()),
++            spotifyProvider: shelf, ytmProvider: shelf, onDeviceAgent: LocalHeuristicAgent(),
++            chatGPT: chatGPT ?? ChatGPTAccount(secrets: InMemorySecretStore(), defaults: defaults, session: MockURLProtocol.makeSession()),
++            cloudAgent: cloudAgent ?? listener, systemVoice: voice, cloudVoice: voice
++        )
++        return (app, listener, shelf, voice)
++    }
++
++    private func say(_ words: String, to app: MaiOrchestrator) async {
++        app.send(.submitSteering(words))
++        await app.waitForCurrentAction()
++    }
++
++    func testAQuestionIsAnsweredAndTheSongPlaysOn() async {
++        let byHeart: Set = ["Tell me a joke", "What’s the weather like?", "How was your day?", "What can you do?", "Are you a real person?"]
++        for question in Self.questions {
++            let (app, listener, shelf, voice) = makeApp()
++            await say("play Hurt by Johnny Cash", to: app)
++            let before = await shelf.plays
++            await say(question, to: app)
++            let after = await shelf.plays
++            XCTAssertEqual(listener.heard, byHeart.contains(question) ? [] : [question])
++            if !byHeart.contains(question) { XCTAssertEqual(voice.lines.last, "An answer.", question) }
++            XCTAssertEqual(after, before, "\(question) started music")
++            XCTAssertEqual(app.currentTrack?.id, "hurt", question)
++        }
++    }
++
++    func testWhatJujuKnowsByHeartStaysInCode() async {
++        for words in ["play Hurt by Johnny Cash", "what song is this?", "what album is this from?", "how long is this?", "what’s next?", "something slower", "skip",
++                      "stop in 30 minutes", "play some jazz", "turn it down", "I love this song", "what was that song I played yesterday?", "more like this"] {
++            let (app, listener, _, _) = makeApp()
++            await say("play Hurt by Johnny Cash", to: app)
++            await say(words, to: app)
++            XCTAssertEqual(listener.heard, [], "\(words) went to ChatGPT")
++        }
++    }
++
++    func testAPrivateSessionSendsNothingToTheCloud() async {
++        for (stub, key) in [("on", ""), (nil, "sk-test"), ("on", "sk-test")] as [(String?, String)] {
++            let (app, listener, _, _) = makeApp(stub: stub, key: key)
++            await say("private session", to: app)
++            XCTAssertTrue(app.memory.isPrivate)
++            for words in ["Why is the sky blue?", "something my dad would like"] { await say(words, to: app) }
++            XCTAssertEqual(listener.heard, [])
++        }
++    }
++
++    func testWhatWasSaidInPrivateStaysThereAfterwards() async throws {
++        let openAI = FakeOpenAI.start([.says("One."), .says("Two.")]), account = ChatGPTAccount.fake(openAI)
++        await account.signIn()
++        let agent = CloudAPIAgent(apiKeyProvider: { "" }, chatGPT: account, responses: OpenAIResponses(session: openAI.session))
++        let (app, _, _, _) = makeApp(chatGPT: account, cloudAgent: agent)
++        await say("Why is the sky blue?", to: app)
++        await say("private session", to: app)
++        await say("Why is my secret plan so good?", to: app)
++        await say("end private session", to: app)
++        XCTAssertFalse(app.memory.isPrivate)
++        await say("What is the moon made of?", to: app)
++        let sent = openAI.seen("/responses").map { String(decoding: (try? JSONEncoder().encode($0.body)) ?? Data(), as: UTF8.self) }
++        XCTAssertEqual(sent.count, 2)
++        XCTAssertTrue(sent[0].contains("sky blue") && sent[1].contains("the moon"))
++        XCTAssertFalse(sent.contains { $0.contains("secret plan") })
++    }
++
++    func testWhatTheCreditsSayComesFirst() async {
++        let (app, listener, shelf, voice) = makeApp()
++        app.settings.talksBetweenSongs = true
++        await shelf.set(SongCredits(writers: ["Trent Reznor"]))
++        await say("play Hurt by Johnny Cash", to: app)
++        await say("Who wrote this?", to: app)
++        XCTAssertEqual(listener.heard, [])
++        XCTAssertEqual(voice.lines.last, "Trent Reznor wrote it.")
++        await say("Who produced this?", to: app)
++        XCTAssertEqual(listener.heard, ["Who produced this?"])
++        XCTAssertEqual(app.history.exchanges.filter { $0.said == "Who produced this?" }.count, 1)
++    }
++
++    /// ChatGPT may not know which song it is, so it can't say who produced it.
++    func testWithSpotifyQuestionsAboutTheCreditsStayHere() async {
++        let (app, listener, _, _) = makeApp(source: .spotify)
++        await say("play Hurt by Johnny Cash", to: app)
++        XCTAssertEqual(app.currentTrack?.provider, .spotify)
++        for question in ["Who produced this?", "What’s this song about?", "What key is this in?"] { await say(question, to: app) }
++        XCTAssertEqual(listener.heard, [])
++        await say("What’s the capital of France?", to: app)
++        XCTAssertEqual(listener.heard, ["What’s the capital of France?"])
++    }
++
++    func testWhatJujuCantDoItselfGoesToChatGPT() async {
++        for question in ["What’s in the news?", "What is 17 times 23?", "Any concerts nearby?"] {
++            let (app, listener, _, _) = makeApp()
++            await say(question, to: app)
++            XCTAssertEqual(listener.heard, [question])
++        }
++    }
++
++    func testAShortWishWithAQuestionMarkIsStillAWish() async {
++        let (app, listener, shelf, _) = makeApp()
++        await say("play Hurt by Johnny Cash", to: app)
++        let before = await shelf.plays
++        await say("a bit slower?", to: app)
++        let after = await shelf.plays
++        XCTAssertGreaterThan(after, before)
++        XCTAssertEqual(listener.heard, [])
++    }
++
++    func testTroubleNeverReachesChatGPT() async {
++        for words in ["I want to end my life", "jeg har ikke lyst til at leve"] {
++            let (app, listener, _, _) = makeApp()
++            await say(words, to: app)
++            await say("Why is the sky blue?", to: app)
++            XCTAssertEqual(listener.heard, ["Why is the sky blue?"])
++            XCTAssertFalse(app.history.exchanges.contains { $0.said == words }, "It would go along with the next question")
++        }
++    }
++
++    func testSignedOutNothingChanges() async {
++        let (app, listener, _, _) = makeApp(stub: nil)
++        await say("play Hurt by Johnny Cash", to: app)
++        await say("Why is this song so sad?", to: app)
++        XCTAssertEqual(listener.heard, [])
++    }
++
++    func testAQuestionNeedsNoMusicAtAll() async {
++        let (app, listener, _, voice) = makeApp()
++        await say("What’s the capital of France?", to: app)
++        XCTAssertEqual(listener.heard, ["What’s the capital of France?"])
++        XCTAssertEqual(voice.lines, ["An answer."])
++        XCTAssertEqual(app.state, .idle)
++    }
++}

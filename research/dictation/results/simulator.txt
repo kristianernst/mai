@@ -1,0 +1,19 @@
+Test Case '-[MaiTests.ConversationTests testCompleteCommandsEndQuickly]' passed (0.003 seconds).
+Test Case '-[MaiTests.ConversationTests testHoldingEndsOnlyOnReleaseAndSilenceIsAnswered]' passed (0.368 seconds).
+Test Case '-[MaiTests.ConversationTests testMicrophoneFormatsAreConvertedForTheSpeechModel]' passed (0.089 seconds).
+Test Case '-[MaiTests.ConversationTests testMisheardNamesFindTheSongButOtherRecordingsDoNot]' passed (0.009 seconds).
+Test Case '-[MaiTests.ConversationTests testMissingMicrophoneExplainsItselfAndOffersTheKeyboard]' passed (0.237 seconds).
+Test Case '-[MaiTests.ConversationTests testPauseMidSentenceKeepsListeningAndAFinishedSentenceEnds]' passed (0.001 seconds).
+Test Case '-[MaiTests.ConversationTests testPermissionAlertDoesNotEndTheRequestButLeavingDoes]' passed (0.125 seconds).
+Test Case '-[MaiTests.ConversationTests testRecognizerIsHintedWithTheListenersMusic]' passed (0.052 seconds).
+Test Case '-[MaiTests.ConversationTests testTurnEndsOverSteadyMusicAndGivesUpOnSilence]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testAlternativeMustAgreeOnTheRequestAndBeUnambiguous]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testArtistAndSongSpellingOnlyWithinTheRequest]' passed (0.005 seconds).
+Test Case '-[MaiTests.SpokenNameTests testClosingBeforeTheFirstBufferDoesNotWaitForResults]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testHintsGiveTitlesSpaceAndExcludeSpotify]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testLanguageEvidenceAndSingleLanguageFallbacks]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testNoISaidCanRejectTheLastCorrection]' passed (0.001 seconds).
+Test Case '-[MaiTests.SpokenNameTests testNoNameInsertionEvenWhenAnAlternativeContainsAFavourite]' passed (0.001 seconds).
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.895 (0.915) seconds
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.895 (0.916) seconds
+** TEST EXECUTE SUCCEEDED **

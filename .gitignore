@@ -18,3 +18,10 @@ bridge/.env
 bridge/.bridge.log
 bridge/.tunnel.log
 bridge/.tunnel.pids
+
+# Mai's voice model (134 MB). Run scripts/fetch-voice.sh to download it.
+Mai/Resources/PhononVoice/*
+!Mai/Resources/PhononVoice/NOTICE.md
+
+# What a screen recording leaves behind.
+*.gesture-telemetry.json

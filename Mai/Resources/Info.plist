@@ -2,10 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.mai.agent.dream</string>
+	</array>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Mai</string>
+	<string>Juju</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +19,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>Juju</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -31,28 +37,81 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Mai connects to your local YouTube Music bridge over your network.</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Ju Ju</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>joo joo</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Mai</string>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Juju plays songs from your Apple Music. What you played lately and your favourite songs help it choose. That stays on this iPhone.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Juju watches how you move while you dance together. Pictures stay on this iPhone and are forgotten right away, unless you make a video.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mai listens when you speak to steer your music.</string>
+	<string>Juju listens while you talk to it and turns your words into text on this iPhone. When you make a video of your dance, the sound in the room goes into it. None of it is sent anywhere.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Mai optionally uses on-device motion activity (walking, running, or stationary) to match music pace to your moment.</string>
+	<string>Juju optionally uses on-device motion activity (walking, running, or stationary) to match music pace to your moment.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Juju can save a video of your dance when you choose to.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Mai uses on-device speech recognition to understand your music requests.</string>
+	<string>Juju turns your music requests into text on this iPhone.</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>play.fill</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Play my mix</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.mai.agent.play</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>waveform</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Talk to Juju</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.mai.agent.talk</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>figure.dance</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Dance with me</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.mai.agent.dance</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>app.badge.checkmark</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Change icon</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.mai.agent.icon</string>
+		</dict>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>processing</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 </dict>
 </plist>

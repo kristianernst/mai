@@ -1,0 +1,26 @@
+counts 408 names 192 controls 216
+work/hidden-base.tsv found 79
+all 71/192  clean 38/96  room 19/48  music 8/24  chatter 6/24  en 63/128  da 8/64  artist 43/128  song 28/64  
+controls exact 98 lost []
+setup 24 0.0075 0.0097
+first 22 0.8237 0.8286
+final 24 0.2057 0.2748
+introduced target on control []
+work/hidden-candidate.tsv found 90
+all 77/192  clean 43/96  room 20/48  music 7/24  chatter 7/24  en 62/128  da 15/64  artist 50/128  song 27/64  
+controls exact 141 lost []
+setup 24 0.0117 0.0153
+first 22 0.82475 1.0641
+final 24 0.237 0.3158
+introduced target on control []
+baseline then candidate, peak resident bytes per process from /usr/bin/time -l
+work/base.time:            21315584  maximum resident set size
+work/base.time:            21364736  maximum resident set size
+work/base.time:            20660224  maximum resident set size
+work/base.time:            21544960  maximum resident set size
+work/base.time:            21577728  maximum resident set size
+work/candidate.time:            25706496  maximum resident set size
+work/candidate.time:            25526272  maximum resident set size
+work/candidate.time:            25427968  maximum resident set size
+work/candidate.time:            25034752  maximum resident set size
+work/candidate.time:            26001408  maximum resident set size

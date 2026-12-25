@@ -1,0 +1,187 @@
+import Foundation
+import Synchronization
+
+@main
+struct Survey {
+    struct Result: Decodable { let query: String; let tracks: [YTMTrackDTO] }
+    static let missing = Mutex(Set<String>())
+    static let events = Mutex([String]())
+    static let listeners = [
+        ["Muddy Waters","B.B. King","Etta James","Stevie Ray Vaughan","John Lee Hooker","Howlin' Wolf"],
+        ["AC/DC","Led Zeppelin","Black Sabbath","Guns N' Roses","Queen","Metallica"],
+        ["Taylor Swift","Dua Lipa","Madonna","ABBA","Ariana Grande","Billie Eilish"],
+        ["Jinsang","idealism","Nujabes","J Dilla","Saib.","Tycho"]
+    ]
+    static func main() async throws {
+        let options = Set(CommandLine.arguments.dropFirst())
+        let live = options.contains("live")
+        let delayed = options.contains("delayed")
+        let config = URLSessionConfiguration.ephemeral
+        config.httpMaximumConnectionsPerHost = 4
+        config.timeoutIntervalForRequest = 8
+        let session = URLSession(configuration: config)
+        var index: [String: [YTMTrackDTO]] = [:]
+        if !live {
+            for file in try FileManager.default.contentsOfDirectory(atPath: ".lab/frozen") where file.hasSuffix(".json") {
+                let r = try JSONDecoder().decode(Result.self, from: Data(contentsOf: URL(fileURLWithPath: ".lab/frozen/"+file)))
+                index[r.query] = r.tracks
+            }
+        } else {
+            let (health, _) = try await session.data(from: URL(string:"http://127.0.0.1:18766/health")!)
+            guard (try JSONSerialization.jsonObject(with: health) as? [String:Any])?["authenticated"] as? Bool == false else { fatalError("Guest required") }
+        }
+        let frozen = index
+        @Sendable func search(_ key: String, _ q: String, _ limit: Int, _ ear: CatalogueEar) async throws -> [Track] {
+            let topic = q.hasPrefix("#")
+            let query = topic ? String(q.dropFirst()) : q
+            let rows: [YTMTrackDTO]
+            if live {
+                var url = URLComponents(string: "http://127.0.0.1:18766/" + (topic ? "topic" : "search"))!
+                url.queryItems = [URLQueryItem(name:"q",value:query),URLQueryItem(name:"limit",value:String(limit))]
+                let started = Date()
+                var status = "failure", size = 0
+                defer { events.withLock { $0.append([key,q,status,String(size),String(Int(1000 * Date().timeIntervalSince(started)))].joined(separator:"\t")) } }
+                do {
+                    let (data, response) = try await session.data(from: url.url!)
+                    status = String((response as? HTTPURLResponse)?.statusCode ?? 0)
+                    rows = try JSONDecoder().decode(YTMTrackListResponse.self, from:data).tracks
+                    size = rows.count
+                } catch { if Task.isCancelled { status = "cancelled" }; throw error }
+            } else if let saved = frozen[q] {
+                if delayed {
+                    let wait = q.hasPrefix("mai:playlist:") ? 3200 : 490
+                    try await Task.sleep(for:.milliseconds(wait))
+                }
+                rows = saved
+            } else {
+                missing.withLock { _ = $0.insert(q) }
+                return []
+            }
+            if q.hasPrefix("mai:playlist:") {
+                let hits = StyleBook.find(in: String(q.dropFirst("mai:playlist:".count)).components(separatedBy: " "))
+                if hits.count == 1 {
+                    var votes = [String:Int]()
+                    for row in rows.prefix(limit) { votes[row.id] = row.exactListCount }
+                    ear.observe(votes, for:hits[0].style)
+                }
+            }
+            return rows.prefix(limit).map { $0.toTrack() }
+        }
+        let panel = try String(contentsOfFile: ".lab/" + (live || delayed ? "live" : "panel"), encoding:.utf8)
+        for raw in panel.split(separator:"\n") {
+            let parts = raw.components(separatedBy:"\t")
+            let key = parts[0], prior = parts[1], text = parts[2], list = key.first == "L" || key.first == "P"
+            let years = list ? Years(text) : nil, occasion = list ? Occasion(text) : nil
+            let basic = Direction.understand(text)
+            let previous = Direction.understand(prior).map(Direction.init)
+            let dir = basic.map { turn in previous?.following(turn) ?? Direction(turn) } ?? previous
+            let shelf = dir.flatMap { MoodShelf($0) }
+            let queries = years?.lists.map(\.name) ?? occasion?.lists ?? (dir?.lists.isEmpty == false ? dir!.lists : (parts.count >= 4 ? [parts[3]] : []))
+            if options.contains("seeds") {
+                let request = [key,dir?.text ?? "-",shelf?.query ?? "-",queries.joined(separator:"|"),shelf?.seeds.prefix(12).joined(separator:"|") ?? ""]
+                print(request.joined(separator:"\t"));continue
+            }
+            if !list && shelf == nil { print(key+"\t-"); continue }
+            for profile in 0..<((live || delayed) ? 1 : (options.contains("single") ? 1 : 4)) {
+                let account = live || delayed ? (Int(key.dropFirst())! % 4) : profile
+                let liked = listeners[account].map { $0.lowercased() }
+                let ear = CatalogueEar()
+                let shop = RecordShop(ear:ear)
+                let tools = DJTools(searchCatalog: { try await search(key,$0,$1,ear) }, fetchRelated:{ _,_ in [] },
+                                    searchPlaylists:{ try await search(key,"mai:playlist:"+$0,$1,ear) },saveTasteNote:{ _,_ in })
+                var taste = TasteSnapshot(recentTracks: [], likedTracks: [], preferenceNotes: [], bannedArtists: [],
+                                          recentlySkipped: [], recentlyLoved: [], recentlyCompleted: [])
+                let love = Dictionary(uniqueKeysWithValues: liked.map { ($0,1.3) })
+                taste.artistLoveAffinities = love
+                var context = DJContext(currentTrack:nil,recentQueueHistory:[],taste:taste,currentVibe:.sereneSky,
+                                        activeDirection:dir?.text,timeOfDayLabel:"evening")
+                context.knowledge = shop
+                context.direction = dir
+                var songs = [Track](), empties = 0, times = [Int]()
+                if list {
+                    var lists = [[Track]]()
+                    for (n,q) in queries.enumerated() {
+                        #if EARLIER
+                        let found = (try? await search(key,"#"+q,40,ear)) ?? []
+                        #else
+                        let names = years == nil ? Topic(list:q).searches(for:occasion, general:true) : Topic.yearQueries(q,listCount:queries.count)
+                        var replies = [[Track]]()
+                        for name in names {
+                            let hits = (try? await search(key,"#"+name,60,ear)) ?? []
+                            var seen = Set<String>()
+                            replies.append(hits.filter { seen.insert($0.normalizedDedupKey).inserted })
+                        }
+                        var found = Topic.interleave(replies)
+                        if let artist = Topic.calmArtist(for:names) {
+                            let cuts = (try? await search(key,artist,6,ear)) ?? []
+                            found += Topic.quiet(cuts,by:artist)
+                        }
+                        #endif
+                        let local = years != nil || q.range(of: #"\b(?:dansk\w*|børn\w*|jule?\w*|nytår\w*|fest|fredagsbar|music from|from)\b"#,options:.regularExpression) == nil
+                        let fitting = local ? Crowd.near(found, region:"DK",loving:liked,isAboutAnything:true) : found
+                        if let years {
+                            let span = years.lists[n].span
+                            lists.append(fitting.filter { !$0.artist.contains(String(span.lowerBound)) && years.fits(shop.facts(for:$0)?.year ?? $0.releaseYear,on:span) })
+                        } else {
+                            let festive = text.lowercased().contains("christmas")
+                            #if EARLIER
+                            var count = [String:Int]()
+                            let known = fitting.filter { song in
+                                guard local, NamedMusic.isWellKnown(song) || Crate.entry(for:song.leadArtist) != nil else { return false }
+                                count[song.leadArtist, default:0] += 1
+                                return count[song.leadArtist, default:0] <= 2
+                            }
+                            let head = known.count >= 8 ? Topic.arrange(known,loving:love,isFestive:festive) : []
+                            let taken = Set(head.map(\.normalizedDedupKey))
+                            songs = head + Topic.arrange(fitting.filter { !taken.contains($0.normalizedDedupKey) },loving:love,isFestive:festive)
+                            #else
+                            songs = Topic.arrange(fitting,loving:love,isFestive:festive,familiarOnly:occasion?.label=="songs everyone knows",preferKnown:local)
+                            #endif
+                            if songs.count >= 8 { break }
+                            #if !EARLIER
+                            if !songs.isEmpty && (festive || occasion?.label=="songs everyone knows") { break }
+                            #endif
+                            songs = []
+                        }
+                    }
+                    if years != nil {
+                        var mixed = [Track]()
+                        for index in 0..<(lists.map(\.count).max() ?? 0) { mixed += lists.compactMap { index < $0.count ? $0[index] : nil } }
+                        songs = Topic.arrange(mixed,loving:love)
+                    }
+                } else if var shelf {
+                    if let previous, let setup = MoodShelf(previous) {
+                        context.direction = previous
+                        let first = await setup.plan(in:context,tools:tools,reason:.autonomous,line:"",queue:false)
+                        guard first.tracks.count >= 2 else { print([key,String(account),"setup failed","",""].joined(separator:"\t"));continue }
+                        let prior = Array(first.tracks.prefix(2))
+                        context.currentTrack = prior[1]
+                        context.recentQueueHistory = Array(prior.reversed())
+                        for t in prior { context.taste.recentPlayedRecordingDates[t.normalizedDedupKey] = Date() }
+                        var resolved = previous.correcting(text, song:prior[1]) ?? dir!
+                        if text.contains("like the first") { resolved.reference = shop.facts(for:prior[0]) }
+                        context.direction = resolved
+                        context.activeDirection = resolved.text
+                        shelf = MoodShelf(resolved) ?? shelf
+                    }
+                    for call in 0..<24 {
+                        let start = Date()
+                        let plan = await shelf.plan(in:context,tools:tools,reason:call == 0 ? .autonomous : .refill,line:"",queue:false)
+                        times.append(Int(1000 * Date().timeIntervalSince(start)))
+                        if plan.tracks.isEmpty { empties += 1 } else { empties = 0 }
+                        songs += plan.tracks.prefix(30 - songs.count)
+                        if live || delayed || options.contains("opening") || songs.count >= 30 || empties == (options.contains("two") ? 2 : 5) { break }
+                        context.recentQueueHistory = Array((plan.tracks.reversed() + context.recentQueueHistory).prefix(30))
+                        context.currentTrack = songs.last
+                        for t in songs { context.taste.recentPlayedRecordingDates[t.normalizedDedupKey] = Date() }
+                    }
+                }
+                let fields=[key,String(account),times.map(String.init).joined(separator:","),songs.prefix(30).map(\.id).joined(separator:","),songs.first?.summaryLine ?? ""]
+                print(fields.joined(separator:"\t"))
+            }
+        }
+        if live {try? await Task.sleep(for:.seconds(4))}
+        try events.withLock { $0.joined(separator:"\n") }.write(toFile:".lab/events",atomically:true,encoding:.utf8)
+        try missing.withLock { $0.sorted().joined(separator:"\n") }.write(toFile:".lab/missing",atomically:true,encoding:.utf8)
+    }
+}

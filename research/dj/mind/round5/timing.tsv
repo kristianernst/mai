@@ -1,0 +1,193 @@
+build	round	key	milliseconds	songs	calls	http_errors	cancelled	slowest_query	slowest_ms
+original	1	O001	17	8	6	0	0	mai:playlist:hard rock classics	4
+original	1	O003	10	8	5	0	0	Thelonious Monk	2
+original	1	O005	12	8	6	0	0	mai:playlist:thrash metal classics	3
+original	1	O007	10	8	6	0	0	jinsang	3
+original	1	O008	1819	8	6	0	0	mai:playlist:melodic techno classics	1376
+original	1	O012	8	8	5	0	0	The Revolutionaries	2
+original	1	O021	6	8	5	0	0	tomppabeats	2
+original	1	O022	445	8	6	0	0	Nujabes	437
+original	1	O023	351	8	6	0	0	Eevee	342
+original	1	O025	7	8	5	0	0	Kupla	3
+original	1	O036	12	8	5	0	0	Stan Getz	3
+original	1	O043	11	8	6	0	1	Helios	11
+original	1	O045	2586	6	11	0	0	mai:playlist:90s boom bap	1787
+original	1	O050	478	8	7	0	0	mai:playlist:90s eurodance classics	1718
+original	1	O054	376	8	7	0	2	Outlandish	375
+original	1	O060	52	8	7	0	0	Myra Granberg	6
+original	1	O061	5	8	2	0	0	mai:playlist:metal without screaming	2
+original	1	O067	11	8	6	0	0	mai:playlist:instrumental techno	4
+original	1	F001	15	8	8	0	0	Ralph Stanley	3
+original	1	F004	10	8	5	0	0	Sonata Arctica	3
+original	1	F006	9	8	5	0	0	Balzac	4
+original	1	F009	19	8	8	0	0	Play House	4
+original	1	F012	9	8	5	0	0	Cigarettes After Sex	4
+original	1	F015	9	8	5	0	0	Alice in Chains	4
+original	2	O001	14	8	6	0	0	mai:playlist:hard rock classics	4
+original	2	O003	7	8	5	0	0	Charlie Parker	3
+original	2	O005	8	8	6	0	0	mai:playlist:thrash metal classics	3
+original	2	O007	7	8	6	0	0	tomppabeats	2
+original	2	O008	11	8	6	0	0	ZAC	2
+original	2	O012	7	8	5	0	0	The Revolutionaries	3
+original	2	O021	5	8	5	0	0	tomppabeats	2
+original	2	O022	16	8	6	0	0	mai:playlist:lofi instrumental	3
+original	2	O023	14	8	6	0	0	Idealism	4
+original	2	O025	6	8	5	0	0	tomppabeats	2
+original	2	O036	10	8	5	0	0	Bill Evans	2
+original	2	O043	11	8	6	0	0	Helios	3
+original	2	O045	1842	6	11	0	0	mai:playlist:90s boom bap	1826
+original	2	O050	12	8	7	0	0	mai:playlist:90s eurodance classics	1451
+original	2	O054	74	8	10	0	3	Niarn	38
+original	2	O060	45	8	7	0	0	mai:playlist:pop på svenska	6
+original	2	O061	4	8	2	0	0	mai:playlist:metal no screaming	2
+original	2	O067	17	8	6	0	0	mai:playlist:instrumental techno	3
+original	2	F001	13	8	8	0	0	Earl Scruggs	3
+original	2	F004	9	8	5	0	0	Powerwolf	3
+original	2	F006	7	8	5	0	0	The Damned	2
+original	2	F009	15	8	8	0	0	Shimza	2
+original	2	F012	7	8	5	0	0	Alvvays	3
+original	2	F015	7	8	5	0	0	System of a Down	2
+original	3	O001	1079	8	6	0	0	mai:playlist:hard rock classics	1241
+original	3	O003	761	8	5	0	0	Thelonious Monk	752
+original	3	O005	740	8	6	0	0	mai:playlist:thrash metal classics	1858
+original	3	O007	1301	8	6	0	1	Eevee	1301
+original	3	O008	2170	8	6	0	0	mai:playlist:melodic techno classics	1438
+original	3	O012	790	8	5	0	0	Scientist	785
+original	3	O021	487	8	5	0	0	Kupla	482
+original	3	O022	749	8	6	0	0	mai:playlist:lofi instrumental	2860
+original	3	O023	436	8	6	0	0	mai:playlist:lofi study beats instrumental	1991
+original	3	O025	11	8	5	0	0	jinsang	7
+original	3	O036	1116	8	5	0	0	Chet Baker	1107
+original	3	O043	1003	8	6	0	0	mai:playlist:chill ambient	1949
+original	3	O045	3337	6	11	0	0	mai:playlist:90s boom bap classics	2538
+original	3	O050	904	8	7	0	0	mai:playlist:90s eurodance classics	1949
+original	3	O054	1970	8	10	0	0	mai:playlist:hip hop på dansk	1943
+original	3	O060	897	8	7	0	0	mai:playlist:pop på svenska	1714
+original	3	O061	1799	8	2	0	0	mai:playlist:metal without screaming	1794
+original	3	O067	902	8	6	0	0	mai:playlist:instrumental techno	1433
+original	3	F001	1272	8	8	0	1	mai:playlist:bluegrass classics	1740
+original	3	F004	737	8	5	0	0	Powerwolf	729
+original	3	F006	866	8	5	0	0	The Clash	860
+original	3	F009	1301	8	8	0	0	mai:playlist:afro house classics	1344
+original	3	F012	831	8	5	0	0	Cocteau Twins	826
+original	3	F015	813	8	5	0	0	Alice in Chains	808
+original	4	O001	11	8	6	0	0	mai:playlist:hard rock classics	4
+original	4	O003	7	8	5	0	0	Thelonious Monk	2
+original	4	O005	9	8	6	0	0	mai:playlist:thrash metal classics	2
+original	4	O007	7	8	6	0	0	mai:playlist:chillhop music	2
+original	4	O008	1749	8	6	0	0	mai:playlist:melodic techno classics	1350
+original	4	O012	8	8	5	0	0	The Revolutionaries	3
+original	4	O021	8	8	5	0	0	Idealism	4
+original	4	O022	417	8	6	0	0	Nujabes	411
+original	4	O023	12	8	6	0	0	Kupla	3
+original	4	O025	6	8	5	0	0	tomppabeats	2
+original	4	O036	10	8	5	0	0	Bill Evans	2
+original	4	O043	544	8	6	0	0	Helios	535
+original	4	O045	2763	6	11	0	0	mai:playlist:90s boom bap	1994
+original	4	O050	441	8	7	0	1	DJ BoBo	441
+original	4	O054	78	8	7	0	3	L.O.C.	78
+original	4	O060	48	8	7	0	0	Veronica Maggio	6
+original	4	O061	8	8	2	0	0	mai:playlist:metal without screaming	2
+original	4	O067	17	8	6	0	0	mai:playlist:instrumental techno	3
+original	4	F001	15	8	8	0	0	Mac Wiseman	3
+original	4	F004	8	8	5	0	0	Sonata Arctica	2
+original	4	F006	7	8	5	0	0	The Damned	2
+original	4	F009	14	8	8	0	0	Play House	2
+original	4	F012	6	8	5	0	0	Mazzy Star	1
+original	4	F015	7	8	5	0	0	Alice in Chains	2
+revised	1	O001	982	8	6	0	0	mai:playlist:hard rock classics	1296
+revised	1	O003	866	8	5	0	0	Bud Powell	828
+revised	1	O005	751	8	6	0	0	mai:playlist:thrash metal classics	2325
+revised	1	O007	774	8	6	0	0	mai:playlist:chillhop music	1869
+revised	1	O008	1106	8	5	0	0	Tale Of Us	1095
+revised	1	O012	832	8	5	0	0	Scientist	817
+revised	1	O021	348	8	5	0	0	Kupla	340
+revised	1	O022	678	8	6	0	0	mai:playlist:lofi instrumental	2196
+revised	1	O023	11	8	6	0	0	mai:playlist:lofi study beats instrumental	1938
+revised	1	O025	412	8	5	0	0	J Dilla	407
+revised	1	O036	1154	8	5	0	0	Stan Getz	1143
+revised	1	O043	1112	8	9	0	0	mai:playlist:chill ambient	1796
+revised	1	O045	881	8	7	0	1	mai:playlist:90s boom bap classics	2644
+revised	1	O050	802	8	7	0	1	mai:playlist:90s eurodance classics	2124
+revised	1	O054	1782	8	7	0	1	Sivas	1782
+revised	1	O060	955	8	7	0	0	mai:playlist:svensk pop	2108
+revised	1	O061	1695	8	2	0	0	mai:playlist:metal without screaming	1690
+revised	1	O067	689	8	6	0	0	mai:playlist:instrumental techno	1904
+revised	1	F001	1344	8	8	0	1	mai:playlist:bluegrass classics	2265
+revised	1	F004	779	8	5	0	0	Sonata Arctica	772
+revised	1	F006	847	8	5	0	0	Ramones	841
+revised	1	F009	1150	8	8	0	0	mai:playlist:afro house classics	1563
+revised	1	F012	769	8	5	0	0	Mazzy Star	763
+revised	1	F015	668	8	5	0	0	Alice in Chains	663
+revised	2	O001	14	8	6	0	0	Led Zeppelin	5
+revised	2	O003	343	8	5	0	0	Bud Powell	337
+revised	2	O005	7	8	6	0	0	mai:playlist:thrash metal classics	3
+revised	2	O007	10	8	6	0	0	tomppabeats	3
+revised	2	O008	478	8	5	0	0	Tale Of Us	474
+revised	2	O012	7	8	5	0	0	Augustus Pablo	3
+revised	2	O021	7	8	5	0	0	Saib.	3
+revised	2	O022	16	8	6	0	0	Saib.	3
+revised	2	O023	17	8	6	0	0	mai:playlist:lofi study beats instrumental	3
+revised	2	O025	7	8	5	0	0	Idealism	3
+revised	2	O036	11	8	5	0	0	Ben Webster	3
+revised	2	O043	491	8	6	0	0	Biosphere	487
+revised	2	O045	710	8	7	0	1	Das EFX	710
+revised	2	O050	350	8	7	0	1	mai:playlist:90s eurodance classics	1428
+revised	2	O054	339	8	7	0	2	Sivas	339
+revised	2	O060	32	8	7	0	0	Myra Granberg	5
+revised	2	O061	9	8	2	0	0	mai:playlist:metal without screaming	2
+revised	2	O067	18	8	6	0	0	Carl Craig	5
+revised	2	F001	15	8	8	0	0	Mac Wiseman	3
+revised	2	F004	8	8	5	0	0	Sonata Arctica	2
+revised	2	F006	8	8	5	0	0	Ramones	3
+revised	2	F009	16	8	8	0	0	Shimza	3
+revised	2	F012	9	8	5	0	0	Cocteau Twins	3
+revised	2	F015	8	8	5	0	0	Slipknot	3
+revised	3	O001	26	8	6	0	0	Led Zeppelin	5
+revised	3	O003	494	8	5	0	0	Bud Powell	486
+revised	3	O005	11	8	6	0	0	mai:playlist:thrash metal classics	3
+revised	3	O007	11	8	6	0	0	jinsang	3
+revised	3	O008	393	8	5	0	0	ARTBAT	388
+revised	3	O012	7	8	5	0	0	Augustus Pablo	3
+revised	3	O021	7	8	5	0	0	Tomppabeats	2
+revised	3	O022	357	8	6	0	0	Saib.	350
+revised	3	O023	9	8	6	0	0	mai:playlist:lofi study beats instrumental	3
+revised	3	O025	7	8	5	0	0	tomppabeats	2
+revised	3	O036	12	8	5	0	0	Miles Davis	3
+revised	3	O043	426	8	6	0	0	Celer	421
+revised	3	O045	674	8	7	0	1	Mobb Deep	674
+revised	3	O050	427	8	7	0	1	mai:playlist:90s eurodance classics	2032
+revised	3	O054	424	8	7	0	0	Sivas	396
+revised	3	O060	40	8	7	0	0	mai:playlist:pop på svenska	4
+revised	3	O061	5	8	2	0	0	mai:playlist:metal no screaming	2
+revised	3	O067	10	8	6	0	0	mai:playlist:instrumental techno	3
+revised	3	F001	14	8	8	0	0	Earl Scruggs	2
+revised	3	F004	8	8	5	0	0	Sonata Arctica	2
+revised	3	F006	8	8	5	0	0	The Damned	2
+revised	3	F009	15	8	8	0	0	Play House	3
+revised	3	F012	8	8	5	0	0	Mazzy Star	2
+revised	3	F015	7	8	5	0	0	Slipknot	2
+revised	4	O001	14	8	6	0	0	mai:playlist:hard rock classics	4
+revised	4	O003	8	8	5	0	0	Dizzy Gillespie	2
+revised	4	O005	11	8	6	0	0	Megadeth	4
+revised	4	O007	9	8	6	0	0	tomppabeats	3
+revised	4	O008	6	8	5	0	0	Tale Of Us	2
+revised	4	O012	7	8	5	0	0	The Revolutionaries	2
+revised	4	O021	7	8	5	0	0	Tomppabeats	2
+revised	4	O022	9	8	6	0	0	mai:playlist:lofi instrumental	3
+revised	4	O023	15	8	6	0	0	Tomppabeats	3
+revised	4	O025	8	8	5	0	0	tomppabeats	3
+revised	4	O036	12	8	5	0	0	Stan Getz	3
+revised	4	O043	10	8	6	0	0	mai:playlist:chill ambient	3
+revised	4	O045	14	8	7	0	0	mai:playlist:90s boom bap classics	4
+revised	4	O050	10	8	7	0	0	mai:playlist:90s eurodance classics	5
+revised	4	O054	48	8	7	0	0	Gilli	5
+revised	4	O060	41	8	7	0	0	mai:playlist:svensk pop	4
+revised	4	O061	9	8	2	0	0	mai:playlist:metal without screaming	2
+revised	4	O067	19	8	6	0	0	Daniel Avery	5
+revised	4	F001	15	8	8	0	0	Ralph Stanley	3
+revised	4	F004	8	8	5	0	0	Sonata Arctica	2
+revised	4	F006	8	8	5	0	0	The Damned	2
+revised	4	F009	15	8	8	0	0	Play House	3
+revised	4	F012	7	8	5	0	0	Mazzy Star	2
+revised	4	F015	8	8	5	0	0	Slipknot	3

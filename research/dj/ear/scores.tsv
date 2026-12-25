@@ -1,0 +1,365 @@
+fact	group	label	total	answered	correct	accuracy	mean certainty
+artist style	all	all	628	542	530	0.9779	0.8452
+artist style	class	0	314	269	257	0.9554	0.8415
+artist style	class	1	314	273	273	1.0	0.8487
+artist style	confidence	0.6	13	13	4	0.3077	0.6886
+artist style	confidence	0.7	81	81	78	0.963	0.7318
+artist style	confidence	0.8	448	448	448	1.0	0.8702
+artist style	foil	alternative rock	6	0	0	-	-
+artist style	foil	ambient	4	0	0	-	-
+artist style	foil	bebop	8	8	8	1.0	0.8482
+artist style	foil	blues	5	5	5	1.0	0.8482
+artist style	foil	blues rock	5	5	5	1.0	0.8482
+artist style	foil	boom bap	4	4	4	1.0	0.8482
+artist style	foil	chanson	2	0	0	-	-
+artist style	foil	city pop	2	2	2	1.0	0.8482
+artist style	foil	classical	3	3	3	1.0	0.8482
+artist style	foil	drill	6	6	6	1.0	0.8482
+artist style	foil	electronic	31	31	31	1.0	0.8482
+artist style	foil	film score	11	8	8	1.0	0.8482
+artist style	foil	garage rock	3	3	3	1.0	0.8482
+artist style	foil	grunge	7	7	7	1.0	0.8482
+artist style	foil	hard rock	22	19	11	0.5789	0.7878
+artist style	foil	hip hop	15	15	15	1.0	0.8482
+artist style	foil	indie folk	3	0	0	-	-
+artist style	foil	instrumental hip hop	11	11	11	1.0	0.8482
+artist style	foil	jazz	36	36	36	1.0	0.8482
+artist style	foil	k pop	6	6	6	1.0	0.8482
+artist style	foil	lo-fi	17	17	17	1.0	0.8482
+artist style	foil	metal	3	3	3	1.0	0.8482
+artist style	foil	modern classical	9	0	0	-	-
+artist style	foil	pop	33	25	25	1.0	0.8482
+artist style	foil	progressive rock	6	6	6	1.0	0.8482
+artist style	foil	reggaeton	5	5	5	1.0	0.8482
+artist style	foil	rock	16	9	9	1.0	0.8482
+artist style	foil	southern rock	7	7	7	1.0	0.8482
+artist style	foil	thrash metal	13	13	13	1.0	0.8482
+artist style	foil	vocal jazz	7	7	3	0.4286	0.757
+artist style	foil	yacht rock	8	8	8	1.0	0.8482
+artist style	language	da	40	20	20	1.0	0.874
+artist style	language	en	296	270	258	0.9556	0.8425
+artist style	language	es	14	12	12	1.0	0.8011
+artist style	language	fr	10	8	8	1.0	0.7646
+artist style	language	ja	4	4	4	1.0	0.832
+artist style	language	ko	12	12	12	1.0	0.874
+artist style	language	zxx	252	216	216	1.0	0.8499
+artist style	named	alternative rock	6	0	0	-	-
+artist style	named	ambient	4	0	0	-	-
+artist style	named	bebop	8	8	8	1.0	0.8998
+artist style	named	blues	5	5	5	1.0	0.8998
+artist style	named	blues rock	5	5	5	1.0	0.7318
+artist style	named	boom bap	4	4	4	1.0	0.7318
+artist style	named	chanson	2	2	2	1.0	0.6886
+artist style	named	city pop	2	2	2	1.0	0.8158
+artist style	named	classical	3	3	3	1.0	0.8998
+artist style	named	drill	6	6	6	1.0	0.8998
+artist style	named	electronic	31	31	31	1.0	0.8998
+artist style	named	film score	11	8	8	1.0	0.8368
+artist style	named	garage rock	3	3	3	1.0	0.7318
+artist style	named	grunge	7	7	7	1.0	0.8998
+artist style	named	hard rock	22	19	19	1.0	0.8468
+artist style	named	hip hop	15	15	15	1.0	0.8998
+artist style	named	indie folk	3	0	0	-	-
+artist style	named	instrumental hip hop	11	11	11	1.0	0.8235
+artist style	named	jazz	36	36	36	1.0	0.8998
+artist style	named	k pop	6	6	6	1.0	0.8998
+artist style	named	lo-fi	17	17	17	1.0	0.7318
+artist style	named	metal	3	3	3	1.0	0.8998
+artist style	named	modern classical	9	0	0	-	-
+artist style	named	pop	33	27	27	1.0	0.8655
+artist style	named	progressive rock	6	6	6	1.0	0.7318
+artist style	named	reggaeton	5	5	5	1.0	0.799
+artist style	named	rock	16	9	9	1.0	0.8998
+artist style	named	southern rock	7	7	7	1.0	0.8998
+artist style	named	thrash metal	13	13	13	1.0	0.8094
+artist style	named	vocal jazz	7	7	7	1.0	0.7318
+artist style	named	yacht rock	8	8	8	1.0	0.7318
+artist style	style	alternative rock	12	0	0	-	-
+artist style	style	ambient	8	0	0	-	-
+artist style	style	bebop	16	16	16	1.0	0.874
+artist style	style	blues	10	10	10	1.0	0.874
+artist style	style	blues rock	10	10	10	1.0	0.79
+artist style	style	boom bap	8	8	8	1.0	0.79
+artist style	style	chanson	4	2	2	1.0	0.6886
+artist style	style	city pop	4	4	4	1.0	0.832
+artist style	style	classical	6	6	6	1.0	0.874
+artist style	style	drill	12	12	12	1.0	0.874
+artist style	style	electronic	62	62	62	1.0	0.874
+artist style	style	film score	22	16	16	1.0	0.8425
+artist style	style	garage rock	6	6	6	1.0	0.79
+artist style	style	grunge	14	14	14	1.0	0.874
+artist style	style	hard rock	44	38	30	0.7895	0.8173
+artist style	style	hip hop	30	30	30	1.0	0.874
+artist style	style	indie folk	6	0	0	-	-
+artist style	style	instrumental hip hop	22	22	22	1.0	0.8358
+artist style	style	jazz	72	72	72	1.0	0.874
+artist style	style	k pop	12	12	12	1.0	0.874
+artist style	style	lo-fi	34	34	34	1.0	0.79
+artist style	style	metal	6	6	6	1.0	0.874
+artist style	style	modern classical	18	0	0	-	-
+artist style	style	pop	66	52	52	1.0	0.8572
+artist style	style	progressive rock	12	12	12	1.0	0.79
+artist style	style	reggaeton	10	10	10	1.0	0.8236
+artist style	style	rock	32	18	18	1.0	0.874
+artist style	style	southern rock	14	14	14	1.0	0.874
+artist style	style	thrash metal	26	26	26	1.0	0.8288
+artist style	style	vocal jazz	14	14	10	0.7143	0.7444
+artist style	style	yacht rock	16	16	16	1.0	0.79
+artist voice	all	all	314	242	221	0.9132	0.702
+artist voice	class	0	127	95	85	0.8947	0.9235
+artist voice	class	1	187	147	136	0.9252	0.5588
+artist voice	confidence	0.5	146	146	136	0.9315	0.5255
+artist voice	confidence	0.9	96	96	85	0.8854	0.9703
+artist voice	language	da	20	10	10	1.0	0.5255
+artist voice	language	en	148	121	110	0.9091	0.566
+artist voice	language	es	7	5	5	1.0	0.5255
+artist voice	language	fr	5	3	3	1.0	0.5255
+artist voice	language	ja	2	2	2	1.0	0.5255
+artist voice	language	ko	6	6	6	1.0	0.5255
+artist voice	language	zxx	126	95	85	0.8947	0.9235
+artist voice	style	alternative rock	6	0	0	-	-
+artist voice	style	ambient	4	0	0	-	-
+artist voice	style	bebop	8	8	8	1.0	0.9703
+artist voice	style	blues	5	0	0	-	-
+artist voice	style	blues rock	5	5	5	1.0	0.5255
+artist voice	style	boom bap	4	4	4	1.0	0.5255
+artist voice	style	chanson	2	0	0	-	-
+artist voice	style	city pop	2	2	2	1.0	0.5255
+artist voice	style	classical	3	3	3	1.0	0.9703
+artist voice	style	drill	6	6	6	1.0	0.5255
+artist voice	style	electronic	31	17	13	0.7647	0.9442
+artist voice	style	film score	11	8	8	1.0	0.9703
+artist voice	style	garage rock	3	3	3	1.0	0.5255
+artist voice	style	grunge	7	7	7	1.0	0.5255
+artist voice	style	hard rock	22	19	19	1.0	0.5255
+artist voice	style	hip hop	15	15	10	0.6667	0.6738
+artist voice	style	indie folk	3	0	0	-	-
+artist voice	style	instrumental hip hop	11	11	11	1.0	0.9703
+artist voice	style	jazz	36	28	28	1.0	0.9227
+artist voice	style	k pop	6	6	6	1.0	0.5255
+artist voice	style	lo-fi	17	17	17	1.0	0.9703
+artist voice	style	metal	3	3	3	1.0	0.5255
+artist voice	style	modern classical	9	0	0	-	-
+artist voice	style	pop	33	25	25	1.0	0.5255
+artist voice	style	progressive rock	6	6	3	0.5	0.5255
+artist voice	style	reggaeton	5	5	5	1.0	0.5255
+artist voice	style	rock	16	9	8	0.8889	0.5255
+artist voice	style	southern rock	7	7	5	0.7143	0.5255
+artist voice	style	thrash metal	13	13	10	0.7692	0.5255
+artist voice	style	vocal jazz	7	7	7	1.0	0.5255
+artist voice	style	yacht rock	8	8	5	0.625	0.6923
+energy	all	all	131	104	90	0.8654	0.8457
+energy	confidence	0.8	104	104	90	0.8654	0.8457
+energy	language	da	11	5	5	1.0	0.8457
+energy	language	de	4	4	4	1.0	0.8457
+energy	language	en	58	56	46	0.8214	0.8457
+energy	language	es	1	1	1	1.0	0.8457
+energy	language	fr	2	1	1	1.0	0.8457
+energy	language	it	1	1	1	1.0	0.8457
+energy	language	ja	2	2	2	1.0	0.8457
+energy	language	ko	1	1	1	1.0	0.8457
+energy	language	pa	1	1	1	1.0	0.8457
+energy	language	pt	1	1	1	1.0	0.8457
+energy	language	unknown	49	31	27	0.871	0.8457
+energy	style	ambient	1	0	0	-	-
+energy	style	blues	4	3	3	1.0	0.8457
+energy	style	country	4	4	3	0.75	0.8457
+energy	style	dance	7	5	4	0.8	0.8457
+energy	style	disco	6	5	4	0.8	0.8457
+energy	style	folk	8	6	6	1.0	0.8457
+energy	style	funk	1	0	0	-	-
+energy	style	grunge	1	1	1	1.0	0.8457
+energy	style	hip hop	7	7	7	1.0	0.8457
+energy	style	house	2	1	1	1.0	0.8457
+energy	style	indie	3	3	1	0.3333	0.8457
+energy	style	jazz	5	5	4	0.8	0.8457
+energy	style	metal	15	13	13	1.0	0.8457
+energy	style	pop	20	14	12	0.8571	0.8457
+energy	style	r&b	12	8	6	0.75	0.8457
+energy	style	rock	17	14	13	0.9286	0.8457
+energy	style	soul	3	3	1	0.3333	0.8457
+energy	style	unknown	15	12	11	0.9167	0.8457
+pace	all	all	131	104	93	0.8942	0.8883
+pace	confidence	0.8	104	104	93	0.8942	0.8883
+pace	language	da	11	5	4	0.8	0.8883
+pace	language	de	4	4	3	0.75	0.8883
+pace	language	en	58	56	52	0.9286	0.8883
+pace	language	es	1	1	1	1.0	0.8883
+pace	language	fr	2	1	0	0.0	0.8883
+pace	language	it	1	1	1	1.0	0.8883
+pace	language	ja	2	2	2	1.0	0.8883
+pace	language	ko	1	1	1	1.0	0.8883
+pace	language	pa	1	1	1	1.0	0.8883
+pace	language	pt	1	1	1	1.0	0.8883
+pace	language	unknown	49	31	27	0.871	0.8883
+pace	style	ambient	1	0	0	-	-
+pace	style	blues	4	3	2	0.6667	0.8883
+pace	style	country	4	4	4	1.0	0.8883
+pace	style	dance	7	5	5	1.0	0.8883
+pace	style	disco	6	5	5	1.0	0.8883
+pace	style	folk	8	6	5	0.8333	0.8883
+pace	style	funk	1	0	0	-	-
+pace	style	grunge	1	1	0	0.0	0.8883
+pace	style	hip hop	7	7	6	0.8571	0.8883
+pace	style	house	2	1	1	1.0	0.8883
+pace	style	indie	3	3	3	1.0	0.8883
+pace	style	jazz	5	5	5	1.0	0.8883
+pace	style	metal	15	13	11	0.8462	0.8883
+pace	style	pop	20	14	12	0.8571	0.8883
+pace	style	r&b	12	8	6	0.75	0.8883
+pace	style	rock	17	14	14	1.0	0.8883
+pace	style	soul	3	3	3	1.0	0.8883
+pace	style	unknown	15	12	11	0.9167	0.8883
+style	all	all	628	565	552	0.977	0.8732
+style	class	0	314	282	270	0.9574	0.8663
+style	class	1	314	283	282	0.9965	0.8802
+style	confidence	0.5	25	25	17	0.68	0.5771
+style	confidence	0.6	18	18	14	0.7778	0.681
+style	confidence	0.7	45	45	45	1.0	0.7376
+style	confidence	0.8	196	196	196	1.0	0.8705
+style	confidence	0.9	281	281	280	0.9964	0.9355
+style	foil	alternative rock	6	4	4	1.0	0.6788
+style	foil	ambient	4	0	0	-	-
+style	foil	bebop	8	8	8	1.0	0.8563
+style	foil	blues	5	5	5	1.0	0.8872
+style	foil	blues rock	5	5	5	1.0	0.8872
+style	foil	boom bap	4	4	4	1.0	0.897
+style	foil	chanson	2	2	2	1.0	0.6788
+style	foil	city pop	2	2	2	1.0	0.8807
+style	foil	classical	3	3	3	1.0	0.8482
+style	foil	drill	6	6	6	1.0	0.8915
+style	foil	electronic	31	31	31	1.0	0.8754
+style	foil	film score	11	8	8	1.0	0.8644
+style	foil	garage rock	3	3	3	1.0	0.9132
+style	foil	grunge	7	7	7	1.0	0.9132
+style	foil	hard rock	22	19	11	0.5789	0.7776
+style	foil	hip hop	15	15	15	1.0	0.8829
+style	foil	indie folk	3	1	1	1.0	0.6788
+style	foil	instrumental hip hop	11	11	11	1.0	0.8718
+style	foil	jazz	36	36	36	1.0	0.8825
+style	foil	k pop	6	6	6	1.0	0.9132
+style	foil	lo-fi	17	17	17	1.0	0.875
+style	foil	metal	3	3	3	1.0	0.8915
+style	foil	modern classical	9	0	0	-	-
+style	foil	pop	33	28	28	1.0	0.8718
+style	foil	progressive rock	6	6	6	1.0	0.8915
+style	foil	reggaeton	5	5	5	1.0	0.9132
+style	foil	rock	16	12	12	1.0	0.8438
+style	foil	southern rock	7	7	7	1.0	0.9039
+style	foil	thrash metal	13	13	13	1.0	0.8982
+style	foil	vocal jazz	7	7	3	0.4286	0.745
+style	foil	yacht rock	8	8	8	1.0	0.9132
+style	language	da	40	28	28	1.0	0.8534
+style	language	en	296	282	269	0.9539	0.8791
+style	language	es	14	13	13	1.0	0.8566
+style	language	fr	10	10	10	1.0	0.7961
+style	language	ja	4	4	4	1.0	0.8661
+style	language	ko	12	12	12	1.0	0.9418
+style	language	zxx	252	216	216	1.0	0.869
+style	named	alternative rock	6	4	4	1.0	0.7628
+style	named	ambient	4	0	0	-	-
+style	named	bebop	8	8	8	1.0	0.9082
+style	named	blues	5	5	5	1.0	0.9585
+style	named	blues rock	5	5	5	1.0	0.6757
+style	named	boom bap	4	4	4	1.0	0.8574
+style	named	chanson	2	2	2	1.0	0.8852
+style	named	city pop	2	2	2	1.0	0.8514
+style	named	classical	3	3	3	1.0	0.8998
+style	named	drill	6	6	6	1.0	0.946
+style	named	electronic	31	31	31	1.0	0.9156
+style	named	film score	11	8	8	1.0	0.8577
+style	named	garage rock	3	3	3	1.0	0.9106
+style	named	grunge	7	7	7	1.0	0.9699
+style	named	hard rock	22	19	19	1.0	0.9234
+style	named	hip hop	15	15	15	1.0	0.9415
+style	named	indie folk	3	1	0	0.0	0.6788
+style	named	instrumental hip hop	11	11	11	1.0	0.8483
+style	named	jazz	36	36	36	1.0	0.9366
+style	named	k pop	6	6	6	1.0	0.9704
+style	named	lo-fi	17	17	17	1.0	0.6988
+style	named	metal	3	3	3	1.0	0.946
+style	named	modern classical	9	0	0	-	-
+style	named	pop	33	29	29	1.0	0.8858
+style	named	progressive rock	6	6	6	1.0	0.8174
+style	named	reggaeton	5	5	5	1.0	0.9325
+style	named	rock	16	12	12	1.0	0.9063
+style	named	southern rock	7	7	7	1.0	0.9185
+style	named	thrash metal	13	13	13	1.0	0.9026
+style	named	vocal jazz	7	7	7	1.0	0.7796
+style	named	yacht rock	8	8	8	1.0	0.609
+style	style	alternative rock	12	8	8	1.0	0.7208
+style	style	ambient	8	0	0	-	-
+style	style	bebop	16	16	16	1.0	0.8823
+style	style	blues	10	10	10	1.0	0.9229
+style	style	blues rock	10	10	10	1.0	0.7814
+style	style	boom bap	8	8	8	1.0	0.8772
+style	style	chanson	4	4	4	1.0	0.782
+style	style	city pop	4	4	4	1.0	0.8661
+style	style	classical	6	6	6	1.0	0.874
+style	style	drill	12	12	12	1.0	0.9188
+style	style	electronic	62	62	62	1.0	0.8955
+style	style	film score	22	16	16	1.0	0.8611
+style	style	garage rock	6	6	6	1.0	0.9119
+style	style	grunge	14	14	14	1.0	0.9416
+style	style	hard rock	44	38	30	0.7895	0.8505
+style	style	hip hop	30	30	30	1.0	0.9122
+style	style	indie folk	6	2	1	0.5	0.6788
+style	style	instrumental hip hop	22	22	22	1.0	0.86
+style	style	jazz	72	72	72	1.0	0.9096
+style	style	k pop	12	12	12	1.0	0.9418
+style	style	lo-fi	34	34	34	1.0	0.7869
+style	style	metal	6	6	6	1.0	0.9188
+style	style	modern classical	18	0	0	-	-
+style	style	pop	66	57	57	1.0	0.8789
+style	style	progressive rock	12	12	12	1.0	0.8545
+style	style	reggaeton	10	10	10	1.0	0.9229
+style	style	rock	32	24	24	1.0	0.875
+style	style	southern rock	14	14	14	1.0	0.9112
+style	style	thrash metal	26	26	26	1.0	0.9004
+style	style	vocal jazz	14	14	10	0.7143	0.7623
+style	style	yacht rock	16	16	16	1.0	0.7611
+voice	all	all	314	272	261	0.9596	0.9055
+voice	class	0	127	100	91	0.91	0.9517
+voice	class	1	187	172	170	0.9884	0.8786
+voice	confidence	0.5	30	30	26	0.8667	0.5266
+voice	confidence	0.6	26	26	23	0.8846	0.6937
+voice	confidence	0.8	2	2	2	1.0	0.8586
+voice	confidence	0.9	214	214	210	0.9813	0.9847
+voice	language	da	20	15	15	1.0	0.8814
+voice	language	en	148	137	135	0.9854	0.872
+voice	language	es	7	7	7	1.0	0.8798
+voice	language	fr	5	5	5	1.0	0.9879
+voice	language	ja	2	2	2	1.0	0.9911
+voice	language	ko	6	6	6	1.0	0.8927
+voice	language	zxx	126	100	91	0.91	0.9517
+voice	style	alternative rock	6	4	4	1.0	0.9964
+voice	style	ambient	4	0	0	-	-
+voice	style	bebop	8	8	8	1.0	0.9757
+voice	style	blues	5	3	3	1.0	0.9862
+voice	style	blues rock	5	5	5	1.0	0.6849
+voice	style	boom bap	4	4	4	1.0	0.6517
+voice	style	chanson	2	2	2	1.0	0.9862
+voice	style	city pop	2	2	2	1.0	0.9911
+voice	style	classical	3	3	3	1.0	0.9703
+voice	style	drill	6	6	6	1.0	0.7867
+voice	style	electronic	31	26	23	0.8846	0.9613
+voice	style	film score	11	8	8	1.0	0.9723
+voice	style	garage rock	3	3	3	1.0	0.8887
+voice	style	grunge	7	7	7	1.0	0.9726
+voice	style	hard rock	22	19	19	1.0	0.928
+voice	style	hip hop	15	15	13	0.8667	0.7832
+voice	style	indie folk	3	1	1	1.0	0.9254
+voice	style	instrumental hip hop	11	11	11	1.0	0.9811
+voice	style	jazz	36	30	30	1.0	0.936
+voice	style	k pop	6	6	6	1.0	0.8927
+voice	style	lo-fi	17	17	17	1.0	0.9825
+voice	style	metal	3	3	3	1.0	0.8326
+voice	style	modern classical	9	1	1	1.0	0.9862
+voice	style	pop	33	29	29	1.0	0.9331
+voice	style	progressive rock	6	6	5	0.8333	0.9137
+voice	style	reggaeton	5	5	5	1.0	0.8373
+voice	style	rock	16	13	13	1.0	0.9575
+voice	style	southern rock	7	7	5	0.7143	0.7975
+voice	style	thrash metal	13	13	10	0.7692	0.814
+voice	style	vocal jazz	7	7	7	1.0	0.6154
+voice	style	yacht rock	8	8	8	1.0	0.9131

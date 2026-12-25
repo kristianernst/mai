@@ -1,9 +1,62 @@
+import SwiftData
 import UIKit
 import XCTest
 @testable import Mai
 
 @MainActor
 final class TasteMemoryAndPaletteTests: XCTestCase {
+    func testExpiredFeedbackLeavesSuggestionsAndIsPrunedWithPlays() throws {
+        let store = TasteMemoryStore(inMemory: true)
+        let start = Date(timeIntervalSince1970: 1_798_761_600)
+        store.addPreference("Keep this block", isBan: true)
+        let signals: [ListeningSignalKind] = [.loved, .completed, .earlySkip, .earlySkip]
+        for (i, kind) in signals.enumerated() {
+            store.recordSignal(track: .fixture(id: "old\(i)", title: "Old \(i)", artist: "Old"),
+                               kind: kind, wasDiscovery: true, at: start.addingTimeInterval(Double(i)))
+        }
+        let before = store.snapshot(recentFromProvider: [], likedFromProvider: [], now: start.addingTimeInterval(4))
+        XCTAssertTrue(before.isStagnating)
+        XCTAssertEqual(before.recentlySkipped, ["Old 3 — Old", "Old 2 — Old"])
+        let now = start.addingTimeInterval(14 * 86400 + 3)
+        let expired = store.snapshot(recentFromProvider: [], likedFromProvider: [], now: now)
+        XCTAssertTrue(expired.recentlySkipped.isEmpty && expired.recentlyCompleted.isEmpty && expired.recentlyLoved.isEmpty)
+        XCTAssertTrue(expired.recentPlayedTrackDates.isEmpty)
+        XCTAssertFalse(expired.isStagnating)
+        XCTAssertEqual(expired.explorationTemperature, 0.30)
+        XCTAssertEqual(expired.bannedArtists, ["Keep this block"])
+        store.pruneLedgerIfNeeded(now: now, force: true)
+        XCTAssertEqual(try store.container.mainContext.fetchCount(FetchDescriptor<ListeningSignalRecord>()), 0)
+        store.recordSignal(track: .fixture(id: "new", title: "New", artist: "Current"), kind: .earlySkip, at: now)
+        let fresh = store.snapshot(recentFromProvider: [], likedFromProvider: [], now: now)
+        XCTAssertEqual(fresh.consecutiveEarlySkips, 1)
+        XCTAssertEqual(fresh.recentlySkipped, ["New — Current"])
+    }
+
+    func testOnlyAChoiceTeachesMaiAnArtist() {
+        let store = TasteMemoryStore(inMemory: true)
+        for (artist, wasRequested) in [("Asked For", true), ("Just Played", false)] {
+            let song = Track.fixture(id: artist, title: artist, artist: artist)
+            store.recordPlayStart(track: song, wasRequested: wasRequested)
+            store.recordSignal(track: song, kind: .completed)
+        }
+        let taste = store.snapshot(recentFromProvider: [], likedFromProvider: [])
+        XCTAssertGreaterThan(taste.artistLoveAffinities["asked for"] ?? 0, 0)
+        XCTAssertNil(taste.artistLoveAffinities["just played"])
+    }
+
+    func testCorrectionsStayUntilTheyAreTakenBack() async throws {
+        let store = TasteMemoryStore(inMemory: true)
+        store.correct(.genre("soul"), .wrong)
+        store.correct(.style("slow", "jazz"), .only(.evening))
+        XCTAssertEqual(store.corrections, [.genre("soul"): .wrong, .style("slow", "jazz"): .only(.evening)])
+        let model = await store.fittedModel()
+        XCTAssertEqual(model.corrections, store.corrections, "New taste keeps what was put right")
+        store.correct(.genre("soul"), nil)
+        XCTAssertEqual(store.corrections, [.style("slow", "jazz"): .only(.evening)])
+        try store.resetAll()
+        XCTAssertTrue(store.corrections.isEmpty)
+    }
+
     func testTasteMemoryRecordsBansNotesSignalsAndPrunesOver200() {
         let store = TasteMemoryStore(inMemory: true)
         store.addPreference("Warm analog synths", isBan: false)
@@ -24,7 +77,7 @@ final class TasteMemoryAndPaletteTests: XCTestCase {
         XCTAssertEqual(snap.recentlySkipped.count, 10)
         XCTAssertEqual(snap.recentlyCompleted.count, 10)
 
-        store.resetAll()
+        XCTAssertNoThrow(try store.resetAll())
         let empty = store.snapshot(recentFromProvider: [], likedFromProvider: [])
         XCTAssertTrue(empty.preferenceNotes.isEmpty)
         XCTAssertTrue(empty.bannedArtists.isEmpty)
@@ -94,5 +147,8 @@ final class TasteMemoryAndPaletteTests: XCTestCase {
         XCTAssertEqual(lock.withLock { fetchCount }, 1)
         let cached = await MainActor.run { cache.cachedImage(for: url) }
         XCTAssertNotNil(cached)
+        await cache.removeAll()
+        let cleared = await cache.cachedImage(for: url)
+        XCTAssertNil(cleared)
     }
 }

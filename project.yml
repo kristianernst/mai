@@ -14,6 +14,7 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "IconNeon IconSunny IconSky IconChirp IconCandy"
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 
 targets:
@@ -22,23 +23,45 @@ targets:
     platform: iOS
     sources:
       - path: Mai
+        excludes:
+          - Resources/PhononVoice
+          - Resources/Info.plist
+          # A full record player, waiting for a decision. Remove these lines to use it.
+          - UI/Player/Turntable
+          - Resources/Player/Turntable
+      # Core ML bundles must reach the app exactly as published.
+      - path: Mai/Resources/PhononVoice
+        type: folder
+        buildPhase: resources
+        optional: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mai.agent
         PRODUCT_NAME: Mai
-        MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "0.12.0"
+        CURRENT_PROJECT_VERSION: "29"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Mai/Resources/Info.plist
-        DEVELOPMENT_TEAM: ""
+        DEVELOPMENT_TEAM: 3UB628Z9X5
         CODE_SIGN_STYLE: Automatic
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+      # Keep the optional adapters available to tests and out of the shipped app.
+      configs:
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: "Spotify*.swift YouTubeMusicProvider.swift BridgeAccount.swift BridgeView.swift"
     info:
       path: Mai/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Mai
+        CFBundleDisplayName: Juju
+        # Only HTTPS and what iOS itself brings along, so Apple has nothing to ask at every upload.
+        ITSAppUsesNonExemptEncryption: false
+        # What else Siri may hear. The old name still works.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Ju Ju
+            INAlternativeAppNamePronunciationHint: joo joo
+          - INAlternativeAppName: Mai
         CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
-        CFBundleName: $(PRODUCT_NAME)
+        CFBundleName: Juju
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleExecutable: $(EXECUTABLE_NAME)
@@ -46,14 +69,36 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+          # App Store Connect asks for all four. iOS still keeps a closed phone from turning upside down.
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UIBackgroundModes:
           - audio
-        NSMicrophoneUsageDescription: "Mai listens when you speak to steer your music."
-        NSSpeechRecognitionUsageDescription: "Mai uses on-device speech recognition to understand your music requests."
-        NSMotionUsageDescription: "Mai optionally uses on-device motion activity (walking, running, or stationary) to match music pace to your moment."
-        NSLocalNetworkUsageDescription: "Mai connects to your local YouTube Music bridge over your network."
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
+          - processing
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.mai.agent.dream
+        CADisableMinimumFrameDurationOnPhone: true
+        NSMicrophoneUsageDescription: "Juju listens while you talk to it and turns your words into text on this iPhone. When you make a video of your dance, the sound in the room goes into it. None of it is sent anywhere."
+        NSAppleMusicUsageDescription: "Juju plays songs from your Apple Music. What you played lately and your favourite songs help it choose. That stays on this iPhone."
+        NSSpeechRecognitionUsageDescription: "Juju turns your music requests into text on this iPhone."
+        NSCameraUsageDescription: "Juju watches how you move while you dance together. Pictures stay on this iPhone and are forgotten right away, unless you make a video."
+        NSPhotoLibraryAddUsageDescription: "Juju can save a video of your dance when you choose to."
+        NSMotionUsageDescription: "Juju optionally uses on-device motion activity (walking, running, or stationary) to match music pace to your moment."
+        # A long press on the icon.
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: com.mai.agent.play
+            UIApplicationShortcutItemTitle: Play my mix
+            UIApplicationShortcutItemIconSymbolName: play.fill
+          - UIApplicationShortcutItemType: com.mai.agent.talk
+            UIApplicationShortcutItemTitle: Talk to Juju
+            UIApplicationShortcutItemIconSymbolName: waveform
+          - UIApplicationShortcutItemType: com.mai.agent.dance
+            UIApplicationShortcutItemTitle: Dance with me
+            UIApplicationShortcutItemIconSymbolName: figure.dance
+          - UIApplicationShortcutItemType: com.mai.agent.icon
+            UIApplicationShortcutItemTitle: Change icon
+            UIApplicationShortcutItemIconSymbolName: app.badge.checkmark
         CFBundleURLTypes:
           - CFBundleURLName: com.mai.agent.oauth
             CFBundleURLSchemes:
@@ -71,7 +116,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Mai.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mai"
         BUNDLE_LOADER: "$(TEST_HOST)"
-        DEVELOPMENT_TEAM: ""
+        DEVELOPMENT_TEAM: 3UB628Z9X5
         CODE_SIGN_STYLE: Automatic
 
 schemes:
@@ -84,5 +129,8 @@ schemes:
       config: Debug
     test:
       config: Debug
+      # Music services close on a day of their own. For the tests it's always this one.
+      environmentVariables:
+        MAI_TODAY: "2026-12-24"
       targets:
         - MaiTests

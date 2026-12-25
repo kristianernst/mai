@@ -1,0 +1,30 @@
+R1||swedish pop|ABBA, Robyn, Roxette may come
+R2||pop sung in swedish|Swedish words
+R3||norwegian rock|Norwegian bands
+R4||french house|Daft Punk, Cassius
+R5||danish music|Danish
+R6||1950s jazz|a full set
+R7||jazz from the 50s without vocals|instrumental 50s jazz
+R8||german techno|German techno
+R9||italian pop|Italian
+R10||hard rock|hard rock
+R11||lofi without any singing|instrumental lo-fi
+R12||jazz without vocals|no singing
+R13||90s hip hop|90s
+R14||1970s rock|70s
+R15||rock but no live recordings|studio
+R16||metal but no screaming|clean vocals
+R17||solo piano|solo piano
+R18||string quartets|string quartets
+R19||bebop|bebop
+R20||danish hip hop|Danish hip hop
+R21||french chanson|French
+R22||k-pop|k-pop
+R23||spanish guitar|guitar
+R24||female jazz singers|women
+R25||techno|techno
+R26||dansk pop fra 90erne|Danish 90s
+R27||instrumental hip hop|instrumental
+R28||swedish house|Swedish House Mafia, Avicii
+R29||irish folk|Irish
+R30||60s soul|60s soul

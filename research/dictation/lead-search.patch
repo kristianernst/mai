@@ -1,0 +1,61 @@
+--- a/Mai/Services/Agent/MaiOrchestrator.swift
++++ b/Mai/Services/Agent/MaiOrchestrator.swift
+@@ -1812,8 +1812,8 @@
+         } else if let artist = NamedMusic.favourites(in: request) {
+             if await play(byArtist: artist, inOrder: true, gen: gen) { return }
+         } else if let artist = NamedMusic.performer(in: request) {
+-            if await play(byArtist: artist, gen: gen) { return }
+-        } else if let name = NamedMusic.name(in: request), await playNamed(name, gen: gen) {
++            if await play(byArtist: artist, spoken: isTyped ? nil : words, gen: gen) { return }
++        } else if let name = NamedMusic.name(in: request), await playNamed(name, spoken: isTyped ? nil : words, gen: gen) {
+             return
+         }
+         // “Wonderwall” or “Shu-bi-dua”, and not a word about playing it.
+@@ -2330,13 +2330,19 @@
+     }
+ 
+     /// “Play Wonderwall.” False for an artist, and for anything the catalogue doesn't know by that name.
+-    private func playNamed(_ name: String, gen: UInt64) async -> Bool {
++    private func playNamed(_ name: String, spoken: String? = nil, gen: UInt64) async -> Bool {
+         guard let results = try? await makeTools().searchCatalog(name, 12), isCurrent(gen) else { return !isCurrent(gen) }
+         // “Wonderwall now” is a song and a wish. “Don't Stop Me Now” is a song.
+         let short = name.replacing(/(?i)\s(?:now|nu)$/, with: "")
+         switch NamedMusic.find(name, in: results) ?? (short == name ? nil : NamedMusic.find(short, in: results)) {
+-        case .song(let song): await playRecording(song, queue: false, check: nil, gen: gen)
+-        case .artist: return await play(byArtist: short, gen: gen)
++        case .song(let song):
++            if let spoken {
++                let title = SongTitle(song.title).base
++                let matches = results.prefix(5).filter { SongTitle($0.title).base == title }
++                confirmSpelling(spoken, query: name, results: matches, gen: gen)
++            }
++            await playRecording(song, queue: false, check: nil, gen: gen)
++        case .artist: return await play(byArtist: short, spoken: spoken, gen: gen)
+         case .album: return await playAlbum(short, by: nil, gen: gen)
+         case nil: return false
+         }
+@@ -2360,8 +2366,15 @@
+         return true
+     }
+ 
++    private func confirmSpelling(_ spoken: String, query: String, results: [Track], gen: UInt64) {
++        guard isCurrent(gen), activeProviderKind != .spotify, conversation?.request == spoken,
++              let input = speechInput as? OnDeviceSpeechInput,
++              let display = input.confirm(spoken, query: query, results: results) else { return }
++        conversation?.request = display
++    }
++
+     /// Something everyone knows first, then a few others. After that the mix takes over.
+-    private func play(byArtist name: String, inOrder: Bool = false, gen: UInt64) async -> Bool {
++    private func play(byArtist name: String, inOrder: Bool = false, spoken: String? = nil, gen: UInt64) async -> Bool {
+         var songs = (try? await activeProvider.fetchTopSongs(by: name)) ?? []
+         guard isCurrent(gen) else { return true }
+         if songs.isEmpty {
+@@ -2382,6 +2395,7 @@
+         if allYear.count >= 4 { songs = allYear }
+         // A different one of the big ones each time.
+         guard let first = inOrder ? songs.first : songs.prefix(4).randomElement() else { return false }
++        if let spoken { confirmSpelling(spoken, query: name, results: songs, gen: gen) }
+         let rest = excludingDuplicates(Array(songs.prefix(20)), of: [first]), others = (inOrder ? rest : rest.shuffled()).prefix(inOrder ? 9 : 7)
+         await applyPlan(DJPlan(tracks: [first] + others, spokenIntro: "Okay, \(artist).", mood: .serene, updatedDirection: "More like \(artist)"),
+                         userRequested: true, gen: gen)
