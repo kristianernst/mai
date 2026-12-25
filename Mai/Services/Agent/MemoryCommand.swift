@@ -15,6 +15,8 @@ enum MemoryCommand: Equatable {
     /// They don't like it any more, or never did.
     case unlearn(String)
     case allow(String)
+    /// They can't stand somebody, or something that isn't music at all.
+    case block(String)
 
     init?(_ utterance: String) {
         let text = Direction.plain(utterance).joined(separator: " ")
@@ -30,6 +32,7 @@ enum MemoryCommand: Equatable {
         else if let liked = name(Self.unlearning) { self = .unlearn(liked) }
         else if let blocked = name(Self.allowing) { self = .allow(blocked) }
         else if let about = name(Self.dropping) { self = .forget(about, .maybe) }
+        else if let hated = Self.hating.capture(text), !Self.nobody.contains(hated) { self = .block(hated) }
         else { return nil }
     }
 
@@ -63,7 +66,10 @@ enum MemoryCommand: Equatable {
         + "|(?:i|jeg|we|vi) (?:dont|do not|no longer|kan ikke|gider ikke)(?: (?:really|længere|mere))? (?:like|love|enjoy|listen to|lide|høre|høre på) (.{2,50}?) (?:any ?more|any longer|mere|længere)"
         + "|(?:im|i am|we are) (?:no longer into|not into (?=.* any ?more$)|not a fan of (?=.* any ?more$)) ?(.{2,50}?)(?: any ?more)?"
         + "|(?:i|we)(?:ve| have)? (?:gone off|went off|grown out of|outgrown) \(name)|jeg er (?:holdt op med at (?:kunne lide|høre)|vokset fra) \(name)|(?:jeg|vi) kan ikke længere lide \(name)")
-    private static let unhating = Phrase("(?:forget|ignore|unlearn|delete|glem)\(that) (?:i|jeg|we|vi)(?: (?:used to|ever|once|really))* (?:hated?|disliked?|(?:dont|didnt|do not|did not|cant|cannot|couldnt) (?:like|stand|bear)|hader|hadede|kan ikke (?:lide|fordrage|udstå|holde ud)) \(name)")
+    private static let hate = "(?:hate|dislike|despise|detest|loathe|(?:dont|do not|cant|cannot|can not) (?:like|stand|bear)|hader|kan (?:(?:virkelig|simpelthen|slet) )?ikke (?:lide|fordrage|udstå|holde ud))"
+    private static let hating = Phrase("(?:(?:remember|keep in mind|husk)(?: (?:that|at))? )?(?:i|we|jeg|vi)(?: (?:really|just|absolutely|still|also))* \(hate) (?:(?:listening to|hearing|anything by|everything by|the band|at høre|bandet) )*(.{2,50}?)(?: any ?more| længere| mere)?"
+        + "|(?:jeg|vi) kan (?:(?:virkelig|simpelthen|slet) )?ikke holde (.{2,50}?) ud")
+    private static let unhating = Phrase("(?:forget|ignore|unlearn|delete|glem)\(that) (?:i|jeg|we|vi)(?: (?:used to|ever|once|really))* (?:\(hate)|hated|disliked|(?:didnt|did not|couldnt) (?:like|stand|bear)|hadede) \(name)")
 
     private static let allowing = Phrase("(?:un ?block|un ?ban|un ?mute|allow|permit)(?: (?:the )?(?:artist|band|singer|group|song))? (.{2,50}?)(?: to (?:play|be played))?"
         + "|(?:you (?:can|may|could|are allowed to)|youre allowed to|its (?:ok|okay|fine|alright)(?: (?:if you|for you))?(?: to)?|feel free to|i dont mind if you) (?:play|playing|put on|bring back) (.{2,50}?) (?:again|once more|after all)"

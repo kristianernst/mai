@@ -189,25 +189,12 @@ final class LocalAgentEvaluationTests: XCTestCase {
         XCTAssertTrue(plan.tracks.first.map { plan.discoveryTrackIDs.contains($0.id) } == true, "After the same artist again and again, somebody else opens")
     }
 
-    func testABlockIsAboutWhoWasMeant() async throws {
+    func testABlockIsAboutWhoWasMeant() {
         let song = Shop.song("Instant Crush", "Daft Punk, Julian Casablancas")
-        for (words, target) in [("ban this artist", "Daft Punk"), ("no more of Coldplay please", "Coldplay"), ("stop playing Nickelback ever again", "Nickelback")] {
+        for (words, target) in [("ban this artist", "Daft Punk"), ("no more of Coldplay please", "Coldplay"), ("stop playing Nickelback ever again", "Nickelback"), ("seriously, never play Adele", "Adele")] {
             XCTAssertEqual(LocalHeuristicAgent.extractBanTarget(from: words, currentTrack: song), target)
         }
-        let plan = try await play("ban this artist", in: scene(song, heading: "Daft Punk") { $0.likedTracks = [self.khruangbin, song] }, from: Shop())
-        XCTAssertFalse(plan.tracks.contains { $0.artist.contains("Daft Punk") })
-        XCTAssertNil(plan.updatedDirection)
-        // Nothing plays, so a set comes for it, and it's one without them.
-        let quiet = scene { $0.likedTracks = [self.khruangbin, Shop.song("Solid Air", "Bonobo")] }
-        let usual = try await agent.planNextSet(reason: .earlySkip(nil), context: quiet, tools: Shop().tools).tracks.map(\.artist)
-        XCTAssertGreaterThan(usual.count, 4)
-        for artist in Set(usual) {
-            let plan = try await play("no more \(artist)", in: quiet, from: Shop())
-            XCTAssertFalse(plan.tracks.contains { $0.artist == artist }, artist)
-        }
-        guard case .say = try await agent.handleUserRequest("no more Coldplay", context: scene(khruangbin), tools: Shop().tools) else {
-            return XCTFail("Somebody else is on, so the music goes on")
-        }
+        for words in ["why do you never play Adele", "she says don't play Adele", "I hate Mondays"] { XCTAssertNil(LocalHeuristicAgent.extractBanTarget(from: words), words) }
     }
 
     /// The search, songs close to another one, what's new, and by name.

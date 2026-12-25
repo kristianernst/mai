@@ -49,6 +49,8 @@ enum Compound {
 
     private static func isClear(_ part: String) -> Bool {
         let plain = Direction.plain(part).joined(separator: " ").replacing(#/^(?:just|bare|lige) | (?:now|nu|please|tak)$/#, with: "")
+        // “I hate Coldplay, play something else”
+        if case .block(let name)? = MemoryCommand(part), NamedMusic.isArtist(name) { return true }
         return transport.contains(plain) || PlayerCommand(part) != nil || HeartCommand(part) != nil || SettingCommand(part) != nil || SongQuestion(part) != nil
             || Track.isAskedFor(in: part) || Phrase.next.matches(plain) || Phrase.replay.matches(plain) || Phrase.previous.matches(plain)
     }

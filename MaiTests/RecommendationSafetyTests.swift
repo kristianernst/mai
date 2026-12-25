@@ -101,7 +101,7 @@ final class RecommendationSafetyTests: XCTestCase {
         XCTAssertTrue(blocked.matches("Bjork feat. another artist"))
         XCTAssertTrue(blocked.matches("The Moon"))
         XCTAssertTrue(blocked.matches("AC/DC"))
-        XCTAssertFalse(blocked.matches("AC DC"))
+        XCTAssertTrue(blocked.matches("AC DC"), "The same band, written by somebody else")
         XCTAssertFalse(blocked.matches("The Moonlight"))
         XCTAssertFalse(blocked.matches("Fair Chair"))
         XCTAssertFalse(blocked.matches("Björklund"))

@@ -46,7 +46,7 @@ enum DJAction: String, CaseIterable, Sendable {
         case .forget: "Forget a note about this topic. Empty for last note."
         case .unlearn: "No longer like a named artist or style."
         case .allow: "Unblock an artist by name."
-        case .block: "Permanently block a named artist, empty for current artist, song for current track."
+        case .block: "Permanently block an artist they hate or never want to hear, empty for current artist, song for current track."
         case .exclude: "Avoid this artist tonight."
         case .limits: "Set a listening restriction such as no swearing."
         case .privateOn: "Start private listening."

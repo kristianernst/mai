@@ -314,6 +314,15 @@ enum NamedMusic {
     static func isArtist(_ name: String) -> Bool {
         StyleBook.style(named: name) == nil && (Crate.entry(for: name) != nil || CatalogueEar.shared.knows(artist: name) || SongLibrary.shared.knows(artist: name))
     }
+
+    /// Whom somebody can't stand, spelled like in the catalogue. “Traffic” is a band as well, but mostly it's traffic.
+    static func hated(_ name: String, in results: [Track]?) -> String? {
+        // Without an answer, only somebody the app has heard of.
+        guard let results, !results.isEmpty else { return isArtist(name) && !everyday.contains(name) ? Crate.entry(for: name)?.name ?? name.capitalized : nil }
+        guard case .artist(let theirs)? = find(name, in: results), theirs.count >= 3 || isArtist(name) else { return nil }
+        return leadArtist(of: theirs)
+    }
+
     /// Bands, and what people want some of on any other day.
     private static let everyday: Set<String> = ["love", "space", "time", "peace", "air", "noise", "silence", "help", "magic", "heart", "rain", "food", "ro", "tid", "luft", "hjælp"]
 

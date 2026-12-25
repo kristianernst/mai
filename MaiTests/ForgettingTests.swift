@@ -88,7 +88,8 @@ final class ForgettingTests: XCTestCase {
             (.unlearn("coldplay"), ["forget that I like Coldplay", "forget I ever liked Coldplay", "forget that I said I love Coldplay", "I don't like Coldplay anymore", "I no longer listen to Coldplay any more", "I've gone off Coldplay", "I'm not into Coldplay anymore",
                                     "glem at jeg kan lide Coldplay", "jeg kan ikke lide Coldplay mere", "jeg gider ikke høre Coldplay længere", "jeg kan ikke længere lide Coldplay"]),
             (.allow("nickelback"), ["you can play Nickelback again", "unblock Nickelback", "unban Nickelback please", "it's okay to play Nickelback again", "Nickelback is okay again", "take Nickelback off the block list", "stop blocking Nickelback", "forget that I hate Nickelback",
-                                    "forget I said I don't like Nickelback", "du må gerne spille Nickelback igen", "fjern blokeringen af Nickelback", "Nickelback er okay igen"])
+                                    "forget I said I don't like Nickelback", "du må gerne spille Nickelback igen", "fjern blokeringen af Nickelback", "Nickelback er okay igen"]),
+            (.block("nickelback"), ["I hate Nickelback", "ugh, I really can't stand Nickelback", "I don't like Nickelback so much", "we hate listening to Nickelback", "jeg hader Nickelback", "jeg kan virkelig ikke fordrage Nickelback", "vi kan ikke holde Nickelback ud"])
         ]
         for (command, lines) in cases { for line in lines { XCTAssertEqual(MemoryCommand(line), command, line) } }
     }
@@ -96,7 +97,7 @@ final class ForgettingTests: XCTestCase {
     func testMusicAndSettingsAreNotForgetting() {
         for line in ["forget it", "forget that", "never mind", "forget everything", "forget everything you know about me", "delete my history", "forget me not", "play Forget You by CeeLo Green", "can you play Coldplay again", "play that again", "you can play that again",
                      "forget all about that, play some jazz", "forget the timer", "don't you forget about me", "remove the rap songs from the queue", "I don't like this", "I don't like this song anymore", "play songs about forgetting", "the music is good again",
-                     "glem det", "slet alt", "glem den sidste sang", "glem det sidste", "forget all about this one, it was a joke", "play I Don't Like Mondays", "forget about it"] {
+                     "glem det", "slet alt", "glem den sidste sang", "glem det sidste", "forget all about this one, it was a joke", "play I Don't Like Mondays", "forget about it", "I hate this song", "I hate it", "I hate you", "I hated Nickelback", "why do I hate Nickelback", "play I hate Nickelback"] {
             XCTAssertNil(MemoryCommand(line), line)
         }
     }

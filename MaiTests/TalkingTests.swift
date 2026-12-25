@@ -300,9 +300,10 @@ final class TalkingTests: XCTestCase {
     func testTwoClearWishesAreTwoWishes() {
         for (line, parts) in [
             ("skip this and turn it up a bit", ["skip this", "turn it up a bit"]), ("who's this and play more by her", ["who's this", "play more by her"]), ("pause and tell me what's next", ["pause", "tell me what's next"]),
-            ("turn it down and put on some soul", ["turn it down", "put on some soul"]), ("love this, save it and play something similar next", ["love this", "save it", "play something similar next"]), ("gem den her og sæt ABBA på bagefter", ["gem den her", "sæt ABBA på bagefter"])
+            ("turn it down and put on some soul", ["turn it down", "put on some soul"]), ("love this, save it and play something similar next", ["love this", "save it", "play something similar next"]), ("gem den her og sæt ABBA på bagefter", ["gem den her", "sæt ABBA på bagefter"]),
+            ("I hate Coldplay, play something else", ["I hate Coldplay", "play something else"])
         ] { XCTAssertEqual(Compound.parts(of: line), parts, line) }
-        for line in ["play rock and roll", "something slow and sad", "play earth, wind and fire", "drum and bass", "play stop and stare", "pop and soul", "play skip to the end and back", "jazz, but slower"] { XCTAssertNil(Compound.parts(of: line), line) }
+        for line in ["play rock and roll", "something slow and sad", "play earth, wind and fire", "drum and bass", "play stop and stare", "pop and soul", "play skip to the end and back", "jazz, but slower", "I hate Mondays, play something warm"] { XCTAssertNil(Compound.parts(of: line), line) }
 
         XCTAssertEqual(SongList("play these: dreams, yellow, nightcall")?.names, ["dreams", "yellow", "nightcall"])
         XCTAssertEqual(SongList("after this play dreams and then yellow"), SongList("after this, play dreams then yellow"))
@@ -678,6 +679,64 @@ final class TalkingTests: XCTestCase {
         XCTAssertEqual(app.currentTrack?.title, "Yellow", "The song goes on")
         let said = await voice.said
         XCTAssertEqual(said.last, "Okay, I’ve forgotten that you like Coldplay.")
+    }
+
+    func testWhomTheyHateNeverPlaysAgain() async {
+        let (app, service, voice, _) = makeApp()
+        let theirs = (0..<5).map { song("c\($0)", "Hit \($0)", "Coldplay") }
+        await service.stock(theirs)
+        await service.list(theirs, as: "by coldplay")
+        await start(song("n", "Nightcall", "Kavinsky"), in: app)
+        for line in ["I hate Coldplay", "jeg kan ikke holde Coldplay ud", "I can't stand anything by Coldplay", "remember that I don't like Coldplay"] {
+            await say(line, to: app)
+            XCTAssertEqual(app.memory.bannedArtists(), ["Coldplay"], line)
+            XCTAssertEqual(app.currentTrack?.title, "Nightcall", "\(line): it isn't theirs, so it goes on")
+            await say("never mind", to: app)
+            XCTAssertEqual(app.memory.bannedArtists(), [], line)
+            let said = await voice.said
+            XCTAssertEqual(said.suffix(2), ["Okay, no more Coldplay.", "Okay, Coldplay can play again."], line)
+        }
+        await start(theirs[0], in: app)
+        await say("I hate this band", to: app)
+        XCTAssertEqual(app.memory.bannedArtists(), ["Coldplay"])
+        XCTAssertNotEqual(app.currentTrack?.artist, "Coldplay")
+        await say("play coldplay", to: app)
+        XCTAssertEqual(app.lastError, DJLine.isBlocked, "It has their songs, so it can't say it found none")
+    }
+
+    /// A band is called Traffic, and there's a song called everything. Without a network only the names that the app knows count.
+    func testHatingMondaysBlocksNobody() async {
+        let (app, service, _, _) = makeApp()
+        await service.stock(["Tiësto", "Stereophonics", "Traffic", "Ice Spice"].enumerated().map { song("t\($0)", "Traffic", $1) })
+        await start(song("y", "Yellow", "Coldplay"), in: app)
+        for line in ["I hate Mondays", "I hate traffic", "I hate my job", "I hate him", "I hate this song", "I hated Coldplay when I was young"] {
+            await say(line, to: app)
+            XCTAssertEqual(app.memory.bannedArtists(), [], line)
+        }
+        XCTAssertEqual(NamedMusic.hated("coldplay", in: nil), "Coldplay")
+        XCTAssertNil(NamedMusic.hated("rain", in: nil))
+    }
+
+    func testHatingAStyleIsNotAWishForIt() async {
+        let (app, service, _, _) = makeApp()
+        await service.stock((0..<9).map { song("s\($0)", "Song \($0)", ["ABBA", "Queen", "Robyn"][$0 % 3]) })
+        await say("I hate jazz", to: app)
+        XCTAssertEqual(app.direction?.exclusions, [.style("jazz")])
+        XCTAssertNil(app.direction?.style)
+        XCTAssertEqual(app.memory.bannedArtists(), [])
+    }
+
+    /// Brandon Mints has a song called that.
+    func testSomethingElseIsNoTitle() async {
+        let (app, service, _, _) = makeApp()
+        await service.stock([song("d", "Dreams", "Fleetwood Mac"), song("y", "Yellow", "Coldplay"), song("n", "Nightcall", "Kavinsky"), song("e", "Play Something Else", "Brandon Mints")])
+        await say("play something else", to: app)
+        XCTAssertNotNil(app.currentTrack)
+        await say("play these: dreams, yellow, nightcall", to: app)
+        await say("play something else", to: app)
+        XCTAssertEqual(app.currentTrack?.title, "Yellow")
+        let asked = await service.asked
+        XCTAssertFalse(asked.contains { $0.lowercased().contains("something else") }, "\(asked)")
     }
 
     func testFeelingNothingGetsAGentleAnswerAndNoNote() async {

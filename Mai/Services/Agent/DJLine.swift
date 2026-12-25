@@ -161,6 +161,7 @@ enum DJLine {
     }
 
     static func blocked(_ name: String) -> String { "Okay, no more \(name)." }
+    static let isBlocked = "This is in your blocked list. You can allow it again in Profile, under What Juju remembers."
 
     // MARK: - Listening for a style or a mood
 

@@ -63,30 +63,49 @@ enum DJCandidateRanker {
 
     /// One matcher per batch. A blocked word must never match inside a different name.
     struct BanFilter {
-        private let patterns: [NSRegularExpression]
+        /// A blocked word, and how it stands in a title or among artists when it's a name.
+        private let terms: [(word: NSRegularExpression, name: NSRegularExpression?)]
         /// One song by one artist, so another “Hello” can still play.
         private let songs: [(title: String, artist: String)]
 
         init(_ terms: [String]) {
             let songs = terms.map { $0.components(separatedBy: Self.by) }
             self.songs = songs.filter { $0.count == 2 }.map { (SongTitle($0[0]).base, Self.normalize($0[1]).lowercased()) }
-            patterns = DJCandidateRanker.compileBanRegexes(from: zip(terms, songs).filter { $1.count != 2 }.map(\.0))
+            self.terms = zip(terms, songs).filter { $1.count != 2 }.compactMap { term, _ in
+                let text = Self.normalize(term), word = Self.spelling(of: text)
+                guard !text.isEmpty, let anywhere = Self.regex(#"(?<![\p{L}\p{N}_])"# + word + Self.end) else { return nil }
+                // “Dancing Queen” isn't Queen and Nick Drake isn't Drake, but the Miles Davis Quintet is Miles Davis.
+                let name = NamedMusic.isArtist(term) ? Self.regex("(?:^|\(Self.joint))\\s*\(word)" + (text.contains(" ") ? Self.end : "(?=\\s*(?:$|\(Self.joint)))")) : nil
+                return (anywhere, name)
+            }
         }
+
+        /// “AC/DC”, “AC DC” and “acdc” are one band, however somebody writes it.
+        private static func spelling(of name: String) -> String {
+            let parts = name.split { !$0.isLetter && !$0.isNumber }
+            guard !parts.isEmpty else { return NSRegularExpression.escapedPattern(for: name) }
+            return parts.map { $0.map(String.init).joined(separator: #"[^\p{L}\p{N}\s]?"#) }.joined(separator: #"[^\p{L}\p{N}]*"#)
+        }
+        private static let end = #"(?![\p{L}\p{N}_])"#
+        /// What stands between names: “Playground Love — Air (feat. Beck)”.
+        private static let joint = #"[,;&+()\[\]—–]|\s[-/]\s|\b(?:feat|ft|featuring|with|and|og|by|x|vs)\b\.?"#
+        private static func regex(_ pattern: String) -> NSRegularExpression? { try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) }
 
         /// How a single song is written down.
         static func term(for track: Track) -> String { track.plainTitle + by + track.leadArtist }
         private static let by = " — "
 
         func matches(_ track: Track) -> Bool {
-            if songs.contains(where: { $0.title == SongTitle(track.title).base && Self.normalize(track.artist).lowercased().contains($0.artist) }) { return true }
-            return !patterns.isEmpty && (matches(track.artist) || matches(track.title))
+            songs.contains { $0.title == SongTitle(track.title).base && Self.normalize(track.artist).lowercased().contains($0.artist) }
+                || matches(track.artist, asName: true) || matches(track.title, asName: true)
         }
 
-        func matches(_ text: String) -> Bool {
-            guard !patterns.isEmpty, !text.isEmpty else { return false }
-            let text = Self.normalize(text)
-            let range = NSRange(text.startIndex..<text.endIndex, in: text)
-            return patterns.contains { $0.firstMatch(in: text, range: range) != nil }
+        func matches(_ text: String, asName: Bool = false) -> Bool {
+            guard !terms.isEmpty, !text.isEmpty else { return false }
+            let text = Self.normalize(text), all = NSRange(text.startIndex..., in: text)
+            return terms.contains { word, name in
+                word.firstMatch(in: text, range: all) != nil && (!asName || name.map { $0.firstMatch(in: text, range: all) != nil } ?? true)
+            }
         }
 
         fileprivate static func normalize(_ text: String) -> String {
@@ -388,16 +407,6 @@ enum DJCandidateRanker {
         case .discoveryTwoHop: 2
         case .discoveryBridge: 1
         case .core: 0
-        }
-    }
-
-    private static func compileBanRegexes(from bannedTerms: [String]) -> [NSRegularExpression] {
-        bannedTerms.compactMap { raw in
-            let trimmed = BanFilter.normalize(raw)
-            guard !trimmed.isEmpty else { return nil }
-            let escaped = NSRegularExpression.escapedPattern(for: trimmed)
-            let pattern = #"(?<![\p{L}\p{N}_])"# + escaped + #"(?![\p{L}\p{N}_])"#
-            return try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
         }
     }
 

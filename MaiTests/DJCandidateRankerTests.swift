@@ -196,6 +196,17 @@ final class DJCandidateRankerTests: XCTestCase {
         XCTAssertEqual(store.bannedArtists(), ["Air"])
     }
 
+    func testABlockedArtistTakesNobodyElseAlong() {
+        let filter = DJCandidateRanker.BanFilter(["Queen", "Drake", "Miles Davis", "Nik & Jay", "Baby Shark", "acdc", "rem", "Blink 182"])
+        for (title, artist) in [("Bohemian Rhapsody", "Queen"), ("Under Pressure", "Queen & David Bowie"), ("One Dance", "Rihanna, Drake"), ("Sicko Mode (feat. Drake)", "Travis Scott"), ("Radio Ga Ga by Queen", "Somebody's Channel"),
+                                ("So What", "Miles Davis Quintet"), ("Hot!", "Burhan G, Nik & Jay"), ("Baby Shark (Remix)", "Pinkfong"), ("Thunderstruck", "AC/DC"), ("Losing My Religion", "R.E.M."), ("All the Small Things", "blink-182")] {
+            XCTAssertTrue(filter.matches(.sample(title, title, by: artist)), "\(title) – \(artist)")
+        }
+        for (title, artist) in [("Dancing Queen", "ABBA"), ("Queen of Hearts", "Juice Newton"), ("U.N.I.T.Y.", "Queen Latifah"), ("Pink Moon", "Nick Drake"), ("Remember the Time", "Michael Jackson")] {
+            XCTAssertFalse(filter.matches(.sample(title, title, by: artist)), "\(title) – \(artist)")
+        }
+    }
+
     func testNormalizedDedupCollapsesAudioAndMusicVideoDuplicates() {
         let audio = Track.sample("audio", "Instant Crush", by: "Daft Punk, Julian Casablancas")
         let other = Track.sample("other", "Get Lucky", by: "Daft Punk")

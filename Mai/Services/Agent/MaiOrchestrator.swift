@@ -1734,6 +1734,8 @@ final class MaiOrchestrator {
             let target: Exclusion.Target = value == "song" ? .song : value.isEmpty ? .artist : .named(value)
             if !(await carryOut(Exclusion(target: target, isForNow: action == .exclude), said: said, gen: gen)) { acknowledge("Tell me which artist.") }
         case .remember:
+            // “I hate Coldplay” is more than a note, whatever tool a model takes for it.
+            if let command = MemoryCommand(value), case .block = command, await carryOut(command, said: said, gen: gen) { return }
             history.begin(said)
             let saved = memory.addPreference(value)
             noted = saved.map { ($0, Date()) }
@@ -1962,6 +1964,8 @@ final class MaiOrchestrator {
             isMidway = false
             return await take(parts[parts.count - 1], isTyped: isTyped, gen: gen)
         }
+        // “I hate jazz” is no jazz. “I hate Coldplay” is for good.
+        if case .block(let style)? = MemoryCommand(trimmed), !NamedMusic.isArtist(style), Direction.understand("no " + style)?.exclusions.isEmpty == false { trimmed = "no " + style }
         let plain = Direction.plain(trimmed).joined(separator: " ")
         if Phrase.dance.matches(plain) { return await show(.dance, gen: gen) }
         if game != nil, PartyGame.over.matches(plain) {
@@ -2054,7 +2058,7 @@ final class MaiOrchestrator {
             history.begin(trimmed)
             return await playDream(gen: gen)
         }
-        if Phrase.anything.matches(rest) {
+        if Phrase.anything.matches(rest) || currentTrack == nil && Phrase.somethingElse.matches(rest) {
             history.begin(trimmed)
             return await startMix(gen: gen)
         }
@@ -3023,9 +3027,17 @@ final class MaiOrchestrator {
             (term, name) = (heard ?? words.capitalized, heard ?? words.capitalized)
         }
         history.begin(said)
-        if exclusion.isForNow { memory.leaveOut(term, until: Date() + 8 * 3600) } else { memory.addPreference(term, isBan: true) }
-        await drop(term, line: exclusion.isForNow ? "Okay, no \(name) for now." : DJLine.blocked(name), gen: gen)
+        if exclusion.isForNow {
+            memory.leaveOut(term, until: Date() + 8 * 3600)
+            await drop(term, line: "Okay, no \(name) for now.", gen: gen)
+        } else { await block(term, as: name, gen: gen) }
         return true
+    }
+
+    /// For good, unless they take it back right away.
+    private func block(_ term: String, as name: String? = nil, gen: UInt64) async {
+        noted = memory.addPreference(term, isBan: true).map { ($0, Date()) }
+        await drop(term, line: DJLine.blocked(name ?? term), gen: gen)
     }
 
     /// Out of the queue and out of the direction. The song that's on stops, too, when it's theirs.
@@ -3046,8 +3058,9 @@ final class MaiOrchestrator {
         let text = Direction.plain(words).joined(separator: " ")
         if let noted = last.noted, Date().timeIntervalSince(noted.at) < 600, requested || MemoryCommand.forgetting.matches(text) || Phrase.undo.matches(text) {
             history.begin(words)
-            forgotten = (memory.forget(noted.note), Date())
-            await reply("Okay, forgotten.", gen: gen)
+            let gone = memory.forget(noted.note)
+            forgotten = (gone, Date())
+            await reply(gone.allowed.first.map { "Okay, \($0) can play again." } ?? "Okay, forgotten.", gen: gen)
             return true
         }
         if let forgotten = last.forgotten, Date().timeIntervalSince(forgotten.at) < 600, requested || MemoryCommand.keeping.matches(text) || Phrase.undo.matches(text) {
@@ -3086,6 +3099,16 @@ final class MaiOrchestrator {
             gone = memory.allow(resolved(words))
             guard let name = gone.allowed.first else { return false }
             line = "Okay, \(name) can play again."
+        case .block(let words):
+            state = .thinking
+            let name = words.replacing(#/ (?:music|songs|musik|sange)$/#, with: "")
+            // “This band” is whoever's on. “I hate him” may be about anybody.
+            let isOn = words.contains(" ") && Exclusion("block " + words)?.target == .artist
+            guard let hated = isOn ? currentTrack?.leadArtist : NamedMusic.hated(name, in: try? await makeTools().searchCatalog(name, 10)) else { return false }
+            guard isCurrent(gen) else { return true }
+            history.begin(said)
+            await block(hated, gen: gen)
+            return true
         case .unlearn(let words):
             guard let (all, answer) = await unlearn(resolved(words)) else { return false }
             (gone, line) = (all, answer)
@@ -4895,15 +4918,13 @@ final class MaiOrchestrator {
             return true
         }
 
-        if let target = LocalHeuristicAgent.extractBanTarget(from: utterance, currentTrack: currentTrack,
-                                                             explicitOnly: true) {
+        if let target = LocalHeuristicAgent.extractBanTarget(from: utterance, currentTrack: currentTrack) {
             // “No more talking” names nobody. Blocking a word like that would last for good.
             guard Set(Direction.plain(target)).isDisjoint(with: Self.nobody) else {
                 acknowledge("Tell me which artist, and I’ll leave them out.")
                 return true
             }
-            memory.addPreference(target, isBan: true)
-            await drop(target, line: DJLine.blocked(target), gen: gen)
+            await block(target, gen: gen)
             return true
         }
         return false
@@ -4936,9 +4957,7 @@ final class MaiOrchestrator {
         state = .thinking
         let provider = activeProviderKind
         let banned = DJCandidateRanker.BanFilter(memory.bannedArtists())
-        if banned.matches(request.artist) || banned.matches(request.title) {
-            return giveUp("This is in your blocked list. You can allow it again in Profile, under What Juju remembers.")
-        }
+        if banned.matches(Track(named: request.title, by: request.artist)) { return giveUp(DJLine.isBlocked) }
         var match = await catalog.exactMatch(title: request.title, artist: request.artist, provider: provider)
         guard isCurrent(gen) else { return }
         let cached = match != nil
@@ -4978,9 +4997,7 @@ final class MaiOrchestrator {
 
     private func playRecording(_ track: Track, queue: Bool, check: BridgeRecovery?, gen: UInt64) async {
         guard limits.allows(track, knowledge: knowledge) else { return acknowledge("That song doesn’t meet the limits I can verify.") }
-        guard !DJCandidateRanker.isBanned(track, bannedTerms: memory.bannedArtists()) else {
-            return giveUp("This is in your blocked list. You can allow it again in Profile, under What Juju remembers.")
-        }
+        guard !DJCandidateRanker.isBanned(track, bannedTerms: memory.bannedArtists()) else { return giveUp(DJLine.isBlocked) }
         if let check, !(await bridgeReady(for: check, gen: gen)) { return }
         if queue, currentTrack != nil {
             upcomingQueue = prepending([track])
@@ -5034,7 +5051,8 @@ final class MaiOrchestrator {
         }
         guard let first = cleanTracks.first else {
             return failed(plan.isLate ? "\(activeProviderKind.displayName) is taking too long. Try again in a moment."
-                : limits.active ? "I couldn’t verify any songs that fit your limits." : "I couldn’t find anything for that on \(activeProviderKind.displayName).")
+                : limits.active ? "I couldn’t verify any songs that fit your limits."
+                : !plan.tracks.isEmpty && plan.tracks.allSatisfy(bans.matches) ? DJLine.isBlocked : "I couldn’t find anything for that on \(activeProviderKind.displayName).")
         }
 
         if service.player == .beside, needsAccess {

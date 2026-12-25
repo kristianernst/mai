@@ -269,7 +269,10 @@ struct Phrase: Sendable {
     static let thanks = Phrase("(?:thanks|thank you|cheers|nice|great|perfect|lovely|awesome|cool|good|brilliant|amazing|beautiful|excellent|wonderful|sweet|yes|yeah|yep|exactly)(?: (?:one|choice|pick|song|stuff|thanks|thank you|yes|perfect|great))*"
         + "|(?:thats|this is|that is|its|much|yes|yeah)? ?(?:it|great|perfect|better|much better|good|the one|nice|lovely|more like it|exactly right|spot on|just right)"
         + "|(?:(?:det er|den er|hvor er den|sikke en|det var|ja|nej hvor|virkelig|rigtig|super|mega|så) )*(?:fedt?|lækkert?|dejligt?|perfekt|skønt?|genialt?|godt|godt valg|god sang|fed sang|smukt?|vildt?|præcis|sådan)(?: (?:sang|nummer|valg|musik|der|det der))*")
-    static let skip = Phrase("(?:no|nope|nah|next|pass)|(?:i )?(?:dont|do not) (?:like|want) (?:this|that|it)(?: \(song))?|not (?:this|that|it)(?: \(song))?|(?:something|anything) (?:else|different)|a?(?:nother| different) \(song)|another|try again|(?:im )?not feeling (?:it|this)(?: \(song))?")
+    private static let other = "(?:(?:play|put on|give me|put|spil|giv mig|sæt) )?(?:something|anything|noget) (?:else|different|andet)(?: on| på)?"
+    /// There's a song called “Play Something Else”, and nobody means it.
+    static let somethingElse = Phrase(other)
+    static let skip = Phrase("(?:no|nope|nah|next|pass)|(?:i )?(?:dont|do not) (?:like|want) (?:this|that|it)(?: \(song))?|not (?:this|that|it)(?: \(song))?|\(other)|a?(?:nother| different) \(song)|another|try again|(?:im )?not feeling (?:it|this)(?: \(song))?")
     /// With nothing on and nothing shown, these point at nothing.
     static let which = Phrase("(?:(?:play|put on|spil|sæt|not|both of|ikke) )*(?:(?:the|den|nummer|number|nr|no) )*(?:first|second|third|fourth|last|other|anden|andet|første|tredje|fjerde|sidste|\\d|one|two|three|to|tre|other one)(?: (?:one|song|two|track|sang|en))?(?: (?:the|den) (?:first|second|third|last|sidste|første)(?: one)?)?"
         + "|(?:play |put on |spil )?(?:that|this|it|that one|this one|the song|the track|the one|sangen|den|den der|den her|den sang)|both(?: of (?:them|those|the .+))?|begge(?: to)?|the (?:acoustic|live|slow|fast|old|new|short|long) one")

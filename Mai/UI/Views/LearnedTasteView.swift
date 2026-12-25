@@ -62,7 +62,7 @@ struct LearnedTasteView: View {
             } header: {
                 Text("Blocked music")
             } footer: {
-                Text("Say “never play” and an artist or a song to keep it out of your mixes.")
+                Text("Say “never play” and an artist or a song to keep it out of your mixes. “I hate” and an artist works, too.")
             }
         }
         .alert("Couldn’t update blocked music. Try again.", isPresented: $allowFailed) { Button("OK", role: .cancel) {} }

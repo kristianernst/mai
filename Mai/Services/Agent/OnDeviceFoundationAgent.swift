@@ -458,17 +458,6 @@ final class LocalHeuristicAgent: AgentEngine {
         // “Play”, and nothing after it.
         if Self.isResumeCommand(said) { return .resume(spoken: "Here we go.") }
 
-        if let target = Self.extractBanTarget(from: said, currentTrack: context.currentTrack) {
-            let blocked = DJCandidateRanker.BanFilter([target])
-            if let song = context.currentTrack, !blocked.matches(song) { return .say(DJLine.blocked(target)) }
-            var context = context
-            context.taste.bannedArtists.append(target)
-            if let heading = context.activeDirection, blocked.matches(heading) { context.activeDirection = nil }
-            let plan = try await planNextSet(reason: .earlySkip(context.currentTrack), context: context, tools: tools)
-            return .play(DJPlan(tracks: plan.tracks, spokenIntro: DJLine.blocked(target), mood: plan.mood,
-                                updatedDirection: context.activeDirection, discoveryTrackIDs: plan.discoveryTrackIDs))
-        }
-
         let intent = Self.parseQueueIntent(from: said)
         let isQueue = intent.isQueue, wish = intent.innerUtterance
         func answer(_ plan: DJPlan) -> DJResponseKind { isQueue ? .queue(plan) : .play(plan) }
@@ -507,18 +496,13 @@ final class LocalHeuristicAgent: AgentEngine {
 
     private static let playing = #"^(?:play|put\s+on|queue(?:\s+up)?|enqueue|add|spin|listen\s+to)\s+"#
 
-    static func extractBanTarget(from utterance: String, currentTrack: Track? = nil,
-                                 explicitOnly: Bool = false) -> String? {
+    static func extractBanTarget(from utterance: String, currentTrack: Track? = nil) -> String? {
         let stripped = stripLeadingWakeAndPolite(utterance.replacingOccurrences(of: "’", with: "'"))
         // “Play Don't Play by Travis Scott” blocks nobody.
         guard stripped.groups(playing) == nil else { return nil }
 
-        let commands = #"never(?:\s+ever)?\s+play|don'?t(?:\s+ever)?\s+play|do\s+not(?:\s+ever)?\s+play|stop\s+playing|no\s+more|ban|block"#
-        // Only a direct instruction can create a persistent block. A dislike
-        // inferred by the planner can still steer the current set.
-        let prefix = explicitOnly ? #"^(?:please\s+)?(?:"# + commands + ")"
-            : #"(?:^|\b)(?:"# + commands + #"|i\s+hate|hate)"#
-        guard var target = stripped.groups(prefix + #"\s+(.+)$"#)?.first?.bare else { return nil }
+        // At the start only. “Why do you never play Adele” asks for more of her.
+        guard var target = stripped.groups(#"^(?:(?:please|and|but|also|seriously|honestly),?\s+)*(?:never(?:\s+ever)?\s+play|don'?t(?:\s+ever)?\s+play|do\s+not(?:\s+ever)?\s+play|stop\s+playing|no\s+more|ban|block)\s+(.+)$"#)?.first?.bare else { return nil }
         // “Any more songs by”, “ever again please”: one after the other.
         for _ in 0..<2 { target = target.without(#"^(?:any\s+more|anymore|any|more|of|songs?\s+by|tracks?\s+by|music\s+by)\s+"#) }
         for _ in 0..<2 { target = target.without(#"\s+(?:ever\s+again|anymore|again|ever|please|for\s+me|in\s+my\s+mix|from\s+now\s+on)$"#) }

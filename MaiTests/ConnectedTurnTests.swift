@@ -117,6 +117,14 @@ final class ConnectedTurnTests: XCTestCase {
         XCTAssertEqual(app.memory.bannedArtists(), ["Coldplay"])
     }
 
+    /// As a note it would sit in the profile, and Coldplay would play.
+    func testHatingSomebodyIsMoreThanANote() async {
+        let (app, _, _, _) = await makeApp([.perform(.remember, "I hate Coldplay"), .says("Done.")])
+        await say("I hate Coldplay", to: app)
+        XCTAssertEqual(app.memory.bannedArtists().map { $0.lowercased() }, ["coldplay"])
+        XCTAssertEqual(app.memory.notes, [])
+    }
+
     func testASongStaysWhenNothingIsFoundToReplaceIt() async {
         let (app, _, _, voice) = await makeApp([.perform(.swap, "Retrograde|Xyzzy"), .says("Done.")])
         await play(hurt(), in: app)
