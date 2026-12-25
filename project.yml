@@ -35,8 +35,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mai.agent
         PRODUCT_NAME: Mai
-        MARKETING_VERSION: "0.12.0"
-        CURRENT_PROJECT_VERSION: "29"
+        MARKETING_VERSION: "0.13.0"
+        CURRENT_PROJECT_VERSION: "30"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Mai/Resources/Info.plist
         DEVELOPMENT_TEAM: 3UB628Z9X5
