@@ -123,7 +123,7 @@ To see why something failed: Console on the Mac, filter `subsystem:com.mai.agent
 
 ## Open risks
 
-- **Is Juju allowed to use this route?** OpenAI offers it for open-source and locally run apps. Juju runs on the listener's own phone, but the repository has no licence, so it isn't open source. For the owner's own use that looks fine to me. Before anyone else gets the app, publish it under a licence or ask OpenAI through its interest form.
+- **Is Juju allowed to use this route?** OpenAI offers it for open-source and locally run apps. Juju runs on the listener's own phone, and since 25 December 2026 the code is open source under the MIT licence. That fits both words. OpenAI could still see an app from the store differently, so ask through its interest form before strangers get it.
 - **General questions.** The terms allow the plan “only for the application they connected” and not for “unrelated requests”. I read that as a ban on passing access to other tools, not on asking a DJ about wine. OpenAI may see it differently.
 - **One listener per plan.** Someone else's words must not use the owner's plan. Juju can't tell voices apart, so at a party that is up to the owner.
 - **Web search and tools** depend on the model and the workspace. If OpenAI refuses web search or the reasoning setting, Juju leaves it out and asks again. If it refuses the music tools, hard requests go to the on-device model.

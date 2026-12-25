@@ -130,4 +130,8 @@ Open **Profile → Music → Spotify** and tap **Connect Spotify**. Juju signs i
 ./verify screens    # pictures of the screens
 ```
 
-[AGENTS.md](AGENTS.md) has the rest, and the rules of the code with what enforces each of them. See [local DJ benchmarks](benchmarks/RESULTS.md) for before-and-after timings, the on-device learning evaluation, a standalone Apple model probe, and live playback limitations.
+[AGENTS.md](AGENTS.md) has the rest, and the rules of the code with what enforces each of them. See [local DJ benchmarks](benchmarks/RESULTS.md) for before-and-after timings, the on-device learning evaluation, and live playback limitations.
+
+## Licence
+
+Juju is open source under the [MIT licence](LICENSE). What others made keeps its own: [Pi and TypeBox](Mai/Resources/PhonePi-Licenses.txt) are MIT, the [voice](Mai/Resources/PhononVoice/NOTICE.md) is Apache-2.0, the song data is CC0, and the research notes name the source of what they use. The ChatGPT and Spotify logos belong to their owners.
