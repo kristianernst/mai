@@ -52,7 +52,7 @@ Add a row when somebody has to correct the same thing twice, and enforce it with
 - Small, readable code with short plain comments that say why. Take away more than you add. No dead ends, no switches nobody uses. As at tinygrad, a refactor is a clear win or it doesn't happen, and saving line breaks isn't one.
 - Every test means something: it catches a mistake somebody would care about, and you've seen it fail. How long it is doesn't matter.
 - Words in the app are plain and true. An animation has to be perfect or it stays out.
-- Changes in this folder aren't committed, and others work here at the same time. Never stash, reset or delete what you didn't make. Commit only when asked.
+- The work is on the branch `juju`, and others work in this folder at the same time. Never stash, reset or delete what you didn't make. Commit only when asked, and push only when asked: the repository is public.
 - Never print what's in `bridge/.env`. Leave port 8765, the tunnel and the owner's phone alone.
 
 ## To add a music service

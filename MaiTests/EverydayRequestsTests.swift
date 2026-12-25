@@ -194,13 +194,13 @@ final class EverydayRequestsTests: XCTestCase {
         XCTAssertTrue(sets.isEmpty)
     }
 
-    func testAPastEveningPlaysAgainInOrder() async throws {
+    func testAPastEveningPlaysAgainInOrder() async {
         let (app, service, _) = makeApp()
-        for id in ["one", "two"] {
+        for id in ["one", "two", "three"] {
             await start(song(id, "Song \(id)", "Artist \(id)"), in: app)
-            try await Task.sleep(for: .seconds(1.8))
+            // Each one plays for a few seconds, without anybody waiting for it.
+            for place in [1.0, 4, 7] { app.diary.hear(place) }
         }
-        await start(song("three", "Song three", "Artist three"), in: app)
         await say("play what I listened to today", to: app)
         let set = await service.sets.last?.map(\.id) ?? []
         XCTAssertEqual(set.prefix(2), ["one", "two"])
