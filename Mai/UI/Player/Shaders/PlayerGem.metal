@@ -53,23 +53,21 @@ inline Facet pavilion(float2 p) {
 }
 
 /// The studio, plus a scatter of small bright lamps such as jewellers hang, which
-/// is where the fire comes from. They swell with the beat.
+/// is where the fire comes from.
 inline float3 sparkle(constant Frame &f, float3 p, float3 r) {
-    float3 c = room(f, p, r, 0.02) * mix(2.35, 2.0, f.sound.w);
+    float3 c = room(f, p, r, 0.02) * mix(2.35, 2.0, f.night);
     for (int i = 0; i < 4; i++) c += min(f.lights[i].color.rgb, 4.0) * softbox(f.lights[i], p, r, 0.012);
     float hot = 0;
     for (int i = 0; i < 12; i++) {
         float a = i * 2.39996 + 0.4, z = 0.34 + 0.62 * fract(i * 0.618), w = sqrt(1 - z * z);
         hot += smoothstep(0.9925, 0.9985, dot(r, float3(cos(a) * w, sin(a) * w, z)));
     }
-    return c + hot * (2.6 + 4.6 * f.sound.z + 1.2 * f.sound.w);
+    return c + hot * (2.6 + 1.2 * f.night);
 }
 
-struct Stone { float3 color; bool label; };
-
 /// One ray through the stone, in the disc's own space.
-inline Stone through(float3 p, float3 d, constant Piece &piece, constant Frame &f, float3x3 turn,
-                     texture2d<float> art, texture2d<float> old) {
+inline float3 through(float3 p, float3 d, constant Piece &piece, constant Frame &f, float3x3 turn,
+                      texture2d<float> art, texture2d<float> old) {
     float3 sum = 0;
     float left = 1, path = 0;
     const float labelZ = 0.152, labelR = 0.395;
@@ -80,11 +78,11 @@ inline Stone through(float3 p, float3 d, constant Piece &piece, constant Frame &
             float r = length(u);
             if (r < 1) {
                 float3 cover = art.sample(smooth, float2(u.x, -u.y) * 0.5 + 0.5, level(0.6)).rgb;
-                float3 before = piece.d.y > 0 ? old.sample(smooth, float2(u.x, -u.y) * 0.5 + 0.5, level(0.6)).rgb : f.tint.rgb;
-                float3 paper = mix(mix(before, cover, piece.d.x), float3(0.82), smoothstep(0.085, 0.070, r) * 0.9);
+                float3 before = piece.look.z > 0 ? old.sample(smooth, float2(u.x, -u.y) * 0.5 + 0.5, level(0.6)).rgb : f.tint.rgb;
+                float3 paper = mix(mix(before, cover, piece.look.y), float3(0.82), smoothstep(0.085, 0.070, r) * 0.9);
                 float3 w = (piece.model * float4(u * labelR, labelZ, 1)).xyz;
-                float3 light = f.sky.rgb * armAmbient(f, w) + lamplight(f, w, turn[2], piece.model[3].xyz);
-                return { sum + left * paper * light * 0.94, true };
+                float3 light = f.sky.rgb + lamplight(f, w, turn[2]);
+                return sum + left * paper * light * 0.94;
             }
         }
         // Nothing in here is steeper than it is wide, so the height left over is
@@ -131,12 +129,11 @@ inline Stone through(float3 p, float3 d, constant Piece &piece, constant Frame &
         p = q + inward * 0.0016;
     }
     // A stone this size holds a breath of blue.
-    return { sum * exp(-path * float3(0.34, 0.17, 0.08)), false };
+    return sum * exp(-path * float3(0.34, 0.17, 0.08));
 }
 
-// d: how far the new cover is in, whether there is an old one
 fragment float4 playerGem(Surface in [[stage_in]], constant Piece &piece [[buffer(1)]], constant Frame &f [[buffer(2)]],
-                          texture2d<float> art [[texture(5)]], texture2d<float> old [[texture(6)]]) {
+                          texture2d<float> art [[texture(0)]], texture2d<float> old [[texture(1)]]) {
     float3x3 turn = float3x3(normalize(piece.model[0].xyz), normalize(piece.model[1].xyz), normalize(piece.model[2].xyz));
     float3 view = normalize(f.eye.xyz - in.world), n = normalize(in.normal), ln = n * turn;
     float3 d = refract(-(view * turn), ln, 1 / gemIOR);
@@ -144,19 +141,9 @@ fragment float4 playerGem(Surface in [[stage_in]], constant Piece &piece [[buffe
     float3 face = room(f, in.world, reflect(-view, n), 0.01);
     for (int i = 0; i < 4; i++) face += min(f.lights[i].color.rgb, 2.6) * softbox(f.lights[i], in.world, reflect(-view, n), 0.02);
 
-    // Its facets differ by a few degrees. A cast has to exaggerate to show them.
-    float3 cut = normalize(n + (n - turn[2]) * 2.6);
-    if (piece.c.z <= 0) return lit(plaster(f, in.world, cut, 0.95, piece.model[3].xyz), piece.a.w);
-
     // Two rays a pixel. The edges inside the stone are too fine for one.
     float3 dx = dfdx(in.local), dy = dfdy(in.local), low = ln * 0.0012;
-    Stone a = through(in.local + dx * 0.25 + dy * 0.18 - low, d, piece, f, turn, art, old);
-    Stone b = through(in.local - dx * 0.25 - dy * 0.18 - low, d, piece, f, turn, art, old);
-    float3 c = (min(a.color, 2.4) + min(b.color, 2.4)) * 0.5 * (1 - outside) + face * outside;
-    if (!a.label) {
-        float shade = armShade(f, in.world, f.lights[0]) * discShade(f, in.world, f.lights[0], piece.model[3].xyz);
-        c *= 0.70 + 0.30 * shade;
-    }
-    c = unveil(c, f, in.world, cut, in.local.xy, 0.95, piece.c.z, piece.model[3].xyz);
-    return lit(c, piece.a.w);
+    float3 a = through(in.local + dx * 0.25 + dy * 0.18 - low, d, piece, f, turn, art, old);
+    float3 b = through(in.local - dx * 0.25 - dy * 0.18 - low, d, piece, f, turn, art, old);
+    return lit((min(a, 2.4) + min(b, 2.4)) * 0.5 * (1 - outside) + face * outside, piece.look.x);
 }

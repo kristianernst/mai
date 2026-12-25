@@ -1,13 +1,11 @@
 #!/bin/zsh
-# Rebuild every disc from scratch into Mai/Resources/Player. About a minute.
-# Pass "turntable" to rebuild the unused record player as well, which bakes light on the GPU.
+# Rebuild every disc from scratch into Mai/Resources/Player. Half a minute.
 set -e
 cd ${0:a:h}
-blender=(${BLENDER:-/opt/homebrew/bin/blender} --background --factory-startup -t 8 --python export.py --)
-quiet='Error|Traceback|line |MB'
+export PYTHONDONTWRITEBYTECODE=1
+mkdir -p textures
 for name in margherita southerly raked caustics; do python3 paint.py $name & done; wait
-for name in long-player brilliant margherita deep-end southerly raked; do $blender $name 2>&1 | grep -E $quiet & done; wait
-if [[ $1 == turntable ]]; then
-  python3 decals.py
-  for name in shelf plainsong; do $blender $name 2>&1 | grep -E $quiet; done
-fi
+for name in long-player brilliant margherita deep-end southerly raked; do
+  ${BLENDER:-/opt/homebrew/bin/blender} --background --factory-startup -t 8 --python-exit-code 1 --python export.py -- $name 2>&1 | grep -E 'Error|Traceback|line |MB' &
+done; wait
+rm -r textures

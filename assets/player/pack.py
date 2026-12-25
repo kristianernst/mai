@@ -1,4 +1,4 @@
-"""One file per item: a JSON header, then vertices, indices and textures as the GPU reads them.
+"""One file per disc: a JSON header, then vertices, indices and textures as the GPU reads them.
 
 "MAI1" | header length | header | padding to 256 | blobs, each aligned to 256.
 Vertices are 16 bytes: position in the mesh's bounds and occlusion (4 x unorm16),
@@ -24,8 +24,8 @@ def octahedral(n):
 
 
 class Pack:
-    def __init__(self, item, kind, **info):
-        self.head = {"id": item, "kind": kind, "info": info, "nodes": [], "meshes": [], "textures": [], "tables": []}
+    def __init__(self, disc, **info):
+        self.head = {"id": disc, "info": info, "meshes": [], "textures": []}
         self.blobs, self.size = [], 0
 
     def _add(self, data):
@@ -35,10 +35,7 @@ class Pack:
         self.size = at + len(data)
         return at
 
-    def node(self, name, pivot=(0, 0, 0)):
-        self.head["nodes"].append({"name": name, "pivot": [round(float(v), 6) for v in pivot]})
-
-    def mesh(self, node, part, material=None):
+    def mesh(self, node, part):
         tris = part.triangles().astype(np.uint32)
         v, n = part.v, part.n / np.linalg.norm(part.n, axis=1, keepdims=True)
         uv = part.uv if part.uv is not None else np.zeros((len(v), 2))
@@ -62,19 +59,12 @@ class Pack:
         wide = len(order) > 65535
         flat = rank[tris.reshape(-1)].astype(np.uint32 if wide else np.uint16)
         self.head["meshes"].append({
-            "name": part.name, "node": node, "material": material or part.material,
+            "node": node, "material": part.material,
             "vertices": [self._add(verts.tobytes()), len(order)], "indices": [self._add(flat.tobytes()), len(flat)], "wide": wide,
             "low": [float(x) for x in low], "span": [float(x) for x in span],
             "uvLow": [float(x) for x in ulow], "uvSpan": [float(x) for x in uspan]})
 
-    def raw(self, name, array, format):
-        """Uncompressed, no mip levels. For smooth data that must not show blocks."""
-        h, w = array.shape[:2]
-        data = np.ascontiguousarray(array)
-        self.head["textures"].append({"name": name, "format": format, "width": w, "height": h,
-                                      "levels": [[self._add(data.tobytes()), data.nbytes // h, data.nbytes]]})
-
-    def compressed(self, name, path, block="6x6", srgb=False, normal=False):
+    def compressed(self, name, path, block, srgb):
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "t.ktx")
             args = CONVERTER + ["--compression_format=ASTC" + block, "--output=" + out, "--wrap_mode=Clamp", "--channel_weighting=" + ("Perceptual" if srgb else "Linear")]
@@ -95,11 +85,6 @@ class Pack:
             table.append([self._add(data[at + 4:at + 4 + size]), row, size])
             at += 4 + (size + 3) // 4 * 4
         self.head["textures"].append({"name": name, "format": f"astc{block}" + ("s" if srgb else ""), "width": w, "height": h, "levels": table})
-
-    def table(self, name, array):
-        """Small float data the app reads on the CPU, such as the height a needle rides at."""
-        data = np.ascontiguousarray(array, np.float32)
-        self.head["tables"].append({"name": name, "shape": list(data.shape), "at": self._add(data.tobytes())})
 
     def write(self, path):
         header = json.dumps(self.head, separators=(",", ":")).encode()

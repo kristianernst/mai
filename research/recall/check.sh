@@ -10,7 +10,7 @@ agent=$root/Mai/Services/Agent
 shasum -c frozen.sha256
 case "${1:-measure}" in
   ios)
-    files=("${(@f)$(find "$root/Mai" -name '*.swift' ! -path '*/UI/Player/Turntable/*')}")
+    files=("${(@f)$(find "$root/Mai" -name '*.swift')}")
     swiftc -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios26.0-simulator \
       -module-name Mai -swift-version 6 -strict-concurrency=complete -j 1 -num-threads 1 -D DEBUG -D PERSONAL \
       -parse-as-library -typecheck -whole-module-optimization "${files[@]}"

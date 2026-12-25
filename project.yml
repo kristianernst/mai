@@ -26,9 +26,6 @@ targets:
         excludes:
           - Resources/PhononVoice
           - Resources/Info.plist
-          # A full record player, waiting for a decision. Remove these lines to use it.
-          - UI/Player/Turntable
-          - Resources/Player/Turntable
       # Core ML bundles must reach the app exactly as published.
       - path: Mai/Resources/PhononVoice
         type: folder

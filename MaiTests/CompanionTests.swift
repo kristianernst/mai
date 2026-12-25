@@ -100,7 +100,7 @@ final class CompanionTests: XCTestCase {
             XCTAssertEqual(model.id, disc.id)
             XCTAssertFalse(model.meshes.isEmpty, disc.id)
             for mesh in model.meshes {
-                let finish = try XCTUnwrap(model.info.finishes?[mesh.material], "\(disc.id): \(mesh.material)")
+                let finish = try XCTUnwrap(model.info.finishes[mesh.material], "\(disc.id): \(mesh.material)")
                 XCTAssertTrue(shaders.contains("player" + finish.shader), "\(disc.id): \(finish.shader)")
             }
         }

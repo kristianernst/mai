@@ -1,7 +1,7 @@
 """Surfaces drawn from noise. python3 paint.py <name> [size], needs numpy and Pillow.
 
 Everything is made here from scratch. Each writes textures/<name>-*.png and, where
-the needle has to follow the surface, textures/<name>.npy with its height.
+the mesh has to follow the surface, textures/<name>.npy with its height.
 """
 import math
 import os

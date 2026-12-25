@@ -6,11 +6,7 @@ using namespace player;
 
 constant float wallR = 0.952, coreR = 0.428, waterZ = 0.080;
 
-struct WaterStep {
-    float4 needle;  // On the disc: x, y, push, reach
-    float4 duck;    // x, y, push, reach
-    float4 beat;    // kick, slosh, seconds, time
-};
+struct WaterStep { float2 duck; float seconds; };
 
 inline bool wet(float2 p) { float r = length(p); return r > coreR && r < wallR; }
 
@@ -18,7 +14,7 @@ inline bool wet(float2 p) { float r = length(p); return r > coreR && r < wallR; 
 kernel void playerWaterStep(texture2d<float, access::read> from [[texture(0)]], texture2d<float, access::write> to [[texture(1)]],
                             constant WaterStep &s [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
     int n = from.get_width();
-    float dx = 2.0 / n, dt = s.beat.z;
+    float dx = 2.0 / n, dt = s.seconds;
     float2 p = (float2(id) + 0.5) * dx - 1;
     if (!wet(p)) { to.write(float4(0), id); return; }
     float4 here = from.read(id);
@@ -30,14 +26,9 @@ kernel void playerWaterStep(texture2d<float, access::read> from [[texture(0)]], 
         h[i] = wet((float2(q) + 0.5) * dx - 1) ? from.read(uint2(q)).x : here.x;
     }
     float bend = (h[0] + h[1] + h[2] + h[3] - 4 * here.x) / (dx * dx);
-    float r = length(p), a = atan2(p.y, p.x), v = here.y;
+    float v = here.y;
     v += (1.35 * bend - 1.5 * v - 6 * here.x) * dt;
-    v -= s.needle.z * exp(-length_squared(p - s.needle.xy) / square(s.needle.w)) * dt;
-    v -= s.duck.z * exp(-length_squared(p - s.duck.xy) / square(s.duck.w)) * dt;
-    // The beat shakes the whole dish, and water in a shaken dish makes a star.
-    float ring = cos((r - 0.69) * 26);
-    v += s.beat.x * 3.4 * (ring * (0.35 + 0.65 * cos(a * 8)) + 0.4 * exp(-square((r - wallR) / 0.05))) * dt;
-    v += s.beat.y * p.x * 6 * dt;
+    v -= 5 * exp(-length_squared(p - s.duck) / square(0.085)) * dt;
     float y = here.x + v * dt;
     to.write(float4(clamp(y, -0.04, 0.04), clamp(v, -3.0, 3.0), float2(h[0] - h[1], h[2] - h[3]) / (2 * dx)), id);
 }
@@ -77,13 +68,12 @@ inline float2 tiles(float2 q, float size, float px) {
     return float2(mix(hash(i), 0.5, far), mix(line, 0.14, far));
 }
 
-// d: -, -, duck on the disc
 fragment float4 playerWater(Surface in [[stage_in]], constant Piece &piece [[buffer(1)]], constant Frame &f [[buffer(2)]],
                             texture2d<float> web [[texture(2)]], texture2d<float> waves [[texture(4)]]) {
     float3x3 turn = float3x3(normalize(piece.model[0].xyz), normalize(piece.model[1].xyz), normalize(piece.model[2].xyz));
     float3 view = normalize(f.eye.xyz - in.world), v = view * turn;
     float2 p = in.local.xy;
-    float t0 = f.sound.x, night = f.sound.w, px = 1 / (f.eye.w * 2.6);
+    float t0 = f.time, night = f.night, px = 1 / (f.eye.w * 2.6);
     float4 w = waves.sample(smooth, p * 0.5 + 0.5);
     // Never quite still.
     float2 idle = 0.012 * float2(cos(p.x * 21 + t0 * 1.3 + 2 * sin(p.y * 9)), cos(p.y * 19 - t0 * 1.1 + 2 * sin(p.x * 11)))
@@ -128,9 +118,7 @@ fragment float4 playerWater(Surface in [[stage_in]], constant Piece &piece [[buf
     float2 e = s - q.xy;
     float along = saturate(-dot(q.xy, e) / max(dot(e, e), 1e-5));
     open *= smoothstep(coreR - 0.02, coreR + 0.02, length(q.xy + e * along));
-    float3 sw = (piece.model * float4(s, waterZ, 1)).xyz;
-    open *= armShade(f, sw, f.lights[0]) * discShade(f, sw, f.lights[0], piece.model[3].xyz);
-    open *= 1 - 0.85 * smoothstep(0.115, 0.055, length(s - piece.d.zw));
+    open *= 1 - 0.85 * smoothstep(0.115, 0.055, length(s - piece.duck.xy));
     float4 above = waves.sample(smooth, s * 0.5 + 0.5), next = waves.sample(smooth, (s + 0.02) * 0.5 + 0.5);
     float bend = dot(next.zw - above.zw, float2(1)) / 0.02;
     float sparkle = sunWeb(web, s * 1.15 + above.zw * 0.10, t0) * clamp(1 - bend * deep * 0.55, 0.25, 3.0);
@@ -167,13 +155,12 @@ fragment float4 playerWater(Surface in [[stage_in]], constant Piece &piece [[buf
     c = c * (1 - k) + studio(f, in.world, reflect(-view, nw), 0.014, false) * k * 1.15;
     float lip = smoothstep(0.010, 0.0, min(wallR - length(p), length(p) - coreR));
     c = mix(c, c * 0.72 + 0.05 * fill, lip * 0.7);
-    c = unveil(c, f, in.world, normalize(turn * float3(-idle * 3, 1)), p, 0.86 - 0.3 * lip, piece.c.z, piece.model[3].xyz);
-    return lit(c, piece.a.w);
+    return lit(c, piece.look.x);
 }
 
 /// Pale stone slabs round the edge and on the island, damp where the water laps.
 fragment float4 playerCoping(Surface in [[stage_in]], constant Piece &piece [[buffer(1)]], constant Frame &f [[buffer(2)]]) {
-    float3 centre = piece.model[3].xyz, n = normalize(in.normal), v = normalize(f.eye.xyz - in.world);
+    float3 n = normalize(in.normal), v = normalize(f.eye.xyz - in.world);
     float r = length(in.local.xy), a = atan2(in.local.y, in.local.x) / (2 * pi), px = fwidth(r) + 1e-5;
     bool isRim = r > 0.7;
     float count = isRim ? 40 : 18, slab = floor(a * count);
@@ -184,11 +171,10 @@ fragment float4 playerCoping(Surface in [[stage_in]], constant Piece &piece [[bu
     damp = saturate(damp + step(in.local.z, 0.090) * 0.8);
     stone *= 1 - 0.30 * damp;
     stone = mix(stone, float3(0.34, 0.31, 0.27), line * 0.7);
-    float3 light = f.sky.rgb * (0.55 + 0.45 * n.z) * armAmbient(f, in.world) + lamplight(f, in.world, n, centre, 2);
-    light += f.sound.w * float3(0.10, 0.30, 0.29) * smoothstep(0.985, 0.95, r) * smoothstep(0.40, 0.43, r);
+    float3 light = f.sky.rgb * (0.55 + 0.45 * n.z) + lamplight(f, in.world, n);
+    light += f.night * float3(0.10, 0.30, 0.29) * smoothstep(0.985, 0.95, r) * smoothstep(0.40, 0.43, r);
     float rough = mix(0.5, 0.16, damp);
     float2 k = brdf(rough, saturate(dot(n, v)));
     float3 c = stone * light + studio(f, in.world, reflect(-v, n), lobe(rough) + curl(n)) * (0.04 * k.x + k.y);
-    c = unveil(c, f, in.world, n, in.local.xy, 1 - 0.25 * line, piece.c.z, centre);
-    return lit(c, piece.a.w);
+    return lit(c, piece.look.x);
 }

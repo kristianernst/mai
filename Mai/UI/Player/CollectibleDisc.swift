@@ -23,7 +23,7 @@ struct CollectibleDisc<Placeholder: View>: View {
     @State private var isShown = false
 
     var body: some View {
-        let item = PlayerCatalog.item(id, .disc) ?? PlayerCatalog.defaultDisc
+        let item = PlayerCatalog.disc(id)
         ZStack {
             if !isShown { placeholder }
             DiscSurface(item: item, label: label, tint: tint, angle: angle) { isShown = true }
@@ -242,37 +242,32 @@ final class DiscView: UIView {
         var scene = PlayerScene()
         scene.camera.size = SIMD2(repeating: side * Float(1 + 2 * Self.bleed))
         scene.camera.scale = side / 2
-        scene.camera.target = [0, 0, 0.06]
         scene.tint = tint
         scene.night = Float(night)
         scene.time = Float((turned / 24).truncatingRemainder(dividingBy: 2400))
-        if let before { scene.discs.append(disc(before, scene.time)) }
-        var top = disc(now, scene.time)
+        if let before { scene.discs.append(disc(before, at: scene.time)) }
+        var top = disc(now, at: scene.time)
         top.opacity = swap.eased
         top.place = .shift([0, 0, before == nil ? 0 : 0.001])
         scene.discs.append(top)
         return scene
     }
 
-    private func disc(_ standing: Standing, _ time: Float) -> PlayerScene.Disc {
+    private func disc(_ standing: Standing, at time: Float) -> PlayerScene.Disc {
         var disc = PlayerScene.Disc()
         disc.id = standing.key
         disc.item = standing.item.id
         disc.angle = Float(angle * .pi / 180)
-        disc.time = time
         disc.cover = cover
         disc.oldCover = oldCover
         disc.coverMix = print.eased
-        disc.song = PlayerScene.seed(standing.item.id)
-        disc.groove = 0.62      // The garden, raked all the way.
-        disc.sound = SIMD4(0, 0, 100, 100)
-        if standing.item.id == "deep-end" { Self.float(&disc) }
+        if standing.item.id == "deep-end" { Self.float(&disc, at: time) }
         return disc
     }
 
     /// The duck keeps to the side that shows, swimming against the current.
-    private static func float(_ disc: inout PlayerScene.Disc) {
-        let t = disc.time, around = -0.10 + 0.07 * sin(t * 0.9), r: Float = 0.755
+    private static func float(_ disc: inout PlayerScene.Disc, at t: Float) {
+        let around = -0.10 + 0.07 * sin(t * 0.9), r: Float = 0.755
         let at = SIMD3<Float>(cos(around) * r, sin(around) * r, 0.068 + 0.005 * sin(t * 2.3))
         disc.rider = .shift(at) * .turn(around + .pi / 2 + 0.12 * sin(t * 1.3), [0, 0, 1]) * .turn(0.06 * sin(t * 1.9), [1, 0, 0])
         let a = disc.angle

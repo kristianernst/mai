@@ -1,4 +1,4 @@
-"""The records. Each stands on the mat with its origin at the spindle."""
+"""The discs. Each lies with its middle at the origin."""
 import math
 import os
 
@@ -17,7 +17,7 @@ def label(z):
 
 
 def long_player():
-    """A raised lip and a raised middle keep the grooves off the mat, as pressed records do."""
+    """A raised lip and a raised middle, as pressed records have."""
     return [lathe("disc", [(0.0, 0.0), (0.990, 0.0, 0.004), (1.0, 0.010, 0.007), (0.990, 0.0225, 0.006), (0.972, 0.0195, 0.012),
                            (0.440, 0.0195, 0.010), (0.425, 0.0215, 0.006), (0.0, 0.0215)], 288, "vinyl", seg=6), label(0.0215)]
 
@@ -42,20 +42,9 @@ class Relief:
         h = self.h
         return (h[j, i] * (1 - a) + h[j, i + 1] * a) * (1 - b) + (h[j + 1, i] * (1 - a) + h[j + 1, i + 1] * a) * b
 
-    def track(self, rings=32, steps=256, tip=0.012):
-        """What a blunt stylus feels, from radius 0.40 to 1.00. Matches PlayerRelief."""
-        r = np.linspace(0.40, 1.00, rings)[:, None]
-        a = (np.arange(steps) / steps * kit.TAU)[None]
-        best = np.zeros((rings, steps))
-        for dx, dy in [(0, 0)] + [(math.cos(k) * tip, math.sin(k) * tip) for k in np.arange(6) * math.pi / 3]:
-            best = np.maximum(best, self(r * np.cos(a) + dx, r * np.sin(a) + dy))
-        # The arm is heavy. It glides over what is short and rides what is long.
-        k = np.array([1, 4, 7, 4, 1.0]) / 17
-        return sum(w * np.roll(best, i - 2, 1) for i, w in enumerate(k))
-
 
 def margherita():
-    """Eight real slices, cut faces included. The slice's number rides along in `ao`."""
+    """Eight real slices, cut faces included."""
     top = Relief("margherita", soft=0.011)
     parts = []
     radii = np.concatenate([np.linspace(0.02, 0.80, 22), np.linspace(0.825, 1.0, 17)])
@@ -84,8 +73,6 @@ def margherita():
         ring = np.stack([np.cos(t) * 0.965, np.sin(t) * 0.965], 1)
         v = np.vstack([[0.0, 0.0], ring])
         parts.append(kit.Part("base", np.column_stack([v, np.full(len(v), 0.002)]), np.tile([0, 0, 1.0], (len(v), 1)), [(0, i, i + 1) for i in range(1, 13)], "pizza", v))
-        for q in parts[-4:]:
-            q.ao = np.full(len(q.v), (k + 0.5) / 8)
     return parts + [label(0.080)]
 
 
@@ -137,7 +124,7 @@ def southerly():
 
 
 SAND = 0.058
-# x, y, size, turn. They stand inside the last groove, where the needle never goes.
+# x, y, size, turn.
 STONES = ((-0.505, 0.075, 0.082, 0.5), (-0.440, 0.245, 0.044, 2.1), (0.300, -0.425, 0.057, 1.1))
 
 
@@ -205,28 +192,3 @@ def brilliant():
         f.append(tuple(range(at_, at_ + len(face))))
     v = np.vstack(v)
     return [kit.Part("gem", v, np.vstack(n), f, "gem", v[:, :2].copy())]
-
-
-def crown_height(x, y):
-    """The surface the needle climbs, song after song."""
-    step = kit.TAU / SIDES
-    slope = (TABLE - GIRDLE) / (1 - TABLE_R)
-    a = np.arctan2(y, x)
-    k = np.round(a / step)
-    z = np.full_like(x, TABLE)
-
-    def cut(angle, s, at, top):
-        return top - s * (x * np.cos(angle) + y * np.sin(angle) - at)
-    z = np.minimum(z, cut(k * step, slope, TABLE_R, TABLE))
-    side = np.where(a / step > k, 1.0, -1.0)
-    m = k * step + side * step / 2
-    edge = TABLE_R * math.cos(step / 2)
-    star_z = TABLE - slope * (STAR_R * math.cos(step / 2) - TABLE_R)
-    z = np.minimum(z, cut(m, (TABLE - star_z) / (STAR_R - edge), edge, TABLE))
-    return z
-
-
-def crown_track(rings=32, steps=256):
-    r = np.linspace(0.40, 1.00, rings)[:, None]
-    a = (np.arange(steps) / steps * kit.TAU)[None]
-    return crown_height(r * np.cos(a), r * np.sin(a))

@@ -42,13 +42,10 @@ The [numeric experiment](PHRASE.md) uses invented token IDs and times. It shows 
 
 ## Offline rebuild
 
-From the repository root with Python 3.12 and Apple Swift 6, run the following at background priority. Use a fresh destination. The combined check builds a Mac XCTest bundle in its own temporary directory. It uses the project Track declaration, the song sources and Swift 6. The request scores also depend on the current RecallClues.swift, RecallIntent.swift and Direction.swift. A change to those inputs can change the comparison even with identical binaries.
+From the repository root with Python 3.12 and Apple Swift 6, this rebuilds the table and compares it with the one in the app. `./verify` runs its tests. The programs that scored the reports here were removed on December 25, 2026.
 
 ```sh
-work=$(mktemp -d /tmp/mai-songs.XXXXXXXX)
-taskpolicy -b nice -n 20 python3 -B tools/songs/build.py "$work/SongLibrary.bin"
-cmp "$work/SongLibrary.bin" Mai/Resources/Songs/SongLibrary.bin
-taskpolicy -b nice -n 20 bash tools/songs/check.sh
+bash tools/songs/check.sh
 ```
 
 The expected SHA-256 is `ca63b6357bd095f7bb3ae3cd2550178cb7b6cdf01c4b4f258cc9d9b24786899a`. Use `--baseline` to recreate the original 182-selection pack. The historical switches `--automatic`, `--before-review` and `--experiment` omit this expansion. Never ship the rejected estimates. See the [archived handover](PREVIOUS.md) for historical data sources, CC0 links and joins. Refreshing inputs may change identities. The importer refuses missing or changed annotation keys, so recheck every mismatch before updating a snapshot.

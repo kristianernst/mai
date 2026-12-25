@@ -20,7 +20,7 @@ final class PlayerLibrary {
     /// Get a disc ready to appear without a wait, and keep it ready. Returns at once.
     /// Call it at launch with the chosen disc, and again when another is chosen.
     func preload(_ id: PlayerItem.ID) {
-        let item = PlayerCatalog.item(id, .disc) ?? PlayerCatalog.defaultDisc
+        let item = PlayerCatalog.disc(id)
         chosen = item.id
         Task(priority: .utility) { await prepare([item]) }
     }
@@ -49,7 +49,7 @@ final class PlayerLibrary {
             gpu.add(model)
             return true
         } catch {
-            PlayerRenderer.log.error("\(item.file, privacy: .public): \(error, privacy: .public)")
+            PlayerRenderer.log.error("\(item.id, privacy: .public): \(error, privacy: .public)")
             return false
         }
     }
@@ -85,34 +85,24 @@ struct GPUFrame {
     var view = matrix_identity_float4x4
     var eye = SIMD4<Float>.zero
     var lights = (GPULight(), GPULight(), GPULight(), GPULight())
-    var sky = SIMD4<Float>.zero, paper = SIMD4<Float>.zero, pilot = SIMD4<Float>.zero
-    var capsules = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero,
-                    SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
-    var covers = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
-    var record = SIMD4<Float>.zero, sound = SIMD4<Float>.zero, needle = SIMD4<Float>.zero
-    var place = SIMD4<Float>(0, 0, 0, 1)
-    var tint = SIMD4<Float>.zero
+    var sky = SIMD4<Float>.zero, paper = SIMD4<Float>.zero, tint = SIMD4<Float>.zero
+    var time: Float = 0, night: Float = 0
 }
 
 struct GPUPiece {
-    var model = matrix_identity_float4x4
-    var low = SIMD4<Float>.zero, span = SIMD4<Float>.zero, uv = SIMD4<Float>.zero
-    var a = SIMD4<Float>.zero, b = SIMD4<Float>.zero, c = SIMD4<Float>.zero, d = SIMD4<Float>.zero
+    var model: simd_float4x4
+    var low, span, uv, color, look, duck: SIMD4<Float>
 }
 
-/// Only the turntable draws these two.
-struct GPUStrand { var a = SIMD4<Float>.zero, b = SIMD4<Float>.zero, color = SIMD4<Float>.zero, shape = SIMD4<Float>.zero }
-struct GPUGlow { var at = SIMD4<Float>.zero, color = SIMD4<Float>.zero, shape = SIMD4<Float>.zero }
+/// A softbox that shines on the middle of the disc.
+private struct Lamp {
+    let at: SIMD3<Float>, size: SIMD2<Float>, day, night: Float, color: SIMD3<Float>
 
-extension GPULight {
-    init(_ l: PlayerPack.Light, night: Float, gain: Float = 1) {
-        let n = normalize(l.to - l.at)
+    func light(_ dark: Float) -> GPULight {
         // Blender's own way of turning a lamp to face something.
-        let u = normalize(cross(n, SIMD3(0, 0, 1))), v = cross(u, n)
-        let area = Float.pi * l.size.x * l.size.y, day = l.light / area
-        let mean = (l.color.x + l.color.y + l.color.z) / 3
-        self.init(at: SIMD4(l.at, 0), u: SIMD4(u, l.size.x / 2), v: SIMD4(v, l.size.y / 2), n: SIMD4(n, 0),
-                  color: SIMD4(l.color * (day + (l.dark / area - day) * night) * gain, 1 / max(day * mean, 1e-4)))
+        let n = normalize(-at), u = normalize(cross(n, SIMD3(0, 0, 1))), v = cross(u, n)
+        let area = Float.pi * size.x * size.y, day = day / area
+        return GPULight(at: SIMD4(at, 0), u: SIMD4(u, size.x / 2), v: SIMD4(v, size.y / 2), n: SIMD4(n, 0), color: SIMD4(color * (day + (night / area - day) * dark), 0))
     }
 }
 
@@ -126,17 +116,15 @@ final class PlayerRenderer: @unchecked Sendable {
 
     let device: any MTLDevice
     let queue = DispatchQueue(label: "mai.player.render", qos: .userInteractive)
-    let solid, seeThrough, anywhere: any MTLDepthStencilState
-    let blank: any MTLTexture
-    let square: PlayerModel.Mesh
-
+    private let solid, seeThrough: any MTLDepthStencilState
+    private let blank: any MTLTexture
     private let commands: any MTLCommandQueue
     private let library: any MTLLibrary
     private let develop: any MTLRenderPipelineState
     private let pipelines = Mutex<[String: Made]>([:])
     private let models = Mutex<[String: PlayerModel]>([:])
     private let art = Mutex(Art())
-    private var cuts: [UInt64: any MTLTexture] = [:]
+    private lazy var grooves = cut()
     private var pools: [Int: Pool] = [:]
     private var canvases: [Canvas] = []
 
@@ -150,7 +138,7 @@ final class PlayerRenderer: @unchecked Sendable {
         init(now: any MTLTexture, next: any MTLTexture, time: Float) { self.now = now; self.next = next; self.time = time }
     }
 
-    private struct WaterStep { var needle, duck, beat: SIMD4<Float> }
+    private struct WaterStep { var duck: SIMD2<Float>; var seconds: Float }
 
     /// A finished cover. Nothing writes to it again, so any thread may read it.
     private struct Print: @unchecked Sendable { let texture: any MTLTexture }
@@ -180,18 +168,13 @@ final class PlayerRenderer: @unchecked Sendable {
         guard let develop = try? device.makeRenderPipelineState(descriptor: film) else { return nil }
         self.develop = develop
 
-        guard let solid = device.makeDepthState(.greaterEqual, writes: true), let seeThrough = device.makeDepthState(.greaterEqual, writes: false),
-              let anywhere = device.makeDepthState(.always, writes: false) else { return nil }
-        (self.solid, self.seeThrough, self.anywhere) = (solid, seeThrough, anywhere)
+        guard let solid = device.makeDepthState(.greaterEqual, writes: true), let seeThrough = device.makeDepthState(.greaterEqual, writes: false) else { return nil }
+        (self.solid, self.seeThrough) = (solid, seeThrough)
 
         let spec = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: 1, height: 1, mipmapped: false)
         guard let blank = device.makeTexture(descriptor: spec) else { return nil }
         blank.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: [255, 255, 255, 255] as [UInt8], bytesPerRow: 4)
         self.blank = blank
-
-        let corners: [UInt16] = [0, 0, 0, 65535, 0, 0, 0, 0, 65535, 0, 0, 65535, 0, 0, 65535, 0, 0, 65535, 0, 65535, 0, 0, 0, 65535, 65535, 65535, 0, 65535, 0, 0, 65535, 65535]
-        guard let points = device.makeBuffer(bytes: corners, length: 64), let order = device.makeBuffer(bytes: [0, 1, 2, 2, 1, 3] as [UInt16], length: 12) else { return nil }
-        square = PlayerModel.Mesh(node: "", material: "", name: "square", vertices: points, indices: order, count: 6, type: .uint16, low: .zero, span: .zero, uv: .zero)
     }
 
     func model(_ id: String) -> PlayerModel? { models.withLock { $0[id] } }
@@ -202,12 +185,12 @@ final class PlayerRenderer: @unchecked Sendable {
 
     /// Compile what a disc needs before anyone looks at it.
     func warm(_ model: PlayerModel) {
-        for shader in Set((model.info.finishes ?? [:]).values.map(\.shader)) { _ = pipeline(shader, blends: shader == "Cloud") }
+        for shader in Set(model.info.finishes.values.map(\.shader)) { _ = pipeline(shader, blends: shader == "Cloud") }
         if model.id == "deep-end" { _ = ripples() }
     }
 
     /// Compiled once, on whichever thread asks first. That is never the main one.
-    func pipeline(_ name: String, blends: Bool) -> (any MTLRenderPipelineState)? {
+    private func pipeline(_ name: String, blends: Bool) -> (any MTLRenderPipelineState)? {
         let key = name + (blends ? "+" : "")
         if let known = pipelines.withLock({ $0[key] }) { return known.draws }
         let spec = MTLRenderPipelineDescriptor()
@@ -215,7 +198,7 @@ final class PlayerRenderer: @unchecked Sendable {
         color.pixelFormat = .rgba16Float
         spec.depthAttachmentPixelFormat = .depth32Float
         spec.rasterSampleCount = 4
-        // Some shaders shape their mesh as well.
+        // The water moves its own surface.
         let own = "player\(name)Vertex"
         spec.vertexFunction = library.makeFunction(name: library.functionNames.contains(own) ? own : "playerVertex")
         spec.fragmentFunction = library.makeFunction(name: "player" + name)
@@ -272,7 +255,7 @@ final class PlayerRenderer: @unchecked Sendable {
     }
 
     func hasCover(_ id: PlayerScene.CoverID) -> Bool { art.withLock { $0.textures[id] != nil } }
-    func texture(_ id: PlayerScene.CoverID?) -> (any MTLTexture)? { id.flatMap { id in art.withLock { $0.textures[id] }?.texture } }
+    private func texture(_ id: PlayerScene.CoverID?) -> (any MTLTexture)? { id.flatMap { id in art.withLock { $0.textures[id] }?.texture } }
 
     /// Square, 512 across, with its smaller sizes, as labels are always seen small.
     private func print(_ image: UIImage) -> Print? {
@@ -295,11 +278,9 @@ final class PlayerRenderer: @unchecked Sendable {
         return Print(texture: texture)
     }
 
-    /// The groove a song cuts: how loud, and where it falls quiet. Made up from the
-    /// song's own ID, so a record always looks the same and no two are alike.
-    private func cut(_ song: UInt64) -> any MTLTexture {
-        if let known = cuts[song] { return known }
-        var state = song &+ 0x9E37_79B9_7F4A_7C15
+    /// The groove of the record: how loud, and where it falls quiet. Made up, and always the same.
+    private func cut() -> any MTLTexture {
+        var state: UInt64 = 0xE97F_31FD_68FE_0248
         func random() -> Float {
             state = state &+ 0x9E37_79B9_7F4A_7C15
             var z = state
@@ -329,8 +310,6 @@ final class PlayerRenderer: @unchecked Sendable {
         spec.usage = .shaderRead
         let texture = device.makeTexture(descriptor: spec)!
         texture.replace(region: MTLRegionMake2D(0, 0, width, 1), mipmapLevel: 0, withBytes: bytes, bytesPerRow: width * 2)
-        if cuts.count > 12 { cuts.removeAll() }
-        cuts[song] = texture
         return texture
     }
 
@@ -361,10 +340,10 @@ final class PlayerRenderer: @unchecked Sendable {
         last.colorAttachments[0].loadAction = .dontCare
         last.colorAttachments[0].storeAction = .store
         guard let sheet = buffer.makeRenderCommandEncoder(descriptor: last) else { return finished() }
-        var how = SIMD4(scene.night, scene.edge * Float(target.width) / max(scene.camera.size.x, 1), 0, 0)
+        var night = scene.night
         sheet.setRenderPipelineState(develop)
         sheet.setFragmentTexture(canvas.film, index: 0)
-        sheet.setFragmentBytes(&how, length: 16, index: 0)
+        sheet.setFragmentBytes(&night, length: 4, index: 0)
         sheet.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         sheet.endEncoding()
         buffer.present(drawable)
@@ -372,7 +351,7 @@ final class PlayerRenderer: @unchecked Sendable {
         buffer.commit()
     }
 
-    /// The last two sizes are kept, one for the player and one for the shelf.
+    /// The last two sizes are kept, one for the song and one for the profile.
     private func canvas(_ width: Int, _ height: Int) -> Canvas? {
         if let known = canvases.first(where: { $0.width == width && $0.height == height }) { return known }
         let spec = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: width, height: height, mipmapped: false)
@@ -415,10 +394,7 @@ final class PlayerRenderer: @unchecked Sendable {
             pool.time = scene.time
             let count = Int((seconds * 240).rounded(.up))
             guard count > 0 else { continue }
-            let drop = disc.needle.w * (disc.sound.z < 0.07 ? 210 : 46)
-            var step = WaterStep(needle: SIMD4(disc.needle.x, disc.needle.y, drop, 0.026),
-                                 duck: SIMD4(disc.riderAt.x, disc.riderAt.y, 5 + 9 * abs(disc.wobble), 0.085),
-                                 beat: SIMD4(disc.sound.y * disc.needle.w, disc.age < 0.12 ? 1 : 0, seconds / Float(count), scene.time))
+            var step = WaterStep(duck: disc.riderAt, seconds: seconds / Float(count))
             for _ in 0..<count {
                 encoder.setTexture(pool.now, index: 0)
                 encoder.setTexture(pool.next, index: 1)
@@ -433,33 +409,30 @@ final class PlayerRenderer: @unchecked Sendable {
     private func encode(_ scene: PlayerScene, _ encoder: any MTLRenderCommandEncoder) {
         let models = models.withLock { $0 }
         var frame = light(scene)
-        scene.set?.set.light(&frame, scene: scene, models: models)
         encoder.setFrontFacing(.counterClockwise)
         encoder.setVertexBytes(&frame, length: MemoryLayout<GPUFrame>.stride, index: 2)
         encoder.setFragmentBytes(&frame, length: MemoryLayout<GPUFrame>.stride, index: 2)
 
-        scene.set?.set.draw(inFront: false, scene: scene, models: models, renderer: self, encoder: encoder)
         // What lies lowest goes first, so a disc fading out shows what is under it.
         for disc in scene.discs.sorted(by: { $0.place.columns.3.z < $1.place.columns.3.z }) {
             if let model = models[disc.item] { draw(disc, model, scene, encoder) }
         }
-        scene.set?.set.draw(inFront: true, scene: scene, models: models, renderer: self, encoder: encoder)
     }
 
     /// Lamps for a disc that faces you. They stand to the left, where the cover is,
     /// so the light in the grooves falls on the side that shows.
-    private static let lamps: [PlayerPack.Light] = [
-        .init(at: [-3.7, 4.0, 8.0], to: .zero, size: [3.4, 3.4], light: 1000, dark: 640, color: [1.0, 0.955, 0.90]),
-        .init(at: [1.6, 5.4, 7.0], to: .zero, size: [5.0, 1.0], light: 300, dark: 420, color: [0.80, 0.89, 1.0]),
-        .init(at: [5.2, -5.0, 4.6], to: .zero, size: [4.0, 3.0], light: 150, dark: 90, color: [0.90, 0.94, 1.0]),
-        .init(at: [-4.3, -1.2, 8.2], to: .zero, size: [0.9, 3.4], light: 300, dark: 420, color: [1.0, 0.94, 0.88]),
+    private static let lamps = [
+        Lamp(at: [-3.7, 4.0, 8.0], size: [3.4, 3.4], day: 1000, night: 640, color: [1.0, 0.955, 0.90]),
+        Lamp(at: [1.6, 5.4, 7.0], size: [5.0, 1.0], day: 300, night: 420, color: [0.80, 0.89, 1.0]),
+        Lamp(at: [5.2, -5.0, 4.6], size: [4.0, 3.0], day: 150, night: 90, color: [0.90, 0.94, 1.0]),
+        Lamp(at: [-4.3, -1.2, 8.2], size: [0.9, 3.4], day: 300, night: 420, color: [1.0, 0.94, 0.88]),
     ]
 
     private func light(_ scene: PlayerScene) -> GPUFrame {
         var frame = GPUFrame()
         frame.view = scene.camera.matrix
         frame.eye = SIMD4(scene.camera.eye, scene.camera.scale)
-        let night = scene.night, lamps = Self.lamps.map { GPULight($0, night: night) }
+        let night = scene.night, lamps = Self.lamps.map { $0.light(night) }
         frame.lights = (lamps[0], lamps[1], lamps[2], lamps[3])
         // The app's own colour, bounced off the walls.
         let tint = scene.tint / max(scene.tint.max(), 0.05)
@@ -469,8 +442,7 @@ final class PlayerRenderer: @unchecked Sendable {
         frame.sky = SIMD4(mix(sky, tint * luma(sky) * 1.6, t: wash), 0)
         frame.paper = SIMD4(mix(paper, tint * luma(paper) * 1.2, t: wash), 0)
         frame.tint = SIMD4(scene.tint, 0)
-        frame.sound = SIMD4(scene.time, scene.loud, scene.kick, night)
-        frame.record = SIMD4(0.02, 0.02, 0.022, 0)
+        (frame.time, frame.night) = (scene.time, night)
         return frame
     }
 
@@ -478,58 +450,31 @@ final class PlayerRenderer: @unchecked Sendable {
         guard disc.opacity > 0.003 else { return }
         let blends = disc.opacity < 0.997
         let covers = (texture(disc.cover), texture(disc.oldCover))
-        encoder.setFragmentTexture(covers.0 ?? blank, index: 5)
-        encoder.setFragmentTexture(covers.1 ?? blank, index: 6)
+        encoder.setFragmentTexture(covers.0 ?? blank, index: 0)
+        encoder.setFragmentTexture(covers.1 ?? blank, index: 1)
+        encoder.setFragmentTexture(model.textures["color"] ?? model.textures["caustics"] ?? blank, index: 2)
+        encoder.setFragmentTexture(model.textures["shape"] ?? grooves, index: 3)
+        if let stones = model.info.stones { encoder.setFragmentBytes(stones, length: 16 * stones.count, index: 3) }
+        if let pool = pools[disc.id] {
+            encoder.setVertexTexture(pool.now, index: 4)
+            encoder.setFragmentTexture(pool.now, index: 4)
+        }
         for mesh in model.meshes {
-            guard let finish = model.info.finishes?[mesh.material] else { continue }
-            var piece = GPUPiece(low: mesh.low, span: mesh.span, uv: mesh.uv)
-            let isRider = mesh.node == "rider"
-            piece.model = isRider ? disc.rider : disc.place * .turn(-disc.angle, [0, 0, 1])
-            piece.a = SIMD4(disc.angle, disc.wobble, disc.age, disc.opacity)
-            piece.b = disc.needle
-            piece.c = SIMD4(disc.progress, disc.coda, disc.reveal, disc.sound.x)
-            if finish.shader == "Label" {
-                piece.a = SIMD4(scene.tint, disc.speed / 100)
-                piece.b = SIMD4(covers.0 == nil ? 0 : disc.coverMix, covers.1 == nil ? 0 : 1, disc.reveal, 0)
-                piece.c = SIMD4(0.395, 0, 0, disc.opacity)
-                encoder.setFragmentTexture(covers.0 ?? blank, index: 0)
-                encoder.setFragmentTexture(covers.1 ?? blank, index: 1)
-            } else if isRider {
-                piece.a = finish.color
-                piece.b = SIMD4(0.045, disc.opacity, disc.reveal, 0)
-            } else {
-                piece.d = switch disc.item {
-                case "southerly": SIMD4(disc.beat, disc.flash.x, disc.flash.y, 0)
-                case "raked": SIMD4(disc.groove, 0, 0, 0)
-                case "brilliant": SIMD4(covers.0 == nil ? 0 : disc.coverMix, covers.1 == nil ? 0 : 1, 0, 0)
-                default: SIMD4(disc.pull, disc.speed / 100, disc.riderAt.x, disc.riderAt.y)
-                }
-                if let stones = model.info.stones { encoder.setFragmentBytes(stones, length: 16 * stones.count, index: 3) }
-                if finish.shader == "Vinyl" { encoder.setFragmentTexture(cut(disc.song), index: 1) }
-                if let pool = pools[disc.id] {
-                    encoder.setVertexTexture(pool.now, index: 4)
-                    encoder.setFragmentTexture(pool.now, index: 4)
-                }
-                encoder.setFragmentTexture(model.textures["color"] ?? model.textures["caustics"] ?? blank, index: 2)
-                encoder.setFragmentTexture(model.textures["shape"] ?? blank, index: 3)
-            }
+            guard let finish = model.info.finishes[mesh.material] else { continue }
             let isAir = finish.shader == "Cloud"
-            draw(mesh, &piece, finish.shader, blends: blends || isAir, isAiry: isAir, encoder)
+            guard let pipeline = pipeline(finish.shader, blends: blends || isAir) else { continue }
+            var piece = GPUPiece(model: mesh.node == "rider" ? disc.rider : disc.place * .turn(-disc.angle, [0, 0, 1]), low: mesh.low, span: mesh.span, uv: mesh.uv,
+                                 color: finish.shader == "Label" ? SIMD4(scene.tint, 0) : finish.color,
+                                 look: SIMD4(disc.opacity, covers.0 == nil ? 0 : disc.coverMix, covers.1 == nil ? 0 : 1, 0), duck: SIMD4(lowHalf: disc.riderAt, highHalf: .zero))
+            encoder.setRenderPipelineState(pipeline)
+            encoder.setDepthStencilState(isAir ? seeThrough : solid)
+            encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
+            encoder.setVertexBytes(&piece, length: MemoryLayout<GPUPiece>.stride, index: 1)
+            encoder.setFragmentBytes(&piece, length: MemoryLayout<GPUPiece>.stride, index: 1)
+            encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.count, indexType: mesh.type, indexBuffer: mesh.indices, indexBufferOffset: 0)
         }
     }
-
-    func draw(_ mesh: PlayerModel.Mesh, _ piece: inout GPUPiece, _ shader: String, blends: Bool, isAiry: Bool, _ encoder: any MTLRenderCommandEncoder) {
-        guard let pipeline = pipeline(shader, blends: blends) else { return }
-        encoder.setRenderPipelineState(pipeline)
-        encoder.setDepthStencilState(isAiry ? seeThrough : solid)
-        encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
-        encoder.setVertexBytes(&piece, length: MemoryLayout<GPUPiece>.stride, index: 1)
-        encoder.setFragmentBytes(&piece, length: MemoryLayout<GPUPiece>.stride, index: 1)
-        encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.count, indexType: mesh.type, indexBuffer: mesh.indices, indexBufferOffset: 0)
-    }
 }
-
-extension SIMD4<Float> { var xyz: SIMD3<Float> { SIMD3(x, y, z) } }
 
 private func mix(_ a: SIMD3<Float>, _ b: SIMD3<Float>, t: Float) -> SIMD3<Float> { a + (b - a) * t }
 private func luma(_ c: SIMD3<Float>) -> Float { dot(c, SIMD3(0.2126, 0.7152, 0.0722)) }

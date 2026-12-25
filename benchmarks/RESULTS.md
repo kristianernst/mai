@@ -155,17 +155,7 @@ The extra fit costs about 8 ms in the reversal case. Reusing the stored artist k
 
 ## Reproduce
 
-Two of the programs are still here. From the repository root, with the bridge's virtual environment installed:
-
-```bash
-mkdir -p build/benchmarks
-git show f8da33f:bridge/server.py > build/benchmarks/before.py
-bridge/.venv/bin/python bridge/bench_catalog.py --baseline build/benchmarks/before.py --json
-xcrun swiftc -O -parse-as-library benchmarks/LocalModelProbe.swift -o build/benchmarks/probe
-build/benchmarks/probe --rounds 2 --output-dir build/benchmarks
-```
-
-The standalone probe requires a Mac with a provisioned Apple model. For live checks, follow the [Duo steering verification guide](../.agents/skills/verify-mai/features/x-algo-discovery-and-steering.md), and check both artist and title before comparing times. What a request does today, `./verify ask` shows.
+The programs that measured this are gone, because the app has moved on from what they compiled. The last commit that has them is "Do the same with less code, and test what matters", from December 25, 2026. For live checks, follow the [Duo steering verification guide](../.agents/skills/verify-mai/features/x-algo-discovery-and-steering.md), and check both artist and title before comparing times. What a request does today, `./verify ask` shows.
 
 ## Does Mai understand a follow-up?
 
@@ -181,16 +171,7 @@ A separate agent wrote the 80 unseen conversations without access to the code. R
 
 Clear wording is resolved in code in about 0.1 ms. The rest takes the model about 1.3 s when it was prepared while the listener talked, and 2.1 s when it wasn't. Shortening the model's reasoning didn't make it faster and lost three cases.
 
-This is how it was measured. `FollowUpProbe.swift` no longer compiles this way, because `Direction.swift` has come to need more of the app.
-
-```bash
-A=Mai/Services/Agent
-xcrun swiftc -swift-version 6 -O -parse-as-library benchmarks/followups/FollowUpProbe.swift \
-  $A/Direction.swift $A/FollowUp.swift $A/Crate.swift $A/Understanding.swift -o build/followup-probe
-build/followup-probe benchmarks/followups/unseen-b.json build/answers.json
-python3 benchmarks/followups/score.py build/answers.json benchmarks/followups/unseen-b.json
-```
-
+The program that measured it is gone. The conversations are in [followups](followups), and `./verify ask "play some jazz >> a bit slower"` shows what the app does with one.
 
 ## Can Mai find a song again?
 

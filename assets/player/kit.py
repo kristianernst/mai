@@ -1,14 +1,12 @@
-"""Modelling kit for the record player and its discs.
+"""Modelling kit for the discs.
 
-A part is plain numpy: points, exact normals, uv and faces. Blender renders and
-bakes from it, and export.py writes the very same numbers for the app, so what
-Cycles shows is what the phone draws.
+A part is plain numpy: points, exact normals, uv and faces.
 
 Space is Blender's: x right, y away from the viewer, z up. One unit is the
 radius of a twelve inch record. The spindle is the origin.
 """
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -24,14 +22,13 @@ class Part:
     material: str = "paint"
     uv: np.ndarray | None = None
     ao: np.ndarray | None = None
-    tags: dict = field(default_factory=dict)
 
     def moved(self, x=0.0, y=0.0, z=0.0):
-        return Part(self.name, self.v + (x, y, z), self.n, self.f, self.material, self.uv, self.ao, self.tags)
+        return Part(self.name, self.v + (x, y, z), self.n, self.f, self.material, self.uv, self.ao)
 
     def turned(self, matrix):
         m = np.asarray(matrix, float)[:3, :3]
-        return Part(self.name, self.v @ m.T, self.n @ m.T, self.f, self.material, self.uv, self.ao, self.tags)
+        return Part(self.name, self.v @ m.T, self.n @ m.T, self.f, self.material, self.uv, self.ao)
 
     def triangles(self):
         out = []
@@ -117,12 +114,6 @@ def path(points, seg=6, closed=False):
     return np.asarray(out), np.asarray(normals)
 
 
-def circle(r, count, start=0.0, sweep=TAU, centre=(0, 0)):
-    a = start + np.arange(count) / count * sweep
-    d = np.stack([np.cos(a), np.sin(a)], 1)
-    return d * r + centre, d
-
-
 # ---------------------------------------------------------------- surfaces
 
 
@@ -151,138 +142,6 @@ def lathe(name, profile, count=128, material="paint", seg=6, closed=False, uv_sc
             else:
                 f.append((A, B, C, D))
     return Part(name, v, norm(n), f, material, uv)
-
-
-def extrude(name, outline, out, profile, material="paint", seg=6, lid=True, base=False, holes=()):
-    """Follow a closed outline with a (offset, height[, fillet]) profile, bottom to
-    top. `out` holds the outline's outward normals. Caps are flat."""
-    p, m = path(profile, seg)
-    o, d = np.asarray(outline, float), np.asarray(out, float)
-    count, k = len(o), len(p)
-    v = np.concatenate([o[:, None, :] + d[:, None, :] * p[None, :, 0:1],
-                        np.broadcast_to(p[None, :, 1:2], (count, k, 1))], -1)
-    n = np.concatenate([d[:, None, :] * m[None, :, 0:1], np.broadcast_to(m[None, :, 1:2], (count, k, 1))], -1)
-    step = np.linalg.norm(np.roll(o, -1, 0) - o, axis=1)
-    along = np.concatenate([[0], np.cumsum(step)])
-    rise = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
-    v = np.concatenate([v, v[:1]])
-    n = np.concatenate([n, n[:1]])
-    uv = np.stack([np.repeat(along, k), np.tile(rise, count + 1)], 1)
-    f = []
-    for i in range(count):
-        if step[i] < 1e-9:
-            continue
-        for j in range(k - 1):
-            if np.linalg.norm(p[j] - p[j + 1]) < 1e-9:
-                continue
-            A = i * k + j
-            f.append((A, A + k, A + k + 1, A + 1))
-    side = Part(name, v.reshape(-1, 3), norm(n.reshape(-1, 3)), f, material, uv)
-    parts = [side]
-    if lid:
-        parts.append(sheet(name, o + d * p[-1, 0], p[-1, 1], material, holes))
-    if base:
-        parts.append(sheet(name, o + d * p[0, 0], p[0, 1], material, (), up=False))
-    return merge(name, parts, material)
-
-
-def sheet(name, outline, z, material="paint", holes=(), up=True):
-    """A flat polygon with holes."""
-    from mathutils.geometry import delaunay_2d_cdt
-    rings = [np.asarray(outline, float)] + [np.asarray(h, float) for h in holes]
-    pts, edges = [], []
-    for ring in rings:
-        keep = [ring[0]]
-        for q in ring[1:]:
-            if np.linalg.norm(q - keep[-1]) > 1e-7:
-                keep.append(q)
-        if np.linalg.norm(keep[0] - keep[-1]) < 1e-7:
-            keep.pop()
-        at = len(pts)
-        pts += [tuple(map(float, q)) for q in keep]
-        edges += [(at + i, at + (i + 1) % len(keep)) for i in range(len(keep))]
-    v, _, faces, *_ = delaunay_2d_cdt(pts, edges, [], 1 if not holes else 3, 1e-9)
-    v = np.array([(q.x, q.y) for q in v])
-
-    def inside(point, ring):
-        x, y = point
-        a, b = ring, np.roll(ring, -1, 0)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            hit = ((a[:, 1] > y) != (b[:, 1] > y)) & (x < (b[:, 0] - a[:, 0]) * (y - a[:, 1]) / (b[:, 1] - a[:, 1]) + a[:, 0])
-        return hit.sum() % 2 == 1
-
-    f = []
-    for face in faces:
-        mid = v[list(face)].mean(0)
-        if not inside(mid, rings[0]) or any(inside(mid, h) for h in rings[1:]):
-            continue
-        a, b, c = v[face[0]], v[face[1]], v[face[2]]
-        ccw = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0
-        f.append(tuple(face) if ccw == up else tuple(reversed(face)))
-    n = np.zeros((len(v), 3))
-    n[:, 2] = 1 if up else -1
-    return Part(name, np.column_stack([v, np.full(len(v), z)]), n, f, material, v.copy())
-
-
-def tube(name, points, radius, material="metal", count=24, caps=True):
-    """Sweep a circle along a 3D polyline with parallel transport."""
-    p = np.asarray(points, float)
-    r = np.broadcast_to(np.asarray(radius, float), (len(p),))
-    t = norm(np.gradient(p, axis=0))
-    up = np.array([0, 0, 1.0]) if abs(t[0][2]) < 0.9 else np.array([1.0, 0, 0])
-    a = norm(np.cross(t[0], up))
-    v, n = [], []
-    slope = np.gradient(r) / np.maximum(np.linalg.norm(np.gradient(p, axis=0), axis=1), 1e-9)
-    ang = np.arange(count + 1) / count * TAU
-    for i in range(len(p)):
-        a = norm(a - t[i] * (a @ t[i]))
-        b = np.cross(t[i], a)
-        d = np.outer(np.cos(ang), a) + np.outer(np.sin(ang), b)
-        v.append(p[i] + d * r[i])
-        n.append(norm(d - t[i] * slope[i]))
-    k = count + 1
-    f = [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(len(p) - 1) for j in range(count)]
-    part = Part(name, np.vstack(v), np.vstack(n), f, material)
-    # Faces must look along their normals.
-    A, B, C = part.v[f[0][0]], part.v[f[0][1]], part.v[f[0][2]]
-    if np.cross(B - A, C - A) @ part.n[f[0][0]] < 0:
-        part.f = [tuple(reversed(q)) for q in f]
-    if not caps:
-        return part
-    ends = []
-    for i, sign in ((0, -1), (len(p) - 1, 1)):
-        ring = part.v[i * k:i * k + count]
-        nn = np.tile(t[i] * sign, (count, 1))
-        face = tuple(range(count))
-        A, B, C = ring[0], ring[1], ring[2]
-        if np.cross(B - A, C - A) @ nn[0] < 0:
-            face = tuple(reversed(face))
-        ends.append(Part(name, ring, nn, [face], material))
-    return merge(name, [part] + ends, material)
-
-
-def bar(name, half_w, half_l, z0, z1, corner, fillet, material="metal", seg=6, holes=()):
-    """A flat bar with rounded corners, centred on the origin."""
-    outline, out = path([(half_w, -half_l, corner), (half_w, half_l, corner), (-half_w, half_l, corner), (-half_w, -half_l, corner)], seg, closed=True)
-    return extrude(name, outline, out, [(-fillet, z0), (0, z0 + fillet, 0), (0, z1, fillet), (-fillet * 1.2, z1)], material, seg=4, base=True, holes=holes)
-
-
-def grid_disc(name, radius, height, rings=96, count=256, material="paint", inner=0.0, warp=1.0):
-    """A disc as a polar height field. `height(x, y)` gives z. Normals follow it."""
-    r = inner + (radius - inner) * np.linspace(0, 1, rings) ** warp
-    a = np.arange(count + 1) / count * TAU
-    rr, aa = np.meshgrid(r, a, indexing="ij")
-    x, y = rr * np.cos(aa), rr * np.sin(aa)
-    z = height(x, y)
-    e = 1e-3
-    dx = (height(x + e, y) - height(x - e, y)) / (2 * e)
-    dy = (height(x, y + e) - height(x, y - e)) / (2 * e)
-    n = norm(np.stack([-dx, -dy, np.ones_like(dx)], -1)).reshape(-1, 3)
-    v = np.stack([x, y, z], -1).reshape(-1, 3)
-    k = count + 1
-    f = [(i * k + j, (i + 1) * k + j, (i + 1) * k + j + 1, i * k + j + 1) for i in range(rings - 1) for j in range(count)]
-    uv = np.stack([x / radius * 0.5 + 0.5, y / radius * 0.5 + 0.5], -1).reshape(-1, 2)
-    return Part(name, v, n, f, material, uv)
 
 
 # ---------------------------------------------------------------- soft forms

@@ -2,39 +2,35 @@
 #include <metal_stdlib>
 using namespace metal;
 
-// The photo studio around the record player, shared by every material.
+// The photo studio around a disc, shared by every material.
 // Space is Blender's: x right, y away from the viewer, z up. One unit is the
-// radius of a record and the spindle is the origin.
+// radius of a disc and its middle is the origin.
 namespace player {
 
 struct Light {
     float4 at;      // Centre
     float4 u, v;    // Unit axes, half extents in w
     float4 n;       // Facing the room
-    float4 color;   // Radiance. w: gain over the baked level
+    float4 color;   // Radiance
 };
 
 struct Frame {
     float4x4 view;
-    float4 eye;         // w: pixels per unit at the spindle
+    float4 eye;         // w: points per unit
     Light lights[4];    // key, sheen, fill, side
     float4 sky;         // What surrounds the studio
     float4 paper;       // The lit floor, tinted by the song
-    float4 pilot;       // Pilot lamp radiance. w: how far it is on
-    float4 capsules[8]; // The arm, as pairs of ends with a radius
-    float4 covers[3];   // Discs that can shade what is under them: centre, radius
-    float4 record;      // Average colour of the disc on the platter. w: height of its top
-    float4 sound;       // time, level, kick, night
-    float4 needle;      // Where the stylus is. w: 1 when it touches
-    float4 place;       // Player origin on the floor. w: scale
     float4 tint;        // The song's colour
+    float time, night;  // Seconds, and how dark it is, up to 1
 };
 
 struct Piece {
     float4x4 model;
     float4 low, span;   // Bounds the positions were packed in
     float4 uv;          // uv low, uv span
-    float4 a, b, c, d;  // Meaning depends on the material
+    float4 color;       // Of a plain part, with its roughness, or of a label without a cover
+    float4 look;        // Opacity, how far the new cover is in, whether there is an old one
+    float4 duck;        // Where it is on the disc
 };
 
 struct Vertex {
@@ -107,84 +103,28 @@ inline float matte(constant Light &l, float3 p, float3 n) {
     return max((size * size + dot(f, n)) / (size + 1), 0.0);
 }
 
-/// The arm in front of a lamp. A thin rod never hides a big lamp completely,
-/// and its shadow sharpens as it comes down to the record.
-inline float armShade(constant Frame &f, float3 p, constant Light &l) {
-    float3 d = l.at.xyz - p;
-    float far = length(d);
-    d /= far;
-    float open = 1, reach = (l.u.w + l.v.w) * 0.5 / far;
-    for (int i = 0; i < 4; i++) {
-        float3 a = f.capsules[i * 2].xyz - p, ab = f.capsules[i * 2 + 1].xyz - f.capsules[i * 2].xyz;
-        float r = f.capsules[i * 2].w;
-        if (r <= 0) continue;
-        float3 m = ab - d * dot(ab, d), k = a - d * dot(a, d);
-        float s = saturate(-dot(k, m) / max(dot(m, m), 1e-6));
-        float3 near = a + ab * s;
-        float t = dot(near, d);
-        if (t <= 0) continue;
-        float off = length(near - d * t);
-        open *= 1 - within(off, r, max(t * reach, 0.004));
-    }
-    return open;
-}
-
-/// Room lost to the arm right above a surface.
-inline float armAmbient(constant Frame &f, float3 p) {
-    float open = 1;
-    for (int i = 0; i < 4; i++) {
-        float3 a = f.capsules[i * 2].xyz, b = f.capsules[i * 2 + 1].xyz;
-        float r = f.capsules[i * 2].w;
-        if (r <= 0) continue;
-        float3 ab = b - a;
-        float s = saturate(dot(p - a, ab) / max(dot(ab, ab), 1e-6));
-        float d2 = length_squared(p - a - ab * s);
-        open *= 1 - 0.55 * r * r / (d2 + r * r * 0.4);
-    }
-    return open;
-}
-
-/// Shade from a disc held above. `own` is the centre of the disc being drawn, which can't shade itself.
-inline float discShade(constant Frame &f, float3 p, constant Light &l, float3 own = 1e3) {
-    float open = 1;
-    for (int i = 0; i < 3; i++) {
-        float4 c = f.covers[i];
-        if (c.w <= 0 || c.z <= p.z + 0.012 || distance_squared(c.xyz, own) < 0.01) continue;
-        float3 d = l.at.xyz - p;
-        float t = (c.z - p.z) / max(d.z, 0.05);
-        float2 q = p.xy + d.xy * t - c.xy;
-        float w = max(t * (l.u.w + l.v.w) * 0.5, 0.01);
-        open *= 1 - smoothstep(c.w + w, c.w - w, length(q));
-    }
-    return open;
-}
-
-/// The four lamps on a matte surface. The arm only stands in front of the first `arms`.
-inline float3 lamplight(constant Frame &f, float3 p, float3 n, float3 own, int arms = 3) {
+/// The four lamps on a matte surface.
+inline float3 lamplight(constant Frame &f, float3 p, float3 n) {
     float3 light = 0;
-    for (int i = 0; i < 4; i++) light += f.lights[i].color.rgb * matte(f.lights[i], p, n) * (i < arms ? armShade(f, p, f.lights[i]) : 1.0) * discShade(f, p, f.lights[i], own);
+    for (int i = 0; i < 4; i++) light += f.lights[i].color.rgb * matte(f.lights[i], p, n);
     return light;
 }
 
-/// Light reaching the top of a disc, with the arm above it.
-inline float3 onDisc(constant Frame &f, float3 p, float3 n, float3 own) {
-    return f.sky.rgb * armAmbient(f, p) * (0.6 + 0.4 * n.z) + lamplight(f, p, n, own);
-}
+/// Light reaching the top of a disc.
+inline float3 onDisc(constant Frame &f, float3 p, float3 n) { return f.sky.rgb * (0.6 + 0.4 * n.z) + lamplight(f, p, n); }
 
-/// The room in a reflection: sky above, and below it whatever is really there.
-/// Metal without a dark record or a bright deck under it looks like plastic.
+/// The room in a reflection: sky above, and below it a dark record on a pale table.
+/// Without them a shiny edge looks like plastic.
 inline float3 room(constant Frame &f, float3 p, float3 r, float w) {
     float up = smoothstep(-0.06 - w, 0.06 + w, r.z);
     float3 above = f.sky.rgb * (0.72 + 0.28 * r.z);
     if (up > 0.999) return above;
-    float3 below = f.paper.rgb;
-    float t = (p.z - f.record.w) / max(-r.z, 0.03);
-    float3 q = p + r * max(t, 0.0);
-    float2 local = (q.xy - f.place.xy) / f.place.w;
+    float t = p.z / max(-r.z, 0.03);
+    float2 q = p.xy + r.xy * max(t, 0.0);
     float blur = 0.02 + w * abs(t);
-    float onDeck = within(local.x - 0.31, 1.35, blur) * within(local.y, 1.026, blur);
-    below = mix(below, f.paper.rgb * 0.86, onDeck);
-    below = mix(below, f.record.rgb, smoothstep(1.0 + blur, 1.0 - blur, length(local)) * step(0.0, t));
+    float table = within(q.x - 0.31, 1.35, blur) * within(q.y, 1.026, blur);
+    float3 below = mix(f.paper.rgb, f.paper.rgb * 0.86, table);
+    below = mix(below, float3(0.02, 0.02, 0.022), smoothstep(1.0 + blur, 1.0 - blur, length(q)) * step(0.0, t));
     return mix(below, above, up);
 }
 
@@ -270,31 +210,5 @@ inline float grain(float2 pixel) { return (fract(52.9829189 * fract(dot(pixel, f
 /// Colour leaves in linear light, premultiplied. With no alpha it only adds.
 /// The cap keeps the edge of a blinding highlight as smooth as any other.
 inline float4 lit(float3 c, float alpha) { return float4(min(c, 3.2) * alpha, alpha); }
-
-// ------------------------------------------------------------------ not yet yours
-
-/// Until it is unlocked a disc is a plain cast of itself, unglazed and still.
-inline float3 plaster(constant Frame &f, float3 p, float3 n, float open, float3 own) {
-    float3 light = f.sky.rgb * (0.6 + 0.4 * n.z) * open;
-    for (int i = 0; i < 4; i++) light += f.lights[i].color.rgb * matte(f.lights[i], p, n) * (0.4 + 0.6 * open) * discShade(f, p, f.lights[i], own);
-    return float3(0.70, 0.685, 0.655) * light;
-}
-
-/// Unlocking plays the colour in along one long groove, from the rim to the
-/// middle. x: how much of it is here, y: how hot the edge is.
-inline float2 veil(float2 local, float reveal) {
-    if (reveal >= 1) return float2(1, 0);
-    if (reveal <= 0) return float2(0);
-    float r = length(local), turn = fract(atan2(local.y, local.x) / (2 * pi) + reveal * 5);
-    float front = 1.04 - reveal * 1.30 + 0.20 * turn;
-    float hot = exp(-abs(r - front) * 60) + 0.5 * exp(-abs(r - front) * 16);
-    return float2(smoothstep(front - 0.008, front + 0.008, r), hot * smoothstep(0.0, 0.03, reveal) * smoothstep(1.0, 0.94, reveal));
-}
-
-inline float3 unveil(float3 real, constant Frame &f, float3 p, float3 n, float2 local, float open, float reveal, float3 own) {
-    if (reveal >= 1) return real;
-    float2 v = veil(local, reveal);
-    return mix(plaster(f, p, n, open, own), real, v.x) + v.y * float3(1.0, 0.36, 0.09) * 1.5;
-}
 
 } // namespace player
