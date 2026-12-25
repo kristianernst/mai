@@ -8,6 +8,8 @@ enum QueueTool: Equatable, Sendable {
     enum Place: Equatable, Sendable {
         /// Instead of everything that plays and waits.
         case now
+        /// Instead of everything that waits. The song that's on may finish.
+        case instead
         case end, next, spread
         /// In front of the song at this position.
         case before(Int)
@@ -39,7 +41,6 @@ enum QueueTool: Equatable, Sendable {
     case player(String)
     /// Only the connected DJ can request these.
     case action(DJAction, String)
-    case answer(String)
 
     /// “Make the queue longer”, “20 more songs”, and nothing else in it.
     static func onlyWantsMore(_ said: String) -> Bool {

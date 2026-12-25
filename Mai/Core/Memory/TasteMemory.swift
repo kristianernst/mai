@@ -11,6 +11,10 @@ enum ListeningSignalKind: String, Codable, Sendable {
 final class TastePreference {
     var note: String = ""
     var isBan: Bool = false
+    /// Old blocks might have come from the player. Only pass on a name we heard from the listener.
+    var namedByListener = false
+    /// “My wife hates jazz” belongs in the conversation, never among my own likes.
+    var isContext = false
     var createdAt: Date = Date()
 
     init(note: String, isBan: Bool = false, createdAt: Date = Date()) {
@@ -149,6 +153,8 @@ final class TasteMemoryStore {
     var isPrivate = false
     /// Told when something the listener said, corrected or took away changes what may be concluded.
     var onEdit: (() -> Void)?
+    /// Told about the notes and blocks that go, however that was asked for.
+    var onForget: (([TasteNote]) -> Void)?
     /// False while the listener has turned their history off.
     var keepsPlays = true
     private var isSilent: Bool { isPrivate || !keepsPlays }
@@ -190,7 +196,7 @@ final class TasteMemoryStore {
 
     /// What they said and blocked, oldest first, as far as it's clear what it's about.
     var dreamNotes: [DreamNote] {
-        told.reversed().compactMap { saved in
+        told.reversed().filter { !$0.isContext }.compactMap { saved in
             DreamTopic(note: saved.note, isBlocked: saved.isBan).map {
                 DreamNote(topic: $0, rule: saved.isBan ? .avoid : .like, at: saved.createdAt)
             }
@@ -295,24 +301,34 @@ final class TasteMemoryStore {
     /// Their own words, newest first. Blocked music has a list of its own.
     var notes: [TasteNote] { told.filter { !$0.isBan }.map(TasteNote.init) }
 
+    var toldToAgent: [TasteNote] { told.filter { !$0.isBan || $0.namedByListener }.map(TasteNote.init) }
+
     private var told: [TastePreference] {
         rows(FetchDescriptor<TastePreference>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))
     }
 
     /// The same thing said twice is one note. In a private session only a block is written down.
     @discardableResult
-    func addPreference(_ note: String, isBan: Bool = false) -> TasteNote? {
+    func addPreference(_ note: String, isBan: Bool = false, namedByListener: Bool = true, isContext: Bool = false) -> TasteNote? {
         let words = isBan ? note.trimmingCharacters(in: .whitespacesAndNewlines) : TasteNote.tidy(note)
         guard !words.isEmpty, isBan || !isPrivate else { return nil }
-        let known = told.first { $0.isBan == isBan && $0.note.caseInsensitiveCompare(words) == .orderedSame }
+        let key = Direction.plain(words)
+        let known = told.first {
+            $0.isBan == isBan && ($0.note.caseInsensitiveCompare(words) == .orderedSame || !isBan && !key.isEmpty && Direction.plain($0.note) == key)
+        }
         let saved = known ?? TastePreference(note: words, isBan: isBan)
+        if isBan && namedByListener && !isPrivate { saved.namedByListener = true }
+        saved.isContext = isContext
         if known == nil { context.insert(saved) } else { saved.createdAt = Date() }
         try? context.save()
         onEdit?()
         return TasteNote(saved)
     }
 
-    func forget(_ note: TasteNote) -> Forgotten { remove(told.filter { $0.persistentModelID == note.id }) }
+    func forget(_ note: TasteNote) -> Forgotten { forget([note]) }
+    func forget(_ notes: [TasteNote]) -> Forgotten { remove(told.filter { saved in notes.contains { $0.id == saved.persistentModelID } }) }
+
+    func forgetWhatIToldYou() -> Forgotten { remove(told.filter { !$0.isBan || $0.namedByListener }) }
 
     /// “Forget what I said about techno.” Their words about it go, and a block on it ends.
     func forget(about words: String) -> Forgotten {
@@ -341,10 +357,17 @@ final class TasteMemoryStore {
 
     private func remove(_ rows: [TastePreference]) -> Forgotten {
         var gone = Forgotten()
-        gone.notes = rows.map { TastePreference(note: $0.note, isBan: $0.isBan, createdAt: $0.createdAt) }
+        let notes = rows.map(TasteNote.init)
+        gone.notes = rows.map {
+            let copy = TastePreference(note: $0.note, isBan: $0.isBan, createdAt: $0.createdAt)
+            copy.namedByListener = $0.namedByListener
+            copy.isContext = $0.isContext
+            return copy
+        }
         rows.forEach(context.delete)
         if !rows.isEmpty {
             try? context.save()
+            onForget?(notes)
             onEdit?()
         }
         return gone
@@ -371,7 +394,7 @@ final class TasteMemoryStore {
     var blocked: [String] { told.filter(\.isBan).map(\.note) }
 
     /// What nobody wants to hear tonight. It's forgotten when the time is up or the app closes.
-    private var away: [String: Date] = [:]
+    var away: [String: Date] = [:]
     var leftOut: [String] { away.filter { $0.value > Date() }.keys.sorted() }
 
     func leaveOut(_ term: String, until date: Date = Date() + 8 * 3600) { away[term] = date }
@@ -483,7 +506,7 @@ final class TasteMemoryStore {
         let profileActive = profile.updatedAt > cutoff && profile.updatedAt <= now
         let consecutiveSkips = profileActive ? profile.consecutiveEarlySkips : 0
 
-        let notes = prefs.filter { !$0.isBan }.prefix(16).map(\.note)
+        let notes = prefs.filter { !$0.isBan && !$0.isContext }.prefix(16).map(\.note)
         let bans = prefs.filter(\.isBan).map(\.note) + leftOut
         var summaries: [ListeningSignalKind: [String]] = [:], shareable = Set<String>()
         for signal in signals {
@@ -664,9 +687,11 @@ final class TasteMemoryStore {
 
     func removeBan(_ term: String) throws {
         welcomeBack(term)
+        let gone = told.filter { $0.isBan && $0.note == term }.map(TasteNote.init)
         try context.transaction {
             try context.delete(model: TastePreference.self, where: #Predicate { $0.isBan && $0.note == term })
         }
+        onForget?(gone)
         onEdit?()
     }
 

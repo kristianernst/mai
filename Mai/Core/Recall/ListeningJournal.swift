@@ -16,6 +16,9 @@ struct RecallPlay: Identifiable, Sendable {
     let requested: Bool?
     let heard: TimeInterval?
     let end: End?
+
+    /// “Dreams by Fleetwood Mac (skipped)”
+    var line: String { "\(track.plainTitle) by \(track.leadArtist)" + (end == .skipped ? " (skipped)" : "") }
 }
 
 struct RecallHeart: Identifiable, Sendable {
@@ -220,11 +223,11 @@ actor ListeningJournal {
         return (keep, plays, try readHearts(), asks)
     }
 
-    func plays(from kinds: [MusicProviderKind] = MusicProviderKind.allCases) throws -> [RecallPlay] {
+    func plays(from kinds: [MusicProviderKind] = MusicProviderKind.allCases, since start: Date = .distantPast) throws -> [RecallPlay] {
         try prune()
         // Filter before decoding. A Release build cannot decode a saved Debug preview.
         let slots = kinds.map { _ in "?" }.joined(separator: ",")
-        return try readPlays(where: "source IN (\(slots))", kinds.map { .text($0.rawValue) })
+        return try readPlays(where: "started >= ? AND source IN (\(slots))", [.date(start)] + kinds.map { .text($0.rawValue) })
     }
 
     func readPlays(where clause: String = "1", _ values: [Value] = []) throws -> [RecallPlay] {

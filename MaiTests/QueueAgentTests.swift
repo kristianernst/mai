@@ -117,6 +117,10 @@ final class QueueAgentTests: XCTestCase {
         XCTAssertEqual(DJLine.whole(.until(.clock(hour: 23, minute: 30, isExact: true))), "enough until 23:30")
     }
 
+    func testOneSongIsNotOneSongs() {
+        XCTAssertEqual([1, 2].map { DJLine.size(.songs($0)) }, ["One song of it.", "2 songs of it."])
+    }
+
     func testEmptyQueueHasNoLastSong() {
         XCTAssertNil(QueueTool.places(in: "the last song", among: []))
         XCTAssertNil(QueueTool.places(in: "next two", among: []))
@@ -434,10 +438,48 @@ final class QueueAgentTests: XCTestCase {
         }
         await say("a playlist for my parents' anniversary, you choose", to: app)
         XCTAssertEqual(([app.currentTrack].compactMap(\.self) + app.upcomingQueue).map(\.title), ["Stand by Me", "Dancing Queen", "Le Freak"])
-        XCTAssertEqual(answers.first, "2 added. Not found: A Song Nobody Wrote by Nobody. The queue has 1 songs now, 4 minutes.")
-        XCTAssertTrue(answers.last?.hasPrefix("1 added.") == true, "\(answers)")
+        XCTAssertEqual(answers.first, "Ready, 2 to play. Not found: A Song Nobody Wrote by Nobody. That makes 2 songs, 8 minutes.")
+        XCTAssertTrue(answers.last?.hasPrefix("Ready, 1 added.") == true, "\(answers)")
         let said = await voice.said.last ?? ""
         XCTAssertTrue(said.hasPrefix("That’s 3 songs, 12 minutes."), said)
+    }
+
+    /// The songs that were left of a party came back after the calm ones that somebody had asked for since.
+    func testWhatIsLeftOfAnOldListIsNotForANewWish() async {
+        let (app, service, _) = await makeApp()
+        await say("play party music", to: app)
+        XCTAssertTrue(app.currentTrack?.title.hasPrefix("Confetti") == true)
+        let calm = songs(2, "Snow", by: "Ludovico Einaudi")
+        await service.list(songs(9, "Quiet", by: "Nils Frahm"), as: "related")
+        app.trustsQueueAgent = true
+        teach(app, [.put(calm.map { .known($0) }, .now)])
+        await say("a playlist that feels like snow", to: app)
+        app.startProactiveRefill()
+        await app.waitForRefill()
+        XCTAssertGreaterThan(app.upcomingQueue.count, 1)
+        XCTAssertFalse(app.upcomingQueue.contains { $0.title.hasPrefix("Confetti") }, "\(app.upcomingQueue.map(\.title))")
+    }
+
+    func testANameWithANumberIsNoAmount() {
+        for name in ["5 Seconds of Summer", "30 Seconds to Mars", "Thirty Seconds to Mars", "10,000 Maniacs", "50 Cent", "7 Years", "7 Years by Lukas Graham", "99 Luftballons", "4 Minutes by Madonna", "twenty one pilots", "twenty one pilots songs"] {
+            XCTAssertEqual(Amount.cut(from: name), name)
+            XCTAssertNil(Amount(name, said: "play \(name)", trusted: true), name)
+        }
+        for (words, left) in [("three more songs", "more songs"), ("one song", "song"), ("two hours", ""), ("another hour", ""), ("4 minutes", "")] { XCTAssertEqual(Amount.cut(from: words), left, words) }
+        XCTAssertEqual(Amount("three more songs", said: "add three more songs", trusted: true), .songs(3))
+        // Apple's model copies any number it sees.
+        for (number, said) in [("5", "add 5 Seconds of Summer"), ("50", "add some 50 cent")] { XCTAssertNil(Amount(number, said: said), said) }
+        XCTAssertEqual(Amount("5", said: "add 5 songs by 50 Cent"), .songs(5))
+        XCTAssertGreaterThan(SongRequest.likeness("30 Seconds to Mars", "Thirty Seconds to Mars"), 0.95)
+        XCTAssertLessThan(SongRequest.likeness("30 Seconds to Mars", "Five Seconds to Mars"), 0.9)
+    }
+
+    /// A model counts in seconds. “3600 seconds” once added a song called Seconds.
+    func testAModelsSecondsAreALengthAndNoTitle() {
+        for (words, left) in [("3600 seconds", ""), ("3600 seconds of soul", "soul"), ("soul for 1800 seconds", "soul"), ("songs from 1984", "songs from 1984")] {
+            XCTAssertEqual(Amount.cut(from: words), left, words)
+        }
+        XCTAssertEqual(Amount("3600 seconds", said: "en time mere", trusted: true), .seconds(3600))
     }
 
     func testChatGPTCanKeepWorkingAcrossManyRounds() async throws {
@@ -450,7 +492,7 @@ final class QueueAgentTests: XCTestCase {
         let context = DJContext(currentTrack: nil, recentQueueHistory: [], taste: TasteMemoryStore(inMemory: true).snapshot(recentFromProvider: [], likedFromProvider: []), currentVibe: .sereneSky, activeDirection: nil, timeOfDayLabel: "evening")
         let tools = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in [] })
         var steps: [QueueTool] = []
-        try await agent.work(on: "ten hours for the festival", scene: "Nothing is playing.", context: context, tools: tools) { step in steps.append(step); return "Done." }
+        _ = try await agent.work(on: "ten hours for the festival", in: .inMemory(), scene: .init(), context: context, tools: tools) { step in steps.append(step); return "Done." }
         XCTAssertEqual(steps.count, 12)
         XCTAssertEqual(steps.first, .put([.named(title: "Le Freak", artist: "Chic"), .named(title: "Good Times", artist: "Chic")], .now))
         XCTAssertEqual(steps[1], .action(.add, "another hour of soul 1"))
@@ -467,7 +509,7 @@ final class QueueAgentTests: XCTestCase {
         let context = DJContext(currentTrack: nil, recentQueueHistory: [], taste: TasteMemoryStore(inMemory: true).snapshot(recentFromProvider: [], likedFromProvider: []), currentVibe: .sereneSky, activeDirection: nil, timeOfDayLabel: "evening")
         let song = Track.fixture(id: "s", title: "Hidden Song", artist: "Hidden Artist", provider: .spotify)
         let tools = DJTools(searchCatalog: { _, _ in [song] }, fetchRelated: { _, _ in [song] }, find: { _ in [song] })
-        try await agent.work(on: "make it longer", scene: "The queue has 7 songs.", context: context, tools: tools) { _ in "Done." }
+        _ = try await agent.work(on: "make it longer", in: .inMemory(), scene: .init(music: "The queue has 7 songs."), context: context, tools: tools) { _ in "Done." }
         for seen in openAI.seen("/responses") {
             let text = String(decoding: try JSONEncoder().encode(try XCTUnwrap(seen.body)), as: UTF8.self)
             XCTAssertFalse(text.contains("Hidden"))

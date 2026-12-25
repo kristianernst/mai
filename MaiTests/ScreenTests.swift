@@ -80,6 +80,21 @@ final class ScreenTests: XCTestCase {
     }
 
     /// Whoever needs help sees the number to call, whatever the size of the words and the phone.
+    /// A few songs, a long list, and a small screen where somebody needs large letters.
+    func testUpNext() async throws {
+        let app = await playing(account())
+        try await picture("4 up next, open", MainStageView(orchestrator: app), size: CGSize(width: 867, height: 635))
+        try await picture("4 up next", UpNextView(orchestrator: app) {}.padding(24), dark: true, after: [0.6])
+        app.trustsQueueAgent = true
+        app.queueAgent = { _, _, hands in _ = try await hands(.add("same", howMuch: "30 songs", .end)) }
+        await app.finish(.submitSteering("add 30 more songs"))
+        await app.waitForOrders()
+        XCTAssertGreaterThan(app.upcomingQueue.count, 10)
+        for (name, type) in [("", DynamicTypeSize.large), (", large text", .accessibility2)] {
+            try await picture("4 up next, a long list\(name)", UpNextView(orchestrator: app) {}.padding(24).dynamicTypeSize(type), after: [0.6])
+        }
+    }
+
     func testSomebodyInTrouble() async throws {
         for (name, size) in [("closed", CGSize(width: 466, height: 678)), ("open", CGSize(width: 867, height: 635)), ("upright", CGSize(width: 635, height: 867)),
                              ("narrow", CGSize(width: 382, height: 644)), ("low", CGSize(width: 867, height: 420))] {
@@ -92,6 +107,17 @@ final class ScreenTests: XCTestCase {
                 await app.waitForCurrentAction()
             }
         }
+    }
+
+    /// What somebody reads before they connect ChatGPT, and what they see afterwards.
+    func testChatGPT() async throws {
+        for (index, (state, name)) in [("off", "before signing in"), ("on", "signed in"), ("plan", "without permission")].enumerated() {
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: "mai.screens.\(UUID().uuidString)"))
+            defaults.set(state, forKey: "MAI_CHATGPT_STUB")
+            let card = ChatGPTCard(account: ChatGPTAccount(secrets: InMemorySecretStore(), defaults: defaults))
+            try await picture("13 ChatGPT, \(name)", card.padding(16), size: CGSize(width: 402, height: 420), dark: index == 1, after: [0.6])
+        }
+        try await picture("13 ChatGPT, asked whether it may know more", ChatGPTWelcome { _ in }, size: CGSize(width: 402, height: 560), after: [0.6])
     }
 
     /// The simulator has no camera, so two stick figures dance in front of it.
@@ -120,6 +146,7 @@ final class ScreenTests: XCTestCase {
         _ = await unavailable.connect()
         try await picture("9 music needs subscription", ProfileView(orchestrator: makeApp(unavailable), at: .music()), dark: true, after: [0.9])
         try await picture("10 privacy", ProfileView(orchestrator: makeApp(ready), at: .privacy), after: [0.9])
+        try await picture("10 privacy, all of it", ProfileView(orchestrator: makeApp(ready), at: .privacy), size: CGSize(width: 420, height: 2700), after: [0.9])
         let told = makeApp(ready)
         for name in ["Coldplay", "jazz", "R&B"] { told.memory.addPreference(name, isBan: true) }
         try await picture("10 blocked music", NavigationStack { LearnedTasteView(orchestrator: told) }, after: [0.9])

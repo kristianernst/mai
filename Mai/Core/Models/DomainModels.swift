@@ -422,6 +422,18 @@ enum DJPromptHelpers {
     }
 }
 
+/// Who may know which songs these are, from everybody to nobody.
+enum Audience: Int, Comparable, Sendable {
+    /// Their own AI, too, where the service allows it.
+    case everybody
+    /// Only this phone. They're from their likes, or from a dream.
+    case phone
+    /// Songs for somebody who's struggling, or from a private session. Nobody writes them down either.
+    case nobody
+
+    static func < (one: Audience, other: Audience) -> Bool { one.rawValue < other.rawValue }
+}
+
 struct DJPlan: Sendable {
     var tracks: [Track]
     var spokenIntro: String?
@@ -436,6 +448,7 @@ struct DJPlan: Sendable {
     var isShort = false
     /// Somebody didn't answer in time, so no songs doesn't mean that there are none.
     var isLate = false
+    var audience = Audience.everybody
 }
 
 enum DJResponseKind: Sendable {

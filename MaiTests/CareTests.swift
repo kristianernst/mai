@@ -207,7 +207,7 @@ final class CareTests: XCTestCase {
     }
 
     func testDanishIsAnsweredInDanish() {
-        for line in ["jeg vil ikke leve mere", "min hund døde", "mit barn er væk", "sange om selvmord", "gid jeg var død, og det er sandt", "vores søn vil dø", "hjælp mig"] { XCTAssertTrue(Care.isDanish(line), line) }
+        for line in ["jeg vil ikke leve mere", "noget trist at sove til", "min hund døde", "mit barn er væk", "sange om selvmord", "gid jeg var død, og det er sandt", "vores søn vil dø", "hjælp mig"] { XCTAssertTrue(Care.isDanish(line), line) }
         for line in ["i want to die", "my dog died", "i can't breathe", "songs about suicide", "my friend is suicidal"] { XCTAssertFalse(Care.isDanish(line), line) }
     }
 }

@@ -15,7 +15,7 @@ final class WordingTests: XCTestCase {
             ("skip two tracks", .advance(2)), ("spring tre sange over", .advance(3)), ("skip the next two", .removeFew(2)), ("go back two songs", .back(2)), ("two songs back", .back(2)),
             ("take number three out of up next", .removeNumber(3)), ("remove the third song from the queue", .removeNumber(3)), ("play the fourth song in the queue", .playNumber(4)), ("play the last one in the queue", .playNumber(-1)), ("fjern nummer to fra køen", .removeNumber(2)),
             ("drop the next song but keep this one", .removeNext), ("flyt den sidste frem som nummer et", .lastFirst), ("ingen flere af ham i køen", .removeArtist), ("no more of her in the queue", .removeArtist), ("no more of her", nil),
-            ("how long is my queue", .queueLength), ("how many songs are left", .queueLength), ("hvor mange sange er der i køen", .queueLength), ("is there any more soul lined up", .names(5)), ("how much is left", .songLeft),
+            ("how long is my queue", .queueLength), ("how many songs are left", .queueLength), ("how many songs are waiting", .queueLength), ("hvor mange sange venter der", .queueLength), ("hvor mange sange er der i køen", .queueLength), ("is there any more soul lined up", .names(5)), ("how much is left", .songLeft),
             ("set a timer for the eggs, 6 minutes", .timer(360)), ("set a timer for 10 minutes", .timer(600)), ("sæt et æggeur på 6 minutter", .timer(360)), ("ten minute timer", .timer(600)), ("tell me in half an hour", .timer(1800)), ("set a sleep timer for 20 minutes", .stop(in: 1200)),
             ("add ten minutes to my timer", .addTime(600)), ("five more minutes", .addTime(300)), ("ti minutter mere", .addTime(600)),
             ("no autoplay when this album ends", .stopAfterQueue), ("stop when the album ends", .stopAfterQueue), ("stop når køen er slut", .stopAfterQueue), ("stop after this song", .stopAfterSong),
@@ -138,6 +138,7 @@ final class WordingTests: XCTestCase {
         XCTAssertEqual(Later("in ten minutes switch to something calmer")?.wish, "something calmer")
         XCTAssertEqual(Later("switch to jazz in twenty minutes")?.seconds, 1200)
         XCTAssertEqual(Later("om en time skal du skifte til techno")?.wish, "techno")
+        XCTAssertEqual(Later("play jazz in ten seconds")?.seconds, 10)
         for said in ["stop in ten minutes", "jazz for ten minutes", "play dreams", "skip ahead in the song", "in the end"] { XCTAssertNil(Later(said), said) }
     }
 

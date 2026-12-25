@@ -8,6 +8,10 @@
   ./verify ask "play jazz" "add another hour"
                                  say it to the whole app with Apple Music's real catalogue, and read what it did
   ./verify ask --file FILE       the same, one request a line. --offline uses made-up songs and needs no network
+  ./verify talk "i'm into soul >> remember that"
+                                 the same with ChatGPT connected: a real large model, reached through the Codex command
+                                 line that's signed in on this Mac. It uses its owner's plan, so it's never part of a test run
+  ./verify talk --file FILE      one conversation a line, what you expect behind “ => ”. --model NAME takes another model
   ./verify screens               pictures of the screens in build/verify/screens
   ./verify bridge                the tests of the YouTube Music bridge
   ./verify size                  lines of code by folder, without blank lines and comments
@@ -218,6 +222,15 @@ def request(line):
     return (f"play {parts[1].replace(' / ', ' by ')} >> " if parts[1] else "") + parts[2]
 
 
+def rehearse(number, sim, name, env, limit):
+    """Runs AskTests or TalkTests on one simulator. What went wrong, if anything did."""
+    # The catalogue only answers an app that may use Apple Music.
+    run("xcrun", "simctl", "install", sim, OUT / "build/Build/Products/Debug-iphonesimulator/Mai.app")
+    run("xcrun", "simctl", "privacy", sim, "grant", "media-library", "com.mai.agent")
+    _, cases, end = xctest(number, sim, [f"-only-testing:MaiTests/{name}"], env, limit)
+    return [line for *_, said in cases for line in said] or [end]
+
+
 def ask(words):
     """What the whole app does with what somebody says."""
     source = "offline" if "--offline" in words else "apple"
@@ -232,11 +245,8 @@ def ask(words):
     def one(number):
         answers = OUT / f"answers-{number}.json"
         answers.unlink(missing_ok=True)
-        # The catalogue only answers an app that may use Apple Music.
-        run("xcrun", "simctl", "install", sims[number], OUT / "build/Build/Products/Debug-iphonesimulator/Mai.app")
-        run("xcrun", "simctl", "privacy", sims[number], "grant", "media-library", "com.mai.agent")
-        _, cases, end = xctest(number, sims[number], ["-only-testing:MaiTests/AskTests"], {"ASK": "\n".join(parts[number]), "ASK_SOURCE": source, "ASK_OUT": str(answers)}, limit=5 + len(parts[number]))
-        return read(answers, []), [line for *_, said in cases for line in said] or [end]
+        problems = rehearse(number, sims[number], "AskTests", {"ASK": "\n".join(parts[number]), "ASK_SOURCE": source, "ASK_OUT": str(answers)}, limit=5 + len(parts[number]))
+        return read(answers, []), problems
     with ThreadPoolExecutor(len(parts)) as pool:
         done = dict(zip(parts, pool.map(one, parts)))
     answers = {a["said"]: a for found, _ in done.values() for a in found}
@@ -259,6 +269,64 @@ def ask(words):
     return len(answers) == len(set(words))
 
 
+def talk(words):
+    """What the whole app does in a conversation, with a real large model connected. Whether it's any good is for you to read."""
+    model = "gpt-6-luna"
+    if "--model" in words:
+        at = words.index("--model")
+        model, words = words[at + 1], words[:at] + words[at + 2:]
+    if words[:1] == ["--file"]:
+        words = [line.strip() for line in Path(words[1]).read_text().splitlines() if line.strip() and not line.startswith("#")]
+    if not words:
+        sys.exit('Say something: ./verify talk "i\'m into soul these days >> what do you know about me"')
+    wanted = dict([*line.split(" => ", 1), ""][:2] for line in words)
+    # One at a time on this Mac, so there are never more than four answers under way on the owner's plan.
+    HELD.append(open("/tmp/juju-verify-talk.lock", "w"))
+    try:
+        fcntl.flock(HELD[-1], fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("waiting for another ./verify talk to end", flush=True)
+        fcntl.flock(HELD[-1], fcntl.LOCK_EX)
+    (number, sim), = simulators(1).items()
+    build(sim)
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(ROOT / "research/agent/talk"))
+    from relay import Relay
+    out, log, began = OUT / f"talks-{number}.json", OUT / f"talks-{number}.jsonl", time.time()
+    for old in (out, log):
+        old.unlink(missing_ok=True)
+    relay = Relay(model, log)
+    try:
+        problems = rehearse(number, sim, "TalkTests", {"TALK": "\n".join(wanted), "TALK_RELAY": relay.url, "TALK_OUT": str(out)}, limit=4 + len(wanted))
+    finally:
+        relay.stop()
+    talks, good = {t["said"]: t["turns"] for t in read(out, [])}, True
+    for line, wish in wanted.items():
+        print(f"\n“{line}”" + (f"\n  WANTED: {wish}" if wish else ""))
+        if line not in talks:
+            good = print(f"  NO ANSWER: {problems[0][:300]}") or False
+            continue
+        before = {"song": "", "queue": [], "notes": []}
+        for turn in talks[line]:
+            print(f"  “{turn['said']}”  {turn['seconds']:.1f} s")
+            for step in turn["steps"] or ["nothing, it wasn't asked"]:
+                print(f"    the model: {step}")
+                good = good and not step.startswith(("NO ANSWER", "THE APP STOPPED"))
+            if (turn["song"], turn["queue"]) != (before["song"], before["queue"]):
+                print(f"    {turn['state']}: {turn['song'] or 'nothing'}  (+{len(turn['queue'])}, {turn['minutes']} min)")
+                for song in turn["queue"][:5]:
+                    print(f"      {song}")
+            print(f"    Juju: {turn['reply'] or '(nothing)'}")
+            if turn["notes"] != before["notes"]:
+                print(f"    notes: {'; '.join(turn['notes']) or 'none'}")
+            before = turn
+    calls = relay.asked
+    print(f"\n{len(talks)} conversation{'s' * (len(talks) != 1)} in {time.time() - began:.0f} s. {len(calls)} answers from {model}, {sum(c[0] for c in calls) / max(1, len(calls)):.1f} s each, "
+          f"{sum(c[1] for c in calls):,} tokens in and {sum(c[2] for c in calls):,} out"
+          f"\nEvery song: {out.relative_to(ROOT)}. Every word the model read and wrote: {log.relative_to(ROOT)}")
+    return good
+
+
 def main():
     words = sys.argv[1:]
     if words[:1] in (["-h"], ["--help"], ["help"]):
@@ -274,6 +342,8 @@ def main():
         return bridge()
     if words[:1] == ["ask"]:
         return ask(words[1:])
+    if words[:1] == ["talk"]:
+        return talk(words[1:])
     if words == ["screens"]:
         folder = OUT / "screens"
         shutil.rmtree(folder, ignore_errors=True)

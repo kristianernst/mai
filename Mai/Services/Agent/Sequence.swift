@@ -114,7 +114,7 @@ struct Later: Equatable {
         ] {
             guard let regex = try? NSRegularExpression(pattern: pattern), let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { continue }
             func part(_ index: Int) -> String? { index == 0 ? nil : Range(match.range(at: index), in: text).map { String(text[$0]) } }
-            guard let length = part(order[1]).flatMap(PlayerCommand.seconds), (20...21_600).contains(length), let wish = part(order[2]), Direction.gist(of: wish) != nil || Occasion(wish) != nil else { continue }
+            guard let length = part(order[1]).flatMap(PlayerCommand.seconds), (1...21_600).contains(length), let wish = part(order[2]), Direction.gist(of: wish) != nil || Occasion(wish) != nil else { continue }
             // “Stop in ten minutes and in five …” isn't music.
             if let first = part(order[0]), PlayerCommand(first) != nil { continue }
             (now, seconds, self.wish) = (part(order[0]).map { $0.replacing(#/ (?:now|nu|first|først)$/#, with: "") }, length, wish)

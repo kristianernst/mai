@@ -77,7 +77,7 @@ targets:
           - com.mai.agent.dream
         CADisableMinimumFrameDurationOnPhone: true
         NSMicrophoneUsageDescription: "Juju listens while you talk to it and turns your words into text on this iPhone. When you make a video of your dance, the sound in the room goes into it. None of it is sent anywhere."
-        NSAppleMusicUsageDescription: "Juju plays songs from your Apple Music. What you played lately and your favourite songs help it choose. That stays on this iPhone."
+        NSAppleMusicUsageDescription: "Juju plays songs from your Apple Music. What you played lately and your favourite songs help it choose. Those lists stay on this iPhone."
         NSSpeechRecognitionUsageDescription: "Juju turns your music requests into text on this iPhone."
         NSCameraUsageDescription: "Juju watches how you move while you dance together. Pictures stay on this iPhone and are forgotten right away, unless you make a video."
         NSPhotoLibraryAddUsageDescription: "Juju can save a video of your dance when you choose to."

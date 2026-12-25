@@ -34,7 +34,7 @@ final class TalkingTests: XCTestCase {
         for said in ["save this song to my playlist", "keep this track", "gem sangen"] { XCTAssertFalse(SmallTalk.savesQueue(said), "One song is not the whole queue: \(said)") }
     }
 
-    /// Juju says that it keeps what's said for 45 minutes at most.
+    /// Juju says that the phone keeps what's said for 45 minutes at most, and with a connected model as long as the history.
     func testWhatWasSaidIsGoneAfterFortyFiveMinutes() {
         let now = Date()
         var history = ConversationHistory()
@@ -43,7 +43,7 @@ final class TalkingTests: XCTestCase {
         XCTAssertEqual(history.exchanges.count, 1)
         history.trim(at: now + 46 * 60)
         XCTAssertTrue(history.exchanges.isEmpty)
-        XCTAssertTrue(SmallTalk.saves.lines[0].contains("45 minutes"))
+        for promise in ["45 minutes", "as long as your history"] { XCTAssertTrue(SmallTalk.saves.lines[0].contains(promise)) }
     }
 
     func testBackToTheJazzIsTheJazzTheyHeardLast() {
@@ -287,7 +287,7 @@ final class TalkingTests: XCTestCase {
     func testAnExclusionLastsAsLongAsTheySay() {
         for (line, target, isForNow) in [
             ("no more of this artist tonight", .artist, true), ("no more of these for a while", .artist, true), ("skip everything by them from now on", .artist, false), ("block this artist", .artist, false), ("never play this again", .song, false),
-            ("don't play this song again", .song, false), ("ikke mere af hende i aften", .artist, true), ("no more coldplay today", .named("coldplay"), true),
+            ("don't play this song again", .song, false), ("don't play this", .song, true), ("stop playing this", .song, true), ("spil ikke den her", .song, true), ("ikke mere af hende i aften", .artist, true), ("no more coldplay today", .named("coldplay"), true),
             ("no jazz", .styles(["jazz"]), true), ("no more jazz, please", .styles(["jazz"]), true), ("stop playing jazz", .styles(["jazz"]), true), ("don't play any country music", .styles(["country"]), true), ("no jazz tonight", .styles(["jazz"]), true),
             ("enough jazz", .styles(["jazz"]), true), ("that's enough jazz", .styles(["jazz"]), true), ("I don't want jazz", .styles(["jazz"]), true), ("I'm tired of techno", .styles(["techno"]), true), ("anything but jazz", .styles(["jazz"]), true),
             ("play some music, no country", .styles(["country"]), true), ("no jazz or blues", .styles(["jazz", "blues"]), true), ("I'm sick of rock or metal", .styles(["rock", "metal"]), true), ("no r&b", .styles(["R&B"]), true),
@@ -300,7 +300,7 @@ final class TalkingTests: XCTestCase {
             XCTAssertEqual(Exclusion(line)?.target, target, line)
             XCTAssertEqual(Exclusion(line)?.isForNow, isForNow, line)
         }
-        for line in ["no more coldplay", "don't play this", "stop playing", "never mind", "no", "no woman no cry", "no more tears", "skip this", "no diggity", "don't stop", "play no more lonely nights",
+        for line in ["no more coldplay", "no, that one", "stop playing", "never mind", "no", "no woman no cry", "no more tears", "skip this", "no diggity", "don't stop", "play no more lonely nights",
                      "play some jazz", "jazz for dinner, no blues", "not enough jazz", "rock without metal", "never mind the jazz", "no country for old men", "no ballads", "is this jazz", "jazz or blues", "that's not jazz", "det er ikke jazz", "is there no jazz?", "drop the beat", "stop the music", "cut it out", "turn it off", "take it away", "drop this band", "remove this artist tonight", "hate this song"] { XCTAssertNil(Exclusion(line), line) }
     }
 
@@ -310,9 +310,10 @@ final class TalkingTests: XCTestCase {
         for (line, parts) in [
             ("skip this and turn it up a bit", ["skip this", "turn it up a bit"]), ("who's this and play more by her", ["who's this", "play more by her"]), ("pause and tell me what's next", ["pause", "tell me what's next"]),
             ("turn it down and put on some soul", ["turn it down", "put on some soul"]), ("love this, save it and play something similar next", ["love this", "save it", "play something similar next"]), ("gem den her og sæt ABBA på bagefter", ["gem den her", "sæt ABBA på bagefter"]),
-            ("I hate Coldplay, play something else", ["I hate Coldplay", "play something else"])
+            ("I hate Coldplay, play something else", ["I hate Coldplay", "play something else"]), ("play jazz and add a song by Prince", ["play jazz", "add a song by Prince"]), ("spil jazz og tilføj en sang med Prince", ["spil jazz", "tilføj en sang med Prince"]),
+            ("stop playing this and play some rock", ["play some rock"]), ("stop den her og spil noget rock", ["spil noget rock"])
         ] { XCTAssertEqual(Compound.parts(of: line), parts, line) }
-        for line in ["play rock and roll", "something slow and sad", "play earth, wind and fire", "drum and bass", "play stop and stare", "pop and soul", "play skip to the end and back", "jazz, but slower", "I hate Mondays, play something warm"] { XCTAssertNil(Compound.parts(of: line), line) }
+        for line in ["play rock and roll", "something slow and sad", "play earth, wind and fire", "drum and bass", "play stop and stare", "pop and soul", "play skip to the end and back", "jazz, but slower", "I hate Mondays, play something warm", "play add it up and add blister in the sun"] { XCTAssertNil(Compound.parts(of: line), line) }
 
         XCTAssertEqual(SongList("play these: dreams, yellow, nightcall")?.names, ["dreams", "yellow", "nightcall"])
         XCTAssertEqual(SongList("after this play dreams and then yellow"), SongList("after this, play dreams then yellow"))
@@ -339,7 +340,7 @@ final class TalkingTests: XCTestCase {
         let cases: [(PlayerCommand, [String])] = [
             (.names(5), ["what are the next five", "what's in the queue"]), (.names(3), ["what are the next three called"]), (.removeNext, ["remove the next song", "fjern den næste sang"]), (.clearQueue, ["clear the queue", "ryd køen"]),
             (.lastFirst, ["move the last one to the front"]), (.swapNext, ["swap the next two"]), (.stopAfter(songs: 2), ["play two more songs and then stop", "stop after two songs"]), (.stopAfter(songs: 3), ["three songs, that's all i have time for"]),
-            (.timeLeft, ["how long until the music stops"]), (.songLeft, ["how much is left of this one"]), (.chorus, ["skip to the chorus", "spol frem til omkvædet"]), (.hush, ["shh", "be quiet", "ti stille"]), (.stay, ["don't skip this", "keep this on"]),
+            (.timeLeft, ["how long until the music stops"]), (.songLeft, ["how much is left of this one"]), (.chorus, ["skip to the chorus", "spol frem til omkvædet"]), (.hush, ["shh", "be quiet", "ti stille"]), (.stay, ["let it go on", "let this play", "don't skip this", "keep this on"]),
             (.pause, ["pause the song", "sæt den på pause", "mute", "sluk"]), (.resume, ["carry on", "fortsæt"]), (.next, ["næste", "spring den over", "can we move on"]), (.volume(up: true), ["a tiny bit louder", "skru lyden op"]), (.volume(up: false), ["lower the volume", "skru lidt ned"])
         ]
         for (command, lines) in cases { for line in lines { XCTAssertEqual(PlayerCommand(line), command, line) } }
@@ -670,7 +671,7 @@ final class TalkingTests: XCTestCase {
         await service.stock(songs)
         await say("play these: dreams, yellow, nightcall, redbone, africa", to: app)
         await say("how long is my queue", to: app)
-        var said = await voice.said
+        let said = await voice.said
         XCTAssertEqual(said.last?.hasPrefix("4 songs"), true, said.last ?? "")
         await say("take number three out of up next", to: app)
         XCTAssertEqual(app.upcomingQueue.map(\.title), ["Yellow", "Nightcall", "Africa"])

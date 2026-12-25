@@ -4,6 +4,9 @@ import Foundation
 struct Exchange: Equatable, Sendable {
     let said: String
     var reply: String?
+    /// Only a listener's own words can become a note later. A deleted note stays deleted.
+    enum Note: Equatable, Sendable { case offered, saved(TasteNote.ID) }
+    var note: Note?
     /// The song that started or was queued because of it.
     var song: Track?
     var isQueued = false

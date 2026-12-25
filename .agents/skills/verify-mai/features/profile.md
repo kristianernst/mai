@@ -8,7 +8,8 @@ Profile is where someone makes Juju their own, finds the songs they liked, sees 
 - `profile-liked` lists liked songs, plays all of them or from one onwards, and takes a heart back.
 - `profile-memory` leads to what was played and what Juju learned, and holds the private session.
 - `profile-sources` shows whether each source works, with one button to connect, fix or play from it.
-- `profile-privacy` says what Juju is, what it keeps and what leaves the phone, and deletes it.
+- `profile-privacy` says what Juju is, what it keeps and what leaves the phone, and deletes it: what was talked about, what played, or everything.
+- `profile-chatgpt` says what goes to OpenAI before somebody signs in, and signs out. Whoever connected when OpenAI got less is asked first: with `MAI_CHATGPT_STUB` set to `before`, `Let your AI see your music?` covers the start screen until somebody presses `Allow` or `Don’t allow`.
 - `profile-postures` shows a sheet on a closed phone and the whole screen on an open Duo, with one half on each side of the fold.
 
 ## How to get to it (user POV)
@@ -30,13 +31,14 @@ Preconditions:
 5. **Connect Spotify**, in a personal build. Press `Music`, then `Connect Spotify`. Expect Spotify’s own sign-in page. Stop there without an account. Set `MAI_SPOTIFY_STUB` to see the connected state.
 6. **A sleeping Mac**, in a personal build. Point Juju at a port where nothing runs and open `Music`. Expect `Your Mac doesn’t answer` and `Fix the connection`, which opens the page with the address.
 7. **Delete the history.** Press `Privacy` at the bottom of any tab, then `Delete what you played` and `Delete all`. Expect `History deleted`, liked songs still under `Memory`, and nothing under `What you played`.
-8. **Clear everything.** On the same page, press `Clear everything` and confirm. The music stops, and `Memory` shows `Nothing liked yet`.
-9. **Fold.** Open Profile on the closed Duo, go to `Memory` and open the phone. Profile fills the screen, still at `Memory`. Fold it halfway, upright and sideways, and confirm that nothing lies across the hinge. Close the phone and confirm that it’s a sheet again.
+8. **Delete the conversation.** It takes a connected model, so start with `MAI_CHATGPT_STUB` set to `on`. Ask `why is this song so sad`, open `Privacy`, press `Delete what you talked about` and `Delete all`. Expect `Conversation deleted`, and `What Juju remembers` still has its notes. Under `Juju`, press `Account` and `Sign out`: the question names what you talked about.
+9. **Clear everything.** On the same page, press `Clear everything` and confirm. The music stops, and `Memory` shows `Nothing liked yet`.
+10. **Fold.** Open Profile on the closed Duo, go to `Memory` and open the phone. Profile fills the screen, still at `Memory`. Fold it halfway, upright and sideways, and confirm that nothing lies across the hinge. Close the phone and confirm that it’s a sheet again.
 
 ## Gotchas
 
 - Songs liked on another source sit at the end of the list, dimmed. They can’t play until that source is chosen.
 - `Play all` also includes likes from the connected music account, which the list doesn’t show.
-- With the history off, and in a private session, Juju only learns from likes. `Privacy` says so.
+- With the history off, and in a private session, Juju only learns from likes. `Privacy` says so. With it off, the conversation is gone when the app closes.
 - `App icon` leads to a page with six icons. iOS confirms each change with an alert of its own, and `OK` may have to be tapped by position.
 - The companion isn’t drawn while another tab or a page is open. A still picture there is correct.

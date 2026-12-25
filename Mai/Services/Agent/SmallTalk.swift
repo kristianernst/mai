@@ -82,8 +82,8 @@ enum SmallTalk: String, CaseIterable, Sendable {
         case .life: ["42, they say. I’d add a good bass line."]
 
         case .microphone: ["No. The microphone is only on while you talk to me, and the sound never leaves this phone."]
-        case .saves: ["I keep what you say for 45 minutes at most, so you can follow up. Then it’s gone. The rest is under Privacy in your profile."]
-        case .memory: ["What you like and what you play. It’s all here, and you can delete it."]
+        case .saves: ["For 45 minutes at most, so you can follow up. With ChatGPT or an OpenAI key, as long as your history. You can delete it under Privacy in your profile."]
+        case .memory: ["What you like and what you play. I keep it on this iPhone, and you can delete it."]
         case .dreams: ["Nothing worth telling yet. Give me a few days of music first."]
         case .restore: ["No. What’s deleted is gone for good."]
 

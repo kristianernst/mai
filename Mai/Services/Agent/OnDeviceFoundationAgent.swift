@@ -494,12 +494,12 @@ final class LocalHeuristicAgent: AgentEngine {
                                               context: context, tools: tools))
     }
 
-    private static let playing = #"^(?:play|put\s+on|queue(?:\s+up)?|enqueue|add|spin|listen\s+to)\s+"#
+    private static let playing = #"^(?:play|spil|put\s+on|queue(?:\s+up)?|enqueue|add(?!\s+(?:that|this|it)\b)|spin|listen\s+to)\s+"#
 
     static func extractBanTarget(from utterance: String, currentTrack: Track? = nil) -> String? {
         let stripped = stripLeadingWakeAndPolite(utterance.replacingOccurrences(of: "’", with: "'"))
         // “Play Don't Play by Travis Scott” blocks nobody.
-        guard stripped.groups(playing) == nil else { return nil }
+        guard !asksToPlay(stripped) else { return nil }
 
         // At the start only. “Why do you never play Adele” asks for more of her.
         guard var target = stripped.groups(#"^(?:(?:please|and|but|also|seriously|honestly),?\s+)*(?:never(?:\s+ever)?\s+play|don'?t(?:\s+ever)?\s+play|do\s+not(?:\s+ever)?\s+play|stop\s+playing|no\s+more|ban|block)\s+(.+)$"#)?.first?.bare else { return nil }
@@ -808,15 +808,8 @@ final class LocalHeuristicAgent: AgentEngine {
             .contains(stripLeadingWakeAndPolite(utterance).lowercased().bare)
     }
 
-    static func extractPreferenceNote(from utterance: String) -> String? {
-        let stripped = stripLeadingWakeAndPolite(utterance)
-        // At the start only, so “play Love Lockdown” isn't one.
-        let openings = [
-            "remember ", "note that ", "keep in mind ",
-            "i love ", "i really love ", "i always love ", "i always like ",
-            "i prefer ", "i really like ", "always play "
-        ]
-        return openings.contains(where: stripped.lowercased().hasPrefix) ? stripped : nil
+    static func asksToPlay(_ words: String) -> Bool {
+        stripLeadingWakeAndPolite(words).groups(playing) != nil
     }
 
     private static let queueEnding = #"(?:to\s+(?:the\s+|my\s+)?queue|in\s+(?:the\s+|my\s+)?queue|up\s+next|after\s+this|next)[.!?]*$"#

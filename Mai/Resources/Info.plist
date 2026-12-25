@@ -53,7 +53,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSAppleMusicUsageDescription</key>
-	<string>Juju plays songs from your Apple Music. What you played lately and your favourite songs help it choose. That stays on this iPhone.</string>
+	<string>Juju plays songs from your Apple Music. What you played lately and your favourite songs help it choose. Those lists stay on this iPhone.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Juju watches how you move while you dance together. Pictures stay on this iPhone and are forgotten right away, unless you make a video.</string>
 	<key>NSMicrophoneUsageDescription</key>

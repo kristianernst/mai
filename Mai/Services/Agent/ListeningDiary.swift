@@ -152,6 +152,9 @@ final class ListeningDiary {
         write { await $0.setPrivate(isPrivate) }
     }
 
+    /// Nil while the diary can't be read. Until then nobody knows what they chose.
+    func chosenRetention() async -> RecallRetention? { await ask { try await $0.retention() } }
+
     func setRetention(_ retention: RecallRetention) {
         if retention == .off { (play, asked) = (nil, nil) }
         newSession()
@@ -160,9 +163,9 @@ final class ListeningDiary {
         onChange?(true)
     }
 
-    func plays(from sources: MusicSources? = nil) async -> [RecallPlay] {
+    func plays(from sources: MusicSources? = nil, since start: Date = .distantPast) async -> [RecallPlay] {
         let kinds = MusicProviderKind.allCases.filter { sources?.supports($0) ?? true }
-        return await ask { try await $0.plays(from: kinds) } ?? []
+        return await ask { try await $0.plays(from: kinds, since: start) } ?? []
     }
 
     func export(from sources: MusicSources? = nil) async -> String? {

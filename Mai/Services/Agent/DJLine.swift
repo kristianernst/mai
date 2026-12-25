@@ -67,10 +67,11 @@ enum DJLine {
     /// The next of several ways to say the same.
     static func pick(from lines: [String]) -> String { lines.count > 1 ? nextWay(lines) : lines.first ?? "" }
 
-    /// Name the song in the same breath.
-    static func introduce(_ song: Track, after line: String) -> String {
+    /// Name the song in the same breath. After words in another language only the name fits.
+    static func introduce(_ song: Track, after line: String, inEnglish: Bool = true) -> String {
         let artist = song.leadArtist
         let title = song.plainTitle
+        guard inEnglish else { return "\(line) \(title), \(artist)." }
         guard canSay(artist), !line.localizedCaseInsensitiveContains(artist) else { return line }
         return line + " " + nextWay(canSay(title)
             ? ["Here’s \(title) by \(artist).", "This is \(artist), with \(title).", "This one’s \(title), by \(artist)."]
@@ -100,7 +101,7 @@ enum DJLine {
     /// How long a new set is going to be.
     static func size(_ amount: Amount) -> String {
         switch amount {
-        case .songs(let count): "\(count) songs of it."
+        case .songs(let count): count == 1 ? "One song of it." : "\(count) songs of it."
         case .seconds(let seconds): "\(length(seconds)) of it."
         case .until(let end): "Enough until \(clock(end))."
         case .times: "And plenty of it."
@@ -110,6 +111,7 @@ enum DJLine {
     /// “Okay, 20 more.” A part of a sentence.
     static func added(_ songs: [Track], what: String, amount: Amount?, whole: Amount?, count: Int, place: QueueTool.Place, isSwap: Bool = false) -> String {
         if let whole { return self.whole(whole) }
+        if place == .instead { return count == 1 ? "one new song after this" : "\(count) new songs after this" }
         let artists = Set(songs.map(\.leadArtist)), isNext = place == .next
         if count == 1, let song = songs.first { return canSay(song.plainTitle) ? "\(song.plainTitle) \(isNext ? "comes next" : place == .end ? "comes last" : "is in")" : "that one’s in" }
         let much = if case .seconds(let seconds)? = amount { length(seconds) } else { "\(count)" }

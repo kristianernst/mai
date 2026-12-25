@@ -30,7 +30,7 @@ enum Care: Equatable {
     /// Danish gets Danish. In a moment like this nobody should have to translate.
     static func isDanish(_ utterance: String) -> Bool {
         let words = Set(Direction.plain(utterance))
-        return !words.isDisjoint(with: ["jeg", "ikke", "mig", "mit", "min", "mine", "vil", "er", "selvmord", "og", "det", "har", "vores", "sange"])
+        return !words.isDisjoint(with: ["jeg", "ikke", "mig", "mit", "min", "mine", "vil", "er", "selvmord", "og", "det", "har", "vores", "sange", "noget"])
     }
 
     // MARK: - Listening

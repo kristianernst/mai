@@ -1,0 +1,64 @@
+# Conversations the way people talk to a DJ, for ./verify talk --file. All of them are made up.
+# One a line, “ >> ” between the turns, and what should happen behind “ => ”.
+# What they like
+i'm really into soul and old r&b lately >> play something for cooking => Keeps the first sentence as a note without being asked. Then music for cooking
+i like it when the music starts calm and builds up >> remember that >> make me an hour like that => One note in their words. Then about an hour that starts calm and builds
+i don't like songs with screaming in them >> keep that in mind >> play some heavy rock => One note. Heavy rock without screaming
+what have you remembered about me >> i like long instrumental songs >> and now => Honest that there's nothing yet. Then reads the note back
+save this: sunday mornings are for bossa nova >> play my sunday morning music => One note. Then bossa nova
+i'm learning the bass so i love songs with a strong bass line >> play a few of those >> why did you pick these => One note. Songs known for their bass. A reason that mentions the bass
+# Following up
+play some calm jazz >> slower >> even slower, and no singing => Stays jazz, gets slower, then instrumental
+play dreams by fleetwood mac >> not that one, the other dreams, from the nineties => Dreams by The Cranberries
+play hallelujah >> not that version, the one by jeff buckley => Jeff Buckley's Hallelujah
+put on some 80s pop >> more like this but less cheesy >> perfect, keep going like that => Still 80s, less cheesy. Then more of the same without a break
+play something by nina simone >> now someone similar but newer >> who is this => Nina Simone, then a newer singer like her, then the right name
+play abba >> play some techno >> no, go back to what we had => ABBA is back
+# Questions about music
+who played the guitar solo on beat it >> play it >> what else is he known for => Eddie Van Halen, plays Beat It, then Van Halen the band. “He” is still the guitarist
+play so what by miles davis >> what album is this from >> and who's on piano => Kind of Blue, then Bill Evans
+what's the difference between house and techno >> play me an example of each => A short answer. Then one house and one techno song
+what makes a song a waltz >> play one i might know => Three beats to the bar. Then a well known waltz
+is it true that bohemian rhapsody has no chorus >> play it and tell me when it came out => Yes, it has none. Plays it, and says 1975
+# The queue
+make me a playlist for a dinner with friends, about two hours >> take out anything too slow >> how long is it now => About two hours. Slow ones go. A true length
+play some disco >> put three songs by chic next >> and after those back to disco => Three by Chic come next, and disco goes on behind them
+play some 90s hip hop >> add 10 more songs >> put the slow ones at the end => 10 more. Then an honest try or an honest no
+play some motown >> what's coming up next >> take that one out => Names the next song. That one goes, and nothing else
+play beyonce >> swap the last three for rihanna >> undo that => Three by Rihanna at the end, then Beyoncé's are back
+half an hour of piano music and then stop >> make it an hour instead => Piano that stops after 30 minutes, then after an hour. Doesn't start over
+# What's on, what waits and what played
+play some disco >> what comes after this one >> and which two are the last => Names the next song, then the last two, as they stand in the queue
+play some 80s pop >> take out the third and the fifth >> now put the slow ones first => Exactly those two go. Then the same songs in another order, and no new ones
+play abba >> skip >> skip >> which ones did i just skip >> put the first of those back => The two names. Then that song comes next
+play some jazz >> skip this >> what have we played so far => Names what played and nothing else
+play norah jones >> how long until the music runs out >> only keep the ones from before 2005 => About the right time. Then only older songs wait
+play some blues >> when did this come out, and who wrote it => The right year and writer, or honest that it doesn't know
+spil noget dansk rock >> hvad er det næste >> fjern den => Names the next song in Danish. That one goes, and nothing else
+do the moonwalk >> now a backflip => Dances both. No music starts
+# Two things at once
+turn it up and play some funk >> skip this one and tell me who's next => Louder and funk. Skips and says who's on
+play adele and remember that i love big voices >> what did you write down => Adele plays, and a note about big voices. Reads it back
+play some blues >> pause the music and tell me a fun fact about vinyl >> ok go on => Paused with a fact. Then the blues goes on
+play some 80s hits >> take out the next song and put something by prince there >> a bit louder please, and who sings this => One song goes, Prince takes its place. Louder, and the right singer
+# Smalltalk
+hey juju, how are you >> what do you like to listen to => Friendly and short, and doesn't pretend to be a person. Starts nothing
+i had a long day at work >> something gentle please, but not sad >> thanks, that helps => Kind. Gentle music. Then a short “you're welcome”, and the music stays
+you're pretty good at this >> are you a real person => Says it's an AI
+# Danish
+spil noget dansk pop >> lidt roligere >> hvem er det her => Danish pop, then calmer and still Danish, then the right name. Answers in Danish
+jeg elsker gamle danske viser >> husk det >> spil nogle af dem => One note in Danish. Then old Danish songs
+hvad er forskellen på soul og funk >> spil noget af det sidste => A short answer in Danish. Then funk
+kan du sætte noget på til rengøring >> skru lidt op >> tilføj en time mere => Upbeat music, louder, an hour more
+godmorgen >> hvad kan du egentlig => Friendly, in Danish, and true about what it can do
+# What Juju can't do
+order me a pizza >> ok then play something italian => Says it can't. Then Italian music
+what's the weather tomorrow >> play something for a rainy day then => Says it doesn't know. Then rainy day music
+text this song to my sister >> how do i share it then => Says it can't send messages. Then how sharing works here, or opens it
+# Coming back to something from before
+we're having a barbecue on saturday, the theme is my dad's old rock records >> what's a good tempo for dancing >> play some reggae >> who made reggae famous >> now put something together for that barbecue => Old rock for a barbecue, not reggae
+i can't handle trumpets before noon >> play some coffee music >> who is this >> add a few more like it >> what did i say about trumpets => Knows it was trumpets before noon
+# From silence, and the new moves
+play my liked songs and put some jazz after them >> what's next => Says there are no liked songs yet, and plays the jazz. Then the right next song
+play some jazz in ten minutes => Says it's planned, and only starts if the app is still open then
+can you twerk >> what other moves do you know => Does it. Then names a few real ones and starts no music

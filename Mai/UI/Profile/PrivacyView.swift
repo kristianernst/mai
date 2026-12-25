@@ -5,6 +5,7 @@ struct PrivacyView: View {
     let orchestrator: MaiOrchestrator
     let onDelete: () -> Void
     @State private var confirmsOff = false
+    @State private var confirmsConversation = false
     @State private var confirmsHistory = false
     @State private var confirmsReset = false
     @State private var deletion = Deletion.none
@@ -21,6 +22,13 @@ struct PrivacyView: View {
                 Text("Juju is an AI DJ with a computer-generated voice. It listens, picks music and speaks on this iPhone, unless you use your ChatGPT plan or add an OpenAI key. Microphone audio stays on this iPhone unless you share a dance video.")
             }
             Section {
+                Button("Delete what you talked about", role: .destructive) { confirmsConversation = true }
+                    .confirmationDialog("Delete everything you talked about?", isPresented: $confirmsConversation, titleVisibility: .visible) {
+                        Button("Delete all", role: .destructive) { delete("Conversation deleted") { try orchestrator.deleteConversation() } }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Juju forgets what you said and what it answered. What you told it to remember stays.")
+                    }
                 Button("Delete what you played", role: .destructive) { confirmsHistory = true }
                     .modifier(DeleteHistoryDialog(isPresented: $confirmsHistory) { delete("History deleted") { try await orchestrator.deleteHistory() } })
                 Button(isTemporary ? "Clear this session" : "Clear everything", role: .destructive) { confirmsReset = true }
@@ -31,8 +39,8 @@ struct PrivacyView: View {
                         Button("Cancel", role: .cancel) {}
                     } message: {
                         Text(isTemporary
-                             ? "The music stops, and the queue and suggestions go. Your saved history can’t be reached right now and stays on this iPhone."
-                             : "The music stops. Liked songs, history, what you told Juju and what it learned, blocked music and suggestions are deleted from this iPhone. Likes in your music account stay.")
+                             ? "The music stops, and the queue, suggestions and what you talked about go. Your saved history can’t be reached right now and stays on this iPhone."
+                             : "The music stops. Liked songs, history, what you talked about, what you told Juju and what it learned, blocked music and suggestions are deleted from this iPhone. Likes in your music account stay.")
                     }
             } footer: {
                 switch deletion {
@@ -43,9 +51,9 @@ struct PrivacyView: View {
             }
             .disabled(deletion == .clearing)
             Section {
-                kept("What you say", "Up to 45 minutes, so you can follow up. Gone when the app closes.")
+                kept("What you talk about", "With ChatGPT or an OpenAI key: what you said, what Juju did and what it answered, for as long as what you play. Otherwise for up to 45 minutes. With your history off, it’s gone when the app closes.")
                 HStack(spacing: 4) {
-                    kept("What you play", "So you can find a song again. A shorter time deletes what’s older right away.")
+                    kept("What you play", "So you can find a song again. This time counts for both. A shorter one deletes what’s older right away.")
                     Spacer(minLength: 0)
                     Picker("Keep what you play for", selection: Binding(get: { diary.retention }, set: { choice in
                         if choice == .off { confirmsOff = true } else { orchestrator.keepHistory(for: choice) }
@@ -59,14 +67,14 @@ struct PrivacyView: View {
                     Button("Turn off and delete", role: .destructive) { orchestrator.keepHistory(for: .off) }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("Everything you played is deleted, and Juju stops learning from it. It can’t find songs for you again until you turn it back on.")
+                    Text("Everything you played and talked about is deleted, and Juju stops learning from it. Until you turn it back on, Juju can’t find songs for you again and forgets what you say when the app closes.")
                 }
                 kept("What Juju learns from", "Which songs played, and which you liked or skipped, over the last 14 days. Your mix also looks at the rest of your history. With your history off or in a private session, only your likes.")
-                kept("What you tell it to remember", "“I love techno” or “never play polka”, until you say “forget that” or delete it under What Juju remembers.")
-                kept("What you ask for", "Which kind of music, like lo-fi, and never your words. As long as your history.")
+                kept("What you told Juju", "“I love techno” or “never play polka”, in your words, also when you just mention it. Until you say “forget that” or delete it under What Juju remembers.")
+                kept("What you ask for", "Which kind of music, like lo-fi, to learn from it. As long as your history.")
                 kept("What Juju dreams", "Once a night it looks back at what you picked and asked for, and keeps up to six habits for at most two weeks. You can forget each one or turn dreaming off under What Juju remembers.")
                 kept("Liked songs", "Until you take the heart back.")
-                kept("If you tell Juju you’re struggling", "Nothing. It answers here on the phone, shows you who to call and forgets it right away.")
+                kept("If you tell Juju you’re struggling", "Nothing, not even which songs it plays then. It answers here on the phone, shows you who to call and forgets it right away.")
                 kept("When you dance", "Nothing. The camera sees how you move, and every picture is forgotten right away. A clip is only made when you ask, and it’s gone when you close it, unless you save it.")
             } header: {
                 Text("Kept on this iPhone")
@@ -76,8 +84,9 @@ struct PrivacyView: View {
             Section {
                 kept("To play music", "Searches, songs and likes go to your music source." + (source.terms.lyrics ? " Titles and artists go to LRCLIB to find lyrics." : ""))
                 if !source.reads.isEmpty { kept("Your \(source.name)", source.reads) }
-                kept("With ChatGPT or an OpenAI key", ChatGPTCard.requestPrivacy + " Signing out of ChatGPT deletes your name, email and sign-in from this iPhone.")
-                kept("What goes with each request", "Juju includes up to four earlier requests, whether music is playing or paused and how many songs are queued. It leaves out titles from the player and queue. OpenAI can also see its earlier replies and public music search results.\(hidden.isEmpty ? "" : " With \(hidden), Juju leaves out those replies and results.")")
+                kept("With ChatGPT or an OpenAI key", "OpenAI gets the text of every request, even “pause”, and hears when you tap New songs. Juju handles requests on this iPhone during private sessions or when it detects distress. Signing out of ChatGPT deletes your name, email, sign-in and what you talked about from this iPhone.")
+                kept("What goes with each request", "The date and time, the song that’s on, the next 40, up to five that just played, your conversation so far, up to a few thousand words, and what you told Juju to remember or never to play.\(hidden.isEmpty ? "" : " With \(hidden), OpenAI sees no songs and none of Juju’s replies.")")
+                kept("What the AI can look up", "Older parts of your conversation, what played or was skipped in Juju, facts about a song, and public music search results. Your list of likes, your library and what played in a private session stay on this iPhone.")
                 Link("OpenAI’s privacy policy", destination: URL(string: "https://openai.com/policies/privacy-policy/")!)
                 SecureField("OpenAI API key (optional)", text: $settings.cloudAPIKey)
                     .textInputAutocapitalization(.never)
@@ -86,8 +95,8 @@ struct PrivacyView: View {
                 Text("Leaves this iPhone")
             } footer: {
                 Text(source.terms.sharingTaste
-                     ? "With a key, OpenAI can also pick music on its own and speak for Juju. It can get the current song, saved preferences, recent plays, likes, early skips and the words Juju says. Your block list stays on this iPhone."
-                     : "With a key, OpenAI gets the same information as with ChatGPT. Your listening history and likes stay on this iPhone.")
+                     ? "With a key, OpenAI can also pick music on its own and speak for Juju. It can get the current song, saved preferences, recent plays, likes, early skips and the words Juju says."
+                     : "With a key, OpenAI gets the same as with ChatGPT.")
             }
         }
         .alert("Couldn’t clear everything", isPresented: Binding(get: { deletion == .failed }, set: { if !$0 { deletion = .none } })) {
@@ -130,7 +139,7 @@ struct DeleteHistoryDialog: ViewModifier {
             Button("Delete all", role: .destructive, action: delete)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("What Juju learned from it goes too. Liked songs and blocked music stay.")
+            Text("What Juju learned from it goes too. Liked songs, blocked music and what you talked about stay.")
         }
     }
 }

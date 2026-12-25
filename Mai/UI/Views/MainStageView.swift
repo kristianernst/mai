@@ -63,6 +63,7 @@ struct MainStageView: View {
             orchestrator.wish = nil
             show(wish)
         }
+        .modifier(SharingQuestion(orchestrator: orchestrator))
         .sheet(item: $shared) { ShareSheet(song: $0).presentationDetents([.medium, .large]).ignoresSafeArea() }
         .background { SpeakerPicker(isOpen: $picksSpeaker).frame(width: 1, height: 1).opacity(0.01).accessibilityHidden(true) }
         .onChange(of: orchestrator.lovePulseCount) { justLiked = true }

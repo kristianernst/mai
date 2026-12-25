@@ -47,13 +47,25 @@ enum MusicTool: Equatable, Sendable {
 
 /// The songs a model has seen, by number. Numbers are short, and a model can't misspell them.
 struct SongPile: Sendable {
-    private(set) var songs: [Track] = []
+    /// So many songs of the queue a model sees, with the first numbers.
+    static let waiting = 40
+
+    private(set) var songs: [Track]
     private var numbers: [String: Int] = [:]
+
+    /// The numbers of a queue are the places in it, also when it has two editions of one song.
+    init(queue: [Track] = []) {
+        songs = queue
+        for (index, song) in queue.enumerated() {
+            numbers[song.id] = index + 1
+            numbers[song.normalizedDedupKey] = numbers[song.normalizedDedupKey] ?? index + 1
+        }
+    }
 
     /// “14 Take On Me by a-ha, 1984, in English”, a line for each song.
     mutating func show(_ found: [Track], limit: Int = 14, knowledge: (any SongKnowledge)? = nil) -> String {
         let lines = found.prefix(limit).map { song in
-            let number = numbers[song.normalizedDedupKey] ?? songs.count + 1
+            let number = numbers[song.id] ?? numbers[song.normalizedDedupKey] ?? songs.count + 1
             if number > songs.count {
                 songs.append(song)
                 numbers[song.normalizedDedupKey] = number

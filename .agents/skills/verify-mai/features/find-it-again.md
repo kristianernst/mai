@@ -14,7 +14,7 @@ Listeners ask for a song they played before, in their own words. Juju answers fr
 ## How to get to it (user POV)
 
 - Type or say a question about something you played.
-- Open `Profile` → `Memory` for `What you played`, `What Juju remembers` and `Private session`. How long the history is kept is under `Privacy`, at the bottom of each tab.
+- Open `Profile` → `Memory` for `What you played`, `What Juju remembers` and `Private session`. How long the history is kept is under `Privacy`, at the bottom of each tab. The conversation with a connected model is kept just as long.
 - Say “private session” to start one and “turn off private session” to end it.
 
 ## Driving it with agent-device

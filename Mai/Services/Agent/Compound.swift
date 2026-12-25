@@ -10,11 +10,14 @@ enum Compound {
         while let cut = text.range(of: joint, options: [.regularExpression, .caseInsensitive], range: start..<text.endIndex) {
             start = cut.upperBound
             let head = String(text[..<cut.lowerBound]), tail = String(text[cut.upperBound...])
-            guard !tail.isEmpty, isClear(head) else { continue }
+            // “Stop playing this and play some rock” is only about the rock.
+            if isOver(head), LocalHeuristicAgent.asksToPlay(tail) { return parts(of: tail) ?? [tail] }
+            // “Play jazz and add a song by Prince”: there's no title in the first part, and the second wants more.
+            guard !tail.isEmpty, isClear(head) || adds(tail) && Direction.understand(head)?.isEmpty == false else { continue }
             // “Get this off and give me the next tune” is one skip.
             if isNext(head), isNext(tail) { return [tail] }
             if let more = parts(of: tail) { return [head] + more }
-            if isClear(tail) || starts(tail) { return [head, tail] }
+            if isClear(tail) || starts(tail) || adds(tail) { return [head, tail] }
         }
         return nil
     }
@@ -44,16 +47,29 @@ enum Compound {
     private static let joint = #"\s*,?\s+(?:and then|and|then|og så|og|så)\s+|\s*[,;.]\s+"#
     private static let transport: Set<String> = [
         "skip", "skip this", "skip it", "skip this one", "skip this song", "next", "next song", "next one", "next track", "pause", "stop", "pause it", "pause this", "stop the music", "pause the music",
-        "resume", "keep playing", "spring over", "næste", "næste sang", "stop musikken", "restart", "save it", "save this", "gem den", "gem den her", "gem sangen"
+        "resume", "keep playing", "spring over", "næste", "næste sang", "stop musikken", "restart"
     ]
 
+    /// “Skip this song”, “turn it up”
+    static func isForPlayer(_ part: String) -> Bool { transport.contains(bare(part)) || PlayerCommand(part) != nil }
+
+    private static func bare(_ part: String) -> String { Direction.plain(part).joined(separator: " ").replacing(#/^(?:just|bare|lige) | (?:now|nu|please|tak)$/#, with: "") }
+
     private static func isClear(_ part: String) -> Bool {
-        let plain = Direction.plain(part).joined(separator: " ").replacing(#/^(?:just|bare|lige) | (?:now|nu|please|tak)$/#, with: "")
+        let plain = bare(part)
         // “I hate Coldplay, play something else”
-        if case .block(let name)? = MemoryCommand(part), NamedMusic.isArtist(name) { return true }
-        return transport.contains(plain) || PlayerCommand(part) != nil || HeartCommand(part) != nil || SettingCommand(part) != nil || SongQuestion(part) != nil
+        let gone: String? = if case .block(let name)? = MemoryCommand(part) { name } else { LocalHeuristicAgent.extractBanTarget(from: part) }
+        if let gone, NamedMusic.isArtist(gone) || StyleBook.style(named: gone) != nil { return true }
+        return isForPlayer(part) || HeartCommand(part) != nil || SettingCommand(part) != nil || SongQuestion(part) != nil
             || Track.isAskedFor(in: part) || Phrase.next.matches(plain) || Phrase.replay.matches(plain) || Phrase.previous.matches(plain)
     }
+
+    private static func isOver(_ part: String) -> Bool {
+        let plain = bare(part)
+        return ["stop playing ", "quit playing ", "stop med at spille ", "stop med ", "stop "].contains { plain.hasPrefix($0) && Exclusion.songs.contains(String(plain.dropFirst($0.count))) }
+    }
+
+    private static func adds(_ part: String) -> Bool { part.range(of: #"^(?:add|queue|tilføj)\b"#, options: [.regularExpression, .caseInsensitive]) != nil }
 
     private static func starts(_ part: String) -> Bool {
         part.range(of: #"^(?:please |can you |now |lets |let's )*(?:play|put on|queue|add|give me|give us|find|more|something|some|tell me|show me|turn|make it|switch to|spil|sæt|mere|noget|find|giv|vis|skru)\b"#, options: [.regularExpression, .caseInsensitive]) != nil

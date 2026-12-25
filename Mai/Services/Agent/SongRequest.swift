@@ -89,7 +89,16 @@ struct SongRequest: Equatable {
         func letters(_ text: String) -> [Character] {
             text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).filter { $0.isLetter || $0.isNumber }
         }
-        let a = letters(a), b = letters(b)
+        // “30 Seconds to Mars” call themselves Thirty.
+        func counted(_ name: String) -> String {
+            let words = name.lowercased().split(separator: " ")
+            for length in [2, 1] where words.count > length {
+                if let number = PlayerCommand.numbers[words.prefix(length).joined(separator: " ")] { return "\(Int(number)) " + words.dropFirst(length).joined(separator: " ") }
+            }
+            return name
+        }
+        let isSpelled = (a.first?.isNumber == true) != (b.first?.isNumber == true)
+        let a = letters(isSpelled ? counted(a) : a), b = letters(isSpelled ? counted(b) : b)
         guard !a.isEmpty, !b.isEmpty else { return 0 }
         var row = Array(0...b.count)
         for i in 1...a.count {
@@ -188,9 +197,10 @@ struct Exclusion: Equatable {
         } else if Self.forStyles.contains(verb) {
             return nil
         } else if Self.songs.contains(text) {
-            // “Stop playing” and “don't play this” are about right now.
-            guard isForNow || isForGood else { return nil }
+            // “Stop playing this” and “don't play this” are about right now. “No, that one” isn't about leaving anything out.
+            guard isForNow || isForGood || Self.stopping.contains(verb) else { return nil }
             target = .song
+            isForNow = !isForGood
         } else if Self.artists.contains(text) {
             target = .artist
         } else {
@@ -214,6 +224,7 @@ struct Exclusion: Equatable {
     private static let around: Set<String> = ["a", "the", "this", "that", "all", "any", "some", "of", "more", "and", "or", "nor", "no", "music", "song", "songs", "tracks", "stuff",
                                               "og", "eller", "noget", "mere", "flere", "den", "det", "her", "der", "musik", "sange", "numre"]
 
+    private static let stopping: Set<String> = ["dont play", "do not play", "stop playing", "quit playing", "spil ikke"]
     /// These are never about today only.
     private static let lasting: Set<String> = ["never ever play", "never play", "dont ever play", "never", "block", "ban", "hate", "dont like", "cant stand", "spil aldrig", "aldrig", "blokér", "bloker"]
     private static let verbs = [
@@ -227,7 +238,7 @@ struct Exclusion: Equatable {
         ("ever again", false), ("again", false), ("ever", false), ("anymore", false), ("any more", false), ("from now on", false), ("for good", false), ("permanently", false), ("forever", false), ("nogensinde", false), ("mere", false), ("igen", false), ("fra nu af", false), ("for altid", false), ("please", nil), ("tak", nil), ("ok", nil), ("play something else", nil), ("something else", nil), ("instead", nil), ("spil noget andet", nil), ("noget andet", nil)
     ]
     private static let starts = ["any more", "any", "more", "of", "songs by", "songs from", "music by", "music from", "anything by", "anything from", "everything by", "everything from", "stuff by", "tracks by", "by", "from", "sange af", "sange med", "musik af", "musik med", "noget med", "noget af", "med", "af", "fra", "mere"]
-    private static let songs: Set<String> = ["this", "that", "it", "this song", "that song", "the song", "this track", "that track", "this one", "that one", "this tune", "den", "den her", "denne", "denne sang", "den her sang", "det", "det her", "det her nummer", "sangen", "nummeret"]
+    static let songs: Set<String> = ["this", "that", "it", "this song", "that song", "the song", "this track", "that track", "this one", "that one", "this tune", "den", "den her", "denne", "denne sang", "den her sang", "det", "det her", "det her nummer", "sangen", "nummeret"]
     private static let artists: Set<String> = [
         "him", "her", "them", "these", "those", "these guys", "this artist", "that artist", "the artist", "this band", "that band", "the band", "this singer", "that singer", "the singer", "this guy", "that guy", "this group", "this woman", "this man",
         "ham", "hende", "dem", "kunstneren", "sangeren", "bandet", "den her kunstner", "denne kunstner", "det her band", "dette band"

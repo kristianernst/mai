@@ -139,7 +139,7 @@ final class LocalAgentEvaluationTests: XCTestCase {
             XCTAssertEqual(plan.directRequestTrackID, plan.tracks.first?.id, words)
             XCTAssertGreaterThanOrEqual(plan.discoveryTrackIDs.count, 2, words)
             XCTAssertFalse(plan.tracks.contains { $0.title.contains("Cover") }, words)
-            XCTAssertNil(LocalHeuristicAgent.extractPreferenceNote(from: words))
+            XCTAssertFalse(NoteIntent.mightApply(words), words)
             XCTAssertNil(LocalHeuristicAgent.extractBanTarget(from: words))
         }
         let crush = try await play("play Instant Crush by Daft Punk", in: scene(), from: Shop())

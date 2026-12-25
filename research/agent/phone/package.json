@@ -1,0 +1,13 @@
+{
+  "name": "juju-phone-pi",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@earendil-works/chord": "1.11.0",
+    "@earendil-works/pi-ai": "1.11.0",
+    "@earendil-works/pi-durable": "1.11.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

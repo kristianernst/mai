@@ -97,7 +97,7 @@ struct MusicService: Sendable {
         var learning: Bool
         /// A language model may know which songs these are.
         var models: Bool
-        /// Likes and plays may go to OpenAI, if somebody lets it pick their music.
+        /// Likes and plays may go along to OpenAI when it picks music by itself.
         var sharingTaste: Bool
         /// Juju may talk while a song plays. Otherwise they take turns.
         var talkingOver: Bool
@@ -142,13 +142,14 @@ extension MusicService {
         name: "Apple Music",
         needs: "Needs an Apple Music subscription",
         spokenNames: ["apple music", "apple"],
-        reads: "What you played lately and your favourite songs, so Juju chooses better. That stays on this iPhone and never goes to OpenAI. In a private session, Apple Music doesn’t note what plays either, from iOS 26.4.",
+        reads: "What you played lately and your favourite songs, so Juju chooses better. Those lists stay on this iPhone. In a private session, Apple Music doesn’t note what plays either, from iOS 26.4.",
         player: .beside, hasOpenQueue: true, countsLooks: false, hasPublicLists: true, knowsWords: true,
         terms: Terms(
             learning: true,
             models: true,
             // “Metadata from users (such as playlists and favorites) may be used only to provide a service or function that is
-            // clearly disclosed”. So it helps Juju choose on this phone, and that's where it stays.
+            // clearly disclosed”. So it helps Juju choose on this phone, and that's where it stays. Their own AI sees what's on,
+            // what waits and what played in Juju, because they've said yes to exactly that.
             sharingTaste: false,
             // “MusicKit Content cannot be synchronized with any other content, unless otherwise permitted by Apple”
             talkingOver: false,
@@ -159,7 +160,7 @@ extension MusicService {
             publishing: true,
             closes: nil,
             written: ["Apple Developer Program License Agreement, 3.3.6 D", "App Review Guidelines, 4.5.2"],
-            read: "2026-12-24"),
+            read: "2026-12-25"),
         songURI: "applemusic:song:",
         songPage: "https://music.apple.com/\(Locale.current.region?.identifier.lowercased() ?? "us")/song/")
 

@@ -14,7 +14,8 @@ Listeners can type or speak a request, ask for a new set, extend the queue with 
 - `steer-surprise-me` starts fresh discovery.
 - `steer-more-like-this` adds related tracks to Up Next.
 - `steer-ban-artist` removes matches for a banned artist from the queue.
-- `steer-instant-early-skip` checks the next queued song starts while Juju replans the queue.
+- `steer-skip` checks that a skip plays the next song in Up Next and changes nothing else in it.
+- `steer-new-songs` swaps the songs that wait for others while the current one plays on.
 - `duo-draft` retains an unsent request through folds and rotation.
 - `steer-long-draft` lets a long request grow to five lines and turns pasted lines into one request.
 - `steer-heard-words` moves the words Juju heard into the field for editing.
@@ -37,7 +38,7 @@ Preconditions:
 1. **Type.** Press `"$AD" press "@e_field"` for `Ask anything`. Confirm that the keyboard opens, the microphone stays and there is no `Send request` yet. Run `"$AD" fill "@e_field" "play instant crush by daft punk"` and take a fresh snapshot. Verify the draft and that `Send request` took the microphone’s place. Fill in a request of a few sentences and check that the field grows upwards and keeps the cursor in view.
 2. **Keep the draft unsent.** On Duo run `"$AD" fold open`, `"$AD" orientation landscape-left`, `"$AD" fold half-open`, `"$AD" orientation portrait` and `"$AD" fold closed` individually. After each command save `"$AD" snapshot -i > "$EVIDENCE_DIR/draft-<pose>.aria.txt"` and `"$AD" screenshot "$EVIDENCE_DIR/draft-<pose>.png"` with unique names. Check the exact text, visibility of the composer and send button, and absence of an unintended submission. Record focus separately. If the keyboard closes, tap the field again and verify the draft still matches.
 3. **Send once.** Tap `"$AD" press "@e_send"` using the current `Send request` button ref. Once playing, run `"$AD" snapshot -i > "$EVIDENCE_DIR/steer-direct.aria.txt"`. Confirm both title and artist. A different artist performing the same song is a mismatch. Record exactly what played.
-4. **Early skip.** With a queued track and under 28 seconds elapsed, run `"$AD" press "@e_next" && sleep 1 && "$AD" snapshot -i > "$EVIDENCE_DIR/early-skip.aria.txt"`. Compare with the prior queue and check the bridge log for follow-up searches or related tracks. Report the observed transition without inferring exact latency from snapshots.
+4. **Skip and new songs.** Open `Up Next` and note the songs. Run `"$AD" press "@e_next"` three times, a second apart, then `sleep 3 && "$AD" snapshot -i > "$EVIDENCE_DIR/skip.aria.txt"`. The songs came in that order, and the rest of the list is the same. Tap `New songs`. The song plays on, `Finding songs…` shows until the list has other songs, and none of the old ones is among them.
 5. **Moods and more of the same.** Send `play something mellow` and verify playback. Send `more like this`, then compare Up Next before and after the request.
 6. **Discovery.** Submit `surprise me` from idle and again during playback. Save `"$AD" snapshot -i > "$EVIDENCE_DIR/steer-surprise.aria.txt"` and correlate the new set with `/explore/new`, `/search`, `/related`, `/prefetch` and stream responses in the bridge log.
 

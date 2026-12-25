@@ -104,21 +104,22 @@ final class TermsTests: XCTestCase {
         }
     }
 
-    /// What Juju says about somebody's likes and history isn't told to a model with the next question.
-    func testWhatJujuSaysAboutLikesStaysOnThePhone() async throws {
+    /// What they like and that it's on now is between them and the phone.
+    func testTheListOfLikesStaysOnThePhone() async throws {
         let openAI = FakeOpenAI.start(action(.playLiked) + [.says("Lima."), .says("Santiago.")])
         let (app, cloud, phone) = makeApp(.appleMusic, openAI: openAI, talks: true, diary: ListeningDiary())
         app.addHeart(.fixture(id: "hurt", title: "Hurt", artist: "Johnny Cash", provider: .appleMusic))
         await say("play my liked songs", to: app)
         XCTAssertEqual(app.currentTrack?.title, "Hurt")
         XCTAssertTrue(phone.lines.contains { $0.contains("the songs you like") }, "\(phone.lines)")
+        app.addHeart(.fixture(id: "other", title: "Another Love", artist: "Somebody", provider: .appleMusic))
         await say("What’s the capital of Peru?", to: app)
         await say("And of Chile?", to: app)
         let requests = try bodies(openAI)
-        let last = try XCTUnwrap(openAI.seen("/responses").last?.body?["input"]?.list.first?["content"]?.text)
+        let last = try XCTUnwrap(openAI.seen("/responses").last?.talk)
         for body in requests {
             XCTAssertFalse(body.contains("the songs you like"), body)
-            XCTAssertFalse(body.contains("Johnny Cash") || body.contains("Hurt"), "Playing a heart must not reveal it in later turns")
+            XCTAssertFalse(body.contains("Johnny Cash") || body.contains("Another Love"), body)
         }
         XCTAssertTrue(last.contains("Lima."), "What the model said itself goes along: \(last.suffix(500))")
         XCTAssertEqual(cloud.lines, [], "OpenAI’s voice would hear it, too")
@@ -154,9 +155,11 @@ final class TermsTests: XCTestCase {
         let openAI = FakeOpenAI.start(action(.play, "something calm") + Array(repeating: .says(#"{"songs":[]}"#), count: 9))
         let (app, _, _) = makeApp(.appleMusic, openAI: openAI)
         await say("play something calm", to: app)
-        app.send(.next)
-        await app.waitForCurrentAction()
-        await app.waitForTailReplan()
+        // Past the last one, where new songs are picked.
+        for _ in 0...app.upcomingQueue.count {
+            app.send(.next)
+            await app.waitForCurrentAction()
+        }
         for body in try bodies(openAI) { XCTAssertFalse(body.contains("skipped"), String(body.suffix(400))) }
     }
 

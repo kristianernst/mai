@@ -96,8 +96,9 @@ final class ChatGPTAccount {
         var isEnglish: Bool {
             let recognizer = NLLanguageRecognizer()
             recognizer.processString(text)
-            let guess = recognizer.languageHypotheses(withMaximum: 1).first
-            return guess.map { $0.key == .english || $0.value < 0.8 } ?? true
+            // A name like “Lima.” could be anything, so it can be English, too. “Det husker jeg.” can't.
+            let guesses = recognizer.languageHypotheses(withMaximum: 40)
+            return guesses.isEmpty || guesses[.english, default: 0] > 0.005
         }
     }
 
@@ -123,6 +124,8 @@ final class ChatGPTAccount {
     private(set) var answer: Answer?
     /// OpenAI asks for one short confirmation, after the first sign-in only.
     var showsWelcome = false
+    /// Called when somebody signs out, or signs in as another person. A sign-in that expires isn't that.
+    @ObservationIgnored var onLeave: (() -> Void)?
 
     private var record: Record?
     private var pausedUntil = Date.distantPast
@@ -155,7 +158,7 @@ final class ChatGPTAccount {
         let page = ChatGPTPage()
         self.openPage = openPage ?? { try await page.open($0, callback: $1) }
         // The Keychain outlives the app. Whoever deleted Juju meant the sign-in too.
-        if !defaults.bool(forKey: "mai.chatGPT") { forget() }
+        if !defaults.bool(forKey: "mai.chatGPT") { forget(); secrets.delete(for: "subject") }
         record = try? JSONDecoder().decode(Record.self, from: Data(secrets.load(for: "record").utf8))
         if let record {
             stage = .signedIn
@@ -177,9 +180,12 @@ final class ChatGPTAccount {
         stage = .signingIn
         do {
             let new = try await authorize(client: client.isEmpty ? nil : client, current: current)
+            // After an expired sign-in anybody can continue. Nobody gets what somebody else talked about.
+            if ![new.subject, ""].contains(secrets.load(for: "subject")) { onLeave?() }
             record = new
             save()
             defaults.set(true, forKey: "mai.chatGPT")
+            defaults.set(true, forKey: AppSettings.sharing)
             stage = .signedIn
             pausedUntil = .distantPast
             maySearch = true
@@ -232,6 +238,8 @@ final class ChatGPTAccount {
     func signOut() async {
         guard let old = record else { return }
         forget()
+        secrets.delete(for: "subject")
+        onLeave?()
         await revoke(old.refreshToken, client: old.client)
     }
 
@@ -244,7 +252,8 @@ final class ChatGPTAccount {
         if stage == .signedOut { problem = .notRevoked }
     }
 
-    /// The tokens, the name and the email. What stays is the ID of the registration, which says nothing about anyone.
+    /// The tokens, the name and the email. What stays is the ID of the registration, which says nothing about anyone,
+    /// and until they sign out a number that tells whether the same person comes back.
     private func forget() {
         secrets.delete(for: "record")
         record = nil
@@ -266,6 +275,7 @@ final class ChatGPTAccount {
     private func save() {
         guard let record, let data = try? JSONEncoder().encode(record) else { return }
         secrets.save(String(decoding: data, as: UTF8.self), for: "record")
+        secrets.save(record.subject, for: "subject")
     }
 
     private func note(_ found: ChatGPTProblem) {
@@ -424,11 +434,13 @@ final class ChatGPTAccount {
         UserDefaults.standard.string(forKey: "MAI_CHATGPT_SERVER").map { .init(issuer: $0, api: $0 + "/v1") } ?? .init()
     }
 
-    /// See the signed-in screens without anyone's account: `MAI_CHATGPT_STUB` is `on`, `off`, `limit`, `plan` or `welcome`.
+    /// See the signed-in screens without anyone's account: `MAI_CHATGPT_STUB` is `on`, `off`, `limit`, `plan`, `welcome` or `before`,
+    /// for somebody who connected when OpenAI got less.
     private func stub() {
         guard let kind = defaults.string(forKey: "MAI_CHATGPT_STUB") else { return }
         record = Record(client: "", subject: "", name: "Robin", email: "robin@example.com", idToken: "", accessToken: "", refreshToken: "",
                         expiry: .distantFuture, mayUsePlan: true)
+        defaults.set(kind != "before", forKey: AppSettings.sharing)
         stage = .signedIn
         switch kind {
         case "off": forget()

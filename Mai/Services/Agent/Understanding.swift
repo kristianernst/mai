@@ -198,3 +198,32 @@ struct Understanding: Sendable {
         return Transcript(entries: [.instructions(.init(segments: [.text(.init(content: rules))], toolDefinitions: []))] + entries.flatMap(\.self))
     }()
 }
+
+/// A short paraphrase helps this model distinguish asking for music from telling us about it.
+/// Only the choice comes back to the app. A paraphrase can never become a note.
+@Generable
+enum NoteIntent: String, Sendable {
+    case preference, savePrevious, recall, correction, unclear, musicNow
+
+    @Generable
+    fileprivate struct Form {
+        @Guide(description: "What do they mean? Explain briefly without inventing anything.")
+        var meaning: String
+        var action: NoteIntent
+    }
+
+    static func read(_ words: String) async -> Self? {
+        guard SystemLanguageModel.default.isAvailable else { return nil }
+        let session = LanguageModelSession(instructions: """
+        You are a DJ. Someone speaks in English or Danish. Which action fits?
+        preference: they tell you someone's lasting musical tastes, dislikes or habits.
+        savePrevious: they ask you to remember what they said earlier, even politely as a question or a figure of speech.
+        recall: they ask what they said or what's in your notes. “Do you remember what we talked about?”
+        correction: they correct their earlier statement of taste.
+        unclear: they are joking, sarcastic or stating a non-musical preference.
+        musicNow: everything else. A request to play songs, a mood or a wish for now or tonight. “I want rock” means musicNow, “I love rock” means preference.
+        """)
+        return try? await session.respond(to: "Classify: \"\(words)\"", generating: Form.self,
+                                          options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 75)).content.action
+    }
+}

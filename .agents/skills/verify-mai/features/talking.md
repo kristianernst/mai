@@ -17,7 +17,7 @@ People say more to Juju than what to play. They ask about the song, about Juju a
 - `talking-years` keeps to a year, a span of years or somebody's youth, asks “Which year were you born?” when only that is missing, and holds “only songs from before 1991” until “any year”. Lists with a plain name (“sad songs”, “70s hits”) come from all over the world, so `Crowd` keeps the songs known where the listener lives.
 - `talking-twist` changes one thing about somebody's music: “like The Strokes but Danish”.
 - `talking-parts` splits a wish into parts (`SetPlan`), shows them under the words while it looks (“Queen, then calm piano, then techno”), and plays them in that order. “Three songs by Adele” plays three. With ChatGPT the agent uses the tools in `Toolbox.swift` and answers with song numbers.
-- `talking-forgetting` takes back what somebody told Juju: “forget that” right after a note, “forget what I said about techno”, “I've gone off Coldplay”, “you can play Nickelback again”, and “no, keep it” to undo. `MemoryCommand` hears it, `TasteNote` holds it.
+- `talking-forgetting` takes back what somebody told Juju: “forget that” right after a note, “forget what I said about techno”, “I've gone off Coldplay”, “you can play Nickelback again”, and “no, keep it” to undo. `MemoryCommand` hears it, `TasteNote` holds it. What was said about it leaves the conversation with a connected model as well.
 - `talking-dreams` tells what Juju noticed at night and plays a mix of it (`DreamKeeper`). `ListeningDiary.ask` writes down what kind of music was asked for after three minutes of it, never the words.
 - `talking-running-dry` keeps a wish when songs run out: more lists first, then the styles next door with a line, then the best of it again.
 - `talking-timers` counts down for the eggs while the music goes on, and says when the time is up.
@@ -42,7 +42,7 @@ Preconditions:
 5. **An unknown answer.** Send `did this win anything`. Expect `I don’t know, and I won’t make it up.` No new song starts.
 6. **A setting.** Send `use chirp instead`. The character changes while it answers. Send `show the lyrics`. The words open.
 7. **Two wishes.** Send `skip this and turn it up a bit`. Both happen.
-8. **A move by name.** Send `do a backflip`, `do the moonwalk` and `vis mig helikopteren`. Juju does that very move and says “Ta-da.” `show me your moves` picks one, and `play some samba` is still music. [All 37 names](../../../../research/dance/HANDOVER.md) are in `CompanionStep.spoken`.
+8. **A move by name.** Send `do a backflip`, `do the moonwalk` and `vis mig helikopteren`. Juju does that very move and says “Ta-da.” `show me your moves` picks one, and `play some samba` is still music. [All 41 names](../../../../research/dance/HANDOVER.md) are in `CompanionStep.spoken`.
 9. **Limits.** Send `no song longer than three minutes`, look at `Up Next`, and skip five songs. All of them stay under three minutes. Send `clear the limits`.
 
 10. **Topics.** Send `james bond themes`. Within three seconds a Bond theme plays and `Up Next` holds nine more. Send `noget til fredagsbar` and expect Danish party songs.

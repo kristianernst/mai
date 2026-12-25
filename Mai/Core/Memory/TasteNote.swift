@@ -26,6 +26,16 @@ struct TasteNote: Identifiable, Hashable, Sendable {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// A specific quote, including who said it. “I love jazz” must leave “my wife loves jazz” alone.
+    static func mentions(_ words: String, in text: String) -> Bool {
+        let target = Direction.plain(words).joined(separator: " ")
+        guard !target.isEmpty else { return text.localizedCaseInsensitiveContains(words) }
+        return (" " + Direction.plain(text).joined(separator: " ") + " ").contains(" " + target + " ")
+    }
+
+    /// The same words, however they were typed: with ’ or ', with a full stop or without.
+    static func isSame(_ one: String, _ other: String) -> Bool { mentions(one, in: other) && mentions(other, in: one) }
+
     /// Whether a note has to do with these words, in any order and close to that spelling.
     static func isAbout(_ words: String, in note: String) -> Bool {
         let wanted = telling(words), said = telling(note)

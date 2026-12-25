@@ -320,29 +320,22 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertEqual(played.first?.map(\.id), ["ok-1", "ok-2"])
     }
 
-    func testEarlySkipAdvancesInstantlyAndSplicesBackgroundPivotTail() async {
-        let (orch, _, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
-        let t1 = Track.fixture(id: "t1", title: "First", artist: "A")
-        let t2 = Track.fixture(id: "t2", title: "Second", artist: "B")
-        let pivot = Track.fixture(id: "p1", title: "Pivot", artist: "C")
-
-        agent.nextPlans = [
-            plan([t1, t2]),
-            DJPlan(tracks: [pivot], spokenIntro: nil, mood: .upbeat, updatedDirection: "Higher energy", discoveryTrackIDs: ["p1"])
-        ]
-
-        await orch.finish(.togglePlayPause)
-        XCTAssertEqual(orch.currentTrack?.id, "t1")
-
-        // A skip within 28 seconds goes on to t2 at once, and what comes after it changes in the background.
-        await orch.finish(.next)
-        XCTAssertEqual(orch.currentTrack?.id, "t2")
-
-        await orch.waitForTailReplan()
-        XCTAssertEqual(orch.upcomingQueue.map(\.id), ["p1"])
+    /// What's in Up Next is what comes next, however often somebody skips. Only after the last song new ones are picked.
+    func testSkippingGoesThroughUpNextInOrder() async {
+        let (app, _, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
+        // Two by the same band in a row are no reason to jump over the second.
+        let queue = [songs[0], .fixture(id: "more", title: "more", artist: "Band one")] + songs[1...]
+        agent.nextPlans = [plan(queue), plan([.fixture(id: "new", title: "new", artist: "Somebody")])]
+        await app.finish(.togglePlayPause)
+        for (index, song) in queue.enumerated() {
+            XCTAssertEqual(app.currentTrack, song)
+            XCTAssertEqual(app.upcomingQueue, Array(queue[(index + 1)...]))
+            XCTAssertEqual(agent.planReasons, ["autonomous"], "Nothing is picked while songs wait")
+            await app.finish(.next)
+        }
+        XCTAssertEqual(app.currentTrack?.id, "new")
         XCTAssertEqual(agent.planReasons, ["autonomous", "earlySkip"])
-        let snap = memory.snapshot(recentFromProvider: [], likedFromProvider: [])
-        XCTAssertTrue(snap.recentlySkipped.contains("First — A"))
+        XCTAssertTrue(memory.snapshot(recentFromProvider: [], likedFromProvider: []).recentlySkipped.contains("one — Band one"), "It still learns from a skip")
     }
 
     func testPreviousStepsCleanlyBackThroughHistoryWithoutPingPonging() async {
@@ -598,7 +591,6 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let (app, _, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan([.fixture(id: "a", title: "A"), .fixture(id: "b", title: "B")])]
         await app.finish(.togglePlayPause, .togglePlayPause, .next)
-        await app.waitForTailReplan()
         XCTAssertTrue(memory.snapshot(recentFromProvider: [], likedFromProvider: []).recentlySkipped.isEmpty)
     }
 
@@ -1090,7 +1082,6 @@ final class OrchestratorStateMachineTests: XCTestCase {
                 await pending.waitForStart()
                 XCTAssertEqual(app.upcomingQueue.first?.id, "two")
                 await app.finish(jump ? .playQueued(songs[2]) : .next)
-                await app.waitForTailReplan()
                 pending.release()
             }
             await app.waitForCurrentAction() // joins the superseded action, including its catch
@@ -1100,7 +1091,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
             XCTAssertEqual(app.state, .playing)
             XCTAssertNil(app.lastError)
             XCTAssertEqual(app.attentionPulseCount, 0)
-            XCTAssertEqual(agent.planReasons, jump ? ["autonomous"] : ["autonomous", "earlySkip"])
+            XCTAssertEqual(agent.planReasons, ["autonomous"])
         }
     }
 

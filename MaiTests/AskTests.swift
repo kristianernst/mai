@@ -6,17 +6,8 @@ import XCTest
 @MainActor
 final class AskTests: XCTestCase {
     private struct Answer: Encodable {
+        var notes: [String] = [], replies: [String] = []
         var said = "", state = "", song = "", queue: [String] = [], minutes = 0, reply = "", steps: [String] = [], seconds = 0.0
-    }
-
-    private actor Voice: VoiceOutputEngine {
-        private(set) var said: [String] = []
-        func speak(_ text: String, onProgress: @escaping @MainActor @Sendable (SpeechProgress) -> Void) async throws { said.append(text) }
-        func stopSpeaking() async {}
-    }
-
-    private struct NoLyrics: LyricsProviding {
-        func lyrics(for track: Track) async -> TrackLyrics { TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false) }
     }
 
     func testWhatWasAsked() async throws {
@@ -47,32 +38,33 @@ final class AskTests: XCTestCase {
 
     /// “play jazz >> a bit slower” is one conversation.
     private func answer(to line: String, with provider: any MusicProvider) async -> Answer {
-        let settings = AppSettings(defaults: UserDefaults(suiteName: "mai.ask.\(UUID().uuidString)")!, useKeychain: false), voice = Voice()
-        settings.musicProvider = .appleMusic
-        let app = MaiOrchestrator(settings: settings, memory: TasteMemoryStore(inMemory: true), audioDirector: AudioDirector(), lyricsService: NoLyrics(),
-                                  sources: MusicSources(provider), systemVoice: voice, cloudVoice: voice)
-        app.send(.scenePhaseChanged(.active))
+        let rehearsal = Rehearsal(with: provider), app = rehearsal.app
         var answer = Answer(said: line)
-        for words in line.components(separatedBy: " >> ") {
+        for words in line.components(separatedBy: " => ")[0].components(separatedBy: " >> ") {
             let turn = Self.mayNeedModel(words) ? await Turn.take() : nil, began = Date.now
+            // The way somebody types: with the text field open, Juju also shows what it doesn't say out loud.
+            app.send(.toggleKeyboardSteer)
+            await app.waitForCurrentAction()
             app.send(.submitSteering(words))
             await app.waitForCurrentAction()
             answer.seconds = Date.now.timeIntervalSince(began)
             turn?.end()
         }
+        // Only for as long as somebody takes to read it.
+        let written = app.conversation?.reply
         await app.waitForOrders()
-        func name(_ song: Track) -> String { "\(song.title) – \(song.artist)" + (song.releaseYear.map { " (\($0))" } ?? "") }
-        answer.state = "\(app.state)"
-        answer.song = app.currentTrack.map(name) ?? ""
-        answer.queue = app.upcomingQueue.map(name)
-        answer.minutes = Int(SetOrder.length(of: app.upcomingQueue) / 60)
+        (answer.state, answer.song, answer.queue, answer.minutes) = ("\(app.state)", rehearsal.song, rehearsal.queue, rehearsal.minutes)
+        answer.notes = app.memory.notes.map(\.text)
+        answer.replies = await rehearsal.voice.said
         answer.steps = app.agentSteps
-        answer.reply = [await voice.said.last, app.lastError, app.careCard?.title].compactMap(\.self).joined(separator: " | ")
+        var heard = [await rehearsal.voice.said.last].compactMap(\.self)
+        for shown in [written, app.lastError, app.careCard?.title].compactMap(\.self) where !heard.contains(shown) { heard.append(shown) }
+        answer.reply = heard.joined(separator: " | ")
         return answer
     }
 
     private static func mayNeedModel(_ words: String) -> Bool {
-        QueueTool.concerns(words) || SetPlan.hasParts(words) || PlayerCommand(words) == nil && Direction.understand(words) == nil
+        NoteIntent.mightApply(words) || QueueTool.concerns(words) || SetPlan.hasParts(words) || PlayerCommand(words) == nil && Direction.understand(words) == nil
     }
 
     /// This Mac has one copy of Apple's model, so whoever may need it waits their turn, on every simulator.
@@ -86,6 +78,35 @@ final class AskTests: XCTestCase {
         }
         func end() { flock(file, LOCK_UN); close(file) }
     }
+}
+
+/// The whole app with nobody's data and no sound, for `./verify ask` and `./verify talk`.
+@MainActor
+struct Rehearsal {
+    actor Voice: VoiceOutputEngine {
+        private(set) var said: [String] = []
+        func speak(_ text: String, onProgress: @escaping @MainActor @Sendable (SpeechProgress) -> Void) async throws { said.append(text) }
+        func stopSpeaking() async {}
+    }
+
+    private struct NoLyrics: LyricsProviding {
+        func lyrics(for track: Track) async -> TrackLyrics { TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false) }
+    }
+
+    let app: MaiOrchestrator, voice = Voice()
+
+    init(with provider: any MusicProvider, chatGPT: ChatGPTAccount? = nil) {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "mai.ask.\(UUID().uuidString)")!, useKeychain: false)
+        settings.musicProvider = .appleMusic
+        app = MaiOrchestrator(settings: settings, memory: TasteMemoryStore(inMemory: true), audioDirector: AudioDirector(), lyricsService: NoLyrics(),
+                              sources: MusicSources(provider), chatGPT: chatGPT, systemVoice: voice, cloudVoice: voice)
+        app.send(.scenePhaseChanged(.active))
+    }
+
+    var song: String { app.currentTrack.map(Self.name) ?? "" }
+    var queue: [String] { app.upcomingQueue.map(Self.name) }
+    var minutes: Int { Int(SetOrder.length(of: app.upcomingQueue) / 60) }
+    private static func name(_ song: Track) -> String { "\(song.title) – \(song.artist)" + (song.releaseYear.map { " (\($0))" } ?? "") }
 }
 
 /// A catalogue with songs for everything, made up on the spot and always the same. It needs no network.

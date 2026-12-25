@@ -13,6 +13,7 @@ enum Amount: Equatable, Sendable {
     init?(_ words: String, said: String, trusted: Bool = false) {
         let spoken = Direction.plain(said), copied = Direction.plain(words)
         let whole = Self.read(spoken, isAlone: false)
+        if copied.count == 1, Self.isInName(copied[0], in: spoken) { return nil }
         // “5” out of “it takes five hours” isn't five songs.
         if copied.count == 1, PlayerCommand.number(copied[0]) != nil, let whole { self = whole; return }
         if let amount = Self.read(copied, isAlone: true), trusted || amount.isSaid(in: spoken) { self = amount; return }
@@ -30,14 +31,40 @@ enum Amount: Equatable, Sendable {
     /// What's left of the sentence without the amount: “a playlist for a party tonight”.
     static func cut(from said: String) -> String {
         let number = "(?:\\d{1,3}(?:[-–]\\d{1,3})?|an?|another|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|eighty|a hundred|half an?|en halv|en|to|tre|fire|fem|seks|syv|otte|ni|ti|femten|tyve|tredive|fyrre|halvtreds|hundrede)"
+        // “50 Cent” isn't fifty of something.
+        guard !isName(said) else { return said }
         var text = said
-        for pattern in ["(?:,? ?(?:for|of|about|around|roughly|at least|lasting|that lasts|på|i|med|cirka|ca\\.?|omkring|mindst|der varer|som varer) )*\\b\(number)[ -](?:and a half )?(?:hours?|minutes?|mins?|timers?|time|minutters?)(?: (?:long|lang|in all|in total|i alt))?(?: (?:of|med)\\b)?",
+        for pattern in ["(?:,? ?(?:for|of|about|around|roughly|at least|lasting|that lasts|på|i|med|cirka|ca\\.?|omkring|mindst|der varer|som varer) )*\\b(?:\\d{3,5} seconds?|\(number)[ -](?:and a half )?(?:hours?|minutes?|mins?|timers?|time|minutters?))(?: (?:long|lang|in all|in total|i alt))?(?: (?:of|med)\\b)?",
                         "\\b\(number) (?=(?:\\p{L}+ ){0,3}(?:songs?|tracks?|tunes?|bangers|\\p{L}*sange|numre)\\b)",
                         ",? ?(?:for|to|til|i) (?:the )?(?:whole|entire|full|all|rest of the|hele|resten af) (?:the )?(?:night|evening|day|party|afternoon|aftenen|natten|dagen|festen)", "(?<=\\ba |\\ben )(?:really |very )?(?:long|big|huge|lang|stor) (?=playlist|mix|playliste|spilleliste)",
                         ",? ?(?:until|till|indtil|til kl(?:okken|\\.)?) [\\d:.]+ ?(?:am|pm)?|,? ?(?:until|till|indtil|til klokken) \(number)"] {
             text = text.replacingOccurrences(of: pattern, with: pattern.hasPrefix(",") || pattern.hasPrefix("(?:,") ? " " : "", options: [.regularExpression, .caseInsensitive])
         }
         return text.split(separator: " ").joined(separator: " ").replacingOccurrences(of: " ,", with: ",").trimmingCharacters(in: CharacterSet(charactersIn: " ,.;:!?"))
+    }
+
+    /// Whom or what “some more of ABBA” and “3 songs by 50 Cent” are about.
+    static func subject(of value: String) -> String {
+        var name = cut(from: value)[...]
+        while !isName(String(name)), let word = name.prefixMatch(of: #/(?i)(?:some|more|another|extra|of|by|songs?|sange|af|med|tilføj|\d+) /#) { name = name[word.range.upperBound...] }
+        return String(name)
+    }
+
+    /// “7 Years”, “twenty one pilots songs”. “One more song” and “two hours” are none, whoever has called a song that.
+    private static func isName(_ words: String) -> Bool {
+        let name = words.replacing(#/(?i) (?:songs?|tracks?|music|sange|musik|numre)$/#, with: "")
+        guard name.contains(" "), !QueueTool.onlyWantsMore(name), PlayerCommand.seconds(name) == nil else { return false }
+        return NamedMusic.isArtist(name) || NamedMusic.isKnownTitle("play " + name)
+    }
+
+    /// The “5” out of “add 5 Seconds of Summer”
+    private static func isInName(_ number: String, in words: [String]) -> Bool {
+        words.indices.contains { start in
+            words[start] == number && (start + 2..<start + 6).contains { end in
+                let name = words[start..<min(end, words.count)].joined(separator: " ")
+                return name.contains(" ") && !QueueTool.onlyWantsMore(name) && NamedMusic.isArtist(name)
+            }
+        }
     }
 
     // MARK: - Reading
@@ -77,8 +104,8 @@ enum Amount: Equatable, Sendable {
             // “A few slow songs” may have a word or two in between, “a party with lots of songs” is no one song.
             let noun = words[next...].prefix(4).firstIndex { nouns.contains($0) || $0.hasSuffix("sange") }
             guard let noun, value > 1 || noun == next, !words[next..<noun].contains(where: { ["for", "and", "hours", "hour", "minutes", "timer", "people", "years", "year", "to", "og"].contains($0) }) else { continue }
-            // “Twenty One Pilots songs” are by a band.
-            guard value == 1 || !NamedMusic.isArtist(words[index..<noun].joined(separator: " ")) else { continue }
+            // “Twenty One Pilots songs” are by a band. “3 songs” aren't, though there's one called 3.
+            guard value == 1 || noun == next || !NamedMusic.isArtist(words[index..<noun].joined(separator: " ")) else { continue }
             return value
         }
         return nil
@@ -135,6 +162,8 @@ struct SetOrder: Equatable, Sendable {
     var lists = 0
     /// Nobody has more of exactly this.
     var isDry = false
+    /// The songs it comes instead of. They stay until there are others.
+    var instead: [Track] = []
     private var songs: Int?
     private var seconds = 0.0
 

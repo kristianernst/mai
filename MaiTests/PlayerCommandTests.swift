@@ -55,7 +55,7 @@ final class PlayerCommandTests: XCTestCase {
             (.year, ["when did this come out", "when was this song released", "what year is this from", "how old is this song", "hvornår er den her sang fra", "hvor gammel er sangen"]),
             (.genre, ["what genre is this", "what kind of music is this", "hvilken genre er det"]),
             (.length, ["how long is this song", "hvor lang er sangen"]),
-            (.story, ["tell me about this song", "tell me more about the artist", "what do you know about this song", "what's the story behind this song", "fortæl mig om sangen"]),
+            (.story, ["tell me about this song", "tell me more", "fortæl mere", "tell me more about the artist", "what do you know about this song", "what's the story behind this song", "fortæl mig om sangen"]),
         ]
         for (question, phrases) in cases {
             for phrase in phrases { XCTAssertEqual(SongQuestion(phrase), question, phrase) }

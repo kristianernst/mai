@@ -8,6 +8,17 @@ extension FakeOpenAI.Reply {
     }
 }
 
+extension FakeOpenAI.Seen {
+    private var input: [JSON] { body?["input"]?.list ?? [] }
+    /// What the listener says in this request. What was said before stands in front of it.
+    var said: String { input.last { $0["role"] == "user" }?["content"].map { $0.text ?? $0.list.compactMap { $0["text"]?.text }.joined() } ?? "" }
+    /// Everything the model gets of the conversation.
+    var talk: String { String(decoding: (try? JSONEncoder().encode(input)) ?? Data(), as: UTF8.self) }
+    var instructions: String { body?["instructions"]?.text ?? "" }
+    /// What it read after its last calls.
+    var results: [String] { input.compactMap { $0["output"]?.text } }
+}
+
 private func makeTools(_ songs: [Track] = [], searched: @escaping @Sendable (String) -> Void = { _ in },
                        find: (@Sendable (MusicTool) -> [Track])? = nil) -> DJTools {
     DJTools(searchCatalog: { query, _ in searched(query); return songs }, fetchRelated: { _, _ in songs },
@@ -48,10 +59,14 @@ final class ChatGPTAgentTests: XCTestCase {
         return String(decoding: try JSONEncoder().encode(body), as: UTF8.self)
     }
 
-    private func ask(_ agent: CloudAPIAgent, _ words: String, scene: String = "Nothing is playing.", source: MusicProviderKind = .youtubeMusic,
+    private let talk = ConversationStore.inMemory()
+    /// What the model said to the listener last.
+    private var words = ""
+
+    private func ask(_ agent: CloudAPIAgent, _ said: String, scene: String = "Nothing is playing.", source: MusicProviderKind = .youtubeMusic,
                      tools: DJTools = makeTools()) async throws -> [QueueTool] {
         var steps: [QueueTool] = []
-        try await agent.work(on: words, scene: scene, context: context(source), tools: tools) { step in
+        words = try await agent.work(on: said, in: talk, scene: .init(music: scene), context: context(source), tools: tools) { step in
             steps.append(step)
             return "Done."
         }
@@ -62,8 +77,8 @@ final class ChatGPTAgentTests: XCTestCase {
         let (_, account, agent) = await signedIn([.says("He recorded it **months** before he died. ([pitchfork.com](https://pitchfork.com/a?utm_source=openai)) It’s a cover.",
                                                         sources: [("https://www.pitchfork.com/a", "Review"), ("https://pitchfork.com/b", "Again"), ("javascript:alert(1)", "No")])])
         let steps = try await ask(agent, "why is it so sad?")
-        let words = "He recorded it months before he died. It’s a cover."
-        XCTAssertEqual(steps, [.answer(words)])
+        XCTAssertEqual(steps, [])
+        XCTAssertEqual(words, "He recorded it months before he died. It’s a cover.")
         XCTAssertEqual(account.answer?.text, words)
         XCTAssertEqual(account.answer?.sources.map(\.site), ["pitchfork.com"])
     }
@@ -71,9 +86,11 @@ final class ChatGPTAgentTests: XCTestCase {
     func testTheModelGetsTheSceneAndTheSameToolsEvenForASingleWord() async throws {
         let (openAI, _, agent) = await signedIn([.perform(.skip), .says("I skipped two.")])
         let steps = try await ask(agent, "skip", scene: "Listener: play something sad\nPlaying: Hurt by Johnny Cash.")
-        XCTAssertEqual(steps, [.action(.skip, "")], "After a change the app reports what happened.")
+        XCTAssertEqual(steps, [.action(.skip, "")])
+        XCTAssertEqual(words, "I skipped two.")
+        XCTAssertEqual(openAI.seen("/responses").first?.said, "skip")
         let text = try sent(openAI)
-        for wanted in ["Listener: skip", "play something sad", "Hurt", "Johnny Cash", "web_search", "search_catalog"] { XCTAssertTrue(text.contains(wanted), wanted) }
+        for wanted in ["play something sad", "Hurt", "Johnny Cash", "web_search", "search_catalog"] { XCTAssertTrue(text.contains(wanted), wanted) }
         for secret in ["Secret", "secret", "Recent Artist", "Liked Artist", "Before Artist", "Robin", "save_taste_note"] { XCTAssertFalse(text.contains(secret), secret) }
         let namespace = try XCTUnwrap(openAI.seen("/responses").first?.body?["tools"]?.list.first { $0["type"] == "namespace" })
         let perform = try XCTUnwrap(namespace["tools"]?.list.first { $0["name"] == "perform" })
@@ -106,7 +123,7 @@ final class ChatGPTAgentTests: XCTestCase {
             scene.direction?.limits.familiarity = limit
             let (server, _, agent) = await signedIn([.calls([("songs_in_style", #"{"style":"jazz"}"#)]), .says("Done.")])
             let tools = makeTools(find: { _ in XCTFail("These results would disclose the listener’s history"); return [] })
-            try await agent.work(on: "jazz", scene: "", context: scene, tools: tools) { _ in "Done." }
+            _ = try await agent.work(on: "jazz", in: talk, scene: .init(), context: scene, tools: tools) { _ in "Done." }
             let request = try sent(server)
             XCTAssertFalse(request.contains("songs_in_style"))
             XCTAssertFalse(request.contains("search_catalog"))
@@ -117,10 +134,12 @@ final class ChatGPTAgentTests: XCTestCase {
     func testPrivateToolResultsAreNeverSentBackToTheModel() async throws {
         for source in [MusicProviderKind.spotify, .appleMusic] {
             let action: DJAction = source == .spotify ? .about : .playLiked
-            let (openAI, _, agent) = await signedIn([.perform(action), .says("Done.")], spotify: source == .spotify)
-            try await agent.work(on: "that one", scene: "Playing.", context: context(source), tools: makeTools()) { _ in
+            let (openAI, account, agent) = await signedIn([.perform(action), .says("Done.")], spotify: source == .spotify)
+            let words = try await agent.work(on: "that one", in: talk, scene: .init(music: "Playing."), context: context(source), tools: makeTools()) { _ in
                 "Private title by Private artist"
             }
+            XCTAssertEqual(words, "", "A model that can't know what came of it has nothing to say about it")
+            XCTAssertNil(account.answer)
             let second = try sent(openAI, 1)
             XCTAssertFalse(second.contains("Private title"))
             XCTAssertTrue(second.contains("Handled on the phone."))
@@ -138,7 +157,7 @@ final class ChatGPTAgentTests: XCTestCase {
         let queries = Box()
         let steps = try await ask(agent, "something for my dad who was in the navy", tools: makeTools([hidden] + songs, searched: { queries.add($0) }))
         XCTAssertEqual(steps, [.put([.known(songs[2]), .known(songs[0]), .known(songs[1])], .now)], "Only real entries, once each, in the chosen order")
-        XCTAssertNil(account.answer)
+        XCTAssertEqual(account.answer?.text, "I queued a thousand songs.", "They're the model's words, and it says so below them")
         XCTAssertEqual(queries.all, ["navy songs"])
         let input = try XCTUnwrap(openAI.seen("/responses").dropFirst().first?.body?["input"]?.list)
         XCTAssertEqual(input.dropFirst().compactMap { $0["type"]?.text }, ["reasoning", "function_call", "function_call_output"])
@@ -159,8 +178,9 @@ final class ChatGPTAgentTests: XCTestCase {
         _ = try await ask(agent, "something for my dad", tools: tools)
         let steps = try await ask(agent, "play the first one", tools: tools)
         XCTAssertEqual(steps, [])
-        XCTAssertEqual(openAI.seen("/responses").last?.body?["input"]?.list.last?["output"], "That call needs other arguments.")
-        XCTAssertFalse(try sent(openAI, 3).contains("Old Song"))
+        XCTAssertTrue(openAI.seen("/responses").last?.results.last?.contains("Look the songs up first") == true, "It reads what would work")
+        XCTAssertTrue(try sent(openAI, 3).contains("something for my dad"), "What they said stays")
+        XCTAssertFalse(try sent(openAI, 3).contains("Old Song"), "The list it looked up doesn't")
     }
 
     /// A model that forgets where a song goes is asked again. It never lands somewhere.
@@ -173,7 +193,9 @@ final class ChatGPTAgentTests: XCTestCase {
         let steps = try await ask(agent, "put Hurt before the second one")
         XCTAssertEqual(steps, [.put([.named(title: "Hurt", artist: "Johnny Cash")], .before(2))])
         let outputs = try XCTUnwrap(openAI.seen("/responses").last?.body?["input"]?.list).compactMap { $0["output"]?.text }
-        XCTAssertEqual(outputs, Array(repeating: "That call needs other arguments.", count: 4) + ["Done."])
+        XCTAssertEqual(outputs.last, "Done.")
+        XCTAssertEqual(outputs.prefix(2).filter { $0.contains("needs a position, counted from 1") }.count, 2, "\(outputs)")
+        XCTAssertEqual(Array(outputs[2...3]), ["That call needs other arguments.", "Give 1 to 60 songs."])
     }
 
     func testMemoryChangesCanOnlyReachTheDraft() async throws {
@@ -210,12 +232,59 @@ final class ChatGPTAgentTests: XCTestCase {
         XCTAssertEqual(outputs, Array(repeating: "That call needs other arguments.", count: 3) + ["Nothing found. Try other words."])
     }
 
-    /// “I paused it”, says the model, and its call was refused.
-    func testAModelWhoseCallWasRefusedCannotSayItIsDone() async throws {
-        let (_, account, agent) = await signedIn([.calls([("perform", #"{"action":"pause","value":42}"#)]), .says("I paused it.")])
+    /// Only the model can say it in the listener's language. So it has to know, and it has to be told what that means.
+    func testAModelReadsThatItsCallWasRefusedBeforeItSaysAnything() async throws {
+        let (openAI, _, agent) = await signedIn([.calls([("perform", #"{"action":"pause","value":42}"#)]), .says("Den driller. Prøv igen?")])
         let steps = try await ask(agent, "pause")
         XCTAssertEqual(steps, [])
-        XCTAssertNil(account.answer)
+        XCTAssertEqual(openAI.seen("/responses").last?.results, ["That call needs other arguments."])
+        XCTAssertTrue(openAI.seen("/responses").last?.instructions.contains("what was refused didn't happen") == true)
+        XCTAssertEqual(words, "Den driller. Prøv igen?")
+    }
+
+    /// “Skip” needs no answer. A full stop is one that a model can give.
+    func testAModelCanSayNothing() async throws {
+        for nothing in ["", ".", " … "] {
+            let (_, account, agent) = await signedIn([.perform(.skip), .says(nothing)])
+            let steps = try await ask(agent, "skip")
+            XCTAssertEqual(steps, [.action(.skip, "")])
+            XCTAssertEqual(words, "")
+            XCTAssertNil(account.answer, "Nothing the app says may look like ChatGPT's")
+        }
+    }
+
+    // MARK: - One conversation
+
+    func testEveryRequestGoesOnWithTheConversation() async throws {
+        let (openAI, _, agent) = await signedIn([.says("Nice taste."), .perform(.pause), .says("."), .says("Soul and 90s hip hop.")])
+        _ = try await ask(agent, "i really like soul and 90s hip hop", scene: "Music is playing.")
+        _ = try await ask(agent, "pause", scene: "Music is playing.")
+        _ = try await ask(agent, "what did i just say i like?", scene: "Music is paused.")
+        let last = try XCTUnwrap(openAI.seen("/responses").last)
+        XCTAssertEqual(last.said, "what did i just say i like?")
+        XCTAssertTrue(last.talk.contains("i really like soul and 90s hip hop") && last.talk.contains("Nice taste."))
+        XCTAssertTrue(last.instructions.contains("Music is paused."))
+        XCTAssertFalse(last.talk.contains("Music is"), "What's true right now is never part of the conversation")
+        XCTAssertTrue(last.instructions.contains(Date.now.formatted(.dateTime.year())), "It knows what day it is")
+        XCTAssertEqual(talk.turns().map(\.said), ["i really like soul and 90s hip hop", "pause", "what did i just say i like?"])
+    }
+
+    func testNextTimeTheModelReadsThatItWasCutOffAndNotThatItWasDone() async throws {
+        let (openAI, _, agent) = await signedIn([.perform(.pause), .breaks(nil), .says("Lima.")])
+        do { _ = try await ask(agent, "pause"); XCTFail("The phone has to hear about it") } catch {}
+        _ = try await ask(agent, "the capital of Peru?")
+        let talk = try XCTUnwrap(openAI.seen("/responses").last?.talk)
+        XCTAssertTrue(talk.contains("Cut off before it was done."), talk)
+        XCTAssertFalse(talk.contains("You did"), talk)
+    }
+
+    /// For a newer request nobody takes the old one over, so it doesn't say so.
+    func testARequestThatWasCutOffIsNotCalledDone() async throws {
+        let (_, _, agent) = await signedIn([.calls([("search_catalog", #"{"query":"old"}"#)]), .says("Done.")])
+        let task = Task { try await ask(agent, "something old", tools: DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in [] }, find: { _ in withUnsafeCurrentTask { $0?.cancel() }; return [] })) }
+        _ = await task.result
+        XCTAssertEqual(talk.turns().map(\.said), ["something old"])
+        XCTAssertNil(talk.turns().first?.answer)
     }
 
     func testStartingAPrivateSessionEndsTheTurnBeforeAnotherCallOrUpload() async throws {
@@ -224,6 +293,7 @@ final class ChatGPTAgentTests: XCTestCase {
         let steps = try await ask(agent, "let's keep this to ourselves")
         XCTAssertEqual(steps, [.action(.privateOn, "")])
         XCTAssertEqual(openAI.seen("/responses").count, 1)
+        XCTAssertEqual(talk.turns(), [], "The sentence that asks for it belongs to it")
     }
 
     func testTheLimitIncludesCatalogueLookupsAndBadCalls() async throws {
@@ -388,6 +458,13 @@ final class ChatGPTAgentTests: XCTestCase {
         XCTAssertTrue(ChatGPTAccount.Answer(text: "Johnny Cash recorded it in 2002.", sources: []).isEnglish)
         XCTAssertTrue(ChatGPTAccount.Answer(text: "Trent Reznor.", sources: []).isEnglish)
         XCTAssertFalse(ChatGPTAccount.Answer(text: "Den er skrevet i mol, og teksten handler om at miste nogen.", sources: []).isEnglish)
+        // One short sentence is all a model says now.
+        for text in ["Got it, soul and 90s hip hop.", "Okay, no more Coldplay.", "Slower jazz it is.", "Twelve songs for the drive.", "Bossa nova, coming up.", "Lima.", "Slow bossa nova."] {
+            XCTAssertTrue(ChatGPTAccount.Answer(text: text, sources: []).isEnglish, text)
+        }
+        for text in ["Så er der noget roligt til regnvejret.", "Det husker jeg.", "Hvilken Adele-sang?", "Vale, algo más lento."] {
+            XCTAssertFalse(ChatGPTAccount.Answer(text: text, sources: []).isEnglish, text)
+        }
     }
 }
 

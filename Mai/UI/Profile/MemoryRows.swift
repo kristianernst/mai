@@ -17,7 +17,7 @@ struct MemoryRows: View {
                 Toggle(isOn: Binding(get: { diary.isPrivate }, set: { orchestrator.setPrivate($0) })) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Private session").fontWeight(.medium).fontDesign(.rounded)
-                        Text("Nothing you play is kept or learned until you turn it off or close the app.")
+                        Text("Nothing you play or say is kept or learned until you turn it off or close the app.")
                             .font(.footnote).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -25,6 +25,7 @@ struct MemoryRows: View {
                 .padding(.horizontal, 16).padding(.vertical, 10)
             }
             PrivacyLine(text: orchestrator.settings.hasCloudAPIKey && orchestrator.settings.musicProvider.service.terms.sharingTaste ? "With your key, OpenAI sees this too."
+                        : orchestrator.hasConnectedModel ? "With each request, OpenAI gets what you told Juju and what you just played."
                         : "Kept on this iPhone. Only likes are synced.", open: open)
         }
         .padding(.top, 14)

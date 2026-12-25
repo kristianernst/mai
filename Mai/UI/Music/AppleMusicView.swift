@@ -49,7 +49,7 @@ struct AppleMusicView: View {
             } else {
                 SourceStep(orchestrator: orchestrator, kind: .appleMusic, status: status) { showsOffer = true }
             }
-            Text("Juju uses recent plays and favourites to pick songs. They stay on this iPhone.")
+            Text("Juju uses recent plays and favourites to pick songs. Those lists stay on this iPhone.")
                 .font(.footnote).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

@@ -38,12 +38,14 @@ final class MaiOrchestrator {
         case seek(Double)
         case playQueued(Track)
         case removeQueued(Track)
+        /// Other songs for the same wish instead of those that wait.
+        case newSongs
         case switchProvider(MusicProviderKind)
         case scenePhaseChanged(ScenePhase)
     }
 
     /// Keep the finished selection in memory while iOS asks for access. Retrying never asks Pi twice.
-    final class Selection: Equatable {
+    final class Selection: Equatable, Sendable {
         let song: Track?
         let resume: @MainActor (MaiOrchestrator, UInt64) async -> Void
 
@@ -130,8 +132,8 @@ final class MaiOrchestrator {
     // Keep unsent text through folds and interruptions within this session.
     var requestDraft = ""
 
-    private(set) var currentTrack: Track?
-    private(set) var upcomingQueue: [Track] = []
+    private(set) var currentTrack: Track? { didSet { keepWhatCame() } }
+    private(set) var upcomingQueue: [Track] = [] { didSet { keepWhatCame() } }
     private(set) var elapsedSeconds: Double = 0
     private(set) var durationSeconds: Double = 0
     private(set) var currentLyrics: TrackLyrics?
@@ -193,12 +195,20 @@ final class MaiOrchestrator {
     private var orderTask: Task<Void, Never>?
     private var orderedNow: [SetOrder] = []
     /// How many are still to come, while a long list fills up.
-    var songsToCome: Int { orderedNow.reduce(0) { $0 + $1.missing } }
+    var songsToCome: Int { orderedNow.reduce(0) { $0 + ($1.instead.isEmpty ? $1.missing : 0) } }
+    /// Somebody asked for new songs, and the old ones still wait until there are any.
+    var isFindingOthers: Bool { orderedNow.contains { !$0.instead.isEmpty } }
+    /// What they didn't want when they asked for new songs, the latest first. It doesn't come back with the next ones.
+    private var passedOver: [Track] = []
     /// The queue before an agent changed it, for “never mind”.
     private var queueBefore: (songs: [Track], at: Date)?
     private var isAfterAgent = false
-    /// Never pass a private song to a later cloud plan or voice request.
-    private var privatePlayback = false
+    /// Who may know about a song, from the moment it's chosen. So it doesn't matter when it plays, or what gets in between.
+    private var kept: [String: Audience] = [:]
+    /// Songs from before a private session, and what Juju added to them by itself. Everything else stays in it.
+    private var ordinary: Set<String> = []
+    /// How many times other music was sent to the player.
+    private var starts = 0
     /// The queue was rearranged while the player was paused, and it doesn't know yet.
     private var owesOrder = false
     /// Tests work the tools themselves.
@@ -225,12 +235,18 @@ final class MaiOrchestrator {
     private var discoveryTrackIDs: Set<String> = []
     private var trackStartedAt: Date?
     private var activeDirection: String?
-    /// The conversation lives in memory only. It is gone when the app closes.
+    /// What the phone goes by for a follow-up. It lives in memory only.
     private(set) var history = ConversationHistory()
-    /// Local history also contains shortcuts, inferred requests and device replies. Only replay actual connected turns.
-    private var connectedHistory = ConversationHistory()
+    /// What was said between somebody and the AI they connected, and nothing the phone did or said by itself.
+    /// With the history off it's one that is gone with the app.
+    private(set) var conversationStore: ConversationStore
+    private let keptConversation: ConversationStore
+    /// What's leaving the conversation right now, beside the screen.
+    private var clearing: Task<Bool, Never>?
+    /// What the model says about the request that's being carried out. The app's own words give way to it, but not when something went wrong.
+    private var saying: (words: String, isSaid: Bool)?
     private(set) var direction: Direction?
-    private(set) var limits = ListeningLimits()
+    private(set) var limits = ListeningLimits() { didSet { keepWhatCame() } }
     /// What's left of the lists for “James Bond themes”.
     private var topicShelf: (topic: String, songs: [Track])?
     private var toldAt = Date.distantPast
@@ -263,6 +279,8 @@ final class MaiOrchestrator {
     private var dry: (wish: Direction, now: Direction, used: Int)?
     /// What has played since they asked for it, newest first.
     private var heardForWish: [Track] = []
+    /// They asked for an artist or an album, and not just for one song.
+    private var staysWithArtist = false
     private var isFromDream = false
     /// When the eggs are done.
     private(set) var timerEnds: Date?
@@ -288,6 +306,7 @@ final class MaiOrchestrator {
         let direction: Direction?
         let activeDirection: String?
         let vibe: VibePalette
+        let kept: [String: Audience]
     }
     private var tracksSinceLastSpoke: Int = 2
     private var preInterruptState: AgentState = .idle
@@ -301,7 +320,6 @@ final class MaiOrchestrator {
     private var lyricsTask: Task<Void, Never>?
     private var monitorTask: Task<Void, Never>?
     private var refillTask: Task<Void, Never>?
-    private var tailReplanTask: Task<Void, Never>?
     private var errorClearTask: Task<Void, Never>?
     private var heartSync: Task<Void, Never>?
     private var haptics: [Int: UIImpactFeedbackGenerator] = [:]
@@ -335,6 +353,7 @@ final class MaiOrchestrator {
             memory: TasteMemoryStore(),
             diary: ListeningDiary(inMemory: false),
             dreams: .onDisk(),
+            conversationStore: .onThisPhone(),
             catalog: LocalCatalog(fileURL: URL.cachesDirectory.appending(path: "Mai/SongIndex.json")),
             audioDirector: audioDirector,
             lyricsService: LyricsService(),
@@ -357,6 +376,7 @@ final class MaiOrchestrator {
         memory: TasteMemoryStore,
         diary: ListeningDiary? = nil,
         dreams: DreamKeeper? = nil,
+        conversationStore: ConversationStore = .inMemory(),
         catalog: LocalCatalog = LocalCatalog(),
         audioDirector: AudioDirector,
         lyricsService: any LyricsProviding,
@@ -374,6 +394,7 @@ final class MaiOrchestrator {
         self.settings = settings
         self.memory = memory
         self.diary = diary ?? ListeningDiary()
+        (self.conversationStore, keptConversation) = (conversationStore, conversationStore)
         self.dreams = dreams ?? DreamKeeper()
         self.catalog = catalog
         self.sources = sources
@@ -402,6 +423,12 @@ final class MaiOrchestrator {
         self.diary.onChange = { [dreams = self.dreams] isErased in if isErased { dreams.edited() } else { dreams.touch() } }
         memory.onEdit = { [dreams = self.dreams] in dreams.edited() }
         memory.knowledge = knowledge
+        // Whatever leaves the notes leaves the conversation, or a model would still know it.
+        memory.onForget = { [weak self] notes in self?.clear { try AgentMemory.forget(notes, in: $0) } }
+        chatGPT?.onLeave = { [weak self] in
+            do { try self?.deleteConversation() } catch { self?.showNotice("I couldn’t delete what we talked about. Try again under Privacy.") }
+        }
+        Task { [weak self] in await self?.expireConversation() }
         Task(priority: .utility) { [catalog] in await catalog.prepare() }
     }
 
@@ -430,10 +457,6 @@ final class MaiOrchestrator {
         waiting.forEach { $0.resume() }
     }
 
-    func waitForTailReplan() async {
-        await tailReplanTask?.value
-    }
-
     func waitForLyrics() async {
         await lyricsTask?.value
     }
@@ -447,7 +470,7 @@ final class MaiOrchestrator {
         case .togglePlayPause:
             if state == .speaking { hush() } else { runSerialized { gen in await self.togglePlayPause(gen: gen) } }
         case .next:
-            runSerialized { gen in await self.skipAndPivot(gen: gen) }
+            runSerialized { gen in await self.skip(gen: gen) }
         case .previous:
             runSerialized { gen in await self.playPreviousOrRestart(gen: gen) }
         case .loveCurrentTrack:
@@ -542,6 +565,8 @@ final class MaiOrchestrator {
             runSerialized { gen in await self.playQueuedTrack(track, gen: gen) }
         case .removeQueued(let track):
             removeQueuedTrack(track)
+        case .newSongs:
+            swapQueue()
         case .switchProvider(let newKind):
             performProviderSwitch(to: newKind)
         case .scenePhaseChanged(let phase):
@@ -615,6 +640,7 @@ final class MaiOrchestrator {
 
     private func bridgeReady(for retry: BridgeRecovery, gen: UInt64) async -> Bool {
         guard isCurrent(gen) else { return false }
+        if Looking.isOn { return true }
         if service.hasOwnPlayer {
             // A loaded track can outlive the permission or subscription for the next one.
             guard needsAccess, let account = sources.account(for: activeProviderKind) else { return true }
@@ -679,6 +705,7 @@ final class MaiOrchestrator {
         // A live queue (or even a pending refill) would immediately recreate
         // the erased history. End this session before the first suspension.
         endPlaybackSession()
+        let talk = Result { try deleteConversation() }
         lovedTrackIDs.removeAll()
         vibe = .sereneSky
         ArtworkCache.shared.removeAll()
@@ -688,6 +715,7 @@ final class MaiOrchestrator {
         await lyricsService.clearCache()
         try await catalog.reset()
         await stop?.value
+        try talk.get()
     }
 
     func suggestions(for draft: String) async -> [Track] {
@@ -721,7 +749,7 @@ final class MaiOrchestrator {
             self.handledQueueEnd = true
             self.diary.finish(.completed, length: self.durationSeconds)
             let gen = self.actionGeneration
-            self.memory.recordSignal(track: prev, kind: .completed, wasDiscovery: self.discoveryTrackIDs.contains(prev.id))
+            self.learn(.completed, from: prev)
             if self.stopsAfterSong {
                 Task { @MainActor in await self.stopIfLastSong() }
                 return
@@ -829,6 +857,7 @@ final class MaiOrchestrator {
             syncExternalKeepAlive()
         } else {
             diary.prune()
+            Task { await expireConversation() }
             if needsDeferredLyrics, let track = currentTrack {
                 needsDeferredLyrics = false
                 loadLyrics(for: track)
@@ -1026,7 +1055,8 @@ final class MaiOrchestrator {
         syncNowPlayingCenter(force: true)
     }
 
-    private func skipAndPivot(gen: UInt64) async {
+    /// On to the next song, and nothing else. What's in Up Next only changes when somebody asks for it.
+    private func skip(gen: UInt64) async {
         await endSteeringForTransport(gen: gen)
         guard isCurrent(gen) else { return }
         await setRepeat(false)
@@ -1036,72 +1066,31 @@ final class MaiOrchestrator {
         #endif
         haptic(.light)
         diary.finish(.skipped)
-        let skipped = currentTrack
         let listened = elapsedSeconds > 0.5
             ? elapsedSeconds
             : (trackStartedAt.map { Date().timeIntervalSince($0) } ?? 0)
 
-        if let skipped, listened < 28 {
+        if let skipped = currentTrack, listened < 28 {
             // Moving on while paused or waiting on the stream is weak evidence.
             let wasPaused = state == .paused || (state == .listening && preInterruptState == .paused)
             let heardStream = streaming == nil ||
                 audioDirector.isStreamActivelyRendering || maxElapsedForCurrentTrack > 0
-            if !wasPaused, heardStream {
-                memory.recordSignal(
-                    track: skipped,
-                    kind: .earlySkip,
-                    wasDiscovery: discoveryTrackIDs.contains(skipped.id)
-                )
-            }
+            if !wasPaused, heardStream { learn(.earlySkip, from: skipped) }
 
-            // Advance the queue first. Replan the tail in the background.
-            if !upcomingQueue.isEmpty {
-                let inOrder = requestedEnd.map { end in upcomingQueue.contains { $0.id == end } } == true
-                if localMix, !inOrder, !limits.active, !followsWish,
-                   let next = upcomingQueue.firstIndex(where: { $0.leadKey != skipped.leadKey || requestedIDs.contains($0.id) }),
-                   next > 0 {
-                    upcomingQueue.removeFirst(next)
+            if upcomingQueue.isEmpty {
+                state = .thinking
+                do {
+                    let plan = try await continuationPlan(reason: .earlySkip(skipped))
+                    guard isCurrent(gen) else { return }
+                    return await applyPlan(plan, gen: gen)
+                } catch {
+                    guard isCurrent(gen) else { return }
+                    surfaceError(error.localizedDescription)
                 }
-                await advanceAutonomously(manualSkip: true, gen: gen)
-                guard isCurrent(gen), !inOrder, !upcomingQueue.contains(where: { requestedIDs.contains($0.id) }) else { return }
-                startBackgroundTailReplan(afterSkipping: skipped, gen: gen)
-                return
-            }
-
-            state = .thinking
-            do {
-                let plan = try await curatePlan(reason: .earlySkip(skipped))
-                guard isCurrent(gen) else { return }
-                await applyPlan(plan, gen: gen)
-                return
-            } catch {
-                guard isCurrent(gen) else { return }
-                surfaceError(error.localizedDescription)
             }
         }
 
         await advanceAutonomously(manualSkip: true, gen: gen)
-    }
-
-    private func startBackgroundTailReplan(afterSkipping skipped: Track, gen: UInt64) {
-        tailReplanTask?.cancel()
-        tailReplanTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            await BackgroundTaskGuard.run(named: "mai.dj.pivot") {
-                guard let plan = try? await self.curatePlan(reason: .earlySkip(skipped)) else { return }
-                guard self.isCurrent(gen) else { return }
-                let clean = self.sanitizeTracks(plan.tracks, allowTrackID: nil)
-                guard let first = clean.first else { return }
-
-                self.upcomingQueue = clean
-                self.discoveryTrackIDs.formUnion(plan.discoveryTrackIDs)
-                self.pruneDiscoveryIDs()
-                if let dir = plan.updatedDirection { self.activeDirection = dir }
-                let line = !self.localMix || first.id == plan.tracks.first?.id ? plan.spokenIntro : nil
-                self.pendingSetTransition = (first.id, line, plan.mood, plan.updatedDirection)
-                await self.syncUpcomingProviderQueue(clean, replacing: true)
-            }
-        }
     }
 
     private func playPreviousOrRestart(gen: UInt64, forceRestart: Bool = false) async {
@@ -1247,9 +1236,19 @@ final class MaiOrchestrator {
         }
     }
 
+    /// New music is about to start, so what's said now opens its line. Two lines would stop the song twice.
+    private var isOpening = false
+
+    /// The words with what opens them, or nil while there's more to come.
+    private func opened(_ text: String) -> String? {
+        let text = DJLine.tidy(preface.map { $0.contains(text) ? $0 : $0 + " " + text } ?? text)
+        preface = isOpening ? text : nil
+        return isOpening ? nil : text
+    }
+
     /// Answer on screen without talking over the song.
     private func answer(_ text: String) {
-        let text = DJLine.tidy(text)
+        guard !Looking.isOn, let text = opened(text) else { return }
         if conversation?.isKept == true { history.note { $0.reply = text } }
         conversation?.reply = text
         voice.begin(text)
@@ -1257,13 +1256,21 @@ final class MaiOrchestrator {
         lingers = true
     }
 
+    /// Only written. During a connected request this is what didn't work, whatever the model made of it.
     private func acknowledge(_ text: String) {
+        saying = nil
         answer(text)
         restorePreInterruptState()
     }
 
-    /// Say it, or only show it when Mai isn't meant to talk over the music.
+    /// It worked, and that's worth a word only when the model has none.
+    private func confirm(_ text: String) {
+        if saying == nil { acknowledge(text) } else { restorePreInterruptState() }
+    }
+
+    /// Say it, or only show it when Mai isn't meant to talk over the music. A connected model has said it already.
     private func reply(_ text: String, gen: UInt64) async {
+        guard saying == nil else { return restorePreInterruptState() }
         let text = text.replacing(" christmas", with: " Christmas")
         guard settings.talksBetweenSongs, DJLine.isSpeakable(text) else { return acknowledge(text) }
         await speakWithDucking(text, gen: gen)
@@ -1310,8 +1317,6 @@ final class MaiOrchestrator {
         topicShelf = nil
         earlier = nil
         history.clear()
-        connectedHistory.clear()
-        privatePlayback = false
         cachedLibrary = nil
         pendingSetTransition = nil
         discoveryTrackIDs.removeAll()
@@ -1521,168 +1526,399 @@ final class MaiOrchestrator {
         }
         if Phrase.privacy(trimmed) == true { changePrivacy(true) }
         if asksCloud, let cloud = cloudAgent as? CloudAPIAgent {
+            await expireConversation()
+            guard isCurrent(gen) else { return }
             if await connectedRequest(trimmed, using: cloud, gen: gen) { return }
             guard isCurrent(gen) else { return }
             // Discard the whole draft on failure. Never submit the fallback to a second cloud model.
-            return await Self.$localTurn.withValue(true) { await take(trimmed, isTyped: isTyped, gen: gen) }
+            return await Self.$localTurn.withValue(true) {
+                if !(await forgetLast(trimmed, gen: gen)) { await take(trimmed, isTyped: isTyped, gen: gen) }
+            }
         }
-        await take(trimmed, isTyped: isTyped, gen: gen)
+        if !(await forgetLast(trimmed, gen: gen)) { await take(trimmed, isTyped: isTyped, gen: gen) }
     }
 
-    /// One Pi session per listener request. Buttons and locally resolved subrequests never re-enter it.
+    /// “Forget that”, when there's no model to ask what it means. False when it was about the music, too, so that goes back.
+    private func forgetLast(_ said: String, gen: UInt64) async -> Bool {
+        let words = Direction.plain(said).joined(separator: " "), turns = conversationStore.turns()
+        guard MemoryCommand.forgetting.matches(words), !words.hasPrefix("undo"), !memory.isPrivate, let that = AgentMemory.that(before: said, in: turns),
+              // Signed out, what they just said may not be in the conversation at all.
+              turns.last?.said == said || history.last?.said == that.said else { return false }
+        if let last = history.last, last.song != nil || last.at == queueBefore?.at {
+            clear { try AgentMemory.forget(that: that, request: said, in: $0) }
+            return false
+        }
+        await perform(.forget, "", said: said, gen: gen)
+        return true
+    }
+
+    /// The next turn of the conversation with their own AI. Buttons and what the phone resolves itself never get here.
+    /// False when it broke off. Nothing has changed then.
     private func connectedRequest(_ said: String, using cloud: CloudAPIAgent, gen: UInt64) async -> Bool {
         state = .thinking
         conversation?.doing = "Thinking"
         #if DEBUG
         agentSteps = []
         #endif
-        let context = makeContext(library: ([], [])), tools = makeTools(), scene = connectedScene()
+        let context = makeContext(library: ([], [])), tools = makeTools(), scene = await connectedScene(), store = conversationStore
+        guard isCurrent(gen) else { return true }
         draft = Draft(said: said, before: upcomingQueue, isTrusted: true, queue: upcomingQueue, connected: true)
-        let complete = await withTaskGroup(of: Bool.self) { group in
-            group.addTask { [weak self] in
-                do {
-                    try await cloud.work(on: said, scene: scene, context: context, tools: tools) { [weak self] tool in
-                        guard let self, self.isCurrent(gen) else { throw CancellationError() }
-                        return try await Filling.$isOn.withValue(true) { try await self.use(tool) }
-                    }
-                    return true
-                } catch { return false }
+        // By the end of this Pi has let go of the conversation, so “forget that” can change it.
+        let words = await Self.within(60) { [weak self] in
+            try? await cloud.work(on: said, in: store, scene: scene, context: context, tools: tools) { [weak self] tool in
+                guard let self, self.isCurrent(gen) else { throw CancellationError() }
+                let before = self.draft?.decided, answer = try await Filling.$isOn.withValue(true) { try await self.use(tool) }
+                guard self.draft?.decided != before else { throw CloudAPIAgent.NothingDone(answer) }
+                return answer
             }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(60))
-                return false
-            }
-            defer { group.cancelAll() }
-            return await group.next() == true
         }
         guard isCurrent(gen) else { return true }
-        let result = draft
-        draft = nil
-        guard complete, let done = result else { return false }
-        if done.actions.contains(where: { $0.action == .privateOff }) {
-            acknowledge("Use the private session switch to change that.")
-            return true
-        }
+        let result = takeDraft()
+        guard let words, var done = result else { return false }
+        done.words = words
         if done.actions.contains(where: { $0.action == .privateOn }) {
             await perform(.privateOn, "", said: said, gen: gen)
             return true
         }
         if needsAccess, done.startsMusic(with: limits) {
-            let selection = Selection(done.first) { app, gen in await app.commit(done, gen: gen) }
+            let selection = Selection(done.first) { [done] app, gen in await app.commit(done, gen: gen) }
             guard await bridgeReady(for: .selection(selection), gen: gen) else { return true }
         }
         await commit(done, gen: gen)
         return true
     }
 
+    /// Nil when it takes longer than this many seconds.
+    private static func within(_ seconds: Double, _ work: @escaping @Sendable () async -> String?) async -> String? {
+        await withTaskGroup(of: String?.self) { group in
+            group.addTask(operation: work)
+            group.addTask {
+                try? await Task.sleep(for: .seconds(seconds))
+                return nil
+            }
+            defer { group.cancelAll() }
+            return await group.next() ?? nil
+        }
+    }
+
     private func commit(_ done: Draft, gen: UInt64) async {
         let said = done.said
-        connectedHistory.begin(said)
-        if done.hasFound == false, let kept = done.gone.first {
-            history.begin(said)
-            await reply("I couldn’t find that, so \(done.gone.count == 1 ? kept.plainTitle + " stays" : "everything stays as it is").", gen: gen)
-            return
-        }
+        // “Undo that” is about the last request, not about a note from before it.
+        if !done.actions.contains(where: { [.undo, .forget].contains($0.action) }) { (noted, forgotten) = (nil, nil) }
         guard done.isChanged else {
-            // A completed cloud turn can have only rejected picks. Never play the request as a title.
-            acknowledge(done.hasFound == false ? "I couldn’t find that." : "I’m not sure what to change.")
-            return
-        }
-        if !done.lines.isEmpty || done.start != nil || done.first != nil || !done.commands.isEmpty {
+            // Never play the request as a title, only because nothing came of it.
+            guard !done.words.isEmpty else { return acknowledge(done.hasFound == false ? "I couldn’t find that." : "I’m not sure what to change.") }
             history.begin(said)
-            for name in done.exclusions { memory.leaveOut(name, until: Date() + 3 * 3600) }
+            return await deliver(done.words, gen: gen)
+        }
+        var done = done
+        let isObvious = done.isObvious, steps = done.steps, known = Set(memory.bannedArtists())
+        saying = done.words.isEmpty && !isObvious ? nil : (done.words, false)
+        // The conversation stays on until everything is done and said.
+        isMidway = true
+        if done.start != nil, let found = done.found { course = found.course }
+        isOpening = steps.hasMusic
+        for step in steps.before where isCurrent(gen) { await perform(step, said: said, gen: gen) }
+        guard isCurrent(gen) else { return }
+        isOpening = false
+        for name in done.exclusions { memory.leaveOut(name, until: Date() + 3 * 3600) }
+        // “Never play Coldplay again and add some more” was looked for before anybody was blocked. A song they named stays.
+        let words = " " + SongTitle.fold(said) + " "
+        func dropUnwanted() {
+            let unwanted = DJCandidateRanker.BanFilter(memory.bannedArtists().filter { !known.contains($0) })
+            done.queue.removeAll { unwanted.matches($0) && !words.contains(" " + SongTitle($0.title).base + " ") }
+        }
+        dropUnwanted()
+        // Music that starts by itself takes the queue along, whatever was changed in it.
+        if done.start != nil || done.first != nil || !steps.hasMusic && (!done.lines.isEmpty || !done.commands.isEmpty) {
+            history.begin(said)
             await apply(done, gen: gen)
         }
-        for (index, step) in done.actions.enumerated() {
-            guard isCurrent(gen) else { return }
-            isMidway = index < done.actions.count - 1
-            await perform(step.action, step.value, said: said, gen: gen)
+        for step in steps.after where isCurrent(gen) { await perform(step, said: said, gen: gen) }
+        guard isCurrent(gen) else { return }
+        // “Play my liked songs and add some jazz at the end.” The first of it brought a queue of its own. What they took out again stays out.
+        dropUnwanted()
+        let added = done.added.map { ($0.songs.filter(done.queue.contains), $0.place) }.filter { !$0.0.isEmpty }
+        if steps.hasMusic, done.start == nil, done.first == nil, !added.isEmpty {
+            if currentTrack == nil {
+                // There was nothing of it, so the rest is all there is.
+                await applyPlan(DJPlan(tracks: added.flatMap(\.0), spokenIntro: nil, mood: .golden, updatedDirection: nil), userRequested: true,
+                                heading: Direction.gist(of: said).map { Direction($0) }, gen: gen)
+                guard isCurrent(gen) else { return }
+            }
+            for (songs, place) in added {
+                var order = SetOrder("", nil, place: place)
+                let new = excludingDuplicates(songs, of: [currentTrack].compactMap(\.self) + upcomingQueue)
+                guard !new.isEmpty else { continue }
+                upcomingQueue = Self.placing(new, for: &order, in: upcomingQueue)
+                await syncUpcomingProviderQueue(new, replacing: place != .end, isBehind: place == .end)
+            }
+            if !done.orders.isEmpty { deliver(orderedNow + done.orders) }
         }
-        if let answer = done.answer, done.calls.count == 1, isCurrent(gen) {
-            history.begin(said)
-            await deliver(answer, gen: gen)
+        let left = saying.flatMap { $0.isSaid || $0.words.isEmpty ? nil : $0.words }
+        (isMidway, saying) = (false, nil)
+        // Nobody wants the next song to stop for “I skipped it”.
+        if let left { if isObvious || !settings.talksBetweenSongs { acknowledge(left) } else { await deliver(left, gen: gen) } }
+        else if !isTalking { endConversation() }
+    }
+
+    private func perform(_ step: DJStep, said: String, gen: UInt64) async {
+        guard let song = step.song else { return await perform(step.action, step.value, said: said, gen: gen) }
+        history.begin(said)
+        if case .playNumber = step.command {
+            restorePreInterruptState()
+            await playQueuedTrack(song, gen: gen)
+        } else {
+            removeQueuedTrack(song)
+            if !service.hasOpenQueue { await rebuildCurrentStream(at: elapsedSeconds, gen: gen) }
+            await reply("Okay, \(song.plainTitle) is out.", gen: gen)
         }
     }
 
-    private func connectedScene() -> String {
-        var lines: [String] = []
-        connectedHistory.trim()
-        for turn in connectedHistory.exchanges.suffix(4) {
-            lines.append("Earlier listener: \(turn.said)")
-            if service.terms.models, let reply = turn.reply { lines.append("Your answer: \(reply)") }
+    /// Whether their AI may see which songs play and wait. “Only songs I know” makes even their number a matter of what
+    /// somebody has played.
+    private var showsSongs: Bool { service.terms.models && limits.familiarity == nil && audience == .everybody }
+
+    /// Who may know what plays and waits. One song that isn't for everybody is enough.
+    private var audience: Audience { ([currentTrack].compactMap(\.self) + upcomingQueue).compactMap { kept[$0.id] }.max() ?? .everybody }
+
+    private var least: Audience { limits.familiarity == nil ? .everybody : .phone }
+
+    /// The song that's on, if it's nobody's business.
+    private var secret: Track? { currentTrack.flatMap { kept[$0.id] == .nobody ? $0 : nil } }
+
+    /// Songs somebody chose just now. More by the same artist or another version would say what the secret song is that's on.
+    private func keep(_ songs: [Track], for audience: Audience = .everybody) {
+        let secret = secret
+        for song in songs {
+            let tells = secret.map { song.isBy($0.leadArtist, atLeast: 0.9) || songs.count == 1 && SongTitle(song.title).base == SongTitle($0.title).base } ?? false
+            kept[song.id] = memory.isPrivate || tells ? .nobody : max(audience, least)
         }
-        if currentTrack != nil {
-            lines.append(preInterruptState == .paused ? "Music is paused." : "Music is playing.")
-            lines.append("Queue: \(upcomingQueue.count) songs.")
-        }
-        return lines.joined(separator: "\n")
     }
+
+    /// Whether what plays, or what they asked for last, is nobody's business. What they asked for comes back long after its first songs.
+    private var isKept: Bool { audience == .nobody || direction?.isKept == true }
+
+    /// Songs Juju adds by itself go on like what's there. After a hard moment or a private session nobody knows them either.
+    private func follow(_ songs: [Track]) {
+        let isKept = isKept
+        if memory.isPrivate, !isKept { ordinary.formUnion(songs.map(\.id)) }
+        for song in songs { kept[song.id] = isKept ? .nobody : least }
+    }
+
+    /// Whatever comes in some other way during a private session, or while only songs they know may play.
+    private func keepWhatCame() {
+        for song in [currentTrack].compactMap(\.self) + upcomingQueue {
+            kept[song.id] = max(kept[song.id] ?? .everybody, memory.isPrivate && !ordinary.contains(song.id) ? .nobody : least)
+        }
+    }
+
+    /// Once it's over, nobody goes back to what a private session or a hard moment played, or hears what it was.
+    private func forgetKept() {
+        recentHistory.removeAll { kept[$0.id] == .nobody && $0.id != currentTrack?.id }
+        if let old = earlier, ([old.song] + old.queue).contains(where: { kept[$0.id] == .nobody }) { earlier = nil }
+    }
+
+    /// What's true right now, for their AI.
+    private func connectedScene() async -> CloudAPIAgent.Scene {
+        func clock(_ seconds: Double) -> String { Duration.seconds(max(0, seconds)).formatted(.time(pattern: .minuteSecond)) }
+        let song = currentTrack, state = song == nil ? "Nothing is playing" : preInterruptState == .paused ? "Paused" : "Playing", notes = AgentMemory.instructions(memory)
+        guard showsSongs else {
+            return .init(music: state + "." + (song == nil ? "" : " The queue has \(upcomingQueue.count) songs. You can’t see which, so the app answers what they ask about them: use songFacts, or player with names count, queueLength or songLeft."), memory: notes)
+        }
+        var lines = [song.map { "\(state): \($0.plainTitle) by \($0.artist)\($0.album.map { " from \($0)" } ?? ""), \(clock(elapsedSeconds)) of \(clock(durationSeconds))." } ?? state + "."]
+        let before = await justPlayed().prefix(5)
+        if !before.isEmpty { lines.append("Just before, the latest first: \(before.map(\.line).joined(separator: "; ")).") }
+        if let songBefore, before.first?.track.id != songBefore.id { lines.append("What was on right before this isn’t listed here. songFacts with previous knows it.") }
+        if song != nil, upcomingQueue.isEmpty { lines.append("The queue is empty.") }
+        return .init(music: lines.joined(separator: "\n"), queue: upcomingQueue, memory: notes)
+    }
+
+    /// The latest first, from the diary: nothing of a private session is in it, and nothing they've deleted.
+    private func justPlayed() async -> ArraySlice<RecallPlay> {
+        await diary.plays(from: sources, since: Date.now - 6 * 3600).drop { $0.track.id == currentTrack?.id }
+    }
+
+    private func shown(_ result: String) -> String { showsSongs ? result : CloudAPIAgent.toldHere }
 
     /// Resolve queue operations against the draft. Everything else waits for the model to finish.
+    /// The answer is for the model: what's going to happen, or why not and what would work.
     private func stage(_ action: DJAction, _ value: String, in work: Draft) async throws -> String {
-        guard value.count <= 320 else { return "Use a shorter value." }
+        guard value.count <= 320 else { return "Too long. Give just the value, in under 320 characters." }
+        let step = DJStep(action: action, value: value), isSilent = currentTrack == nil && !work.startsMusic(with: limits)
         switch action {
         case .add, .addNext, .spread:
             if action == .addNext, SongRequest("queue " + value) != nil { break }
+            // The first songs there are don't wait behind anything.
+            if isSilent { return try await stage(.play, value, in: work) }
             if value == "current artist", let artist = currentTrack?.leadArtist {
                 draft?.actions.append(DJStep(action: .addNext, value: artist))
-                return "Ready."
+                return shown("Ready.")
             }
-            let name = Amount.cut(from: value).replacing(#/^(?i)(?:some |more |another |extra |of |by |songs? |sange |af |med |tilføj |\d+ )+/#, with: "")
+            let name = Amount.subject(of: value)
             let place: QueueTool.Place = action == .addNext ? .next : action == .spread ? .spread : .end
-            return try await carry(out: .add(name, howMuch: value, place))
+            return shown(try await carry(out: .add(name, howMuch: value, place)))
         case .remove, .swap:
             let parts = value.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
-            guard parts.count == (action == .swap ? 2 : 1), !parts.contains("") else { return "Specify a target and, for swap, its replacement." }
-            let target = parts[0]
+            guard parts.count == (action == .swap ? 2 : 1), !parts.contains("") else { return action == .swap ? "Give what goes and what comes in, as “target | replacement”." : "Say what goes: a title, an artist, or places like “last 3”." }
+            // “Next” and “the last” are places, too.
+            let place = Direction.plain(parts[0]).filter { !["the", "den", "det"].contains($0) }
+            let target = place.count == 1 && ["next", "last", "first", "næste", "sidste", "første"].contains(place[0]) ? place[0] + " song" : parts[0]
+            let isNumbers = target.wholeMatch(of: #/(?i)(?:[\d\s,;&#]|and)+/#) != nil
+            let numbered = isNumbers ? work.numbered(target.split { !$0.isNumber }.compactMap { Int($0) }).filter(work.queue.contains) : []
             let positions = QueueTool.places(in: target, among: work.queue) ?? []
             let named = QueueTool.named(in: target, among: work.queue)
             let current = [currentTrack].compactMap { $0 }
-            let gone = named.isEmpty ? positions.compactMap { work.queue.indices.contains($0-1) ? work.queue[$0-1] : nil } : named
+            let gone = !numbered.isEmpty ? numbered : named.isEmpty ? positions.compactMap { work.queue.indices.contains($0-1) ? work.queue[$0-1] : nil } : named
             let replaceCurrent = action == .swap && gone.isEmpty && !QueueTool.named(in: target, among: current).isEmpty
-            guard !gone.isEmpty || replaceCurrent else { return "No match in the queue." }
+            guard !gone.isEmpty || replaceCurrent else {
+                if !showsSongs { draft?.hasFound = work.hasFound ?? false }
+                return shown("Nothing waiting matches that, so nothing changed. Try its number, the title or artist they said, or places like “last 3”.")
+            }
             if !service.terms.models {
-                let grounded = named.isEmpty && !replaceCurrent
+                let grounded = !numbered.isEmpty ? true : named.isEmpty && !replaceCurrent
                     ? QueueTool.places(in: work.said, among: work.queue) == positions
                     : SongTitle.fold(work.said).contains(SongTitle.fold(target))
-                guard grounded else { return "That target wasn’t requested." }
-                if action == .swap, !Self.isSaid(parts[1], in: work.said) { return "Use the replacement they named." }
+                guard grounded else { return "You can’t see the queue. Name what goes the way they said it just now." }
+                if action == .swap, !Self.isSaid(parts[1], in: work.said) { return "Name what comes in the way they said it just now." }
             }
             let index = work.queue.firstIndex(where: gone.contains) ?? 0
             draft?.gone += replaceCurrent ? current : gone
             draft?.queue.removeAll(where: gone.contains)
             if action == .swap { draft?.gap = (index + 1, max(1, gone.count)) }
             if !gone.isEmpty { draft?.lines.append(DJLine.removed(gone)) }
-            if let artist = QueueTool.artist(leavingIn: target, with: named) { draft?.exclusions.append(artist) }
-            guard action == .swap, let next = draft else { return "Ready, \(gone.count) removed." }
-            return await add(parts[1], .songs(max(1, gone.count)), at: .before(index + 1), to: next)
+            // “Swap Chic for one good song by Chic” leaves Chic in.
+            if let artist = QueueTool.artist(leavingIn: target, with: named), action == .remove || !SongTitle.fold(parts[1]).contains(SongTitle.fold(artist)) { draft?.exclusions.append(artist) }
+            guard action == .swap, let next = draft else { return shown("Ready, \(gone.count) out.") }
+            let result = await add(parts[1], .songs(max(1, gone.count)), at: .before(index + 1), to: next)
+            guard draft?.hasFound != true else { return shown(result) }
+            // Nothing came in for what was to go, so it stays.
+            var before = work
+            (before.calls, before.hasFound) = (next.calls, work.hasFound ?? false)
+            draft = before
+            return shown("Nothing found for “\(parts[1])”, so nothing was swapped. Try other words, or say so.")
         case .play:
-            guard !value.isEmpty else { return "Name the music to play." }
-            return try await carry(out: .play(Amount.cut(from: value), howMuch: value))
-        case .pause, .skip, .previous, .resume, .louder, .quieter, .restart:
-            guard value.isEmpty else { return "Use player for a time or amount." }
-        case .player:
-            guard PlayerCommand(value: value) != nil else { return "Unknown player command." }
+            guard !value.isEmpty else { return "Say what to play. For no wish in particular, use mix." }
+            let wish = Amount.cut(from: value)
+            // How many songs there are for them comes from what they like, so nobody looks before the turn is over.
+            if Self.isAnything(wish) || wish.isEmpty || isSilent && QueueTool.isSame(wish) { return try await carry(out: .play(SetPlan.mix, howMuch: value)) }
+            return try await look(for: DJStep(action: .play, value: wish), size: Self.size(value, of: work), in: work)
+        case .pause, .skip, .previous, .resume, .louder, .quieter, .restart, .player:
+            // “Next” with a skip is only a word too many. “In ten minutes” with a pause isn't.
+            guard action == .player || !value.contains(where: \.isNumber) && Amount("", said: value) == nil else { return "\(action.rawValue) takes no value. For a time or a number use player, such as “skip 30” or “stop 1800”." }
+            guard let command = step.command else { return "The player has no such command. Use one from its list, with a plain number, such as “stop 1800” or “removeNumber 3”." }
+            switch command {
+            case .resume, .stopAfter: break
+            case _ where isSilent: return "Nothing is playing, so nothing changed. play or mix starts music."
+            case .volume, .volumeAt: if service.hasOwnPlayer { return "Only the buttons on the side of the phone change the volume here. Nothing changed." }
+            case .back(let songs): if !recentHistory.indices.contains(songs) { return "No song has played before this one, so nothing changed." }
+            case .playNumber(let number), .removeNumber(let number):
+                guard let song = number < 0 ? work.before.last : work.numbered([number]).first else { return shown("There’s no such number in the queue, so nothing changed.") }
+                draft?.actions.append(DJStep(action: action, value: value, song: song))
+                return "Ready."
+            default: break
+            }
+            // What waits changes right away, because the rest of the request goes on with it.
+            if let left = queue(work.queue, after: command) {
+                guard command == .shuffle || left != work.queue else { return shown("That leaves the queue as it is, so nothing changed.") }
+                // New music brings its own queue, and then that gets shuffled.
+                if !work.queue.isEmpty, !work.bringsMusic {
+                    draft?.queue = left
+                    draft?.lines.append(command == .clearQueue ? "nothing waits any more" : command == .removeArtist ? DJLine.removed(work.queue.filter { !left.contains($0) }) : "the order has changed")
+                }
+                if command != .shuffle { return shown("Ready, \(left.count) songs wait now.") }
+            }
+        case .likeSong, .unlikeSong, .dislike:
+            if currentTrack == nil { return "Nothing is playing, so nothing changed." }
+        case .app:
+            guard SettingCommand(value: value) != nil else { return "There’s no such setting. Use one from the list." }
+        case .limits:
+            var proposed = limits
+            guard proposed.hear(value) != nil else { return "That’s no limit the app can keep, so nothing changed. exclude and block leave out an artist or a style." }
+            // From here on it counts for what the model chooses. Only which songs they know stays on the phone until the turn is over.
+            proposed.familiarity = limits.familiarity
+            if work.limits == nil { draft?.limits = limits }
+            limits = proposed
+        case .timed:
+            guard let timed = TimedRequest(value) ?? TimedRequest("play " + value) else { return "Give the music and when it ends, such as “jazz until 23:00”." }
+            if let music = timed.music, !Self.isAnything(music) { return try await look(for: step, in: work) }
+        case .schedule:
+            guard let wanted = Later(value) else { return "Give the music and when it starts, such as “play jazz in half an hour”." }
+            if currentTrack == nil, wanted.now == nil {
+                draft?.actions.append(step)
+                return "Ready. Nothing plays, so it only starts if the app is still open then. Say so."
+            }
+        case .game:
+            guard value == "stop" || PartyGame(rawValue: value) != nil else { return "The games are chairs and freeze, and stop ends one." }
+        case .trick:
+            guard value.isEmpty || CompanionStep(spoken: value) != nil else { return "Juju can’t do that one. It knows \(CompanionStep.allCases.map(\.name).joined(separator: ", "))." }
+        case .playYears:
+            guard Years.unsaid(in: "music from the " + value) == nil else { return "That depends on when they were born. Ask them, or use the years if they’ve told you." }
+            return try await look(for: step, in: work)
+        case .adjust where Direction.understand(value) == nil && Direction.gist(of: value) == nil:
+            return "Say the change in plain English words, such as “calmer” or “without singing”."
+        case .playArtist, .playAlbum, .latest, .playLyrics, .playSequence, .adjust:
+            return try await look(for: step, in: work)
+        case .playSimilar where !value.isEmpty:
+            return try await look(for: step, in: work)
+        case .privateOff:
+            return "This is no private session, so there’s nothing to end."
         case .savePlaylist:
             // A model proposal alone cannot authorize a write to the listener’s account.
             let words = Direction.plain(work.said)
             guard SmallTalk.savesQueue(work.said), Set(words).isDisjoint(with: ["dont", "never", "not", "ikke"]),
                   value.isEmpty || work.said.localizedCaseInsensitiveContains(value) else {
-                return "Ask the listener to request saving this playlist and give its name."
+                return "Nobody asked for that just now, so nothing was saved. Ask them whether to save it, and under which name."
             }
-        case .remember, .forget, .unlearn, .block, .allow, .exclude:
-            guard !value.isEmpty || [.forget, .block, .exclude].contains(action) else { return "Name what you mean." }
+        case .about where showsSongs && value != "reason":
+            if value == "previous", let songBefore, await justPlayed().first?.track.id != songBefore.id {
+                // It isn't in the diary, or not any more, so only the phone may say it.
+                draft?.actions.append(step)
+                return CloudAPIAgent.toldHere
+            }
+            let song = value == "previous" ? await justPlayed().first?.track : value == "next" ? upcomingQueue.first : currentTrack
+            guard let song else { return "There’s no such song right now." }
+            return await fact(value, about: song)
+        case .lookBack:
+            var turns = conversationStore.turns()
+            if turns.last?.said == work.said { turns.removeLast() }
+            let seesPlays = showsSongs
+            let plays = seesPlays ? await diary.plays(from: sources).filter(\.track.provider.service.terms.models) : []
+            return AgentMemory.lookBack(value, in: turns, plays: plays, withReplies: service.terms.models) + (seesPlays ? "" : "\nYou can’t see what played. For that use history, and the app tells them.")
+        case .remember, .rememberContext:
+            guard let quote = AgentMemory.quote(value, said: work.said, in: conversationStore.turns()) else {
+                return "Quote a whole statement in their words. Keep who, any negatives and conditions. If unsure, ask."
+            }
+            draft?.actions.append(DJStep(action: action, value: quote))
+            return "Ready."
+        case .forget where value.isEmpty: break
+        case .forget where value == "*":
+            // A yes counts when Juju has asked.
+            let isYes = Phrase.agreeing.matches(Direction.plain(work.said).joined(separator: " "))
+            let question = isYes ? AgentMemory.that(before: work.said, in: conversationStore.turns())?.answer : nil
+            guard MemoryCommand.isEverything(question ?? work.said) else {
+                return "Nothing was erased, because they didn’t ask for everything to go. Ask whether you should forget everything, or give the note or topic they mean."
+            }
+        case .block where value.isEmpty || value == "song", .exclude where value.isEmpty || value == "song": break
+        case .forget, .unlearn, .block, .allow, .exclude:
             let words = SongTitle.fold(work.said), target = SongTitle.fold(value)
-            if !value.isEmpty, value != "song", target.isEmpty || !words.contains(target) {
-                return "Use only the listener’s own words."
+            guard !target.isEmpty, words != target else { return "A name alone is not permission to change a preference." }
+            if TasteNote.mentions(value, in: work.said) { break }
+            if action == .forget, memory.toldToAgent.contains(where: { TasteNote.isSame($0.text, value) }) { break }
+            // “Not anymore” can retract a previous note. It can't erase hearts and plays by implication.
+            if action == .unlearn {
+                let matches = memory.notes.filter { $0.isAbout(value) }
+                if matches.count == 1, let note = matches.first {
+                    draft?.actions.append(DJStep(action: .forget, value: note.text))
+                    return "Ready. Only that note and its conversation will go."
+                }
             }
-            if action != .remember, !target.isEmpty, words == target {
-                return "A name alone is not permission to change a preference."
-            }
+            return "Use their own words. To retract a preference, use forget with the exact saved note."
         default: break
         }
-        draft?.actions.append(DJStep(action: action, value: value))
-        return "Ready."
+        draft?.actions.append(step)
+        if step.isToldHere(hidesSongs: !showsSongs) { return CloudAPIAgent.toldHere }
+        return step.isObvious ? "Ready. They’ll notice, so answer only “.” unless they asked for something else, too." : "Ready."
     }
 
     private func perform(_ action: DJAction, _ value: String, said: String, gen: UInt64) async {
@@ -1690,21 +1926,13 @@ final class MaiOrchestrator {
         let missing = "I couldn’t find that."
         switch action {
         case .skip, .previous, .restart, .pause, .resume, .louder, .quieter, .player:
-            let command: PlayerCommand? = switch action {
-            case .skip: .next
-            case .previous: .back(1)
-            case .restart: .jump(to: 0)
-            case .pause: .pause
-            case .resume: .resume
-            case .louder: .volume(up: true)
-            case .quieter: .volume(up: false)
-            default: PlayerCommand(value: value)
-            }
+            let command = DJStep(action: action, value: value).command
             guard let command else { return acknowledge("I can’t do that with the player.") }
             if await carryOut(command, said: said, gen: gen) { return }
             // Nothing is playing yet.
             if case .stopAfter(let songs) = command { wantedSongs = songs }
             else if command != .resume { return acknowledge("Nothing’s playing yet.") }
+            guard !isOpening else { return }
             history.begin(said)
             await startMix(gen: gen)
         case .privateOn, .privateOff:
@@ -1715,15 +1943,8 @@ final class MaiOrchestrator {
             if value == "next" { return await carryOut(.nameNext, gen: gen) }
             if value == "previous", let songBefore { return await carryOut(.name(songBefore), gen: gen) }
             guard let song = currentTrack else { return await reply("Nothing’s playing right now.", gen: gen) }
-            if value == "title" { return await reply(DJLine.name(song), gen: gen) }
             if value == "reason" { return await reply(reason(for: song), gen: gen) }
-            if let question = CreditQuestion(field: value) { return await answer(question, about: song, gen: gen) }
-            guard let question = SongQuestion(rawValue: value) else { return await reply("I don’t know that one.", gen: gen) }
-            await answer(question, about: song, gen: gen)
-        case .chat: await chat(SmallTalk(rawValue: value) ?? .misheard, said: said, gen: gen)
-        case .question:
-            history.begin(said)
-            await reply("I don’t know that one, and I won’t make it up.", gen: gen)
+            await answer(gen: gen) { await fact(value, about: song) }
         case .app:
             guard let setting = SettingCommand(value: value) else { return acknowledge("I can’t change that setting.") }
             await carryOut(setting, said: said, gen: gen)
@@ -1732,29 +1953,60 @@ final class MaiOrchestrator {
             history.begin(said)
             if value == "previous", action == .unlikeSong, let songBefore {
                 removeHeart(songBefore)
-                return acknowledge("Took \(songBefore.plainTitle) off your liked songs.")
+                return confirm("Took \(songBefore.plainTitle) off your liked songs.")
             }
             if action != .dislike || isCurrentTrackLoved { setCurrentTrackLoved(action == .likeSong) }
-            if action == .dislike { return await skipAndPivot(gen: gen) }
-            acknowledge(action == .likeSong ? "Added to your liked songs." : "Taken off your liked songs.")
+            if action == .dislike, let currentTrack {
+                // New music ends it anyway.
+                if isOpening { return learn(.earlySkip, from: currentTrack) }
+                return await skip(gen: gen)
+            }
+            confirm(action == .likeSong ? "Added to your liked songs." : "Taken off your liked songs.")
         case .block, .exclude:
             let target: Exclusion.Target = value == "song" ? .song : value.isEmpty ? .artist : Exclusion.styles(in: value).map { .styles($0) } ?? .named(value)
             if !(await carryOut(Exclusion(target: target, isForNow: action == .exclude), said: said, gen: gen)) { acknowledge("Tell me which artist.") }
-        case .remember:
-            // “I hate Coldplay” is more than a note, whatever tool a model takes for it.
-            if let command = MemoryCommand(value), case .block = command, await carryOut(command, said: said, gen: gen) { return }
+        case .lookBack: break // Read in stage.
+        case .remember, .rememberContext:
+            if action == .remember, let command = MemoryCommand(value), case .block = command, await carryOut(command, said: said, gen: gen) { return }
             history.begin(said)
-            let saved = memory.addPreference(value)
-            noted = saved.map { Noted(notes: [$0]) }
-            await reply(saved == nil ? "This is a private session, so I won’t write that down." : "I’ll remember that.", gen: gen)
-        case .forget, .allow, .unlearn:
-            if value.isEmpty {
-                if !(await takeBack(said, requested: true, gen: gen)) { acknowledge("There’s nothing to take back.") }
-                return
+            guard let saved = memory.addPreference(value, isContext: action == .rememberContext) else {
+                return await reply("This is a private session, so I won’t write that down.", gen: gen)
             }
-            let command: MemoryCommand = action == .allow ? .allow(value) : action == .unlearn ? .unlearn(value) : .forget(value, .said)
+            noted = Noted(notes: [saved])
+            forgotten = nil
+            await reply("I’ll remember that.", gen: gen)
+        case .forget where value == "*":
+            do { try conversationStore.deleteAll() } catch { return acknowledge("I couldn’t erase that conversation. Please try again.") }
+            history.clear()
+            (noted, forgotten) = (nil, (memory.forgetWhatIToldYou(), Date()))
+            await reply("Okay, forgotten.", gen: gen)
+        case .forget where value.isEmpty:
+            let that = AgentMemory.that(before: said, in: conversationStore.turns())
+            clear { try AgentMemory.forget(that: that, request: said, in: $0) }
+            if let that {
+                let saved = AgentMemory.saved(in: that, among: memory.toldToAgent)
+                if !saved.isEmpty { noted = Noted(notes: saved, tookMusic: noted?.tookMusic == true) }
+                // A remark with no note is still theirs to erase. Player blocks have no name in the conversation.
+                else if !that.done.contains(where: { $0.hasPrefix("block") || $0.hasPrefix("exclude") }) { noted = nil }
+            }
+            if let noted, Date().timeIntervalSince(noted.at) < 600, await takeBack(said, requested: true, gen: gen) { return }
+            (noted, forgotten) = (nil, nil)
+            if await isCleared() { await reply("Okay, forgotten.", gen: gen) }
+        case .forget:
+            // The note goes before anything takes time, so a request that comes right after doesn't get it either.
+            let note = memory.toldToAgent.first { TasteNote.isSame($0.text, value) }
+            (noted, forgotten) = (nil, (note.map { memory.forget($0) } ?? memory.forget(about: value), Date()))
+            clear { try AgentMemory.forget(about: note == nil ? value : nil, request: said, in: $0) }
+            if await isCleared() { await reply("Okay, forgotten.", gen: gen) }
+        case .allow, .unlearn:
+            if action == .unlearn { clear { try AgentMemory.forget(about: value, request: said, in: $0) } }
+            noted = nil
+            let command: MemoryCommand = action == .allow ? .allow(value) : .unlearn(value)
             if !(await carryOut(command, said: said, gen: gen)) { acknowledge("I hadn’t written that down.") }
         case .undo:
+            if let noted, Date().timeIntervalSince(noted.at) < 600, !noted.notes.isEmpty {
+                return await perform(.forget, "", said: said, gen: gen)
+            }
             if await takeBack(said, requested: true, gen: gen) { return }
             history.begin(said)
             await carryOut(.undo, gen: gen)
@@ -1777,14 +2029,19 @@ final class MaiOrchestrator {
                 await goOn(saying: "Good game.", gen: gen)
             } else if let game = PartyGame(rawValue: value) { await start(game, said: said, gen: gen) }
             else { acknowledge("Which game?") }
+        case .trick:
+            history.begin(said)
+            await show(CompanionStep(spoken: value))
         case .schedule:
             guard let wanted = Later(value) else { return acknowledge("I need a time and the music to play.") }
+            history.begin(said)
             let line = plan(wanted)
             guard let now = wanted.now else { return await reply("Okay. " + line, gen: gen) }
             promise = line
             await playMusic(now, said: said, gen: gen)
         case .timed:
             guard let timed = TimedRequest(value) ?? TimedRequest("play " + value) else { return acknowledge("When should I stop?") }
+            history.begin(said)
             let line = DJLine.ending(timed.end)
             if timed.music == nil, currentTrack != nil {
                 stop(at: timed.date())
@@ -1809,7 +2066,8 @@ final class MaiOrchestrator {
             let name = SmallTalk.playlistName(in: said) ?? (value.isEmpty ? "Juju" : value)
             let saved = try? await activeProvider.savePlaylist(name, of: songs)
             guard isCurrent(gen) else { return }
-            await reply(saved == true ? "It’s in \(service.name) as “\(name)”, \(songs.count == 1 ? "one song" : "\(songs.count) songs")." : "I couldn’t save that playlist.", gen: gen)
+            guard saved == true else { return acknowledge("I couldn’t save that playlist.") }
+            await reply("It’s in \(service.name) as “\(name)”, \(songs.count == 1 ? "one song" : "\(songs.count) songs").", gen: gen)
         case .mix:
             history.begin(said)
             await startMix(gen: gen)
@@ -1874,6 +2132,7 @@ final class MaiOrchestrator {
         exceptTitle = nil
         var name = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return acknowledge("What should I play?") }
+        if Self.isAnything(name) { return await startMix(gen: gen) }
         heed(name)
         if let except = Except(name), leaveOut(except) { name = except.wish }
         let request = "play " + name
@@ -1899,11 +2158,20 @@ final class MaiOrchestrator {
         guard isCurrent(gen) else { return }
         if let gist = Direction.gist(of: name), !gist.isEmpty { return await steer(to: Direction(gist), change: nil, gen: gen) }
         if await playNamed(name, gen: gen) { return }
-        if isCurrent(gen) { await reply("I couldn’t find that.", gen: gen) }
+        guard isCurrent(gen) else { return }
+        // What they wanted later still comes.
+        acknowledge(["I couldn’t find that.", promise].compactMap(\.self).joined(separator: " "))
+        promise = nil
+    }
+
+    /// “Something” and “some music” are no titles to look for. That's their mix.
+    private static func isAnything(_ wish: String) -> Bool {
+        wish == SetPlan.mix || Phrase.anything.matches(Direction.plain("play " + wish).joined(separator: " "))
     }
 
     private func setLimits(_ change: ListeningLimits.Change, said: String, local: Bool? = nil, gen: UInt64) async {
-        guard limits.active else { return await reply(change.reply, gen: gen) }
+        // The music that comes now has been chosen with it.
+        guard limits.active, !isOpening else { return await reply(change.reply, gen: gen) }
         history.begin(said)
         // “Play Christmas music”, then “no Christmas music”: nothing of the first wish is left.
         if limits.rules.contains(.noChristmas) { direction = direction?.without(SongTitle.isChristmas) }
@@ -1939,6 +2207,85 @@ final class MaiOrchestrator {
         guard var selected = plan else { return acknowledge("I couldn’t find songs that fit your limits.") }
         selected.spokenIntro = change.reply
         await applyPlan(selected, userRequested: true, heading: direction ?? Direction(), gen: gen)
+    }
+
+    /// Test doubles choose an action, just like the model. Neither supplies any words.
+    var noteIntent: (@Sendable (String) async -> NoteIntent)?
+
+    private func takeNote(_ said: String, isTyped: Bool, gen: UInt64) async -> Bool {
+        history.trim()
+        let previous = history.last, plain = Direction.plain(said).joined(separator: " ")
+        let heart = HeartCommand(said)
+        let keeping = heart == .love && MemoryCommand.keeping.matches(plain) && (previous?.note != nil || currentTrack == nil)
+        guard keeping || heart == nil else { return false }
+        let (statement, music) = NoteIntent.split(said)
+        let decision: NoteIntent?
+        if keeping { decision = .savePrevious }
+        else if let noteIntent { decision = await noteIntent(statement) }
+        else if forceAgentOverride == nil { decision = await NoteIntent.read(statement) }
+        else { decision = nil }
+        guard isCurrent(gen) else { return true }
+        let choice = decision ?? (MemoryCommand.preference(statement) ? .preference : .musicNow)
+        let notes = memory.notes
+        let last: TasteNote? = if case .saved(let id) = previous?.note { notes.first { $0.id == id } } else { nil }
+        let danish = Care.isDanish(said)
+        var line: String
+        switch choice {
+        case .recall:
+            guard NoteIntent.asksBack(said) else { return false }
+            line = NoteIntent.answer(said, from: notes)
+        case .unclear:
+            guard !Question.wantsAnswer(said), MoodShelf.request(said) == nil, NoteIntent.tells(statement) || last != nil && NoteIntent.pointsBack(said) else { return false }
+            if let last, NoteIntent.pointsBack(said) {
+                line = danish ? "Jeg har gemt “\(last.line)”." : "I’ve saved “\(last.line)”."
+            } else {
+                line = danish ? "Hvad skal jeg huske eller spille?" : "What would you like me to remember or play?"
+            }
+        case .musicNow:
+            return false
+        case .correction, .savePrevious, .preference:
+            if choice == .preference, !NoteIntent.tells(statement) { return false }
+            guard !memory.isPrivate else {
+                await reply("This is a private session, so I won’t write that down.", gen: gen)
+                return true
+            }
+            if choice == .correction {
+                guard let last, Direction.plain(statement).contains(where: last.isAbout) else { return false }
+            }
+            let quote: String? = switch choice {
+            case .savePrevious: previous?.note == .offered ? previous?.said : last?.text
+            default: statement
+            }
+            guard let quote, !TasteNote.tidy(quote).isEmpty else {
+                history.begin(said)
+                await reply(danish ? "Hvad skal jeg huske?" : "What would you like me to remember?", gen: gen)
+                return true
+            }
+            let same = notes.first { TasteNote.isSame($0.text, TasteNote.tidy(quote)) }
+            // What a girlfriend can't stand is worth knowing, and no reason to play more or less of it.
+            guard let saved = same ?? memory.addPreference(quote, isContext: !MemoryCommand.preference(TasteNote.tidy(quote))) else { return false }
+            if choice == .correction, let last, last.id != saved.id { _ = memory.forget(last) }
+            line = same == nil ? (danish ? "Det husker jeg." : "I’ll remember that.") : (danish ? "Det har jeg allerede gemt." : "I’ve already saved that.")
+            if let music {
+                preface = line
+                // The conversation stays on until the note has been mentioned, too.
+                isMidway = true
+                await take(music, isTyped: isTyped, gen: gen)
+                guard isCurrent(gen) else { return true }
+                isMidway = false
+                if preface != nil { acknowledge(line) } else if !isTalking { endConversation() }
+            } else { history.begin(said) }
+            history.note { $0.note = .saved(saved.id) }
+            // “I can't stand country” also blocked it, and that goes back with it.
+            var blocks: [TasteNote] = []
+            if case .block = MemoryCommand(saved.text) { blocks = memory.toldToAgent.filter { $0.isBlocked && saved.isAbout($0.text) } }
+            noted = Noted(notes: [saved] + blocks)
+            if music == nil { await reply(line, gen: gen) }
+            return true
+        }
+        history.begin(said)
+        await reply(line, gen: gen)
+        return true
     }
 
     /// One wish at a time, from words with a single meaning to those that need a closer look.
@@ -2000,7 +2347,13 @@ final class MaiOrchestrator {
             }
             trimmed = "play my mix"
         }
-        if let command = MemoryCommand(trimmed), await carryOut(command, said: trimmed, gen: gen) { return }
+        if let command = MemoryCommand(trimmed), await carryOut(command, said: trimmed, gen: gen) {
+            if case .block = command, isCurrent(gen), !isAfterAgent, words == trimmed, let saved = memory.addPreference(words, isContext: true) {
+                noted?.notes.append(saved)
+                history.note { $0.note = .saved(saved.id) }
+            }
+            return
+        }
         guard isCurrent(gen) else { return }
         if let setting = SettingCommand(trimmed) { return await carryOut(setting, said: trimmed, gen: gen) }
         if let exclusion = Exclusion(trimmed), await carryOut(exclusion, said: trimmed, gen: gen) { return }
@@ -2013,6 +2366,14 @@ final class MaiOrchestrator {
             return await reply("Nothing’s playing yet. Name a song or an artist, and I’ll take it from there.", gen: gen)
         }
         if currentTrack == nil, ["yes", "yeah", "yep", "sure", "ok", "okay", "ja", "jep", "jo", "jo tak", "ja tak"].contains(plain) { return await chat(.yes, said: trimmed, gen: gen) }
+        let personal = !isAfterAgent && words == trimmed && !QueueTool.wantsLess(words, of: upcomingQueue) && NoteIntent.mightApply(words)
+        if personal, await takeNote(words, isTyped: isTyped, gen: gen) { return }
+        // If we missed what they meant, they can still say “save that” on the next turn.
+        defer {
+            if personal, isCurrent(gen), !memory.isPrivate, history.last?.said == words, history.last?.note == nil, !Question.wantsAnswer(words) {
+                history.note { $0.note = .offered }
+            }
+        }
         if !Question.wantsAnswer(trimmed), !Question.asksToExplain(trimmed) { heed(trimmed) }
         exceptTitle = nil
         // “Thirty more, but nothing by Donna Summer”
@@ -2078,11 +2439,11 @@ final class MaiOrchestrator {
         }
         if let song = currentTrack, let question = CreditQuestion(trimmed) {
             history.begin(trimmed)
-            return await answer(question, about: song, gen: gen)
+            return await answer(gen: gen) { await fact(question, about: song) }
         }
         if let song = currentTrack, let question = SongQuestion(trimmed) {
             history.begin(trimmed)
-            return await answer(question, about: song, gen: gen)
+            return await answer(gen: gen) { await fact(question, about: song) }
         }
         // “Play my liked songs, starting at Dreams”
         if let match = trimmed.wholeMatch(of: /(?i)(?:please |can you |kan du )*(?:play|put on|spil|sæt|start) (?:my |all my |mine |de )?(?:liked|loved|saved|likede|gemte)?(?: ?songs| ?tracks| ?likes| ?favou?rites| ?favoritter| ?sange)?,? (?:starting|start|beginning|begin|startende|fra og med|og start) (?:at|with|from|on|med|ved|fra) (.{2,60})/) {
@@ -2160,9 +2521,9 @@ final class MaiOrchestrator {
         guard isCurrent(gen) else { return }
 
         // “Dancing in the Dark” is a song before it is dark music for dancing, also without “play”.
-        // So is “Hot Stuff”, though “stuff” is mostly a word for music.
+        // So is “Hot Stuff”, though “stuff” is mostly a word for music. But “what's next” asks for no song by Drake.
         let isMood = Direction.understand(trimmed) != nil
-        if Direction.plain(trimmed).count >= (isMood ? 3 : 2), isMood ? NamedMusic.doubleMeaning(in: trimmed) == nil : NamedMusic.bare(trimmed) == nil && NamedMusic.name(in: trimmed) == nil, !NamedMusic.isWishFirst(trimmed), SongLibrary.shared.isTitle(trimmed),
+        if Direction.plain(trimmed).count >= (isMood ? 3 : 2), isMood ? NamedMusic.doubleMeaning(in: trimmed) == nil : NamedMusic.bare(trimmed) == nil && NamedMusic.name(in: trimmed) == nil, !NamedMusic.isWishFirst(trimmed), !Phrase.next.matches(rest), SongLibrary.shared.isTitle(trimmed),
            await playKnown(trimmed, utterance: trimmed, gen: gen) { return }
         guard isCurrent(gen) else { return }
         if let song = currentTrack, let corrected = direction?.correcting(trimmed, song: song) {
@@ -2297,10 +2658,10 @@ final class MaiOrchestrator {
                 }
                 let cleanTracks = sanitizeTracks(plan.tracks, allowTrackID: nil)
                 guard let first = cleanTracks.first else {
-                    await reply("I couldn’t find anything to add.", gen: gen)
+                    await reply(asksToQueue ? "I couldn’t find anything to add." : SmallTalk.misheard.lines[0], gen: gen)
                     return
                 }
-                upcomingQueue = prepending(cleanTracks)
+                putNext(cleanTracks)
                 discoveryTrackIDs.formUnion(plan.discoveryTrackIDs)
                 pruneDiscoveryIDs()
                 vibe = plan.mood.palette
@@ -2339,13 +2700,13 @@ final class MaiOrchestrator {
         let related = (try? await makeTools().fetchRelated(cur, 7)) ?? []
         guard isCurrent(gen) else { return }
         let clean = sanitizeTracks(related, allowTrackID: nil)
-        guard !clean.isEmpty else { return await reply("I couldn’t find anything close to this.", gen: gen) }
-        upcomingQueue = prepending(clean)
+        guard !clean.isEmpty else { return acknowledge("I couldn’t find anything close to this.") }
+        putNext(clean, for: kept[cur.id] == .nobody ? .nobody : .everybody)
         discoveryTrackIDs.formUnion(clean.filter { $0.primaryArtistNormalized != cur.primaryArtistNormalized }.map(\.id))
         pruneDiscoveryIDs()
         await syncUpcomingProviderQueue(clean, replacing: service.hasOpenQueue)
         guard isCurrent(gen) else { return }
-        activeDirection = "More like \(cur.artist)"
+        if !memory.isPrivate, kept[cur.id] != .nobody { activeDirection = "More like \(cur.artist)" }
         await reply("Okay, more like this.", gen: gen)
     }
 
@@ -2385,7 +2746,15 @@ final class MaiOrchestrator {
         guard isCurrent(gen) else { return }
         guard !songs.isEmpty else { return acknowledge(intro) }
         if isDanish { acknowledge(intro) }
-        await playList(songs, intro: isDanish ? nil : intro, gen: gen)
+        await playList(songs, intro: isDanish ? nil : intro, audience: .nobody, gen: gen)
+    }
+
+    /// Up, around and down again first. Talking takes another shape.
+    private func show(_ move: CompanionStep?) async {
+        restorePreInterruptState()
+        trick = move ?? .surprise(bird: false)
+        trickCount += 1
+        try? await Task.sleep(for: .seconds(trick.seconds + 0.1))
     }
 
     /// About Juju, about nothing much, or about something it can't do.
@@ -2400,12 +2769,8 @@ final class MaiOrchestrator {
             stopsAfterSong = true
             line = "Good night. I’ll stop after this song."
         case .trick:
-            // Up, around and down again first. Talking takes another shape.
             isMidway = true
-            restorePreInterruptState()
-            trick = CompanionStep(spoken: said) ?? .surprise(bird: false)
-            trickCount += 1
-            try? await Task.sleep(for: .seconds(trick.seconds + 0.1))
+            await show(CompanionStep(spoken: said))
             isMidway = false
             guard isCurrent(gen) else { return }
         case .again: line = history.exchanges.dropLast().last { $0.reply != nil }?.reply ?? line
@@ -2454,7 +2819,7 @@ final class MaiOrchestrator {
         case .memory:
             wish = .page(.learned)
             // Their own words first. The page has the rest.
-            if let note = memory.notes.first { line = "You told me “\(note.line)”. \(line)" }
+            line = NoteIntent.answer(said, from: memory.notes, general: true)
         case .microphone where asksChatGPT:
             line = "No. The microphone is only on while you talk to me. The sound stays here, and what you ask can go to ChatGPT, because you signed in."
         case .microphone where settings.hasCloudAPIKey:
@@ -2488,38 +2853,40 @@ final class MaiOrchestrator {
         return SmallTalk.reason.lines[0]
     }
 
-    /// Who wrote it, who sings, what it's about. The song goes on meanwhile.
-    private func answer(_ question: CreditQuestion, about song: Track, gen: UInt64) async {
-        let now = elapsedSeconds
-        var credits: SongCredits?
-        if question.needsCredits {
-            state = .thinking
-            let provider = activeProvider
-            credits = await PersonalMix.load(within: .seconds(6)) { try? await provider.fetchCredits(for: song) }
-            guard isCurrent(gen) else { return }
-        }
-        var told = question.answer(about: song, from: credits, lyrics: currentLyrics, at: now)
-        // At some services, nobody else may know which song this is.
-        if told == nil, question == .meaning, forceAgentOverride == nil {
-            state = .thinking
-            told = await SongMeaning.sentence(for: currentLyrics)
-            guard isCurrent(gen) else { return }
-        }
-        if told == nil, question == .singer { told = DJLine.name(song) }
-        if told == nil, question == .who { told = SongQuestion.story.answer(about: song, facts: knowledge.facts(for: song)) }
-        await reply(told ?? question.shrug, gen: gen)
+    /// The song goes on while it finds out.
+    private func answer(gen: UInt64, _ find: () async -> String) async {
+        state = .thinking
+        let told = await find()
+        if isCurrent(gen) { await reply(told, gen: gen) }
     }
 
-    private func answer(_ question: SongQuestion, about song: Track, gen: UInt64) async {
+    /// For one of the words that `DJAction.about` takes.
+    private func fact(_ field: String, about song: Track) async -> String {
+        if let question = CreditQuestion(field: field) { return await fact(question, about: song) }
+        if let question = SongQuestion(rawValue: field) { return await fact(question, about: song) }
+        return field == "title" ? DJLine.name(song) : "\(song.plainTitle) by \(song.artist)."
+    }
+
+    /// Who wrote it, who sings, what it's about.
+    private func fact(_ question: CreditQuestion, about song: Track) async -> String {
+        let now = elapsedSeconds, provider = activeProvider
+        let credits = question.needsCredits ? await PersonalMix.load(within: .seconds(6)) { try? await provider.fetchCredits(for: song) } : nil
+        if let told = question.answer(about: song, from: credits, lyrics: currentLyrics, at: now) { return told }
+        // At some services, nobody else may know which song this is.
+        if question == .meaning, forceAgentOverride == nil, let told = await SongMeaning.sentence(for: currentLyrics) { return told }
+        if question == .singer { return DJLine.name(song) }
+        return (question == .who ? SongQuestion.story.answer(about: song, facts: knowledge.facts(for: song)) : nil) ?? question.shrug
+    }
+
+    private func fact(_ question: SongQuestion, about song: Track) async -> String {
         let facts = knowledge.facts(for: song), artist = song.leadArtist
         var albumYear: Int?
         // The album's page knows the year when nobody else does.
-        if question == .year || question == .story, facts?.year ?? song.releaseYear == nil, let album = song.album {
-            let record = (try? await activeProvider.fetchAlbum("\(album) \(artist)"))?.first
-            guard isCurrent(gen) else { return }
-            if let record, NamedMusic.isAlbum(record.album ?? "", by: record.artist, named: album, artist: artist) { albumYear = record.releaseYear }
+        if question == .year || question == .story, facts?.year ?? song.releaseYear == nil, let album = song.album,
+           let record = (try? await activeProvider.fetchAlbum("\(album) \(artist)"))?.first, NamedMusic.isAlbum(record.album ?? "", by: record.artist, named: album, artist: artist) {
+            albumYear = record.releaseYear
         }
-        await reply(question.answer(about: song, facts: facts, albumYear: albumYear), gen: gen)
+        return question.answer(about: song, facts: facts, albumYear: albumYear)
     }
 
     private func answer(question: String, gen: UInt64) async {
@@ -2529,13 +2896,12 @@ final class MaiOrchestrator {
 
     /// Says what a model answered.
     private func deliver(_ words: String, gen: UInt64) async {
-        connectedHistory.note { $0.reply = words }
-        let answer = chatGPT?.answer.flatMap { $0.text == words ? $0 : nil }
-        if answer?.isEnglish == false { return acknowledge(words) }
+        let answer = chatGPT?.answer.flatMap { $0.text == words ? $0 : nil } ?? .init(text: words, sources: [])
+        guard answer.isEnglish else { return acknowledge(words) }
         await speakWithDucking(words, gen: gen)
         guard isCurrent(gen) else { return }
         // Time to look at the source.
-        lingers = answer?.sources.isEmpty == false
+        lingers = !answer.sources.isEmpty
         restorePreInterruptState()
     }
 
@@ -2545,7 +2911,7 @@ final class MaiOrchestrator {
 
     private var moment: Moment? {
         currentTrack.map {
-            Moment(song: $0, queue: upcomingQueue, position: elapsedSeconds, direction: direction, activeDirection: activeDirection, vibe: vibe)
+            Moment(song: $0, queue: upcomingQueue, position: elapsedSeconds, direction: direction, activeDirection: activeDirection, vibe: vibe, kept: kept)
         }
     }
 
@@ -2597,7 +2963,7 @@ final class MaiOrchestrator {
         }.map(\.track)
         guard !songs.isEmpty else { return acknowledge("I have no songs saved from then.") }
         guard await bridgeReady(for: .request(history.last?.said ?? ""), gen: gen) else { return }
-        await playList(songs, intro: "Here’s what you had on.", gen: gen)
+        await playList(songs, intro: "Here’s what you had on.", audience: past.likedOnly ? .phone : .everybody, gen: gen)
     }
 
     /// Everything with a heart, newest first.
@@ -2611,7 +2977,7 @@ final class MaiOrchestrator {
         if let first, let index = songs.firstIndex(where: { $0.id == first.id }) {
             songs = Array(songs[index...] + songs[..<index])
         }
-        await playList(songs, intro: first == nil ? "Here are the songs you like." : nil, gen: gen)
+        await playList(songs, intro: first == nil ? "Here are the songs you like." : nil, audience: .phone, gen: gen)
     }
 
     // MARK: - Dreams
@@ -2641,17 +3007,19 @@ final class MaiOrchestrator {
         dreams.takeMorning()
         var plan = DJPlan(tracks: songs, spokenIntro: "From my dream: \(threads.map(\.topic.name).joined(separator: ", then ")).", mood: .golden, updatedDirection: threads[threads.count - 1].topic.name)
         plan.isList = true
+        plan.audience = .phone
         isFromDream = true
         defer { isFromDream = false }
         await applyPlan(plan, userRequested: true, heading: Direction.understand(threads[threads.count - 1].topic.name).map { Direction($0) }, gen: gen)
     }
 
-    private func playList(_ list: [Track], intro: String?, gen: UInt64) async {
+    private func playList(_ list: [Track], intro: String?, audience: Audience = .everybody, gen: UInt64) async {
         var songs = Array(list.prefix(60))
         for index in songs.indices { songs[index] = await withCover(songs[index]) }
         guard isCurrent(gen) else { return }
         var plan = DJPlan(tracks: songs, spokenIntro: intro, mood: .serene, updatedDirection: nil, directRequestTrackID: songs[0].id)
         plan.isList = true
+        plan.audience = audience
         await applyPlan(plan, userRequested: true, gen: gen)
     }
 
@@ -2818,7 +3186,7 @@ final class MaiOrchestrator {
         if let spoken { confirmSpelling(spoken, query: name, results: songs, gen: gen) }
         let rest = excludingDuplicates(Array(songs.prefix(20)), of: [first]), others = (inOrder ? rest : rest.shuffled()).prefix(inOrder ? 9 : 7)
         await applyPlan(DJPlan(tracks: [first] + others, spokenIntro: "Okay, \(artist).", mood: .serene, updatedDirection: "More like \(artist)"),
-                        userRequested: true, gen: gen)
+                        userRequested: true, heading: Direction(artist: artist), gen: gen)
         return true
     }
 
@@ -2856,7 +3224,7 @@ final class MaiOrchestrator {
             restorePreInterruptState()
             await explicitPlay(gen: gen)
         case .next:
-            await skipAndPivot(gen: gen)
+            await skip(gen: gen)
         case .stay:
             await reply("Okay, it stays.", gen: gen)
         case .chorus:
@@ -2881,7 +3249,7 @@ final class MaiOrchestrator {
             await reply("All gone. I’ll find something new after this one.", gen: gen)
         case .lastFirst, .swapNext:
             guard upcomingQueue.count > 1 else { acknowledge("There’s nothing to move yet."); break }
-            if command == .swapNext { upcomingQueue.swapAt(0, 1) } else { upcomingQueue.insert(upcomingQueue.removeLast(), at: 0) }
+            upcomingQueue = queue(upcomingQueue, after: command) ?? upcomingQueue
             await rearranged(gen: gen)
             await reply(DJLine.queued(upcomingQueue[0]), gen: gen)
         case .stopAfter(let songs):
@@ -2941,12 +3309,12 @@ final class MaiOrchestrator {
         case .volumeAt(let level):
             if service.hasOwnPlayer { acknowledge("\(service.name) listens to the buttons on the side."); break }
             audioDirector.setVolume(level)
-            acknowledge(level > 1 ? "This one goes to eleven." : level == 0 ? "Nearly silent." : "\(Int((level * 100).rounded())) percent.")
+            confirm(level > 1 ? "This one goes to eleven." : level == 0 ? "Nearly silent." : "\(Int((level * 100).rounded())) percent.")
         case .advance(let songs):
             upcomingQueue.removeFirst(min(songs - 1, upcomingQueue.count))
             await rearranged(gen: gen)
             guard isCurrent(gen) else { return true }
-            await skipAndPivot(gen: gen)
+            await skip(gen: gen)
         case .back(let songs):
             guard recentHistory.indices.contains(songs) else {
                 acknowledge(recentHistory.count > 1 ? "That’s further back than I remember." : "There’s nothing to go back to yet.")
@@ -2967,10 +3335,10 @@ final class MaiOrchestrator {
             await rearranged(gen: gen)
             await reply(upcomingQueue.first.map { "Okay. \($0.plainTitle) is next now." } ?? "Okay, they’re out.", gen: gen)
         case .removeArtist:
-            let theirs = upcomingQueue.filter { $0.isBy(song.leadArtist, atLeast: 0.95) }
-            upcomingQueue.removeAll { theirs.map(\.id).contains($0.id) }
-            if !theirs.isEmpty { await rearranged(gen: gen) }
-            await reply(theirs.isEmpty ? "There’s nothing more by \(song.leadArtist) in the queue." : "Okay, no more \(song.leadArtist) in the queue.", gen: gen)
+            let count = upcomingQueue.count
+            upcomingQueue = queue(upcomingQueue, after: command) ?? []
+            if upcomingQueue.count < count { await rearranged(gen: gen) }
+            await reply(upcomingQueue.count == count ? "There’s nothing more by \(song.leadArtist) in the queue." : "Okay, no more \(song.leadArtist) in the queue.", gen: gen)
         case .queueLength:
             let minutes = Int((TimedSet.length(of: upcomingQueue) / 60).rounded())
             await reply(upcomingQueue.isEmpty ? "Nothing yet. I pick the next ones along the way." : "\(upcomingQueue.count == 1 ? "One song" : "\(upcomingQueue.count) songs")\(minutes > 1 ? ", about \(DJLine.length(Double(minutes) * 60))" : "").", gen: gen)
@@ -2993,10 +3361,22 @@ final class MaiOrchestrator {
             performSeek(to: durationSeconds * part)
         case .volume(let up):
             if service.hasOwnPlayer { acknowledge("\(service.name) listens to the buttons on the side.") }
-            else if audioDirector.changeVolume(up: up) { acknowledge(up ? "A bit louder." : "A bit quieter.") }
+            else if audioDirector.changeVolume(up: up) { confirm(up ? "A bit louder." : "A bit quieter.") }
             else { acknowledge(up ? "That’s my loudest. The buttons on the side do the rest." : "That’s as quiet as I go.") }
         }
         return true
+    }
+
+    /// What waits once this is done. Nil when it's about something else.
+    private func queue(_ songs: [Track], after command: PlayerCommand) -> [Track]? {
+        switch command {
+        case .clearQueue: []
+        case .shuffle: songs.shuffled()
+        case .lastFirst: songs.suffix(1) + songs.dropLast()
+        case .swapNext: songs.count < 2 ? songs : [songs[1], songs[0]] + songs.dropFirst(2)
+        case .removeArtist: currentTrack.map { song in songs.filter { !$0.isBy(song.leadArtist, atLeast: 0.95) } }
+        default: nil
+        }
     }
 
     /// “Jazz like Miles Davis”, “a techno remix of Dreams”: the style is only half of it.
@@ -3055,7 +3435,7 @@ final class MaiOrchestrator {
             for style in styles { memory.leaveOut(style) }
             noted = Noted(leftOut: styles)
             let line = "Okay, no \(name) for now."
-            if currentTrack != nil { await drop(styles, line: line, gen: gen) } else {
+            if currentTrack != nil || isOpening { await drop(styles, line: line, gen: gen) } else {
                 preface = line
                 await startMix(gen: gen)
             }
@@ -3076,13 +3456,16 @@ final class MaiOrchestrator {
             memory.leaveOut(term)
             noted = Noted(leftOut: [term])
             await drop([term], line: "Okay, no \(name) for now.", gen: gen)
-        } else { await block(term, as: name, gen: gen) }
+        } else {
+            let named = exclusion.target != .artist && exclusion.target != .song
+            await block(term, as: name, namedByListener: named, gen: gen)
+        }
         return true
     }
 
     /// For good, unless they take it back right away.
-    private func block(_ term: String, as name: String? = nil, gen: UInt64) async {
-        noted = memory.addPreference(term, isBan: true).map { Noted(notes: [$0]) }
+    private func block(_ term: String, as name: String? = nil, namedByListener: Bool, gen: UInt64) async {
+        noted = memory.addPreference(term, isBan: true, namedByListener: namedByListener).map { Noted(notes: [$0]) }
         await drop([term], line: DJLine.blocked(name ?? term), gen: gen)
     }
 
@@ -3105,7 +3488,7 @@ final class MaiOrchestrator {
         spareSongs.removeAll { blocked.matches($0) }
         let gone = upcomingQueue.filter { blocked.matches($0) }
         gone.forEach(removeQueuedTrack)
-        guard let currentTrack, blocked.matches(currentTrack) else {
+        guard let currentTrack, blocked.matches(currentTrack), !isOpening else {
             if let before, !gone.isEmpty {
                 noted?.tookMusic = true
                 queueBefore = history.last.map { (before.queue, $0.at) }
@@ -3139,9 +3522,10 @@ final class MaiOrchestrator {
         if let noted = last.noted, Date().timeIntervalSince(noted.at) < 600, requested || MemoryCommand.forgetting.matches(text) || Phrase.undo.matches(text) {
             history.begin(words)
             var gone = Forgotten()
-            for note in noted.notes { gone.add(memory.forget(note)) }
+            gone.add(memory.forget(noted.notes))
             for term in noted.leftOut { gone.away.merge(memory.welcomeBack(about: term)) { $1 } }
             forgotten = (gone, Date())
+            guard await isCleared(), isCurrent(gen) else { return true }
             if noted.tookMusic {
                 await goBack(gen: gen)
                 return true
@@ -3194,7 +3578,7 @@ final class MaiOrchestrator {
             guard let hated = isOn ? currentTrack?.leadArtist : NamedMusic.hated(name, in: try? await makeTools().searchCatalog(name, 10)) else { return false }
             guard isCurrent(gen) else { return true }
             history.begin(said)
-            await block(hated, gen: gen)
+            await block(hated, namedByListener: !isOn && hated.caseInsensitiveCompare(name) == .orderedSame, gen: gen)
             return true
         case .unlearn(let words):
             guard let (all, answer) = await unlearn(resolved(words)) else { return false }
@@ -3202,6 +3586,7 @@ final class MaiOrchestrator {
         case .forget(let words, let depth):
             let name = resolved(words), blocked = memory.allow(name)
             gone = memory.forget(about: name)
+            if depth != .maybe { clear { try AgentMemory.forget(about: name, in: $0) } }
             if depth == .everything, let (all, _) = await unlearn(name, withHistory: true) { gone.add(all) }
             gone.add(blocked)
             if gone.isEmpty {
@@ -3214,6 +3599,7 @@ final class MaiOrchestrator {
         guard isCurrent(gen) else { return true }
         history.begin(said)
         if !gone.isEmpty { forgotten = (gone, Date()) }
+        guard await isCleared() else { return true }
         await reply(line, gen: gen)
         return true
     }
@@ -3271,7 +3657,7 @@ final class MaiOrchestrator {
             await reply(look.discItem.story, gen: gen)
         case .talks(let isOn):
             settings.talksBetweenSongs = isOn
-            if isOn { await reply("Good to be back.", gen: gen) } else { acknowledge("Okay, I’ll only write.") }
+            if isOn { await reply("Good to be back.", gen: gen) } else { confirm("Okay, I’ll only write.") }
         case .voice(let wanted):
             let all = DJVoice.allCases, now = all.firstIndex(of: settings.djVoice) ?? 0
             settings.djVoice = wanted ?? all[(now + 1) % all.count]
@@ -3282,7 +3668,7 @@ final class MaiOrchestrator {
             if kind == activeProviderKind {
                 await reply("That’s where we are.", gen: gen)
             } else if sources.status(of: kind).isReady {
-                acknowledge("Okay, \(kind.displayName) from here.")
+                confirm("Okay, \(kind.displayName) from here.")
                 play(from: kind)
             } else {
                 await show(.page(.music(kind)), gen: gen)
@@ -3320,11 +3706,12 @@ final class MaiOrchestrator {
         guard songs.count >= 2, songs.count >= list.names.count - 1 else { return false }
         history.begin(said)
         let missing = list.names.count > songs.count ? " I couldn’t find one of them." : ""
+        if !missing.isEmpty { draft?.search?.remark = " One of them wasn’t found." }
         guard list.isNext, currentTrack != nil else {
             await playList(songs, intro: "Okay, in that order." + missing, gen: gen)
             return true
         }
-        upcomingQueue = prepending(songs)
+        putNext(songs)
         requestedIDs.formUnion(songs.map(\.id))
         await rearranged(gen: gen)
         guard isCurrent(gen) else { return true }
@@ -3463,6 +3850,7 @@ final class MaiOrchestrator {
         guard let song else { return false }
         history.begin(said)
         upcomingQueue.removeAll { $0.id == song.id }
+        keep([song])
         upcomingQueue.append(song)
         requestedIDs.insert(song.id)
         await rearranged(gen: gen)
@@ -3752,8 +4140,22 @@ final class MaiOrchestrator {
         var isTrusted = false
         var queue: [Track]
         /// A set the model chose song by song. The queue is what comes after it.
-        var first: Track?
-        var start: (what: String, amount: Amount?)?
+        var first: Track? { didSet { ahead = actions.count } }
+        var start: (what: String, amount: Amount?)? { didSet { ahead = actions.count } }
+        /// The same, found already, and what finding it decided.
+        var found: (music: Selection, course: Course)?
+        /// Everything that came in, and where. Music that starts by itself takes the queue along, and then this comes after it.
+        var added: [(songs: [Track], place: QueueTool.Place)] = []
+        /// Liked songs, an album or a mix, which start once the turn is over.
+        var bringsMusic: Bool { actions.contains(where: \.startsOver) }
+        /// How many steps the model had taken before it found that music.
+        private(set) var ahead = 0
+        /// Everything that waits has made room for other songs.
+        var isReplaced = false
+        /// Those from before the turn, once it sets another one.
+        var limits: ListeningLimits?
+        /// Under way right now.
+        var search: Search?
         var orders: [SetOrder] = []
         /// Where songs went out. What comes in for them takes their place.
         var gap: (place: Int, count: Int)?
@@ -3769,16 +4171,19 @@ final class MaiOrchestrator {
         var connected = false
         var actions: [DJStep] = []
         var exclusions: [String] = []
-        var answer: String?
+        /// What a connected model says to it.
+        var words = ""
         /// What Juju says about it afterwards. It comes from what really happened, never from the model.
         var lines: [String] = []
+
+        /// The songs with these numbers, the way a model sees them.
+        func numbered(_ numbers: [Int]) -> [Track] { SongPile(queue: before).picked(numbers) }
 
         func startsMusic(with limits: ListeningLimits) -> Bool {
             first != nil || start != nil || actions.contains { step in
                 switch step.action {
-                case .play, .playArtist, .playAlbum, .latest, .playSimilar, .adjust, .mix, .surprise, .addNext,
-                     .playLyrics, .dreamMix, .playLiked, .playHistory, .resume, .timed, .playYears, .playSequence:
-                    return true
+                case _ where step.startsOver: return true
+                case .addNext, .playSimilar, .resume, .timed: return true
                 case .game: return PartyGame(rawValue: step.value) != nil
                 case .schedule: return Later(step.value)?.now != nil
                 case .limits:
@@ -3789,13 +4194,115 @@ final class MaiOrchestrator {
             }
         }
 
-        var isChanged: Bool { start != nil || first != nil || !lines.isEmpty || !commands.isEmpty || !actions.isEmpty || answer != nil }
+        /// What the model did before the music is about the song that was on, and a skip or a pause has no use then. What they want kept,
+        /// forgotten or left out comes first wherever it stands: the music starts with an announcement, and a tap during that cancels the rest.
+        var steps: (before: [DJStep], after: [DJStep], hasMusic: Bool) {
+            let music = start != nil || first != nil ? ahead : actions.firstIndex(where: \.startsOver)
+            var before: [DJStep] = [], after: [DJStep] = [], onceItPlays: [DJStep] = []
+            for (index, step) in actions.enumerated() {
+                // Without new music the songs that wait are shuffled already, if there are any.
+                let isEarly = index < music ?? 0, isPointless = isEarly && (step.isMove || step.startsOver) || music == nil && !self.before.isEmpty && step.command == .shuffle
+                if step.isNote || isEarly && !isPointless && !step.isForNewMusic || music != nil && step.action == .limits { before.append(step) }
+                else if !isPointless { if isEarly { onceItPlays.append(step) } else { after.append(step) } }
+            }
+            // Music that is a step itself goes first.
+            after.insert(contentsOf: onceItPlays, at: start == nil && first == nil && music != nil ? 1 : 0)
+            return (before, after, music != nil)
+        }
+
+        var isChanged: Bool { start != nil || first != nil || !lines.isEmpty || !commands.isEmpty || !actions.isEmpty }
+        /// Still the same after a step that was refused, found nothing or only looked something up.
+        var decided: String { "\(actions.count) \(lines.count) \(orders.count) \(commands.count) \(first?.id ?? "") \(start?.what ?? "") \(found.map { "\(ObjectIdentifier($0.music))" } ?? "")" }
+        /// Nothing but “skip”, “pause” or “show me the words”.
+        var isObvious: Bool { start == nil && first == nil && lines.isEmpty && commands.isEmpty && actions.allSatisfy(\.isObvious) }
+    }
+
+    /// What looking for music decides along the way: who's welcome again, which years, how long. It waits with the music,
+    /// so a request that breaks off leaves nothing behind.
+    private struct Course {
+        var history: ConversationHistory, limits: ListeningLimits, away: [String: Date], exceptTitle: String?
+        var shelf: (topic: String, songs: [Track])?, endless: [Track], end: (date: Date, line: String)?, size: Amount?, wish: StageWish?
+    }
+    private var course: Course {
+        get { Course(history: history, limits: limits, away: memory.away, exceptTitle: exceptTitle, shelf: topicShelf, endless: endless, end: wantedEnd, size: wantedSize, wish: wish) }
+        set {
+            (history, limits, memory.away, exceptTitle) = (newValue.history, newValue.limits, newValue.away, newValue.exceptTitle)
+            (topicShelf, endless, wantedEnd, wantedSize, wish) = (newValue.shelf, newValue.endless, newValue.end, newValue.size, newValue.wish)
+        }
+    }
+
+    private struct Search {
+        let before: Course
+        var music: Selection?
+        var songs: [Track] = []
+        /// What isn't quite the way they wanted it.
+        var remark = ""
+        var isBlocked = false
+    }
+
+    /// While a connected model waits for what there is, nothing starts and nobody talks.
+    private enum Looking { @TaskLocal static var isOn = false }
+
+    private func hold(_ songs: [Track], start: @escaping @MainActor (MaiOrchestrator, UInt64) async -> Void) {
+        draft?.search?.music = Selection(songs.first, resume: start)
+        draft?.search?.songs = songs
+    }
+
+    /// Finds the music while the model waits, so it knows what there is before it says a word about it. It starts when the turn is over.
+    private func look(for step: DJStep, size: Amount? = nil, in work: Draft) async throws -> String {
+        // Without access to their music the app asks for it when the turn is over, and looks then.
+        let isReachable = if let account = sources.account(for: activeProviderKind), needsAccess || !service.hasOwnPlayer { account.status.isReady }
+            else if service.hasOwnPlayer { true } else { await activeProvider.isConnected }
+        func postpone(_ draft: inout Draft) {
+            if step.action == .play { (draft.start, draft.found) = ((step.value, size), nil) } else { draft.actions.append(step) }
+        }
+        guard isReachable else {
+            if var later = draft {
+                postpone(&later)
+                draft = later
+            }
+            return "Ready."
+        }
+        let gen = actionGeneration, before = course
+        draft?.search = Search(before: before)
+        wantedSize = size
+        await Looking.$isOn.withValue(true) {
+            await Filling.$isOn.withValue(false) { await perform(step.action, step.value, said: work.said, gen: gen) }
+        }
+        guard isCurrent(gen), var next = draft, let search = next.search else { throw CancellationError() }
+        var after = course
+        after.history = before.history
+        course = before
+        next.search = nil
+        defer { draft = next }
+        if search.isBlocked {
+            // Which songs they've had enough of is nobody's business. The app tells them.
+            postpone(&next)
+            return CloudAPIAgent.toldHere
+        }
+        next.hasFound = work.hasFound == true || search.music != nil
+        guard let music = search.music else { return shown("Nothing found\(limits.active ? " within the limits they set" : ""), so nothing changed. Try other words, or tell them.") }
+        (next.found, next.start) = ((music, after), (step.value, size))
+        (next.first, next.queue, next.orders, next.lines) = (nil, work.before, [], [])
+        let songs = search.songs, minutes = Int((SetOrder.length(of: songs) / 60).rounded())
+        let isShort = size.map { SetOrder("same", $0, onTopOf: songs).missing > 0 } ?? false
+        return shown((songs.count == 1 ? "That song is there, ready. More like it follows." : "\(songs.count) songs, \(minutes) minutes, ready.\(isShort ? " The rest is looked for while they play." : "")") + search.remark)
+    }
+
+    /// Takes the draft away. A search that was still under way leaves nothing behind.
+    private func takeDraft() -> Draft? {
+        if let before = draft?.search?.before { course = before }
+        if let before = draft?.limits { limits = before }
+        defer { draft = nil }
+        return draft
     }
 
     /// Whoever looks for songs while an order is being filled looks for many.
     private enum Filling { @TaskLocal static var isOn = false }
     private var isFilling: Bool { Filling.isOn }
     private var waiting: [Track] { draft?.queue ?? upcomingQueue }
+    /// The latest first: the last song in the queue plays right before what comes now.
+    private var notAgain: [Track] { waiting.reversed() + passedOver + recentHistory }
 
     /// “Add another hour” is about the queue, unless the music was going to stop anyway. “Two more songs” before bed is the end.
     private func isAboutLength(_ command: PlayerCommand, said: String) -> Bool {
@@ -3899,10 +4406,6 @@ final class MaiOrchestrator {
         guard !work.calls.contains(tool) else { if work.isTrusted { return "That's done already." } else { throw CancellationError() } }
         draft?.calls.append(tool)
         switch tool {
-        case .answer(let words):
-            guard work.connected, work.calls.isEmpty else { return "Use the app’s reply." }
-            draft?.answer = words
-            return "Done."
         case .action(let action, let value):
             guard work.connected else { return "That needs another tool." }
             return try await stage(action, value, in: work)
@@ -3934,14 +4437,17 @@ final class MaiOrchestrator {
             return "Done, \(gone.count) songs are out.\n" + scene(of: left)
         case .put(let picks, let place):
             guard work.isTrusted else { return "That needs another tool." }
+            guard work.start == nil || place == .now else { return "Nothing was added, because what you play starts by itself. Choose all of it in one put_songs with “now”, that song first, or use add for what comes after it." }
             conversation?.doing = "Choosing \(picks.count) songs"
             let looked = await find(picks), missing = zip(picks, looked).filter { $1 == nil }.map(\.0)
             try Task.checkCancellation()
-            let startsOver = place == .now || currentTrack == nil && work.first == nil
-            let new = fresh(looked.compactMap(\.self), next: startsOver ? [] : [work.first].compactMap(\.self) + work.queue)
+            // The song that's on may finish, unless they have just ruled it out.
+            let startsOver = place == .now || currentTrack == nil && work.first == nil && !work.bringsMusic || place == .instead && currentTrack.map(limits.forbids) == true
+            let new = fresh(looked.compactMap(\.self), next: startsOver ? [] : [work.first].compactMap(\.self) + (place == .instead ? [] : work.queue), isNewWish: startsOver || place == .instead)
             let gone = missing.isEmpty ? "" : " Not found: \(missing.prefix(20).map(Self.name).joined(separator: "; "))."
             draft?.hasFound = work.hasFound == true || !new.isEmpty
             guard !new.isEmpty else { return "None of them were added." + gone }
+            keep(new.filter { song in !work.before.contains { $0.id == song.id } })
             var order = SetOrder("", nil, place: place)
             if startsOver {
                 draft?.first = new[0]
@@ -3949,10 +4455,20 @@ final class MaiOrchestrator {
                 draft?.start = nil
                 draft?.orders = []
             }
+            else if place == .instead {
+                // It only saw the first of a long queue. When it brings those into another order, the rest stays behind them, also when it forgot one.
+                let isReordered = new.allSatisfy(work.before.contains) && work.before.prefix(SongPile.waiting).count { !new.contains($0) } < 5
+                let rest = isReordered ? work.before.dropFirst(SongPile.waiting).filter(work.queue.contains) : []
+                draft?.queue = new + rest
+                draft?.orders = []
+                draft?.isReplaced = true
+            }
             else { draft?.queue = Self.placing(new, for: &order, in: work.queue) }
+            if !startsOver { draft?.added.append((new, place)) }
             draft?.lines.append(DJLine.added(new, what: "same", amount: nil, whole: nil, count: new.count, place: place))
             let queue = draft?.queue ?? []
-            return "\(new.count) added.\(gone) The queue has \(queue.count) songs now, \(Int(SetOrder.length(of: queue) / 60)) minutes."
+            let all = [draft?.first].compactMap(\.self) + queue
+            return "Ready, \(new.count) \(startsOver ? "to play" : "added").\(gone) That makes \(all.count) songs, \(Int(SetOrder.length(of: all) / 60)) minutes."
         case .play(let what, let howMuch):
             guard work.start == nil, work.first == nil else { return "That's done already." }
             guard work.isTrusted || work.lines.isEmpty else { return "They didn't ask for other music." }
@@ -3966,7 +4482,7 @@ final class MaiOrchestrator {
             // “Extend the playlist” is done once. A small model does it again with other words, and again.
             if isSame, !work.isTrusted, work.hasMore { throw CancellationError() }
             // The first songs there are don't wait behind anything.
-            if currentTrack == nil, work.start == nil, work.first == nil {
+            if currentTrack == nil, work.start == nil, work.first == nil, !work.bringsMusic {
                 draft?.start = (isSame ? SetPlan.mix : what, Self.size(howMuch, of: work))
                 return "Done, it plays in a moment."
             }
@@ -4013,10 +4529,13 @@ final class MaiOrchestrator {
         if let currentTrack, work.gone == [currentTrack], !work.commands.contains(.next) { draft?.commands.append(.next) }
         order.round = 1
         if isSame { draft?.hasMore = true }
+        if isSame { follow(new) } else { keep(new) }
+        draft?.added.append((new, order.place))
         draft?.queue = Self.placing(new, for: &order, in: work.queue)
         draft?.lines.append(DJLine.added(new, what: what, amount: isWhole ? nil : amount, whole: isWhole ? amount : nil, count: wanted, place: place, isSwap: work.gap != nil))
         if order.missing > 0 { draft?.orders.append(order) }
-        return "Done, \(wanted) songs added. The queue has \(work.queue.count + wanted) songs now."
+        let place = work.bringsMusic ? "They come after what starts now." : "The queue has \(work.queue.count + new.count) songs now."
+        return "Done, \(new.count) songs added. \(place)\(order.missing > 0 ? " The rest is looked for while they play." : "")"
     }
 
     /// Whether a model's words go back to the listener's, like “driving” to “the drive”.
@@ -4040,6 +4559,7 @@ final class MaiOrchestrator {
 
     /// Songs for an order. The first time it's what anybody gets for these words. After that it goes deeper.
     private func songs(for order: inout SetOrder) async -> [Track] {
+        if !order.instead.isEmpty, order.round == 0, let picked = await pickedByTheirAI(order.missing) { return picked }
         if order.what == "same" {
             if isFestive, topicShelf?.songs.isEmpty != false {
                 while order.lists < Occasion.carols.count {
@@ -4075,9 +4595,38 @@ final class MaiOrchestrator {
         guard !order.isDry, let steer = Direction.understand("music " + order.what) else { return await relatives(30) ?? [] }
         let wanted = Direction(steer)
         var scene = await buildContext()
-        scene.recentQueueHistory = waiting.reversed() + recentHistory
+        scene.recentQueueHistory = notAgain
         scene.currentTrack = waiting.last ?? currentTrack
         return await dj.planSet(for: wanted, artists: wanted.hasNamedStyle ? [] : Crate.artists(for: wanted) ?? [], line: "", reason: .refill, context: scene, tools: makeTools()).tracks
+    }
+
+    /// Their own AI picks the new songs, when they've connected one. Nil when it can't, and then the phone does.
+    private func pickedByTheirAI(_ count: Int) async -> [Track]? {
+        await expireConversation()
+        guard asksCloud, showsSongs, let cloud = cloudAgent as? CloudAPIAgent else { return nil }
+        @MainActor final class Picks { var songs: [Track] = [] }
+        let picks = Picks()
+        let task = "They pressed “New songs” under the queue. The song that's on stays, and everything that waits goes. Choose about \(count + 6) others with put_songs and “instead”, for what they asked for last or going on from what plays. The app leaves out what they've had. Then answer only “.”."
+        // Only one at a time can talk to it. When they ask something meanwhile, it chooses once they have their answer.
+        for _ in 0..<3 where !Task.isCancelled {
+            let action = actionGeneration
+            let context = makeContext(library: ([], [])), tools = makeTools(), store = conversationStore, now = await connectedScene()
+            let scene = CloudAPIAgent.Scene(music: task + "\n" + now.music, queue: now.queue, memory: now.memory)
+            _ = await Self.within(40) { [weak self] in
+                try? await cloud.work(on: "[New songs]", in: store, scene: scene, context: context, tools: tools) { [weak self] tool in
+                    guard let self else { throw CancellationError() }
+                    guard case .put(let wanted, _) = tool else { throw CloudAPIAgent.NothingDone("They only want other songs now. Use put_songs.") }
+                    let found = await self.find(wanted).compactMap(\.self)
+                    guard !found.isEmpty else { throw CloudAPIAgent.NothingDone("None of them were found. Try others.") }
+                    picks.songs += found
+                    return "Ready, \(found.count) songs."
+                }
+            }
+            guard picks.songs.isEmpty, actionGeneration != action else { break }
+            await activeActionTask?.value
+            guard asksCloud, showsSongs else { break }
+        }
+        return picks.songs.isEmpty ? nil : picks.songs
     }
 
     private var isFestive: Bool { direction?.style.map(SongTitle.isChristmas) == true }
@@ -4095,10 +4644,10 @@ final class MaiOrchestrator {
     private static func direction(of style: String) -> Direction { Direction.understand(style).map { Direction($0) } ?? Direction(style: style) }
 
     /// The check every song has to pass, whoever suggested it.
-    private func fresh(_ songs: [Track], next queue: [Track]) -> [Track] {
+    private func fresh(_ songs: [Track], next queue: [Track], isNewWish: Bool = false) -> [Track] {
         var songs = songs
-        if isFestive { songs.removeAll { !$0.isChristmas } }
-        if let topic = direction?.style { songs.removeAll { Occasion.clashes($0.title, with: topic) } }
+        if isFestive, !isNewWish { songs.removeAll { !$0.isChristmas } }
+        if let topic = direction?.style, !isNewWish { songs.removeAll { Occasion.clashes($0.title, with: topic) } }
         return limits.filter(excludingDuplicates(sanitizeTracks(songs), of: queue).filter(\.isOfficial), knowledge: knowledge, after: queue)
     }
 
@@ -4106,7 +4655,7 @@ final class MaiOrchestrator {
     private static func placing(_ songs: [Track], for order: inout SetOrder, in queue: [Track]) -> [Track] {
         var queue = queue
         switch order.place {
-        case .end, .now: queue += songs
+        case .end, .now, .instead: queue += songs
         case .next: queue.insert(contentsOf: songs, at: 0)
         case .before(let position): queue.insert(contentsOf: songs, at: min(queue.count, max(0, position - 1)))
         case .behind(let id): queue.insert(contentsOf: songs, at: queue.firstIndex { $0.id == id }.map { $0 + 1 } ?? queue.count)
@@ -4156,7 +4705,9 @@ final class MaiOrchestrator {
         if let start = done.start {
             // The set is made the way it is when a listener asks for it, only as long as they said.
             wantedSize = start.amount
-            if done.connected {
+            if let found = done.found {
+                await found.music.resume(self, gen)
+            } else if done.connected {
                 await playMusic(start.what, said: done.said, gen: gen)
             } else {
                 isAfterAgent = true
@@ -4169,17 +4720,24 @@ final class MaiOrchestrator {
             // After the calm hour the party.
             return deliver(orderedNow + done.orders)
         }
-        // Some of it may have started while the agent was at work.
-        let started = Set(done.before.map(\.id)).subtracting(upcomingQueue.map(\.id)), old = upcomingQueue
-        upcomingQueue = done.queue.filter { !started.contains($0.id) && $0.id != currentTrack?.id }
+        // Some of it may have started while the agent was at work, and others may have come in.
+        let before = Set(done.before.map(\.id)), started = before.subtracting(upcomingQueue.map(\.id)), old = upcomingQueue
+        let came = excludingDuplicates(upcomingQueue.filter { !before.contains($0.id) }, of: done.queue)
+        upcomingQueue = done.queue.filter { !started.contains($0.id) && $0.id != currentTrack?.id } + came
         if !done.lines.isEmpty { queueBefore = history.last.map { (old, $0.at) } }
+        // The same songs in another order are no new wish.
+        if done.isReplaced, done.queue.count(where: done.before.contains) * 2 < done.queue.count {
+            activeDirection = nil
+            stayClose(to: Direction.gist(of: done.said).map { Direction($0) } ?? Direction(), after: done.queue)
+        }
         pruneDiscoveryIDs()
         let isLonger = upcomingQueue.starts(with: old, by: { $0.id == $1.id })
         if !service.hasOpenQueue { owesOrder = !isLonger }
         else if isLonger { await syncUpcomingProviderQueue(Array(upcomingQueue.dropFirst(old.count)), replacing: false, isBehind: true) }
         else { await rearranged(gen: gen) }
         guard isCurrent(gen) else { return }
-        deliver(done.orders)
+        // Whoever pressed the button for new songs still gets them, unless these are the new ones.
+        deliver((done.isReplaced ? [] : orderedNow.filter { !$0.instead.isEmpty }) + done.orders)
         guard done.commands.isEmpty else {
             for command in done.commands where isCurrent(gen) { _ = await carryOut(command, said: done.said, gen: gen) }
             return
@@ -4214,9 +4772,10 @@ final class MaiOrchestrator {
                 await Filling.$isOn.withValue(true) { await self?.fill(orders, version: version) }
             }
             guard let self, !Task.isCancelled else { return }
-            let missing = songsToCome
+            let missing = songsToCome, foundNoOthers = isFindingOthers
             (orderTask, orderedNow) = (nil, [])
-            if missing > 2 { showNotice("That’s all I could find. \(upcomingQueue.count) songs are waiting.") }
+            if foundNoOthers { showNotice("I couldn’t find other songs for this.") }
+            else if missing > 2 { showNotice("That’s all I could find. \(upcomingQueue.count) songs are waiting.") }
         }
     }
 
@@ -4224,21 +4783,46 @@ final class MaiOrchestrator {
         let end = Date.now + 180
         for index in orders.indices {
             var order = orders[index], misses = 0
+            // New songs are none they've just heard.
+            let heard = order.instead.isEmpty ? [] : recentHistory
             // Every empty answer moves on to other lists and other artists, and then to what comes close.
             while order.missing > 0, !(order.isDry && misses == 3), .now < end {
                 let found = await songs(for: &order)
                 guard !Task.isCancelled, version == catalogGeneration else { return }
                 order.round += 1
-                let new = order.take(fresh(found, next: upcomingQueue))
+                let new = order.take(fresh(found, next: (order.what == "same" ? passedOver : []) + heard + upcomingQueue))
                 misses = new.isEmpty ? misses + 1 : 0
                 if misses == 2, !order.isDry { (order.isDry, misses) = (true, 0) }
+                let leaving = order.instead
+                if !new.isEmpty { order.instead = [] }
                 orderedNow[index] = order
                 guard !new.isEmpty else { continue }
-                let isLast = order.place == .end
+                if !leaving.isEmpty {
+                    upcomingQueue = excludingDuplicates(upcomingQueue, of: leaving)
+                    passedOver = Array((leaving + passedOver).prefix(100))
+                    pruneDiscoveryIDs()
+                }
+                if order.what == "same" { follow(new) } else { keep(new) }
+                let isLast = order.place == .end && leaving.isEmpty
                 upcomingQueue = Self.placing(new, for: &order, in: upcomingQueue)
                 await syncUpcomingProviderQueue(new, replacing: !isLast, isBehind: isLast)
             }
         }
+    }
+
+    /// The button in Up Next. The song that's on goes on, and what they asked for by name stays, unless that's all there is.
+    private func swapQueue() {
+        guard currentTrack != nil, !upcomingQueue.isEmpty, !isFindingOthers, state != .thinking else { return }
+        haptic(.light)
+        refillTask?.cancel()
+        refillTask = nil
+        let picked = upcomingQueue.filter { !requestedIDs.contains($0.id) }, leaving = picked.isEmpty ? upcomingQueue : picked
+        history.begin("New songs")
+        (noted, forgotten) = (nil, nil)
+        queueBefore = history.last.map { (upcomingQueue, $0.at) }
+        var order = SetOrder("same", .songs(songsLeft.map { $0 - upcomingQueue.count + leaving.count } ?? max(8, leaving.count + songsToCome)))
+        order.instead = leaving
+        deliver([order])
     }
 
     private func cancelOrders() {
@@ -4253,19 +4837,24 @@ final class MaiOrchestrator {
     /// Sets it up, and says so.
     private func plan(_ wanted: Later) -> String {
         later?.cancel()
+        let due = Date() + wanted.seconds, isAlone = currentTrack == nil && wanted.now == nil
         plannedAt = Date()
-        later = Task { [weak self] in
+        later = Task { [weak self, isPrivate = memory.isPrivate] in
             try? await Task.sleep(for: .seconds(wanted.seconds))
-            guard let self, !Task.isCancelled, currentTrack != nil else { return }
+            while let self, !Task.isCancelled, isTalking { try? await Task.sleep(for: .seconds(1)) }
+            guard let self, !Task.isCancelled else { return }
             plannedAt = nil
-            await bring(wanted.wish)
+            if currentTrack != nil { return await bring(wanted.wish, isPrivate: isPrivate) }
+            // Nothing is on, so it starts by itself. But not when somebody opens the app an hour later, or after the private session it was for.
+            if Date() < due + 60, isPrivate == memory.isPrivate { send(.shortcut(.play, wanted.wish)) }
         }
         let what = Occasion(wanted.wish)?.label ?? Direction.gist(of: wanted.wish).map { Direction($0).text } ?? wanted.wish
-        return "\(what.sentenceStart) in \(DJLine.length(wanted.seconds))."
+        // Without music an iPhone doesn't let an app wait in the background.
+        return "\(what.sentenceStart) in \(DJLine.length(wanted.seconds))\(isAlone ? ", if I’m still open then" : "")."
     }
 
     /// The song that's on may finish. After it comes what they asked for a while ago.
-    private func bring(_ wish: String) async {
+    private func bring(_ wish: String, isPrivate: Bool) async {
         var songs: [Track] = [], heading: Direction?, name = wish
         if let occasion = Occasion(wish) {
             for list in occasion.lists where songs.isEmpty { songs = await self.songs(about: Topic(list: list), for: occasion) ?? [] }
@@ -4279,8 +4868,10 @@ final class MaiOrchestrator {
         songs = excludingDuplicates(songs, of: [song])
         guard let first = songs.first else { return }
         cancelOrders()
+        keep(songs, for: isPrivate ? .nobody : .everybody)
         upcomingQueue = Array(songs.prefix(9))
         (direction, activeDirection, topicShelf) = (heading, name, nil)
+        direction?.isKept = isPrivate || memory.isPrivate
         pendingSetTransition = (first.id, "Time for \(name).", .golden, name)
         await syncUpcomingProviderQueue(upcomingQueue, replacing: true)
     }
@@ -4368,6 +4959,7 @@ final class MaiOrchestrator {
             return true
         }
         await playRecording(song, queue: false, check: nil, gen: gen)
+        draft?.search?.remark = hit == nil ? " That version isn’t there, so it’s the usual one." : ""
         if hit == nil, isCurrent(gen) { acknowledge("I couldn’t find that version, so this is the usual one.") }
         return true
     }
@@ -4493,9 +5085,13 @@ final class MaiOrchestrator {
     /// Nothing is written down or learned until this is off again.
     func setPrivate(_ isPrivate: Bool) {
         guard memory.isPrivate != isPrivate else { return }
+        stopThinking()
+        changePrivacy(isPrivate)
+    }
+
+    private func stopThinking() {
         invalidateActions()
         if state == .thinking { restorePreInterruptState() }
-        changePrivacy(isPrivate)
     }
 
     private func changePrivacy(_ isPrivate: Bool) {
@@ -4508,10 +5104,8 @@ final class MaiOrchestrator {
         direction?.rejected.removeAll()
         direction?.reference = nil
         found = nil
-        // What was said in private doesn't go along with the next question.
-        connectedHistory.clear()
         if memory.isPrivate, !isPrivate { history.clear() }
-        if isPrivate { privatePlayback = true }
+        if isPrivate { ordinary = Set(([currentTrack].compactMap(\.self) + upcomingQueue + recentHistory).map(\.id)) } else { forgetKept() }
         diary.setPrivate(isPrivate)
         memory.isPrivate = isPrivate
         Task { [provider = activeProvider] in await provider.setPrivate(isPrivate) }
@@ -4519,7 +5113,6 @@ final class MaiOrchestrator {
     }
 
     func deleteHistory() async throws {
-        connectedHistory.clear()
         (found, forgotten) = (nil, nil)
         await diary.deleteAll()
         try memory.forgetPlays()
@@ -4530,7 +5123,65 @@ final class MaiOrchestrator {
     func keepHistory(for retention: RecallRetention) {
         diary.setRetention(retention)
         memory.keepsPlays = retention != .off
-        if retention == .off { try? memory.forgetPlays(); limits.clearHistory(); forgotten = nil }
+        if retention == .off { try? memory.forgetPlays(); limits.clearHistory(); forgotten = nil; try? deleteConversation() }
+        keepConversation(for: retention)?()
+    }
+
+    // MARK: - What You Talked About
+
+    /// Also what Juju is just answering.
+    func deleteConversation() throws {
+        stopThinking()
+        history.clear()
+        try conversationStore.deleteAll()
+        try keptConversation.deleteAll()
+    }
+
+    /// When the app opens, when somebody comes back to it, and before a model reads the conversation.
+    private func expireConversation() async {
+        let expire = keepConversation(for: await diary.chosenRetention())
+        clear { _ in expire?() }
+        await waitForForgetting()
+    }
+
+    /// Begins at once, one after the other. Writing a long conversation anew takes a moment, so the screen doesn't wait for it,
+    /// and the next request does.
+    private func clear(_ work: @escaping @Sendable (ConversationStore) throws -> Void) {
+        clearing = Task.detached(priority: .userInitiated) { [before = clearing, store = conversationStore] in
+            let isClear = await before?.value ?? true
+            return (try? work(store)) != nil && isClear
+        }
+    }
+
+    /// False when some of it is still there.
+    @discardableResult
+    func waitForForgetting() async -> Bool {
+        let last = clearing, isClear = await last?.value ?? true
+        if clearing == last { clearing = nil }
+        return isClear
+    }
+
+    /// Nobody says that something's forgotten while it's still there.
+    private func isCleared() async -> Bool {
+        if await waitForForgetting() { return true }
+        acknowledge("I couldn’t erase that conversation. Please try again.")
+        return false
+    }
+
+    /// As long as the history. With that off, or while nobody can tell, only until the app closes.
+    /// Gives back what takes longer: letting go of what's too old.
+    private func keepConversation(for retention: RecallRetention?) -> (@Sendable () -> Void)? {
+        guard let retention, retention != .off else {
+            if conversationStore === keptConversation { conversationStore = .inMemory() }
+            if retention == .off { try? keptConversation.deleteAll() }
+            return nil
+        }
+        conversationStore = keptConversation
+        return { [kept = keptConversation] in
+            // Both ways, so nothing stays longer because a clock was wrong.
+            func isOld(_ turn: ConversationStore.Turn) -> Bool { abs(turn.at.timeIntervalSinceNow) >= Double(retention.rawValue) * 86400 }
+            if kept.turns().contains(where: isOld) { try? kept.keep { !isOld($0) } }
+        }
     }
 
     private func noteQueued(_ song: Track) {
@@ -4547,7 +5198,7 @@ final class MaiOrchestrator {
         case .name(let song): await reply("That was \(song.plainTitle), by \(song.artist).", gen: gen)
         case .nameNext:
             await reply(upcomingQueue.first.map { "Next up is \($0.plainTitle), by \($0.artist)." } ?? "I haven’t picked the next one yet.", gen: gen)
-        case .skip: await skipAndPivot(gen: gen)
+        case .skip: await skip(gen: gen)
         case .thanks: await reply(DJLine.welcome(), gen: gen)
         case .request(let text): await submitSteeringUtterance(text, gen: gen)
         }
@@ -4559,6 +5210,8 @@ final class MaiOrchestrator {
         guard await startThinking(about: conversation?.request ?? wanted.text, gen: gen) else { return }
         var wanted = wanted
         wanted.rejected = styleCorrections
+        // “A bit calmer” starts from whoever is on. “Something calm” doesn't.
+        if let artist = wanted.artist, secret?.isBy(artist, atLeast: 0.9) == true { wanted.isKept = true }
         // Calm, and nobody singing: that's a piano before it's anything else.
         if wanted.style == nil, wanted.voice == .instrumental, wanted.qualities.contains(.calm), wanted.era == nil, wanted.origin == nil, wanted.artist == nil, wanted.sound == nil, wanted.exclusions.isEmpty {
             wanted.style = "solo piano"
@@ -4581,7 +5234,7 @@ final class MaiOrchestrator {
         // “Calming music for pets” in the model's words can be the name of a list, too.
         if !named, !isQuiet, wanted.artist == nil, Crate.artists(for: wanted) == nil, let topic = wanted.style.flatMap({ _ in Topic(named: wanted.text) }),
            let songs = await songs(about: topic), isCurrent(gen) {
-            return await play(songs, about: topic, gen: gen)
+            return await play(songs, about: topic, heading: wanted.called(topic.words), gen: gen)
         }
         // “Trap, but make it Christmas”: somebody has mixed these two before.
         if !isQuiet, wanted.artist == nil, wanted.qualities.isEmpty, let both = wanted.style, both.contains(" & ") {
@@ -4592,7 +5245,7 @@ final class MaiOrchestrator {
             for name in names {
                 guard let topic = Topic(named: name), let songs = await songs(about: topic) else { continue }
                 guard isCurrent(gen) else { return }
-                return await play(songs, about: topic, gen: gen)
+                return await play(songs, about: topic, heading: wanted.called(topic.words), gen: gen)
             }
         }
         guard isCurrent(gen) else { return }
@@ -4608,10 +5261,11 @@ final class MaiOrchestrator {
         do {
             if !named && artists.isEmpty {
                 // No crate and no model. The nearest mood is the best there is.
-                guard case .play(let plan) = try await heuristicAgent.handleUserRequest("play " + wanted.text, context: context, tools: tools) else {
+                guard case .play(var plan) = try await heuristicAgent.handleUserRequest("play " + wanted.text, context: context, tools: tools) else {
                     return acknowledge("I’m not sure how to do that yet.")
                 }
                 guard isCurrent(gen) else { return }
+                if isQuiet { plan.audience = .nobody }
                 await applyPlan(plan, userRequested: true, heading: wanted, gen: gen)
             } else {
                 var plan = await dj.planSet(for: wanted, artists: artists, line: line, context: context, tools: tools)
@@ -4644,8 +5298,12 @@ final class MaiOrchestrator {
                 for (wish, line) in easier where plan.tracks.isEmpty {
                     plan = await dj.planSet(for: wish, artists: wish.hasNamedStyle ? [] : Crate.artists(for: wish) ?? artists, line: line, context: context, tools: tools)
                     guard isCurrent(gen) else { return }
-                    if !plan.tracks.isEmpty { wanted = wish }
+                    if !plan.tracks.isEmpty {
+                        wanted = wish
+                        draft?.search?.remark = " Nothing had all of that at once, so this only comes close."
+                    }
                 }
+                if isQuiet { plan.audience = .nobody }
                 await applyPlan(plan, userRequested: true, heading: wanted, gen: gen)
             }
         } catch {
@@ -4684,12 +5342,13 @@ final class MaiOrchestrator {
         let exact = new.filter { $0.isBy(artist, atLeast: 1) }
         let songs = (exact.isEmpty ? new.filter { $0.isBy(artist, atLeast: 0.8) } : exact).prefix(4)
         guard let first = songs.first else {
-            return await reply("I couldn’t find anything else by \(artist).", gen: gen)
+            return acknowledge("I couldn’t find anything else by \(artist).")
         }
-        upcomingQueue = prepending(Array(songs))
+        putNext(Array(songs))
         await syncUpcomingProviderQueue(Array(songs), replacing: service.hasOpenQueue)
         guard isCurrent(gen) else { return }
         direction = Direction(artist: artist)
+        direction?.isKept = kept[first.id] == .nobody
         noteQueued(first)
         await reply("Okay, more \(artist) after this.", gen: gen)
     }
@@ -4731,47 +5390,43 @@ final class MaiOrchestrator {
             // “Never mind” before anything has changed only wants to be left alone.
             let isDropped = history.last.map { Phrase.isDropped($0.said) } ?? false
             if isDropped { return acknowledge("Okay.") }
-            return await reply("There’s nothing to go back to yet.", gen: gen)
+            return acknowledge("There’s nothing to go back to yet.")
         }
         // Going back twice returns to where they were.
         let current = moment
-        guard await playAgain(target.song, then: target.queue, from: target.position,
-                              line: "Okay, back to \(target.song.plainTitle).", gen: gen) else { return }
-        earlier = current
-        direction = target.direction
-        activeDirection = target.activeDirection
-        vibe = target.vibe
+        for song in [target.song] + target.queue { kept[song.id] = target.kept[song.id] }
+        await playAgain(target.song, then: target.queue, from: target.position, line: "Okay, back to \(target.song.plainTitle).", gen: gen) {
+            earlier = current
+            if !memory.isPrivate { forgetKept() }
+            (direction, activeDirection, vibe) = (target.direction, target.activeDirection, target.vibe)
+        }
     }
 
-    @discardableResult
-    private func playAgain(_ song: Track, then queue: [Track], from position: Double, line: String, gen: UInt64) async -> Bool {
+    /// `whenOn` comes before Juju says a word, because a tap during that cancels the rest.
+    private func playAgain(_ song: Track, then queue: [Track], from position: Double, line: String, gen: UInt64, whenOn: () -> Void = {}) async {
         state = .thinking
-        guard await bridgeReady(for: .recording(song, next: false), gen: gen) else { return false }
+        guard await bridgeReady(for: .recording(song, next: false), gen: gen) else { return }
         do {
-            guard limits.allows(song, knowledge: knowledge) else {
-                acknowledge("That song doesn’t meet the limits I can verify.")
-                return false
-            }
+            guard limits.allows(song, knowledge: knowledge) else { return acknowledge("That song doesn’t meet the limits I can verify.") }
             let rest = limits.filter(excludingDuplicates(queue, of: [song]), knowledge: knowledge, after: [song])
             try await startSet([song] + rest)
-            guard isCurrent(gen) else { return false }
+            guard isCurrent(gen) else { return }
             upcomingQueue = rest
             pendingSetTransition = nil
             setActiveTrack(song)
+            whenOn()
             if position > 5 {
                 try? await activeProvider.seek(to: position)
-                guard isCurrent(gen) else { return false }
+                guard isCurrent(gen) else { return }
                 elapsedSeconds = position
             }
             history.note { $0.song = song }
             preInterruptState = .playing
             await reply(line, gen: gen)
             startPlaybackMonitor()
-            return isCurrent(gen)
         } catch {
-            guard isCurrent(gen) else { return false }
+            guard isCurrent(gen) else { return }
             giveUp(error.localizedDescription)
-            return false
         }
     }
 
@@ -4794,7 +5449,7 @@ final class MaiOrchestrator {
         guard await bridgeReady(for: .mix, gen: gen) else { return }
 
         do {
-            let plan = try await curatePlan(reason: .autonomous)
+            let plan = try await continuationPlan(reason: .autonomous)
             guard isCurrent(gen) else { return }
             await applyPlan(plan, gen: gen)
         } catch {
@@ -4828,6 +5483,7 @@ final class MaiOrchestrator {
 
     private func advanceAutonomously(manualSkip: Bool, gen: UInt64, duringRequest: Bool = false) async {
         guard isCurrent(gen) else { return }
+        let isSkip = currentTrack != nil
         if !manualSkip,
            let completed = currentTrack,
            let started = trackStartedAt,
@@ -4848,10 +5504,11 @@ final class MaiOrchestrator {
                 state = .playing
                 syncExternalKeepAlive()
                 startPlaybackMonitor()
-                if let answer = preface {
-                    preface = nil
+                if let own = preface {
+                    let (told, isEnglish) = announcing(next, own: own)
                     preInterruptState = .playing
-                    if settings.talksBetweenSongs { await speakWithDucking(DJLine.introduce(next, after: answer), gen: gen) } else { self.answer(answer) }
+                    // Nobody wants the next song to stop for a word about a skip.
+                    if settings.talksBetweenSongs, isEnglish, !isSkip { await speakWithDucking(told, gen: gen) } else { answer(isSkip ? own : told) }
                     if isCurrent(gen) { state = .playing }
                     return
                 }
@@ -4950,7 +5607,7 @@ final class MaiOrchestrator {
                 acknowledge("Took \(song.plainTitle) off your liked songs.")
             case .dislike:
                 if isCurrentTrackLoved { setCurrentTrackLoved(false) }
-                await skipAndPivot(gen: gen)
+                await skip(gen: gen)
             }
             return true
         }
@@ -4963,7 +5620,7 @@ final class MaiOrchestrator {
             return true
         }
         if ["skip", "skip this", "skip it", "skip this song", "skip this one", "next", "next song", "next track", "next one"].contains(lower) {
-            await skipAndPivot(gen: gen)
+            await skip(gen: gen)
             return true
         }
         if lower == "restart" || Phrase.previous.matches(Direction.plain(utterance).joined(separator: " ")) {
@@ -5003,20 +5660,13 @@ final class MaiOrchestrator {
             return true
         }
 
-        if let note = LocalHeuristicAgent.extractPreferenceNote(from: utterance) {
-            let saved = memory.addPreference(note)
-            await reply(saved == nil ? "This is a private session, so I won’t write that down." : "I’ll remember that.", gen: gen)
-            noted = saved.map { Noted(notes: [$0]) }
-            return true
-        }
-
         if let target = LocalHeuristicAgent.extractBanTarget(from: utterance, currentTrack: currentTrack) {
             // “No more talking” names nobody. Blocking a word like that would last for good.
             guard Set(Direction.plain(target)).isDisjoint(with: Self.nobody) else {
                 acknowledge("Tell me which artist, and I’ll leave them out.")
                 return true
             }
-            await block(target, gen: gen)
+            await block(target, namedByListener: LocalHeuristicAgent.extractBanTarget(from: utterance) != nil, gen: gen)
             return true
         }
         return false
@@ -5090,9 +5740,10 @@ final class MaiOrchestrator {
     private func playRecording(_ track: Track, queue: Bool, check: BridgeRecovery?, gen: UInt64) async {
         guard limits.allows(track, knowledge: knowledge) else { return acknowledge("That song doesn’t meet the limits I can verify.") }
         guard !DJCandidateRanker.BanFilter(memory.bannedArtists()).matches(track, isAskedFor: true) else { return giveUp(DJLine.isBlocked) }
+        if Looking.isOn { return hold([track]) { app, gen in await app.playRecording(track, queue: queue, check: check, gen: gen) } }
         if let check, !(await bridgeReady(for: check, gen: gen)) { return }
         if queue, currentTrack != nil {
-            upcomingQueue = prepending([track])
+            putNext([track])
             do {
                 if !(try await activeProvider.lineUp(upcomingQueue)) { try await activeProvider.enqueue(track: track) }
                 guard isCurrent(gen) else { return }
@@ -5149,6 +5800,9 @@ final class MaiOrchestrator {
                 : !plan.tracks.isEmpty && plan.tracks.allSatisfy { bans.matches($0) } ? DJLine.isBlocked : "I couldn’t find anything for that on \(activeProviderKind.displayName).")
         }
 
+        if Looking.isOn {
+            return hold(cleanTracks) { app, gen in await app.applyPlan(plan, userRequested: userRequested, heading: heading, isSecret: isSecret, gen: gen) }
+        }
         if service.player == .beside, needsAccess {
             let selection = Selection(first) { app, gen in
                 await app.applyPlan(plan, userRequested: userRequested, heading: heading, isSecret: isSecret, gen: gen)
@@ -5157,14 +5811,16 @@ final class MaiOrchestrator {
         }
 
         cancelOrders()
+        passedOver = []
         let size = wantedSize
         wantedSize = nil
         let replaced = userRequested ? moment : nil
         let opener = !localMix || first.id == plan.tracks.first?.id ? plan.spokenIntro : nil
-        let line = [preface ?? opener, end?.line ?? size.map(DJLine.size) ?? wantedSongs.map(DJLine.ending(songs:)), promise].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
-        let isAnswer = preface != nil
-        (promise, preface) = (nil, nil)
-        let intro = settings.talksBetweenSongs && (userRequested || isAnswer || end != nil || tracksSinceLastSpoke >= 2) && !line.isEmpty ? isSecret ? line : DJLine.introduce(first, after: line) : nil
+        let own = [preface ?? opener, end?.line ?? size.map(DJLine.size) ?? wantedSongs.map(DJLine.ending(songs:)), promise].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+        let isAnswer = preface != nil || saying != nil, (told, isEnglish) = announcing(first, own: own, isSecret: isSecret)
+        promise = nil
+        let intro = settings.talksBetweenSongs && isEnglish && (userRequested || isAnswer || end != nil || tracksSinceLastSpoke >= 2) && !told.isEmpty ? told : nil
+        let isWritten = intro == nil && isAnswer && !told.isEmpty
         // Where nothing may sound over a song, Juju speaks first.
         if !service.terms.talkingOver, let intro {
             Task { [provider = activeProvider] in await provider.prepare(cleanTracks) }
@@ -5172,29 +5828,36 @@ final class MaiOrchestrator {
             await speakWithDucking(intro, handsOver: true, gen: gen)
             guard isCurrent(gen) else { return }
         }
+        // Before the player hears of them: when somebody speaks up while it's starting, the songs may come on all the same.
+        let marks = kept
+        if userRequested || currentTrack == nil && !isKept { keep(plan.tracks, for: heading?.isKept == true ? .nobody : plan.audience) } else { follow(plan.tracks) }
+        starts += 1
+        let start = starts
         do {
             try await startSet(cleanTracks)
             guard isCurrent(gen) else { return }
             vibe = plan.mood.palette
-            if let dir = plan.updatedDirection { activeDirection = dir }
+            // What's left of an old list isn't for a new wish.
+            if userRequested || plan.updatedDirection != nil { activeDirection = plan.updatedDirection }
             if userRequested {
                 if let replaced { earlier = replaced }
-                direction = heading ?? Direction(artist: first.leadArtist)
-                direction?.rejected = styleCorrections
+                stayClose(to: heading, after: cleanTracks)
                 let direction = direction
                 history.note { $0.song = first; $0.direction = direction }
             }
             pendingSetTransition = nil
             discoveryTrackIDs = plan.discoveryTrackIDs
+            // What was looked for while Juju announced this belongs to the old music.
+            refillTask?.cancel()
+            refillTask = nil
             upcomingQueue = Array(cleanTracks.dropFirst())
             if let end { stop(at: end.date) }
             wantedEnd = nil
             spareSongs = spare
             requestedEnd = plan.isList || plan.directRequestTrackID != nil ? cleanTracks.last?.id : nil
             if plan.directRequestTrackID == first.id { requestedIDs.insert(first.id) }
-            if userRequested { heardForWish = [] }
             // Its own suggestions don't count as wishes, or it would only ever hear itself.
-            if userRequested, heading != nil, plan.directRequestTrackID == nil, !isFromDream { noteAsk() }
+            if userRequested, heading != nil, plan.directRequestTrackID == nil, !isFromDream, kept[first.id] != .nobody { noteAsk() }
             setActiveTrack(first)
             if let songs = wantedSongs {
                 cancelStop()
@@ -5205,6 +5868,8 @@ final class MaiOrchestrator {
             lastFailedRefillAt = nil
             if let size { deliver([SetOrder("same", size, onTopOf: [first] + upcomingQueue)]) }
         } catch {
+            // The old music goes on, with the marks it had. Unless other music is on its way already.
+            if start == starts { for song in [currentTrack].compactMap(\.self) + upcomingQueue where plan.tracks.contains(where: { $0.id == song.id }) { kept[song.id] = marks[song.id] } }
             guard isCurrent(gen) else { return }
             return failed(error.localizedDescription)
         }
@@ -5217,10 +5882,31 @@ final class MaiOrchestrator {
         } else if intro == nil {
             tracksSinceLastSpoke += 1
         }
+        if isWritten { answer(told) }
 
         state = .playing
         syncExternalKeepAlive()
         startPlaybackMonitor()
+    }
+
+    /// The line for new music. The model's words open it, once, or else the app's own. Which song it is comes from here, because no model knows.
+    private func announcing(_ song: Track, own: String, isSecret: Bool = false) -> (told: String, isEnglish: Bool) {
+        let line = saying.map { $0.isSaid ? "" : $0.words } ?? own
+        let isEnglish = saying == nil || ChatGPTAccount.Answer(text: line, sources: []).isEnglish
+        preface = nil
+        saying?.isSaid = true
+        return (line.isEmpty || isSecret ? line : DJLine.introduce(song, after: line, inEnglish: isEnglish), isEnglish)
+    }
+
+    /// What comes after these songs goes on with this. A mix isn't about whoever happens to come first.
+    private func stayClose(to heading: Direction?, after songs: [Track]) {
+        guard let artist = heading?.artist ?? songs.first?.leadArtist else { return }
+        let isTheirs = songs.count { $0.isBy(artist, atLeast: 0.9) } * 2 > songs.count
+        direction = heading ?? (isTheirs ? Direction(artist: artist) : nil)
+        direction?.isKept = memory.isPrivate || songs.contains { kept[$0.id] == .nobody }
+        staysWithArtist = isTheirs && songs.count > 1
+        direction?.rejected = styleCorrections
+        heardForWish = []
     }
 
     private func triggerPendingTransitionIfNeeded(trackID: String, gen: UInt64) async {
@@ -5399,15 +6085,35 @@ final class MaiOrchestrator {
         }
     }
 
+    /// An artist or an album goes on with more of theirs. After that, after a single song, and after songs that somebody's AI
+    /// chose for a wish this phone has no words for, come songs that are close to them.
+    private func moreOfTheKind(_ count: Int) async -> [Track]? {
+        // Without a wish it's their own mix.
+        guard !followsWish, let wish = direction, wish.artist != nil || !limits.active else { return nil }
+        // “Songs like Dreams” may be all by others.
+        let theirs = wish.artist.flatMap { artist in (waiting.reversed() + heardForWish).first { $0.isBy(artist, atLeast: 0.9) } }
+        guard let last = theirs ?? waiting.last ?? currentTrack else { return nil }
+        if staysWithArtist, let artist = wish.artist {
+            let known = ((try? await activeProvider.fetchTopSongs(by: artist)) ?? []).filter { $0.isBy(artist, atLeast: 0.9) && $0.isOfficial && !$0.isChristmas }
+            let more = fitting(known, notHeardIn: 60)
+            if more.count >= 3 { return Array(more.prefix(count)) }
+        }
+        let near = fitting((try? await makeTools().fetchRelated(last, 40)) ?? [], notHeardIn: 60)
+        return near.count < 3 ? nil : Array(near.prefix(count))
+    }
+
+    /// What goes on with the wish, whether more is needed or the last song is over.
     /// After a single recording starts, use the provider's radio graph first.
     /// Searching that title again can fill the queue with covers of the same song.
-    private func continuationPlan(_ count: Int = 8) async throws -> DJPlan {
+    private func continuationPlan(_ count: Int = 8, reason: SetPlanReason = .refill) async throws -> DJPlan {
         if let shelf = topicShelf, [direction?.style, activeDirection].contains(shelf.topic), shelf.songs.count < 3, !endless.isEmpty { topicShelf = (shelf.topic, endless.shuffled()) }
         if let shelf = topicShelf, [direction?.style, activeDirection].contains(shelf.topic), shelf.songs.count >= 3 {
             topicShelf = (shelf.topic, Array(shelf.songs.dropFirst(count)))
             return DJPlan(tracks: Array(shelf.songs.prefix(count)), spokenIntro: nil, mood: .golden, updatedDirection: nil)
         }
-        if !localMix, !limits.active, direction?.hasNamedStyle != true, let seed = currentTrack, waiting.isEmpty {
+        if let songs = await moreOfTheKind(count) { return DJPlan(tracks: songs, spokenIntro: nil, mood: .golden, updatedDirection: nil) }
+        try Task.checkCancellation()
+        if reason == .refill, !localMix, !limits.active, direction?.hasNamedStyle != true, let seed = currentTrack, waiting.isEmpty {
             let tools = makeTools()
             let related = (try? await tools.fetchRelated(seed, stopsAt == nil ? 16 : 20)) ?? []
             try Task.checkCancellation()
@@ -5420,7 +6126,7 @@ final class MaiOrchestrator {
             }
         }
         try Task.checkCancellation()
-        return try await curatePlan(reason: .refill)
+        return try await curatePlan(reason: reason)
     }
 
     func waitForRefill() async { await refillTask?.value }
@@ -5430,7 +6136,7 @@ final class MaiOrchestrator {
         refillTask?.cancel()
         refillTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            defer { if self.actionGeneration == refillGen { self.refillTask = nil } }
+            defer { if self.isCurrent(refillGen) { self.refillTask = nil } }
             await BackgroundTaskGuard.run(named: "mai.dj.refill") {
                 let current = self.currentTrack.map { SongTitle($0.title).base }
                 var found: DJPlan?, clean: [Track] = []
@@ -5458,6 +6164,7 @@ final class MaiOrchestrator {
 
                 self.lastFailedRefillAt = nil
                 self.discoveryTrackIDs.formUnion(nextPlan.discoveryTrackIDs)
+                self.follow(clean)
                 self.upcomingQueue.append(contentsOf: clean)
                 self.pruneDiscoveryIDs()
                 if let dry = self.drySpell, dry.first == firstNew.id {
@@ -5511,7 +6218,7 @@ final class MaiOrchestrator {
 
     /// What may come after the queue, without what's in it and the last few songs.
     private func fitting(_ songs: [Track], notHeardIn last: Int = 0) -> [Track] {
-        limits.filter(excludingDuplicates(sanitizeTracks(songs), of: upcomingQueue + recentHistory.prefix(last)), knowledge: knowledge, after: upcomingQueue)
+        limits.filter(excludingDuplicates(sanitizeTracks(songs), of: upcomingQueue + passedOver + recentHistory.prefix(last)), knowledge: knowledge, after: upcomingQueue)
     }
 
     /// Whether a song nobody looked for belongs to what they asked for. Not knowing isn't enough.
@@ -5573,7 +6280,7 @@ final class MaiOrchestrator {
         }
         if let model { scene.taste.localModel = model }
         if reason == .refill {
-            scene.recentQueueHistory = Array((waiting.reversed() + recentHistory).prefix(isFilling ? 230 : 30))
+            scene.recentQueueHistory = Array(notAgain.prefix(isFilling ? 230 : 30))
             scene.currentTrack = waiting.last ?? currentTrack
         }
         let last = scene.currentTrack
@@ -5604,7 +6311,7 @@ final class MaiOrchestrator {
         if forceAgentOverride == nil, limits.active || isFilling || (reason != .discoverFresh && context.direction?.hasNamedStyle == true) {
             if reason == .refill {
                 // The latest first. The last song in the queue plays right before what comes now.
-                context.recentQueueHistory = Array((waiting.reversed() + recentHistory).prefix(isFilling ? 230 : 30))
+                context.recentQueueHistory = Array(notAgain.prefix(isFilling ? 230 : 30))
                 context.currentTrack = waiting.last ?? currentTrack
             }
             return try await dj.planNextSet(reason: reason, context: context, tools: tools)
@@ -5650,10 +6357,21 @@ final class MaiOrchestrator {
     }
 
     /// Nothing goes to the cloud in a private session.
-    private var usesCloudKey: Bool { settings.hasCloudAPIKey && !memory.isPrivate && !privatePlayback && !Self.localTurn }
+    private var usesCloudKey: Bool { settings.hasCloudAPIKey && !asksToShare && !memory.isPrivate && !isKept && !Self.localTurn }
     /// The listener's own plan answers what they say. It never plans music by itself.
     private var asksChatGPT: Bool { chatGPT?.stage == .signedIn && !memory.isPrivate }
-    private var asksCloud: Bool { !memory.isPrivate && (asksChatGPT || settings.hasCloudAPIKey) }
+    private var asksCloud: Bool { !memory.isPrivate && hasConnectedModel && !asksToShare }
+    var hasConnectedModel: Bool { chatGPT?.stage == .signedIn || settings.hasCloudAPIKey }
+
+    /// Whoever connected their AI when it got less is asked first. Until they say yes, nothing goes to it.
+    var asksToShare: Bool { hasConnectedModel && !settings.knowsWhatIsShared }
+
+    func share(_ agrees: Bool) async {
+        settings.knowsWhatIsShared = true
+        guard !agrees else { return }
+        settings.cloudAPIKey = ""
+        await chatGPT?.signOut()
+    }
     @TaskLocal private static var localTurn = false
 
     private func pickEngine() -> any SetPlanner {
@@ -5667,8 +6385,7 @@ final class MaiOrchestrator {
     // MARK: - Voice & Ducking
 
     private func speakWithDucking(_ text: String, isInvited: Bool = true, handsOver: Bool = false, gen: UInt64) async {
-        guard isCurrent(gen) else { return }
-        let text = DJLine.tidy(text)
+        guard isCurrent(gen), !Looking.isOn, let text = opened(text) else { return }
         voice.begin(text)
         conversationEnd?.cancel()
         let isKept = conversation?.isKept ?? true
@@ -5762,11 +6479,10 @@ final class MaiOrchestrator {
         actionGeneration &+= 1
         activeActionTask?.cancel()
         activeActionTask = nil
-        tailReplanTask?.cancel()
-        tailReplanTask = nil
         refillTask?.cancel()
         refillTask = nil
-        (wantedEnd, wantedSize, draft, isAfterAgent, isMidway) = (nil, nil, nil, false, false)
+        _ = takeDraft()
+        (wantedEnd, wantedSize, saying, preface, isAfterAgent, isMidway, isOpening) = (nil, nil, nil, nil, false, false, false)
     }
 
     private func runSerialized(_ operation: @escaping @MainActor (UInt64) async -> Void) {
@@ -5822,7 +6538,11 @@ final class MaiOrchestrator {
         let isRequested = requestedIDs.remove(track.id) != nil
         if requestedEnd != track.id, !upcomingQueue.contains(where: { $0.id == requestedEnd }) { requestedEnd = nil }
         if isRequested, requestedEnd == nil { requestedEnd = track.id }
-        diary.begin(track, requested: isRequested)
+        if kept[track.id] == .nobody { diary.finish(.stopped) } else {
+            diary.begin(track, requested: isRequested)
+            memory.recordPlayStart(track: track, wasDiscovery: discoveryTrackIDs.contains(track.id), wasRequested: isRequested,
+                                   moment: TasteMoment(multimodalContext.currentSnapshot()))
+        }
         let likedInAccount = cachedLibrary?.liked.contains { $0.id == track.id } == true && !memory.isUnloved(track)
         if likedInAccount || memory.isLoved(track) {
             lovedTrackIDs.insert(track.id)
@@ -5831,10 +6551,9 @@ final class MaiOrchestrator {
         }
         recentHistory.insert(track, at: 0)
         if recentHistory.count > 30 { recentHistory.removeLast(recentHistory.count - 30) }
+        if !memory.isPrivate, kept[track.id] != .nobody { forgetKept() }
         if !heardForWish.contains(where: { $0.id == track.id }) { heardForWish.insert(track, at: 0) }
         if heardForWish.count > 60 { heardForWish.removeLast() }
-        memory.recordPlayStart(track: track, wasDiscovery: discoveryTrackIDs.contains(track.id), wasRequested: isRequested,
-                               moment: TasteMoment(multimodalContext.currentSnapshot()))
         trackStartedAt = Date()
         elapsedSeconds = 0
         maxElapsedForCurrentTrack = 0
@@ -5845,6 +6564,7 @@ final class MaiOrchestrator {
     }
 
     private func learn(_ kind: ListeningSignalKind, from track: Track) {
+        guard kept[track.id] != .nobody else { return }
         memory.recordSignal(track: track, kind: kind, wasDiscovery: discoveryTrackIDs.contains(track.id))
     }
 
@@ -5888,9 +6608,10 @@ final class MaiOrchestrator {
         }
     }
 
-    private func prepending(_ songs: [Track]) -> [Track] {
+    private func putNext(_ songs: [Track], for audience: Audience = .everybody) {
+        keep(songs, for: audience)
         let rest = excludingDuplicates(upcomingQueue, of: songs)
-        return songs + limits.filter(rest, knowledge: knowledge, after: songs)
+        upcomingQueue = songs + limits.filter(rest, knowledge: knowledge, after: songs)
     }
 
     private func excludingDuplicates(_ tracks: [Track], of existing: [Track]) -> [Track] {
@@ -5907,14 +6628,15 @@ final class MaiOrchestrator {
     private func sanitizeTracks(_ tracks: [Track], allowTrackID: String? = nil, for name: String? = nil) -> [Track] {
         let banned = DJCandidateRanker.BanFilter(memory.bannedArtists())
         // “Play Johnny Cash” says his name, and so does “Jolene” or “Kind of Blue”.
-        let said = " " + SongTitle.fold([history.last?.said, name].compactMap(\.self).joined(separator: " ")) + " "
+        let asked = draft?.said ?? history.last?.said
+        let said = " " + SongTitle.fold([asked, name].compactMap(\.self).joined(separator: " ")) + " "
         func isAskedFor(_ track: Track) -> Bool {
             track.id == allowTrackID || banned.hasStyles && ([SongTitle(track.title).base, SongTitle.fold(track.album ?? "")] + SongTitle.credits(track.artist)).contains {
                 $0.count > 2 && StyleBook.index($0) == nil && said.contains(" \($0) ")
             }
         }
         // In December every search brings up Christmas. It only plays when someone wants it.
-        let isFestive = [history.last?.said, direction?.text, currentTrack?.title].compactMap(\.self).contains(where: SongTitle.isChristmas)
+        let isFestive = [asked, direction?.text, currentTrack?.title].compactMap(\.self).contains(where: SongTitle.isChristmas)
         var seenIDs = Set<String>()
         var seenKeys = Set<String>()
         if let cur = currentTrack, cur.id != allowTrackID {
@@ -5975,6 +6697,7 @@ final class MaiOrchestrator {
     }
 
     private func restorePreInterruptState() {
+        guard !Looking.isOn, !isOpening else { return }
         switch preInterruptState {
         case .paused:
             state = .paused
@@ -6017,6 +6740,8 @@ final class MaiOrchestrator {
     }
 
     private func surfaceError(_ message: String) {
+        guard !Looking.isOn else { draft?.search?.isBlocked = message == DJLine.isBlocked; return }
+        saying = nil
         attentionPulseCount += 1
         // Someone talking to Mai gets the answer from Mai, not from a footnote.
         if conversation != nil, isSceneActive { answer(message) } else { showNotice(message) }

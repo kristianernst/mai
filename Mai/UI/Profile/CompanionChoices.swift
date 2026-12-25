@@ -25,7 +25,7 @@ struct CompanionChoices: View {
             discs
             voice.padding(.top, 6)
             if let chatGPT = orchestrator.chatGPT {
-                ChatGPTCard(account: chatGPT, hidesSongs: !orchestrator.settings.musicProvider.service.terms.models).padding(.top, 6)
+                ChatGPTCard(account: chatGPT).padding(.top, 6)
             }
             PrivacyLine(text: "Juju is an AI with a computer-generated voice.", open: open)
             if let version = appVersion {

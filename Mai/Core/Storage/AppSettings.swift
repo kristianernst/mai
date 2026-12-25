@@ -91,8 +91,17 @@ final class AppSettings {
 
     // MARK: - Optional Cloud Upgrade (One OpenAI-Compatible Key)
     var cloudAPIKey: String {
-        didSet { scheduleKeychainSave(cloudAPIKey, key: "llm_api_key") }
+        didSet {
+            scheduleKeychainSave(cloudAPIKey, key: "llm_api_key")
+            if oldValue.isEmpty { knowsWhatIsShared = true }
+        }
     }
+    /// Whether they connected their AI where it says what OpenAI gets by now. When it gets more, this needs another name.
+    var knowsWhatIsShared: Bool {
+        get { defaults.bool(forKey: Self.sharing) }
+        set { defaults.set(newValue, forKey: Self.sharing) }
+    }
+    static let sharing = "mai.knowsWhatIsShared"
 
     var hasCloudAPIKey: Bool {
         !cloudAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

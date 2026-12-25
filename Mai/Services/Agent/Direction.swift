@@ -57,6 +57,8 @@ struct Direction: Equatable, Sendable {
     var occasion: String?
     /// Artists a model suggested, for a style nobody in the crate plays.
     var suggestions: [String] = []
+    /// Asked for in a private session or a hard moment. It stays with everything that's made of this, such as “a bit calmer”.
+    var isKept = false
 
     enum Quality: String, Sendable, CaseIterable {
         case slow, fast, calm, lively, aggressive, dark, sad, happy, warm
@@ -326,6 +328,13 @@ struct Direction: Equatable, Sendable {
         sound = steer.sound
         (style, qualities, era, origin, occasion) = (steer.style, steer.qualities, steer.era, steer.origin, steer.occasion)
         isSung = steer.isSung
+    }
+
+    /// The same wish under the name of a list.
+    func called(_ name: String) -> Direction {
+        var next = Direction(style: name)
+        next.isKept = isKept
+        return next
     }
 
     func following(_ steer: Steer) -> Direction {

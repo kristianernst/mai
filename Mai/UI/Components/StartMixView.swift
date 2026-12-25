@@ -9,6 +9,8 @@ struct StartMixView: View {
     let chooseSource: () -> Void
     let dance: () -> Void
     @Environment(\.colorScheme) private var scheme
+    /// Until the first song or the first answer Juju says what it is. The EU AI Act asks for that, and it's polite.
+    @AppStorage("mai.hasMet") private var hasMet = false
 
     private var kind: MusicProviderKind { orchestrator.settings.musicProvider }
     private var status: AccountStatus { orchestrator.sources.status(of: kind) }
@@ -24,7 +26,7 @@ struct StartMixView: View {
         let connecting = busy && status.isBusy
         VStack(spacing: compact ? 14 : 24) {
             VStack(alignment: expanded ? .leading : .center, spacing: 0) {
-                Text(connecting ? "Connecting…" : busy ? "Finding your sound…" : "What’s the mood?")
+                Text(connecting ? "Connecting…" : busy ? "Finding your sound…" : hasMet ? "What’s the mood?" : "I’m Juju, your AI DJ")
                     .font(.system(size: expanded ? 39 : 32, weight: .bold, design: .rounded))
                     .tracking(-1.2)
                     .minimumScaleFactor(0.65)
@@ -73,6 +75,7 @@ struct StartMixView: View {
             .minimumScaleFactor(0.7)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
+        .onDisappear { hasMet = true }
     }
 
     /// Once a week at most, on the morning after: what Juju noticed, and a mix of it.

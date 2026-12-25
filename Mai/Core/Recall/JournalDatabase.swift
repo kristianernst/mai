@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-/// One connection confined to ListeningJournal. Bound values never enter SQL or errors.
+/// One connection, confined to whoever opened it. Bound values never enter SQL or errors.
 final class JournalDatabase {
     enum Failure: Error { case unavailable, invalidRecord }
     enum Value {
@@ -10,34 +10,9 @@ final class JournalDatabase {
     }
     private let handle: OpaquePointer
 
-    init(inMemory: Bool, file: URL?) throws {
-        var path = ":memory:"
-        if !inMemory {
-            if let file {
-                path = file.path
-            } else {
-                var folder = URL.applicationSupportDirectory.appending(path: "ListeningJournal", directoryHint: .isDirectory)
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                var values = URLResourceValues()
-                values.isExcludedFromBackup = true
-                try folder.setResourceValues(values)
-                path = folder.appending(path: "journal.sqlite").path
-            }
-        }
-        var database: OpaquePointer?
-        var flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE
-        #if os(iOS)
-        flags |= SQLITE_OPEN_FILEPROTECTION_COMPLETEUNTILFIRSTUSERAUTHENTICATION
-        #endif
-        guard sqlite3_open_v2(path, &database, flags, nil) == SQLITE_OK, let database else {
-            sqlite3_close(database)
-            throw Failure.unavailable
-        }
-        handle = database
-        // No long-lived WAL containing expired or erased plays.
-        try run("PRAGMA journal_mode = DELETE")
-        try run("PRAGMA secure_delete = ON")
-        try run("PRAGMA temp_store = MEMORY")
+    /// The listening history.
+    convenience init(inMemory: Bool, file: URL?) throws {
+        try self.init(path: inMemory ? ":memory:" : (file ?? Self.folder("ListeningJournal").appending(path: "journal.sqlite")).path)
         try run("CREATE TABLE IF NOT EXISTS settings (days INTEGER NOT NULL, imported INTEGER NOT NULL)")
         try run("INSERT INTO settings SELECT 14, 0 WHERE NOT EXISTS (SELECT 1 FROM settings)")
         try run("""
@@ -63,6 +38,33 @@ final class JournalDatabase {
             """)
         try run("CREATE INDEX IF NOT EXISTS heartTime ON hearts(stamp)")
         try run("CREATE INDEX IF NOT EXISTS heartSong ON hearts(source, song)")
+    }
+
+    init(path: String) throws {
+        var database: OpaquePointer?
+        var flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE
+        #if os(iOS)
+        flags |= SQLITE_OPEN_FILEPROTECTION_COMPLETEUNTILFIRSTUSERAUTHENTICATION
+        #endif
+        guard sqlite3_open_v2(path, &database, flags, nil) == SQLITE_OK, let database else {
+            sqlite3_close(database)
+            throw Failure.unavailable
+        }
+        handle = database
+        // No long-lived WAL containing expired or erased rows.
+        try run("PRAGMA journal_mode = DELETE")
+        try run("PRAGMA secure_delete = ON")
+        try run("PRAGMA temp_store = MEMORY")
+    }
+
+    /// Stays out of every backup.
+    static func folder(_ name: String) throws -> URL {
+        var folder = URL.applicationSupportDirectory.appending(path: name, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
+        return folder
     }
 
     deinit { sqlite3_close(handle) }

@@ -167,7 +167,6 @@ final class TimedSetTests: XCTestCase {
         // A skip leaves a hole. The rest is chosen again.
         app.send(.next)
         await app.waitForCurrentAction()
-        await app.waitForTailReplan()
         if let song = app.currentTrack { await service.go(to: song, at: 0) }
         await eventually("After a skip it still ends on time, off by \(miss(app))") { self.miss(app) < 14 }
         XCTAssertEqual(app.stopsAt, end)

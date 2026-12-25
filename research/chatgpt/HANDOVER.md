@@ -99,7 +99,7 @@ python3 research/chatgpt/fake_openai.py
 xcrun simctl spawn "$SIM_UDID" defaults write com.mai.agent MAI_CHATGPT_SERVER http://127.0.0.1:18444
 ```
 
-That gives the whole journey with a fake sign-in page. `curl http://127.0.0.1:18444/next/limit` spoils the next answer, and `busy`, `ineligible`, `ended` and `cut` work too. Without a server, set `MAI_CHATGPT_STUB` to `on`, `off`, `limit`, `plan` or `welcome`. Both exist only in debug builds.
+That gives the whole journey with a fake sign-in page. `curl http://127.0.0.1:18444/next/limit` spoils the next answer, and `busy`, `ineligible`, `ended` and `cut` work too. Without a server, set `MAI_CHATGPT_STUB` to `on`, `off`, `limit`, `plan`, `welcome` or `before`. Both exist only in debug builds.
 
 Screenshots are in [screens](screens).
 

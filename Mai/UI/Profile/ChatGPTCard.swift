@@ -3,10 +3,7 @@ import SwiftUI
 /// Answers from the listener's own ChatGPT plan: an invitation, or the account that is in use.
 struct ChatGPTCard: View {
     let account: ChatGPTAccount
-    let hidesSongs: Bool
     @State private var confirmsSignOut = false
-
-    static let requestPrivacy = "OpenAI gets the text of every request, even “pause”. Juju handles requests on this iPhone during private sessions or when it detects distress."
 
     var body: some View {
         @Bindable var account = account
@@ -23,14 +20,14 @@ struct ChatGPTCard: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Use your ChatGPT plan").font(.system(.headline, design: .rounded))
-                Text("Ask Juju about anything. \(Self.requestPrivacy) Juju includes up to four earlier requests, playback status and queue size.\(hidesSongs ? "" : " OpenAI can also see its earlier replies and public music search results.") Requests count towards your plan.")
+                Text("OpenAI gets every request, even “pause” or a tap on New songs, with the time, what’s on, what’s next, what you just played, your conversation so far and Juju’s notes, also about things you just mention. It can look up what you said and played before.\n\nYour list of likes, your library, private sessions and anything about distress stay on this iPhone. Juju keeps the conversation as long as your history. Requests count towards your plan.")
                     .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let problem = account.problem { trouble(problem) }
             ContinueWithChatGPT(isBusy: account.stage == .signingIn) { Task { await account.signIn() } }
             switch account.stage {
-            case .signedIn: small("Sign out") { await account.signOut() }
+            case .signedIn: small("Sign out") { confirmsSignOut = true }.modifier(SignOutDialog(account: account, isPresented: $confirmsSignOut))
             case .signedOut where account.isKnown: small("Use another account") { await account.signIn(fresh: true) }
             default: EmptyView()
             }
@@ -56,12 +53,7 @@ struct ChatGPTCard: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Account")
                 .padding(.trailing, -10)
-                .confirmationDialog("Sign out of ChatGPT?", isPresented: $confirmsSignOut, titleVisibility: .visible) {
-                    Button("Sign out", role: .destructive) { Task { await account.signOut() } }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("Juju deletes your name, your email and this sign-in from your iPhone.")
-                }
+                .modifier(SignOutDialog(account: account, isPresented: $confirmsSignOut))
             }
             .frame(minHeight: 56)
             if let problem = account.problem { trouble(problem).padding(.bottom, 12) }
@@ -95,6 +87,20 @@ struct ChatGPTCard: View {
     }
 }
 
+private struct SignOutDialog: ViewModifier {
+    let account: ChatGPTAccount
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("Sign out of ChatGPT?", isPresented: $isPresented, titleVisibility: .visible) {
+            Button("Sign out", role: .destructive) { Task { await account.signOut() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Juju deletes your name, your email, this sign-in and what you talked about from your iPhone.")
+        }
+    }
+}
+
 /// OpenAI's own button: its logo and words, white on black or black on white.
 struct ContinueWithChatGPT: View {
     let isBusy: Bool
@@ -125,21 +131,50 @@ struct ContinueWithChatGPT: View {
     }
 }
 
-/// Shown once, after the first sign-in. OpenAI asks for it.
+/// Whoever connected their AI when it got less says yes or no to this first.
+struct SharingQuestion: ViewModifier {
+    let orchestrator: MaiOrchestrator
+    @State private var isAsked = false
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $isAsked) {
+                ChatGPTWelcome { agrees in
+                    isAsked = false
+                    Task { await orchestrator.share(agrees) }
+                }
+                .interactiveDismissDisabled()
+            }
+            .task { isAsked = orchestrator.asksToShare }
+    }
+}
+
+/// Shown once, after the first sign-in, because OpenAI asks for it. With `answer` it's the question to those who connected before.
 struct ChatGPTWelcome: View {
+    var answer: ((Bool) -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var height: CGFloat = 340
 
     var body: some View {
         VStack(spacing: 14) {
-            Image("ChatGPTLogo").resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true)
-            Text("You’re using your ChatGPT plan").heading(.title2)
-            Text("What you ask Juju now counts towards your plan. You can manage that in ChatGPT’s settings. The answers come from an AI, so they can be wrong.")
+            if answer == nil { Image("ChatGPTLogo").resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true) }
+            Text(answer == nil ? "You’re using your ChatGPT plan" : "Let your AI see your music?").heading(.title2)
+            Text(answer == nil ? "What you ask Juju now counts towards your plan. You can manage that in ChatGPT’s settings. The answers come from an AI, so they can be wrong."
+                 : "It understands you better when OpenAI also gets what’s on, what’s next, what you just played, your conversation so far and Juju’s notes, also about things you just mention. It can look up what you said and played before.\n\nYour list of likes, your library and private sessions stay on this iPhone. You can delete the rest under Privacy in your profile. If you say no, Juju disconnects your AI and works on this iPhone alone.")
                 .foregroundStyle(.secondary)
-            Button { dismiss() } label: { InkLabel(title: "Got it", fills: true) }
+            Button { answer?(true) ?? dismiss() } label: { InkLabel(title: answer == nil ? "Got it" : "Allow", fills: true) }
                 .buttonStyle(PressStyle(depth: 0.97))
                 .padding(.top, 6)
-            Link("Manage usage", destination: ChatGPTAccount.usage).font(.subheadline.weight(.semibold)).tint(.primary).frame(minHeight: 36)
+            if let answer {
+                // As easy as saying yes.
+                Button { answer(false) } label: {
+                    Text("Don’t allow").font(.system(.body, design: .rounded, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: 50).background(.primary.opacity(0.08), in: Capsule())
+                }
+                .buttonStyle(PressStyle(depth: 0.97))
+            } else {
+                Link("Manage usage", destination: ChatGPTAccount.usage).font(.subheadline.weight(.semibold)).tint(.primary).frame(minHeight: 36)
+            }
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -147,7 +182,7 @@ struct ChatGPTWelcome: View {
         .frame(maxWidth: 440)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .presentationDetents([.height(height)])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(answer == nil ? .visible : .hidden)
         .presentationBackground(Color(uiColor: .systemBackground))
     }
 }

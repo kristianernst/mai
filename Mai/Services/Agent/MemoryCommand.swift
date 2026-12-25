@@ -41,8 +41,14 @@ enum MemoryCommand: Equatable {
     static let forgetting = Phrase("(?:please )?(?:forget|delete|remove|erase|scratch|undo|clear|drop|unlearn|lose) (?:(?:that|this|the|my|your|it)(?: (?:last|new))?(?: (?:note|one|memory|thing|part))?|(?:that )?(?:i|we) (?:(?:ever|just) )?(?:said|told you|mentioned) (?:that|it|this|anything|so))"
         + "|(?:dont|do not|no need to|you dont (?:have|need) to|please dont|stop) (?:remember|remembering|save|keep|write down|note|store)(?: (?:that|it|this))?(?: down)?|(?:dont|do not) write (?:that|it|this) down|unremember (?:that|it)|(?:thats|that was|its) (?:private|not true|wrong|a joke|a lie)|i was (?:joking|kidding|only joking|just kidding)|just kidding"
         + "|(?:glem|slet|fjern) (?:det|den|noten|det igen|det sidste|at jeg sagde det)(?: igen)?|(?:husk|gem|skriv) (?:det|den) ikke(?: ned)?|det skal du ikke (?:huske|gemme|skrive ned)|det passer ikke|det var for sjov")
-    static let keeping = Phrase("(?:no )?(?:wait )?(?:please )?(?:keep|restore|bring back|get back|put back|remember|save) (?:it|that|them|those|the note)(?: (?:back|after all|anyway|please))*|(?:bring|get|put|take) (?:it|that|them) back|(?:dont|do not) (?:forget|delete|remove) (?:it|that|them)|i changed my mind"
-        + "|(?:behold|gendan|husk) (?:det|den|dem)(?: (?:alligevel|igen))*|(?:glem|slet) (?:det|den) ikke|jeg har ombestemt mig")
+    static let keeping = Phrase("(?:no )?(?:wait )?(?:please )?(?:keep|restore|bring back|get back|put back|remember|save) (?:it|that|them|those|the note)(?: (?:back|after all|anyway|please|for later))*|(?:bring|get|put|take) (?:it|that|them) back|(?:dont|do not) (?:forget|delete|remove) (?:it|that|them)|i changed my mind"
+        + "|(?:behold|gendan|husk|gem) (?:det|den|dem)(?: (?:alligevel|igen))*|(?:glem|slet) (?:det|den) ikke|jeg har ombestemt mig")
+
+    /// “Forget everything we talked about”, and not “forget all about that” or “forget everything I said about jazz”.
+    static func isEverything(_ said: String) -> Bool {
+        Direction.plain(said).joined(separator: " ")
+            .contains(#/\b(?:everything|it all|all of it|all (?:my|your|the|i|we|you)|alt(?:ing)?|det hele)\b(?!.*\b(?:about|om) )/#)
+    }
 
     // MARK: - Words
 
@@ -62,6 +68,15 @@ enum MemoryCommand: Equatable {
 
     private static let that = "(?: the fact)?(?: (?:that|at))?(?: (?:i|jeg|we|vi) (?:(?:ever|once) )?(?:said|told you|mentioned|sagde|fortalte)(?: (?:that|at))?)?"
     private static let liking = "(?:likes?|liked|loves?|loved|listen to|listened to|enjoy|enjoyed|prefer|preferred|adore|adored|(?:(?:am|was|were) )?(?:in ?to|fond of|crazy about|a fan of)|kan (?:(?:godt|bedst) )?lide|elsker|hører|hørte|foretrækker|er vild med)"
+    /// When Apple Intelligence is off, keep only the statements we can read on our own.
+    static func preference(_ said: String) -> Bool {
+        let text = TasteNote.tidy(said)
+        if said != text { return !text.isEmpty }
+        let words = Direction.plain(said)
+        guard let what = positive.capture(words.joined(separator: " ")) else { return false }
+        return !StyleBook.find(in: words).isEmpty || NamedMusic.isArtist(what)
+    }
+    private static let positive = Phrase("(?:i|we|jeg|vi) (?:really |always )?\(liking) (.+)")
     private static let unlearning = Phrase("(?:forget|ignore|unlearn|delete|glem)\(that) (?:i|jeg|we|vi|im|ive)(?: (?:used to|ever|once|really|always|also))* \(liking) \(name)"
         + "|(?:i|jeg|we|vi) (?:dont|do not|no longer|kan ikke|gider ikke)(?: (?:really|længere|mere))? (?:like|love|enjoy|listen to|lide|høre|høre på) (.{2,50}?) (?:any ?more|any longer|mere|længere)"
         + "|(?:im|i am|we are) (?:no longer into|not into (?=.* any ?more$)|not a fan of (?=.* any ?more$)) ?(.{2,50}?)(?: any ?more)?"
@@ -86,4 +101,63 @@ enum MemoryCommand: Equatable {
         "me", "us", "myself", "ourselves", "it", "that", "this", "it all", "that one", "this one", "this song", "that song", "the song", "the last one", "the last song", "the music", "music", "songs", "everything", "anything", "all", "you", "yourself",
         "the queue", "the timer", "the lyrics", "the rest", "what", "work", "school", "today", "tomorrow", "mig", "os", "det", "den", "det her", "den her", "sangen", "musikken", "musik", "alt", "dig", "arbejde", "arbejdet"
     ]
+}
+
+extension NoteIntent {
+    /// Keep a second wish separate. Both halves must be the listener's own words.
+    static func split(_ said: String) -> (statement: String, music: String?) {
+        for join in said.matches(of: /(?i)(?:[,;.]\s+|\s+(?:and|og) )/) {
+            let first = String(said[..<join.range.lowerBound]), last = String(said[join.range.upperBound...])
+            if isWish(first) { return (last, first) }
+            let rest = Direction.plain(last).joined(separator: " ")
+            if isWish(last) || Phrase.wish.matches(rest) && !Phrase.isKind(rest) && Direction.understand(last) != nil {
+                return (first, last)
+            }
+        }
+        return (said, nil)
+    }
+
+    /// Something for now: music, or for the player.
+    private static func isWish(_ words: String) -> Bool { LocalHeuristicAgent.asksToPlay(words) || Compound.isForPlayer(words) }
+
+    /// A note has to be about somebody. “That” can also point back to what they just said.
+    static func mightApply(_ said: String) -> Bool {
+        guard !QueueTool.concerns(said), !QueueTool.isSame(said), SongRequest(said) == nil, !NamedMusic.isKnownTitle(said) else { return false }
+        if HeartCommand(said) == .love { return MemoryCommand.keeping.matches(Direction.plain(said).joined(separator: " ")) }
+        let words = split(said).statement
+        guard Direction.plain(words).count > 2, !LocalHeuristicAgent.parseQueueIntent(from: words).isQueue else { return false }
+        if MemoryCommand.preference(words) { return true }
+        guard !LocalHeuristicAgent.asksToPlay(words), Occasion(words) == nil, SongClue(words) == nil, TimedRequest(words) == nil, Years(words) == nil else { return false }
+        return personal(words) || pointsBack(words)
+    }
+
+    static func pointsBack(_ words: String) -> Bool { words.contains(/(?i)\b(?:that|it|this|det)\b/) }
+
+    static func personal(_ words: String) -> Bool {
+        NamedMusic.isPersonal(words.replacing(/['’]/, with: " ")) || Care.isDanish(words) || MemoryCommand.preference(words)
+    }
+
+    /// Whether they say something about themselves or theirs, which is all a note can be. “Make me cry” is a wish, and
+    /// “the best album you think I've never heard” asks what Juju thinks.
+    static func tells(_ words: String) -> Bool {
+        // In Danish “i” only means “in”.
+        let people = ["im", "ive", "my", "we", "our", "jeg", "min", "mit", "mine", "vi", "vores", "you", "du"] + (Care.isDanish(words) ? [] : ["i"])
+        let who = Direction.plain(words.replacing(/(?i)\b(?:you know|du ved)\b/, with: "")).first(where: people.contains)
+        return who != nil && who != "you" && who != "du" && !Question.opensLikeOne(words)
+    }
+
+    /// What they said, and not what they heard.
+    static func asksBack(_ words: String) -> Bool {
+        words.contains(/(?i)\b(?:told|tell|say|said|saying|remember|know|notes?|sagde|sagt|fortalte?|husker?|ved|noter)\b/)
+    }
+
+    static func answer(_ question: String, from notes: [TasteNote], general: Bool = false) -> String {
+        let topic = general ? nil : question.firstMatch(of: /(?i)\b(?:about|om) (.+?)\s*[?!.]*$/).map { String($0.1) }
+        let danish = Care.isDanish(question)
+        if let note = notes.first(where: { note in topic.map { note.isAbout($0) } ?? true }) {
+            return danish ? "Du sagde “\(note.line)”." : "You told me “\(note.line)”."
+        }
+        if let topic { return danish ? "Jeg har ingen noter om \(topic)." : "I don’t have a note about \(topic)." }
+        return danish ? "Jeg har ingen noter endnu." : "I don’t have any notes yet."
+    }
 }

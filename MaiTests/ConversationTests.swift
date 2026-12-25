@@ -349,9 +349,8 @@ final class ConversationTests: XCTestCase {
         await library.openCatalogue()
         app.send(.next)
         await app.waitForCurrentAction()
-        await app.waitForTailReplan()
         XCTAssertEqual(app.currentTrack?.id, "dreams")
-        XCTAssertEqual(app.upcomingQueue.first?.id, "retro", "The rest of the queue may change after a skip, but not this")
+        XCTAssertEqual(app.upcomingQueue.first?.id, "retro")
     }
 
     func testGoingBackAndTypingLeaveOutWhoeverIsBlockedMeanwhile() async {
@@ -484,8 +483,13 @@ final class ConversationTests: XCTestCase {
         await say("play the last one again", to: app)
         XCTAssertEqual(app.currentTrack?.id, "cover")
         XCTAssertEqual(app.upcomingQueue.first?.id, song.id)
-        await say("what's coming up next?", to: app)
-        XCTAssertEqual(voice.lines.last, "Next up is Nightcall, by Kavinsky.")
+        // Drake has a song with that name.
+        await library.set(results: [.fixture(id: "drake", title: "What's Next", artist: "Drake")])
+        for words in ["what's coming up next?", "what's next"] {
+            await say(words, to: app)
+            XCTAssertEqual(voice.lines.last, "Next up is Nightcall, by Kavinsky.", words)
+            XCTAssertEqual(app.currentTrack?.id, "cover", words)
+        }
     }
 
     func testTheLiveVersionPlaysWhileTheStudioVersionIsOn() async {
@@ -1074,7 +1078,6 @@ final class ConversationTests: XCTestCase {
         }
         app.send(.next)
         await app.waitForCurrentAction()
-        await app.waitForTailReplan()
         let next = try XCTUnwrap(app.currentTrack)
         XCTAssertTrue(([next] + app.upcomingQueue).allSatisfy { Crate.entry(for: $0.leadArtist)?.has(.female) == true })
     }
@@ -1130,7 +1133,6 @@ final class ConversationTests: XCTestCase {
             XCTAssertTrue(([first] + app.upcomingQueue).allSatisfy { $0.isExplicit == false && ($0.durationSeconds ?? 181) <= 180 })
             app.send(.next)
             await app.waitForCurrentAction()
-            await app.waitForTailReplan()
         }
     }
 }

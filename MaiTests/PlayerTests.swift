@@ -20,7 +20,9 @@ final class PlayerTests: XCTestCase {
 
         func fetchTasteLibrary() async throws -> (recent: [Track], liked: [Track]) { ([], []) }
         func searchTracks(query: String, limit: Int) async throws -> [Track] { shelf }
-        func fetchRelated(to track: Track, limit: Int) async throws -> [Track] { related }
+        private var relatedTakes = Duration.zero
+        func thinkAboutRelated(for time: Duration) { relatedTakes = time }
+        func fetchRelated(to track: Track, limit: Int) async throws -> [Track] { try? await Task.sleep(for: relatedTakes); return related }
         func fetchTopSongs(by artist: String) async throws -> [Track] { top.filter { $0.artist.lowercased() == artist.lowercased() } }
         func playSet(tracks: [Track]) async throws { (current, place, isPlaying) = (tracks.first, 0, true) }
         func enqueue(track: Track) async throws {}
@@ -57,7 +59,12 @@ final class PlayerTests: XCTestCase {
 
     private actor Voice: VoiceOutputEngine {
         private(set) var said: [String] = []
-        func speak(_ text: String, onProgress: @escaping @MainActor @Sendable (SpeechProgress) -> Void) async throws { said.append(text) }
+        private var length = Duration.zero
+        func pause(for length: Duration) { self.length = length }
+        func speak(_ text: String, onProgress: @escaping @MainActor @Sendable (SpeechProgress) -> Void) async throws {
+            said.append(text)
+            try await Task.sleep(for: length)
+        }
         func stopSpeaking() async {}
     }
 
@@ -67,6 +74,7 @@ final class PlayerTests: XCTestCase {
     }
 
     private let songs = ["Dreams", "Yellow", "Nightcall", "Redbone", "Africa"].map { Track.fixture(id: $0, title: $0, artist: "Band \($0)") }
+    private let named = Track.fixture(id: "named", title: "Fix You", artist: "Coldplay")
 
     private func makeApp(_ ideas: [[Track]], on kind: MusicProviderKind = .youtubeMusic) -> (MaiOrchestrator, Service, Planner, Voice) {
         let settings = AppSettings(defaults: UserDefaults(suiteName: "mai.player.\(UUID().uuidString)")!, useKeychain: false)
@@ -136,6 +144,26 @@ final class PlayerTests: XCTestCase {
         XCTAssertEqual(app.upcomingQueue, [songs[3]], "What was looked for before belongs to other music")
     }
 
+    /// Where nothing may sound over a song, Juju announces the new music before it's there. Nothing for the old one may come in between.
+    func testWhatIsLookedForDuringAnAnnouncementStaysOutOfTheNewMusic() async {
+        let (app, service, _, voice) = makeApp([], on: .appleMusic)
+        func song(_ id: String, by artist: String) -> Track { .fixture(id: id, title: "Song \(id)", artist: artist, provider: .appleMusic) }
+        let first = song("first", by: "Somebody"), near = (0..<30).map { song("near\($0)", by: "Near \($0)") }, hits = (0..<8).map { song("hit\($0)", by: "Queen") }
+        await service.stock(hits, top: hits, related: near)
+        await app.finish(.play(first, next: false))
+        await wait { !app.upcomingQueue.isEmpty }
+        await voice.pause(for: .milliseconds(300))
+        await service.thinkAboutRelated(for: .milliseconds(600))
+        app.settings.talksBetweenSongs = true
+        app.send(.submitSteering("play queen"))
+        await wait { app.state == .speaking }
+        XCTAssertEqual(app.currentTrack, first)
+        app.startProactiveRefill()
+        await app.waitForCurrentAction()
+        try? await Task.sleep(for: .milliseconds(600))
+        XCTAssertEqual(Set(([app.currentTrack].compactMap(\.self) + app.upcomingQueue).map(\.artist)), ["Queen"])
+    }
+
     /// “Add thirty more” is still being found when somebody wants something else.
     func testAnOldOrderBringsNothingIntoNewMusic() async {
         let (app, service, planner, _) = makeApp([Array(songs[0...1]), [songs[2]], [songs[3]]])
@@ -157,19 +185,216 @@ final class PlayerTests: XCTestCase {
         XCTAssertEqual(app.songsToCome, 0)
     }
 
-    /// Whoever skips a song wants something else than what was picked with it. A list they named stays a list.
-    func testASkipChangesWhatComesNextButNotAListByName() async {
-        for isList in [false, true] {
-            let (app, service, planner, _) = makeApp(isList ? [[songs[4]]] : [Array(songs[0...3]), [songs[4]]])
-            await service.stock(songs)
-            if isList { await say("play these: dreams, yellow, nightcall, redbone", to: app) } else { await app.finish(.togglePlayPause) }
-            XCTAssertEqual(app.upcomingQueue, Array(songs[1...3]))
-            await app.finish(.next)
-            await app.waitForTailReplan()
-            XCTAssertEqual(app.currentTrack, songs[1])
-            XCTAssertEqual(app.upcomingQueue, isList ? Array(songs[2...3]) : [songs[4]], isList ? "a list" : "a mix")
-            XCTAssertEqual(planner.asked, isList ? [] : [.autonomous, .earlySkip(songs[0])])
+    // MARK: - The button for new songs
+
+    /// The old ones are still there, among them what they had asked for by name.
+    func testNewSongsTakeThePlaceOfThoseThatWait() async {
+        let (app, service, planner, _) = makeApp([Array(songs[0...2]), [songs[1], songs[3]], [songs[4]]])
+        await app.finish(.togglePlayPause)
+        await app.finish(.play(named, next: true))
+        XCTAssertEqual(app.upcomingQueue, [named] + songs[1...2])
+        app.send(.newSongs)
+        await app.waitForOrders()
+        XCTAssertEqual(app.currentTrack, songs[0], "The song that's on plays on")
+        XCTAssertEqual(app.upcomingQueue, [named] + songs[3...4], "What waited before isn't new, and what they named stays")
+        XCTAssertFalse(planner.asked.contains(.autonomous) && planner.asked.count == 1)
+        await look(at: service)
+        XCTAssertEqual(app.upcomingQueue, [named] + songs[3...4])
+        await say("never mind", to: app)
+        XCTAssertEqual(app.upcomingQueue, [named] + songs[1...2])
+    }
+
+    /// Pressed twice, it doesn't bring back what they didn't want the first time.
+    func testNewSongsAreNewEveryTime() async {
+        let (app, _, planner, _) = makeApp([Array(songs[0...1]), [songs[2]]])
+        await app.finish(.togglePlayPause)
+        app.send(.newSongs)
+        await app.waitForOrders()
+        XCTAssertEqual(app.upcomingQueue, [songs[2]])
+        planner.ideas = [[songs[1], songs[3]]]
+        app.send(.newSongs)
+        await app.waitForOrders()
+        XCTAssertEqual(app.upcomingQueue, [songs[3]])
+        planner.ideas = [[songs[1], songs[2], songs[4]]]
+        app.startProactiveRefill()
+        await app.waitForRefill()
+        XCTAssertEqual(app.upcomingQueue, Array(songs[3...4]), "Nor later, when more is needed")
+    }
+
+    func testNewSongsAreNoneThatJustPlayed() async {
+        let (app, _, planner, _) = makeApp([Array(songs[0...2])])
+        await app.finish(.togglePlayPause, .next)
+        planner.ideas = [[songs[0], songs[3]], [songs[0], songs[4]]]
+        app.send(.newSongs)
+        await app.waitForOrders()
+        XCTAssertEqual(app.upcomingQueue, Array(songs[3...4]))
+    }
+
+    /// With three more songs to go, nobody hears the fourth.
+    func testNewSongsAreAsManyAsWillStillPlay() async {
+        let (app, _, planner, _) = makeApp([Array(songs[0...3])])
+        await app.finish(.togglePlayPause)
+        await app.finish(.play(named, next: true))
+        await say("play three more songs and then stop", to: app)
+        XCTAssertEqual(app.upcomingQueue, [named] + songs[1...2])
+        planner.ideas = [[songs[3], songs[4]] + (0..<5).map { .fixture(id: "more\($0)", title: "More \($0)", artist: "Else \($0)") }]
+        app.send(.newSongs)
+        await app.waitForOrders()
+        XCTAssertEqual(app.upcomingQueue, [named] + songs[3...4])
+    }
+
+    /// The new ones still come, unless whoever talked meanwhile has chosen others.
+    func testASentenceKeepsTheButtonsOrder() async {
+        for place in [QueueTool.Place.next, .instead] {
+            let (app, _, planner, _) = makeApp([Array(songs[0...1]), [songs[2]]])
+            await app.finish(.togglePlayPause)
+            planner.isThinking = true
+            app.send(.newSongs)
+            await wait { planner.asked.count == 2 }
+            app.trustsQueueAgent = true
+            app.queueAgent = { [named] _, _, hands in _ = try await hands(.put([.known(named)], place)) }
+            planner.ideas = [[songs[2]]]
+            await say("put fix you by coldplay in the queue, please", to: app)
+            planner.isThinking = false
+            await app.waitForOrders()
+            XCTAssertEqual(app.upcomingQueue, place == .next ? [named, songs[2]] : [named], "\(place)")
         }
+    }
+
+    /// The button would take the conversation away from the request that's being answered.
+    func testTheButtonWaitsWhileJujuThinks() async {
+        let (app, _, planner, _) = makeApp([Array(songs[0...1])])
+        await app.finish(.togglePlayPause)
+        planner.isThinking = true
+        app.send(.submitSteering("zorbulate the frandle for me"))
+        await wait { app.state == .thinking }
+        app.send(.newSongs)
+        XCTAssertFalse(app.isFindingOthers)
+        planner.isThinking = false
+        await app.waitForCurrentAction()
+        XCTAssertEqual(app.upcomingQueue, [songs[1]])
+    }
+
+    /// “Only calm jazz after this one” brought calm jazz, and then the hard rock again.
+    func testWhatFollowsOtherSongsStaysCloseToThem() async {
+        for place in [QueueTool.Place.instead, .now] {
+            let (app, service, _, _) = makeApp([])
+            let own = (0..<12).map { Track.fixture(id: "own\($0)", title: "Hit \($0)", artist: "Queen") }, near = (0..<8).map { Track.fixture(id: "near\($0)", title: "Tune \($0)", artist: "Near \($0)") }
+            await service.stock(own, top: own, related: near)
+            await say("play queen", to: app)
+            app.trustsQueueAgent = true
+            app.queueAgent = { [songs] _, _, hands in _ = try await hands(.put(songs[0...1].map { .known($0) }, place)) }
+            await say("make the rest of the playlist feel like a snow globe", to: app)
+            XCTAssertNil(app.direction?.artist, "\(place)")
+            app.startProactiveRefill()
+            await app.waitForRefill()
+            XCTAssertEqual(app.upcomingQueue.suffix(8), near[...], "\(place): \(app.upcomingQueue.map(\.artist))")
+        }
+    }
+
+    /// Nobody waits: whoever skips meanwhile hears the next one of the old songs, and the new ones still come.
+    func testSkippingWhileNewSongsAreLookedFor() async {
+        let (app, _, planner, _) = makeApp([Array(songs[0...2]), [songs[3]]])
+        await app.finish(.togglePlayPause)
+        planner.isThinking = true
+        app.send(.newSongs)
+        await wait { planner.asked.count == 2 }
+        XCTAssertTrue(app.isFindingOthers)
+        XCTAssertEqual(app.songsToCome, 0, "The list isn't growing")
+        await app.finish(.next)
+        XCTAssertEqual(app.currentTrack, songs[1])
+        XCTAssertEqual(app.upcomingQueue, [songs[2]])
+        planner.isThinking = false
+        await app.waitForOrders()
+        XCTAssertEqual(app.upcomingQueue, [songs[3]])
+        XCTAssertFalse(app.isFindingOthers)
+    }
+
+    func testWithoutNewSongsTheOldOnesStay() async {
+        let (app, _, _, _) = makeApp([Array(songs[0...2])])
+        await app.finish(.togglePlayPause)
+        app.send(.newSongs)
+        await app.waitForOrders()
+        XCTAssertEqual(app.upcomingQueue, Array(songs[1...2]))
+        XCTAssertEqual(app.lastError, "I couldn’t find other songs for this.")
+        XCTAssertFalse(app.isFindingOthers)
+    }
+
+    /// First the rest of theirs, then whoever sounds like them. Never just anybody.
+    func testAnArtistGoesOnWithTheirOwnSongsAndThenWithTheirNeighbours() async {
+        let (app, service, planner, _) = makeApp([])
+        let own = (0..<12).map { Track.fixture(id: "own\($0)", title: "Hit \($0)", artist: "Queen") }
+        let near = (0..<40).map { Track.fixture(id: "near\($0)", title: "Tune \($0)", artist: "Near \($0)") }
+        await service.stock(own, top: own, related: near)
+        await say("play queen", to: app)
+        let first = [app.currentTrack].compactMap(\.self) + app.upcomingQueue
+        XCTAssertEqual(first.count, 8)
+        app.send(.newSongs)
+        await app.waitForOrders()
+        XCTAssertEqual(Set(app.upcomingQueue.prefix(4)), Set(own).subtracting(first), "The four that are left of theirs come first")
+        XCTAssertTrue(app.upcomingQueue.count == 8 && app.upcomingQueue.dropFirst(4).allSatisfy(near.contains), "\(app.upcomingQueue.map(\.artist))")
+        app.send(.newSongs)
+        await app.waitForOrders()
+        XCTAssertTrue(app.upcomingQueue.count == 8 && app.upcomingQueue.allSatisfy(near.contains), "\(app.upcomingQueue.map(\.artist))")
+        XCTAssertEqual(planner.asked, [], "Nobody else is needed")
+    }
+
+    /// Somebody who wants one song by Queen hasn't asked for all of them.
+    func testASongGoesOnWithWhoSoundsLikeIt() async {
+        let (app, service, planner, _) = makeApp([])
+        let own = (0..<12).map { Track.fixture(id: "own\($0)", title: "Hit \($0)", artist: "Queen") }
+        let near = (0..<40).map { Track.fixture(id: "near\($0)", title: "Tune \($0)", artist: "Near \($0)") }
+        await service.stock(own, top: own, related: Array(own[1...2]) + near)
+        await app.finish(.play(own[0], next: false))
+        app.startProactiveRefill()
+        await app.waitForRefill()
+        for _ in 0..<2 {
+            XCTAssertGreaterThan(app.upcomingQueue.count { near.contains($0) }, 4, "\(app.upcomingQueue.map(\.artist))")
+            await app.finish(.next)
+            app.send(.newSongs)
+            await app.waitForOrders()
+        }
+        XCTAssertEqual(planner.asked, [])
+    }
+
+    /// The phone has no words for such a wish, but it can stay close to the songs that were chosen for it.
+    func testSongsAnAgentChoseGoOnWithOthersLikeThem() async {
+        let (app, service, planner, _) = makeApp([])
+        let near = (0..<8).map { Track.fixture(id: "near\($0)", title: "Tune \($0)", artist: "Near \($0)") }
+        await service.stock(related: near)
+        app.trustsQueueAgent = true
+        app.queueAgent = { [songs] _, _, hands in _ = try await hands(.put(songs[0...1].map { .known($0) }, .now)) }
+        await say("make me a playlist that feels like the inside of a snow globe", to: app)
+        XCTAssertEqual([app.currentTrack].compactMap(\.self) + app.upcomingQueue, Array(songs[0...1]))
+        app.startProactiveRefill()
+        await app.waitForRefill()
+        XCTAssertEqual(app.upcomingQueue, [songs[1]] + near)
+        XCTAssertEqual(planner.asked, [])
+    }
+
+    /// “Add thirty more” still brings songs while somebody asks for one more thing.
+    func testSongsThatComeInWhileAnAgentWorksStay() async {
+        let (app, _, planner, _) = makeApp([Array(songs[0...1]), [songs[2]]])
+        await app.finish(.togglePlayPause)
+        planner.isThinking = true
+        app.send(.newSongs)
+        await wait { planner.asked.count == 2 }
+        app.trustsQueueAgent = true
+        app.queueAgent = { [named, songs] _, _, hands in
+            await MainActor.run { planner.isThinking = false }
+            while await !app.upcomingQueue.contains(songs[2]) { try await Task.sleep(for: .milliseconds(5)) }
+            _ = try await hands(.put([.known(named)], .next))
+        }
+        await say("put fix you by coldplay in the queue after this one, please, and keep the rest", to: app)
+        XCTAssertEqual(app.upcomingQueue, [named, songs[2]])
+    }
+
+    /// Otherwise everything that follows a mix would sound like its first song.
+    func testAMixIsNotAboutWhoeverComesFirst() async {
+        let (app, _, _, _) = makeApp([Array(songs[0...3])])
+        await say("surprise me", to: app)
+        XCTAssertEqual(app.currentTrack, songs[0])
+        XCTAssertNil(app.direction)
     }
 
     /// Services put the song itself among its neighbours, or another upload of it.

@@ -521,7 +521,7 @@ struct UpNextView: View {
                 .transition(.opacity.animation(.easeInOut(duration: 0.2)))
         } else {
             List {
-                if orchestrator.upcomingQueue.count > 10 || orchestrator.songsToCome > 0 { total }
+                header
                 ForEach(orchestrator.upcomingQueue) { track in
                     Button {
                         orchestrator.send(.playQueued(track))
@@ -570,7 +570,41 @@ struct UpNextView: View {
         }
     }
 
-    /// Only a long list needs counting.
+    private var header: some View {
+        HStack(spacing: 12) {
+            // Only a long list needs counting.
+            if orchestrator.upcomingQueue.count > 10 || orchestrator.songsToCome > 0 { total }
+            Spacer(minLength: 0)
+            newSongs
+        }
+        .font(.system(.footnote, design: .rounded, weight: .medium))
+        .foregroundStyle(.secondary)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets())
+    }
+
+    /// The old songs stay until there are others.
+    private var newSongs: some View {
+        let isFinding = orchestrator.isFindingOthers, isThinking = orchestrator.state == .thinking
+        return Button { orchestrator.send(.newSongs) } label: {
+            // A label in a list gets a wide column for its symbol.
+            HStack(spacing: 5) {
+                Image(systemName: "arrow.clockwise").imageScale(.small).accessibilityHidden(true)
+                Text(isFinding ? "Finding songs…" : "New songs").contentTransition(.opacity)
+            }
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle(depth: 0.96))
+        .disabled(isFinding || isThinking)
+        .opacity(isThinking && !isFinding ? 0.4 : 1)
+        .animation(.easeOut(duration: 0.2), value: [isFinding, isThinking])
+        .accessibilityHint("Swaps the songs that wait for others that fit. This song plays on.")
+    }
+
     private var total: some View {
         let queue = orchestrator.upcomingQueue, isGrowing = orchestrator.songsToCome > 0
         let minutes = Int(SetOrder.length(of: queue) / 60)
@@ -579,15 +613,10 @@ struct UpNextView: View {
                 .contentTransition(.numericText(value: Double(queue.count)))
             if isGrowing { Text("and counting…").transition(.opacity) }
         }
-        .font(.system(.footnote, design: .rounded, weight: .medium))
         .monospacedDigit()
-        .foregroundStyle(.secondary)
         .animation(.easeOut(duration: 0.3), value: queue.count)
         .animation(.easeOut(duration: 0.3), value: isGrowing)
         .accessibilityElement(children: .combine)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 8, trailing: 0))
     }
 }
 
