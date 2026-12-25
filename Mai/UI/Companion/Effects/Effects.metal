@@ -193,7 +193,7 @@ static Bit piece(uint i, uint n, constant Trace &t, constant Stage &g) {
     case helicopter: {
         // Air goes down, meets the floor and runs outwards for as long as it flies.
         float rate = 0.9+0.5*b, clock_ = age*rate+a, u = fract(clock_), born = age-u/rate;
-        float on = step(0,born)*step(over_,(1-u)/rate*0+u/rate+1e-3)*power;
+        float on = step(0,born)*step(over_,u/rate+1e-3)*power;
         uint life = seed+uint(clock_)*131u;
         float turn = 6.28*hash(life*3u+1u);
         out = float2(cos(turn),sin(turn));

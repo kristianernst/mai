@@ -133,7 +133,7 @@ struct ChatGPTWelcome: View {
     var body: some View {
         VStack(spacing: 14) {
             Image("ChatGPTLogo").resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true)
-            Text("You’re using your ChatGPT plan").font(.system(.title2, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Text("You’re using your ChatGPT plan").heading(.title2)
             Text("What you ask Juju now counts towards your plan. You can manage that in ChatGPT’s settings. The answers come from an AI, so they can be wrong.")
                 .foregroundStyle(.secondary)
             Button { dismiss() } label: { InkLabel(title: "Got it", fills: true) }
@@ -152,13 +152,17 @@ struct ChatGPTWelcome: View {
     }
 }
 
+extension ChatGPTAccount {
+    /// The answer these words are from. Juju may add the name of the song to what ChatGPT said.
+    func credit(for reply: String?) -> Answer? { answer.flatMap { reply?.hasPrefix($0.text) == true ? $0 : nil } }
+}
+
 extension View {
     /// Adds the line that says when words came from ChatGPT, and the page they lean on.
     func chatGPTCredit(_ account: ChatGPTAccount?, for reply: String?, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 6) {
             self
-            // Juju may add the name of the song to what ChatGPT said.
-            if let reply, let answer = account?.answer, reply.hasPrefix(answer.text) {
+            if let answer = account?.credit(for: reply) {
                 ChatGPTCredit(answer: answer, alignment: alignment).transition(.opacity)
             }
         }

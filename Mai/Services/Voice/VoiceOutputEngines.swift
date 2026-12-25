@@ -69,18 +69,7 @@ final class NeuralVoice {
 
     /// Nil until the voice is ready.
     func speech(for text: String, voice: DJVoice) -> AsyncThrowingStream<SpeechChunk, Error>? {
-        guard let engine else { return nil }
-        return AsyncThrowingStream { continuation in
-            let task = Task {
-                do {
-                    for try await samples in engine.speak(text, voice: voice.file) {
-                        continuation.yield(SpeechChunk(samples: samples, sampleRate: PhononEngine.sampleRate))
-                    }
-                    continuation.finish()
-                } catch { continuation.finish(throwing: error) }
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
+        engine?.speak(text, voice: voice.file)
     }
 }
 

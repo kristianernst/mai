@@ -105,6 +105,18 @@ final class EverydayRequestsTests: XCTestCase {
         XCTAssertEqual(app.currentTrack?.id, "b")
     }
 
+    func testADanishQuestionDoesNotSilenceAnEnglishAnswer() async {
+        let (app, service, voice) = makeApp()
+        await service.stock([song("a", "One", "Somebody"), song("b", "Two", "Somebody")])
+        await say("hvad hørte jeg i går?", to: app)
+        let silent = await voice.said
+        XCTAssertTrue(silent.isEmpty, "The voice only speaks English")
+        await say("which song goes la di da di da", to: app)
+        await say("the second one", to: app)
+        let said = await voice.said
+        XCTAssertTrue(said.last?.contains("Two") == true, said.last ?? "nothing")
+    }
+
     func testATitleOnItsOwnPlaysThatSong() async {
         let (app, service, _) = makeApp()
         await service.stock([song("live", "Wonderwall (Live)", "Oasis"), song("w", "Wonderwall (Remastered)", "Oasis")])
@@ -176,7 +188,6 @@ final class EverydayRequestsTests: XCTestCase {
         XCTAssertEqual([app.currentTrack?.id].compactMap(\.self) + app.upcomingQueue.map(\.id), ["l2", "l1", "l3"])
 
         let (empty, service, _) = makeApp()
-        await empty.waitForCurrentAction()
         empty.send(.playLiked(from: nil))
         await empty.waitForCurrentAction()
         let sets = await service.sets
@@ -231,6 +242,27 @@ final class EverydayRequestsTests: XCTestCase {
         XCTAssertNotEqual(app.currentTrack?.id, "s1")
     }
 
+    func testSeekingStopsAtTheEndOfTheSong() async {
+        let (app, _, _) = makeApp()
+        await start(song("a", "Song", "Artist"), in: app)
+        await say("fast forward five minutes", to: app)
+        XCTAssertEqual(app.elapsedSeconds, 200, accuracy: 1)
+        await say("rewind ten minutes", to: app)
+        XCTAssertLessThan(app.elapsedSeconds, 3)
+    }
+
+    /// The English voice makes a mess of it, so it's written instead.
+    func testANameTheVoiceCannotSayIsWritten() async {
+        let (app, _, voice) = makeApp()
+        await start(song("y", "夜に駆ける", "ヨルシカ"), in: app)
+        app.send(.toggleKeyboardSteer)
+        await app.waitForCurrentAction()
+        await say("what song is this?", to: app)
+        let said = await voice.said
+        XCTAssertEqual(said, [])
+        XCTAssertTrue(app.conversation?.reply?.contains("夜に駆ける") == true)
+    }
+
     func testTheSleepTimerStopsTheMusicAndCanBeTakenBack() async throws {
         let (app, service, voice) = makeApp()
         await start(song("a", "Song", "Artist"), in: app)
@@ -247,6 +279,20 @@ final class EverydayRequestsTests: XCTestCase {
         XCTAssertEqual(app.state, .paused)
         let isPlaying = await service.isPlaying
         XCTAssertFalse(isPlaying)
+    }
+
+    func testATimeForThePausedMusicStartsItAgain() async {
+        let (app, service, _) = makeApp()
+        await start(song("a", "Song", "Artist"), in: app)
+        app.send(.togglePlayPause)
+        await app.waitForCurrentAction()
+        XCTAssertEqual(app.state, .paused)
+        await say("play for 20 minutes", to: app)
+        XCTAssertEqual(app.state, .playing)
+        let isPlaying = await service.isPlaying
+        XCTAssertTrue(isPlaying)
+        XCTAssertEqual(app.currentTrack?.id, "a")
+        XCTAssertNotNil(app.stopsAt)
     }
 
     func testStopAfterThisSongWaitsForItsEnd() async throws {

@@ -21,20 +21,13 @@ final class RequestedSetTests: XCTestCase {
             XCTAssertTrue(track.provider.allowsLearning)
             return singing[track.id]
         }
-
-        func learn(about tracks: [Track], for style: MusicStyle, within limit: Duration) async {
-            XCTAssertTrue(tracks.allSatisfy { $0.provider.allowsLearning })
-        }
     }
 
     private let yes = Judgement(value: 1, certainty: 0.95)
     private let no = Judgement(value: 0, certainty: 0.95)
 
     private func context(_ text: String, _ book: Book) throws -> DJContext {
-        let taste = TasteSnapshot(recentTracks: [], likedTracks: [], preferenceNotes: [], bannedArtists: [],
-                                  recentlySkipped: [], recentlyLoved: [], recentlyCompleted: [])
-        var scene = DJContext(currentTrack: nil, recentQueueHistory: [], taste: taste, currentVibe: .sereneSky,
-                              activeDirection: text, timeOfDayLabel: "evening")
+        var scene = DJContext.listening(direction: text)
         scene.direction = Direction(try XCTUnwrap(Direction.understand(text)))
         scene.knowledge = book
         return scene
@@ -86,6 +79,12 @@ final class RequestedSetTests: XCTestCase {
         XCTAssertTrue(play(choices, in: scene).isEmpty)
     }
 
+    func testASkippedArtistWaitsInANamedStyle() throws {
+        var scene = try context("hard rock", Book(votes: ["a": yes, "b": yes]))
+        scene.taste.artistSkipPenalties = ["act a": 1]
+        XCTAssertEqual(play([song("a"), song("b")], in: scene), ["b", "a"])
+    }
+
     func testVoiceEvidenceAndOverrides() throws {
         let book = Book(votes: ["a": yes, "b": yes, "c": yes], singing: ["a": yes, "b": no])
         let songs = [song("a"), song("c"), song("b")]
@@ -126,20 +125,18 @@ final class RequestedSetTests: XCTestCase {
         scene.recentQueueHistory = [songs[1]]
         let refill = play(songs, in: scene, reason: .refill)
         XCTAssertNotEqual(refill.first, "a")
-        XCTAssertFalse(refill.contains("b"))
+        XCTAssertTrue(Set(refill).isDisjoint(with: ["b", "e"]), "Nor the live version of what just played")
         scene.currentTrack = nil
         let skipped = play(songs, in: scene, reason: .earlySkip(song("skip", "Act a")))
         XCTAssertNotEqual(skipped.first, "a")
     }
 
-    func testSuggestionsAndSpotifyHaveNoSpecialTrust() async throws {
+    func testWhatAPlaylistNamesHasToProveItselfAndSpotifyNeverCounts() async throws {
         let shelf = try XCTUnwrap(MoodShelf.request("some hard rock"))
         let scene = try context("hard rock", Book(votes: ["a": yes, "b": no]))
-        let tools = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in [] },
-                            searchPlaylists: { _, _ in [.fixture(id: "s", artist: "Stranger", provider: .spotify)] },
-                            saveTasteNote: { _, _ in })
-        let plan = await shelf.plan(in: scene, tools: tools, reason: .autonomous, line: "", queue: false,
-                                    suggestions: [song("b"), song("a"), song("x")])
+        let listed = [song("b"), song("a"), song("x"), .fixture(id: "s", artist: "Stranger", provider: .spotify)]
+        let tools = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in [] }, searchPlaylists: { _, _ in listed })
+        let plan = await shelf.plan(in: scene, tools: tools, reason: .autonomous, line: "", queue: false)
         XCTAssertEqual(plan.tracks.map(\.id), ["a"])
     }
 }
@@ -175,7 +172,7 @@ extension RequestedSetTests {
         }, searchPlaylists: { query, _ in
             XCTAssertTrue(query.contains("hard rock"))
             return [.fixture(id: "wrong", title: "First"), .fixture(id: "right", title: "Second")]
-        }, saveTasteNote: { _, _ in })
+        })
         for reason in [SetPlanReason.refill, .earlySkip(song("skip"))] {
             let result = try await LocalHeuristicAgent().planNextSet(reason: reason, context: scene, tools: tools)
             XCTAssertEqual(result.tracks.map(\.id), ["right"])
@@ -192,7 +189,7 @@ extension RequestedSetTests {
         let tools = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in
             XCTFail("No artist radio")
             return []
-        }, searchPlaylists: { _, _ in catalog }, saveTasteNote: { _, _ in })
+        }, searchPlaylists: { _, _ in catalog })
         var scene = try context("hard rock", book)
         scene.taste.artistLoveAffinities = ["act 0": 1.5]
         let agent = LocalHeuristicAgent()

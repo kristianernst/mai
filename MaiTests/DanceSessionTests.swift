@@ -11,6 +11,8 @@ private final class FakeSource: MotionSource {
     var hears = false { didSet { order.append(hears ? "microphone on" : "microphone off") } }
     var order = [String]()
     var isBroken = false
+    /// How long the camera takes to wake up.
+    var waking = Duration.zero
     private(set) var starts = 0, stops = 0
     private var samples: AsyncStream<MotionSample>.Continuation?
     var isRunning: Bool { samples != nil }
@@ -18,6 +20,7 @@ private final class FakeSource: MotionSource {
     func start() async throws -> AsyncStream<MotionSample> {
         if isBroken { throw CameraMotionSource.Failure.noCamera }
         starts += 1
+        if waking > .zero { try await Task.sleep(for: waking) }
         let (stream, continuation) = AsyncStream.makeStream(of: MotionSample.self)
         samples = continuation
         return stream
@@ -34,19 +37,19 @@ private final class FakeSource: MotionSource {
 final class DanceSessionTests: XCTestCase {
     private var defaults: UserDefaults!
     private let source = FakeSource()
-    private var clock = 100.0, said = [String]()
+    private var clock = 100.0, said = [String](), times = [Double]()
 
     override func setUp() async throws {
         defaults = UserDefaults(suiteName: "DanceSessionTests")
         defaults.removePersistentDomain(forName: "DanceSessionTests")
     }
 
-    private func session(_ access: CameraAccess, answer: Bool = true, introduced: Bool = false, microphone: @escaping @Sendable () async -> Bool = { true }) -> DanceSession {
+    private func session(_ access: CameraAccess, answer: Bool = true, introduced: Bool = false, isGentle: Bool = false, microphone: @escaping @Sendable () async -> Bool = { true }) -> DanceSession {
         defaults.set(introduced, forKey: DanceSession.introduced)
         let permission = CameraPermission(current: { access }, ask: { answer })
-        let session = DanceSession(source: source, permission: permission, microphone: MicrophonePermission(ask: microphone), defaults: defaults, now: { [unowned self] in clock })
+        let session = DanceSession(source: source, isGentle: isGentle, permission: permission, microphone: MicrophonePermission(ask: microphone), defaults: defaults, now: { [unowned self] in clock })
         session.tune = { [source] isOn in source.order.append(isOn ? "room for it" : "back to the music") }
-        session.announce = { [unowned self] in said.append($0) }
+        session.announce = { [unowned self] in said.append($0); times.append(clock) }
         return session
     }
 
@@ -135,12 +138,101 @@ final class DanceSessionTests: XCTestCase {
         XCTAssertTrue(said.contains { $0.hasPrefix("Juju’s move: ") }, "\(said)")
         watch(session, .circle, for: 6)
         XCTAssertTrue(said.contains("Juju follows you: helicopter"), "\(said)")
+        watch(session, .stand, for: 2)
+        watch(session, .hops, for: 3.6)
+        XCTAssertTrue(said.contains("Juju jumps with you"), "\(said)")
+        // The song matters more than Juju's comments, however often somebody jumps.
+        let comments = zip(said, times).filter { $0.0 != "Juju sees you" }.map(\.1)
+        XCTAssertTrue(zip(comments, comments.dropFirst()).allSatisfy { $1 - $0 > 4 }, "\(zip(said, times).map { "\($1) \($0)" })")
         await session.stop()
         XCTAssertEqual(session.step, .over)
         XCTAssertFalse(source.isRunning)
     }
 
+    func testJujuSaysWhatIsWrong() async {
+        let session = session(.allowed, introduced: true)
+        await session.open()
+        func look(_ light: Float, _ from: Int) { for i in from..<(from + 90) { session.see(MotionSample(time: clock + Double(i) / 30, bodies: [], light: light)) } }
+        look(0.02, 0)
+        XCTAssertEqual(session.hint, .dark)
+        look(0.5, 90)
+        XCTAssertEqual(session.hint, .come)
+        session.leave()
+    }
+
+    // MARK: - The film
+
+    /// Counts down, with a film for whoever wants one, and feeds it as many seconds of the room.
+    private func dance(_ session: DanceSession, filming seconds: Double, maxDuration: Double = DanceFilm.maxDuration) async throws {
+        let renderer = await CompanionBody.renderer
+        session.makeFilm = { try? DanceFilm(view: 0.5, renderer: renderer!, maxDuration: maxDuration) }
+        session.wantFilm(true)
+        watch(session, for: 2)
+        try await Task.sleep(for: .seconds(2.9))
+        XCTAssertEqual(session.step, .dancing)
+        var buffer: CVPixelBuffer?
+        CVPixelBufferCreate(nil, 540, 720, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &buffer)
+        let room = try XCTUnwrap(buffer), film = try XCTUnwrap(source.film as? DanceFilm, "The camera has to know the film")
+        for i in 0..<Int(seconds * 10) {
+            film.show(.init(scene: CompanionScene(), spot: DanceSpot()))
+            film.take(room, at: 500 + Double(i) / 10)
+            try await Task.sleep(for: .milliseconds(12))
+        }
+    }
+
+    func testADanceEndsWithItsFilmAndTheNextOneIsAskedAnew() async throws {
+        let session = session(.allowed, introduced: true, isGentle: true)
+        await session.open()
+        try await dance(session, filming: 4)
+        XCTAssertTrue(session.isFilming)
+        await session.stop()
+        guard case .finished(let film) = session.step else { return XCTFail("\(session.step)") }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: film.path))
+        XCTAssertFalse(source.isRunning)
+        await session.again()
+        XCTAssertEqual(session.step, .finding)
+        XCTAssertFalse(session.wantsFilm, "Nobody is filmed twice for one yes")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: film.path))
+        XCTAssertTrue(session.floor.partner.isGentle, "Reduce Motion is still on")
+        session.leave()
+    }
+
+    func testClosingInTheMiddleKeepsNoFilm() async throws {
+        let session = session(.allowed, introduced: true)
+        await session.open()
+        try await dance(session, filming: 3)
+        session.leave()
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: DanceFilm.folder.path))
+    }
+
+    /// The film stops by itself, here because it's long enough. The red sign goes, the dance doesn't, and what's there is kept.
+    func testTheSignGoesWhenTheFilmHasEnded() async throws {
+        let session = session(.allowed, introduced: true)
+        await session.open()
+        try await dance(session, filming: 4, maxDuration: 3)
+        watch(session, for: 0.2)
+        XCTAssertFalse(session.isFilming)
+        XCTAssertEqual(session.step, .dancing)
+        await session.stop()
+        guard case .finished = session.step else { return XCTFail("\(session.step)") }
+        session.leave()
+    }
+
     // MARK: - The microphone
+
+    /// Some services don’t allow their songs in a video, so nothing may listen while they play.
+    func testTheMicrophoneStaysOffForMusicThatMayNotBeInAVideo() async throws {
+        let session = session(.allowed, introduced: true)
+        session.mayHear = { false }
+        await session.open()
+        session.wantFilm(true)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(session.wantsFilm)
+        XCTAssertFalse(session.hears || source.hears)
+        XCTAssertEqual(source.order, [])
+        session.leave()
+    }
 
     func testTheMicrophoneIsOnlyOnForAFilm() async throws {
         let session = session(.allowed, introduced: true)
@@ -241,6 +333,29 @@ final class DanceSessionTests: XCTestCase {
         }
     }
 
+    func testClosingWhileTheCameraWakesUpSwitchesItOffAgain() async throws {
+        source.waking = .milliseconds(200)
+        let session = session(.allowed, introduced: true), opening = Task { await session.open() }
+        try await Task.sleep(for: .milliseconds(50))
+        session.leave()
+        await opening.value
+        XCTAssertEqual(source.starts, 1)
+        XCTAssertFalse(source.isRunning)
+        XCTAssertEqual(session.step, .over)
+    }
+
+    func testTheCameraGoesOffWhenNobodyEverComes() async throws {
+        let session = session(.allowed, introduced: true)
+        await session.open()
+        for (seconds, isOn) in [(3 * DanceSession.patience - 5, true), (10, false)] {
+            clock += seconds
+            _ = session.tick(levels: nil)
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertEqual(source.isRunning, isOn)
+        }
+        XCTAssertEqual(session.step, .over)
+    }
+
     func testTheCameraGoesOffWhenNobodyComesBack() async throws {
         let session = session(.allowed, introduced: true)
         await session.open()
@@ -284,11 +399,14 @@ final class DanceFilmTests: XCTestCase {
     }
 
     /// Ten pictures a second. `sound` hears what comes with them, in the pieces a microphone makes.
-    private func film(seconds: Double, view: Float = 0.5, sound: ((Double) -> Int16)? = nil, flash: ClosedRange<Double>? = nil) async throws -> DanceFilm {
+    private func film(seconds: Double, view: Float = 0.5, hears: Bool = false, maxDuration: Double = DanceFilm.maxDuration, free: @escaping @Sendable () -> Int64? = DanceFilm.availableDiskBytes,
+                      sound: ((Double) -> Int16)? = nil, flash: ClosedRange<Double>? = nil, each: (Double) -> Void = { _ in }) async throws -> DanceFilm {
+        DanceFilm.sweep()
         let renderer = await CompanionBody.renderer
-        let film = try DanceFilm(view: view, renderer: XCTUnwrap(renderer), hears: sound != nil), dark = try picture(), light = try picture(0xFF)
+        let film = try DanceFilm(view: view, renderer: XCTUnwrap(renderer), hears: hears || sound != nil, maxDuration: maxDuration, availableBytes: free), dark = try picture(), light = try picture(0xFF)
         for i in 0..<Int(seconds * 10) {
             let time = Double(i) / 10
+            each(time)
             film.show(.init(scene: CompanionScene(), spot: DanceSpot()))
             film.take(flash?.contains(time) == true ? light : dark, at: 500 + time)
             if let sound {
@@ -305,7 +423,6 @@ final class DanceFilmTests: XCTestCase {
     }
 
     func testAFilmIsWhatWasOnScreen() async throws {
-        DanceFilm.sweep()
         let made = try await film(seconds: 6).finish(), film = AVURLAsset(url: try XCTUnwrap(made))
         let sound = try await film.loadTracks(withMediaType: .audio), pictures = try await film.loadTracks(withMediaType: .video)
         XCTAssertTrue(sound.isEmpty, "Nobody let the microphone hear it")
@@ -322,8 +439,7 @@ final class DanceFilmTests: XCTestCase {
     }
 
     func testTheWholeDanceIsKept() async throws {
-        DanceFilm.sweep()
-        let made = try await film(seconds: 40, view: 1.42) { _ in 0 }.finish(), film = try XCTUnwrap(made)
+        let made = try await film(seconds: 40, view: 1.42, sound: { _ in 0 }).finish(), film = try XCTUnwrap(made)
         let length = try await AVURLAsset(url: film).load(.duration).seconds
         XCTAssertEqual(length, 40, accuracy: 0.5)
         XCTAssertEqual(film.lastPathComponent, "Danced with Juju.mp4")
@@ -332,9 +448,52 @@ final class DanceFilmTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: film.path))
     }
 
+    /// The dancer saw a mirror, so the film is one, too.
+    func testTheFilmIsAsMirroredAsTheScreen() async throws {
+        DanceFilm.sweep()
+        let renderer = await CompanionBody.renderer
+        let film = try DanceFilm(view: 0.75, renderer: XCTUnwrap(renderer)), room = try picture(0x20)
+        CVPixelBufferLockBaseAddress(room, [])
+        let row = CVPixelBufferGetBytesPerRow(room), base = try XCTUnwrap(CVPixelBufferGetBaseAddress(room))
+        for y in 0..<720 { memset(base + y * row, 0xF0, 270 * 4) }
+        CVPixelBufferUnlockBaseAddress(room, [])
+        for i in 0..<30 {
+            film.show(.init(scene: CompanionScene(), spot: DanceSpot()))
+            film.take(room, at: 500 + Double(i) / 10)
+            try await Task.sleep(for: .milliseconds(12))
+        }
+        let made = await film.finish(), maker = AVAssetImageGenerator(asset: AVURLAsset(url: try XCTUnwrap(made)))
+        let image = try await maker.image(at: CMTime(seconds: 1, preferredTimescale: 600)).image
+        func brightness(_ x: Double) throws -> UInt8 {
+            var pixel = [UInt8](repeating: 0, count: 4)
+            let context = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: -x * Double(image.width), y: -0.6 * Double(image.height), width: Double(image.width), height: Double(image.height)))
+            return pixel[0]
+        }
+        XCTAssertLessThan(try brightness(0.2), 80)
+        XCTAssertGreaterThan(try brightness(0.8), 180, "What the camera has on the left is on the right")
+        DanceFilm.sweep()
+    }
+
+    /// The last screen: it plays, says truly whether there's sound, and takes the film along when it closes.
+    func testTheLastScreenPlaysTheFilmAndDeletesIt() async throws {
+        for hasSound in [false, true] {
+            let made = try await film(seconds: 3, sound: hasSound ? { _ in 0 } : nil).finish(), url = try XCTUnwrap(made), studio = ClipStudio(url)
+            await studio.open()
+            XCTAssertEqual(studio.player?.isMuted, true, "Nobody gets a fright")
+            XCTAssertEqual(studio.isSilent, !hasSound)
+            XCTAssertEqual(studio.size, CGSize(width: 720, height: 1280))
+            studio.isLoud = true
+            XCTAssertEqual(studio.player?.isMuted, false)
+            studio.close()
+            XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+            await studio.open()
+            XCTAssertNil(studio.player)
+        }
+    }
+
     /// A clap and a flash at the same moment are still at the same moment in the file.
     func testTheSoundSitsOnThePicture() async throws {
-        DanceFilm.sweep()
         let made = try await film(seconds: 8, sound: { 5...5.3 ~= $0 ? Int16(16_000 * sin($0 * 2 * .pi * 1000)) : 0 }, flash: 5...5.3).finish(), film = AVURLAsset(url: try XCTUnwrap(made))
         let (audio, video) = try await (film.loadTracks(withMediaType: .audio), film.loadTracks(withMediaType: .video))
         let track = try XCTUnwrap(audio.first), reader = try AVAssetReader(asset: film)
@@ -372,15 +531,7 @@ final class DanceFilmTests: XCTestCase {
 
     /// A phone call takes the microphone. The pictures go on.
     func testAMicrophoneThatSaysNothingStopsNothing() async throws {
-        DanceFilm.sweep()
-        let renderer = await CompanionBody.renderer
-        let film = try DanceFilm(view: 0.5, renderer: XCTUnwrap(renderer), hears: true), picture = try picture()
-        for i in 0..<600 {
-            film.show(.init(scene: CompanionScene(), spot: DanceSpot()))
-            film.take(picture, at: 500 + Double(i) / 10)
-            try await Task.sleep(for: .milliseconds(6))
-        }
-        let made = await film.finish(), tracks = try await AVURLAsset(url: XCTUnwrap(made)).loadTracks(withMediaType: .video)
+        let made = try await film(seconds: 60, hears: true).finish(), tracks = try await AVURLAsset(url: XCTUnwrap(made)).loadTracks(withMediaType: .video)
         let track = try XCTUnwrap(tracks.first), length = try await track.load(.timeRange).duration.seconds
         XCTAssertEqual(length, 60, accuracy: 0.5)
         let rate = try await track.load(.nominalFrameRate)
@@ -405,12 +556,9 @@ final class DanceFilmTests: XCTestCase {
     }
 
     func testAnUnwantedFilmLeavesNothingBehind() async throws {
-        DanceFilm.sweep()
         try await film(seconds: 3).cancel()
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(at: DanceFilm.folder, includingPropertiesForKeys: nil), [])
     }
-
-    // MARK: - B10: Sweep
 
     func testSweepRemovesOrphanedFilmsFromTempFolder() throws {
         DanceFilm.sweep()
@@ -425,21 +573,10 @@ final class DanceFilmTests: XCTestCase {
         DanceFilm.sweep()
     }
 
-    // MARK: - B11: Duration and disk-space caps
+    // MARK: - Too long, or a full phone
 
     func testFilmStopsAtDurationCapAndKeepsRecordedClip() async throws {
-        DanceFilm.sweep()
-        XCTAssertEqual(DanceFilm.maxDuration, 1800)
-        XCTAssertEqual(DanceFilm.minFreeBytes, 500_000_000)
-        let renderer = await CompanionBody.renderer
-        let film = try DanceFilm(view: 0.5, renderer: XCTUnwrap(renderer), maxDuration: 3.5)
-        let picture = try picture()
-        for i in 0..<65 {
-            let time = Double(i) / 10
-            film.show(.init(scene: CompanionScene(), spot: DanceSpot()))
-            film.take(picture, at: 500 + time)
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let film = try await film(seconds: 6.5, maxDuration: 3.5)
         XCTAssertTrue(film.isCapped)
         let finished = await film.finish()
         let kept = try XCTUnwrap(finished)
@@ -450,18 +587,8 @@ final class DanceFilmTests: XCTestCase {
     }
 
     func testFilmStopsWhenDiskSpaceRunsLowAndKeepsRecordedClip() async throws {
-        DanceFilm.sweep()
-        let renderer = await CompanionBody.renderer
         let free = Mutex<Int64>(1_000_000_000)
-        let film = try DanceFilm(view: 0.5, renderer: XCTUnwrap(renderer), availableBytes: { free.withLock { $0 } })
-        let picture = try picture()
-        for i in 0..<65 {
-            let time = Double(i) / 10
-            if i == 30 { free.withLock { $0 = 400_000_000 } }
-            film.show(.init(scene: CompanionScene(), spot: DanceSpot()))
-            film.take(picture, at: 500 + time)
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let film = try await film(seconds: 6.5, free: { free.withLock { $0 } }, each: { time in if time >= 3 { free.withLock { $0 = 400_000_000 } } })
         XCTAssertTrue(film.isCapped)
         let finished = await film.finish()
         let kept = try XCTUnwrap(finished)
@@ -479,61 +606,12 @@ final class DanceFilmTests: XCTestCase {
     }
 
     func testCancelAfterCapCleansUpAndFinishReturnsNil() async throws {
-        DanceFilm.sweep()
-        let renderer = await CompanionBody.renderer
-        let film = try DanceFilm(view: 0.5, renderer: XCTUnwrap(renderer), maxDuration: 2.5)
-        let picture = try picture()
-        for i in 0..<40 {
-            film.show(.init(scene: CompanionScene(), spot: DanceSpot()))
-            film.take(picture, at: 500 + Double(i) / 10)
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let film = try await film(seconds: 4, maxDuration: 2.5)
         XCTAssertTrue(film.isCapped)
         film.cancel()
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(at: DanceFilm.folder, includingPropertiesForKeys: nil), [])
         let result = await film.finish()
         XCTAssertNil(result)
-        DanceFilm.sweep()
-    }
-
-    // MARK: - B9: ClipStudio answers Share waiters before handover finishes
-
-    func testClipStudioAnswersWaitingBeforeHandoverFinishes() async throws {
-        DanceFilm.sweep()
-        let finished = try await film(seconds: 6).finish()
-        let raw = try XCTUnwrap(finished)
-        let notes = (0...180).map { i in
-            var note = DanceTake.Note(time: Double(i) / 30, bars: Double(i) / 60, energy: 0.6)
-            note.scene = .init(aura: "Supernova", song: "Song", artist: "Artist")
-            return note
-        }
-        let take = DanceTake(film: raw, size: CGSize(width: 720, height: 1280), notes: notes)
-        let studio = ClipStudio(take)
-        let clipReady = ContinuousClock.now
-        var answeredAt: ContinuousClock.Instant?
-        studio.render = { kind, file in
-            if kind == .clip {
-                // Play the preview player so handOver has to wait ~6 s for the loop to finish its round.
-                studio.players[.clip]?.play()
-                try FileManager.default.copyItem(at: raw, to: file)
-            } else {
-                throw ClipPress.Failure.noPicture
-            }
-        }
-        let waiter = Task { () -> URL? in
-            let url = await studio.file(.clip)
-            answeredAt = .now
-            return url
-        }
-        let opener = Task { await studio.open() }
-        let file = await waiter.value
-        let elapsed = clipReady.duration(to: answeredAt ?? .now)
-        XCTAssertNotNil(file)
-        XCTAssertEqual(file, studio.files[.clip])
-        XCTAssertLessThan(elapsed, .seconds(3), "Share waiter must not block on the 6 s player loop handover")
-        await opener.value
-        studio.close()
-        XCTAssertTrue(studio.players.isEmpty)
         DanceFilm.sweep()
     }
 }

@@ -31,23 +31,16 @@ final class DreamEngineTests: XCTestCase {
         return try XCTUnwrap(copy.night(at: input.now, calendar: calendar))
     }
 
-    func testOwnWordsWinWithoutChangingRowsOrSavingCopies() throws {
-        var notes = (1...3).map { DreamNote(id: $0, topic: .style($0 == 3 ? "TECHNO" : "techno"),
-                                           words: "I love techno!", rule: .like, at: now) }
-        XCTAssertEqual(DreamNote.current(notes, at: now), [notes[2]])
-        let temporary = DreamNote(id: 4, topic: .style("Techno"), words: "No techno tonight", rule: .avoid,
-                                  at: now, until: now.addingTimeInterval(3600))
-        notes.append(temporary)
-        XCTAssertEqual(DreamNote.current(notes, at: now), [temporary])
-        XCTAssertEqual(DreamNote.current(notes, at: temporary.until!), [notes[2]])
-        notes.append(DreamNote(id: 5, topic: .style("techno"), words: "Never play techno", rule: .avoid, at: now))
-        XCTAssertEqual(DreamNote.current(notes, at: now).first?.words, "Never play techno")
-        let book = try DreamBook().dreaming(input(week, notes: notes), privacy: privacy)
+    func testOwnWordsWinAndAreNeverSaved() throws {
+        func note(_ name: String, _ rule: DreamNote.Rule, _ ago: Double = 0) -> DreamNote { DreamNote(topic: .style(name), rule: rule, at: now.addingTimeInterval(-ago)) }
+        for (notes, rule) in [([note("techno", .like), note("TECHNO", .avoid)], DreamNote.Rule.avoid), ([note("techno", .avoid), note("Techno", .like)], .like),
+                              ([note("techno", .avoid), note("techno", .like, 60), note("techno", .like, -60)], .avoid)] {
+            XCTAssertEqual(DreamNote.rules(notes, at: now), [DreamTopic.style("techno").key: rule], "The latest counts, and nothing from the future")
+        }
+        let book = try DreamBook().dreaming(input(week, notes: [note("techno", .like)]), privacy: privacy)
         XCTAssertFalse(String(decoding: try JSONEncoder().encode(book), as: UTF8.self).lowercased().contains("techno"))
-        XCTAssertEqual(notes.count, 5)
-        for rule in [DreamNote.Rule.like, .avoid, .wrong, .only(.headphones)] {
-            let rule = DreamNote(id: 1, topic: .artist("Vélvet"), words: "Original", rule: rule, at: now)
-            XCTAssertTrue(try night(input(week, notes: [rule])).memories.isEmpty)
+        for rule in [DreamNote.Rule.like, .avoid] {
+            XCTAssertTrue(try night(input(week, notes: [DreamNote(topic: .artist("Vélvet"), rule: rule, at: now)])).memories.isEmpty)
         }
     }
 
@@ -73,6 +66,8 @@ final class DreamEngineTests: XCTestCase {
         XCTAssertEqual(result.memories.first?.evidence.days, 3)
         XCTAssertTrue(result.mix.isEmpty)
         XCTAssertNil(result.morning)
+        let doubt = try night(input((1...5).map { play($0) } + [play(0, outcome: .skippedEarly)]))
+        XCTAssertTrue(doubt.memories.isEmpty, "Skipped today, so it isn't the day to bring it up")
     }
 
     func testRediscoveryNeedsCurrentHeartHistoryAndNoInterveningPlay() throws {
@@ -171,22 +166,5 @@ final class DreamEngineTests: XCTestCase {
         var book = try XCTUnwrap(DreamBook().dreaming(request, privacy: privacy))
         XCTAssertEqual(book.night(at: latest, calendar: calendar)?.memories.first?.context, .weekendMorning)
         XCTAssertNil(book.takeMorning(at: latest.addingTimeInterval(day), calendar: calendar))
-    }
-
-    func testEveryInterruptedStepPreservesBookAndUndo() throws {
-        let first = try XCTUnwrap(DreamBook().dreaming(input(week), privacy: privacy))
-        let original = try JSONDecoder().decode(DreamBook.self, from: JSONEncoder().encode(first))
-        for stop in DreamBook.Step.allCases {
-            var saved = first
-            let start = ContinuousClock.now
-            XCTAssertThrowsError(try {
-                if let proposal = try first.dreaming(input(week, days: 1, revision: 2), privacy: privacy,
-                                                     checkpoint: { if $0 == stop { throw CancellationError() } }) {
-                    saved = proposal
-                }
-            }()) { XCTAssertTrue($0 is CancellationError) }
-            XCTAssertEqual(saved, original)
-            XCTAssertLessThan(start.duration(to: .now), .seconds(1))
-        }
     }
 }

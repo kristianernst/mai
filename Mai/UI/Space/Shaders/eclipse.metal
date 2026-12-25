@@ -43,11 +43,11 @@ inline float fire(constant Frame &f, float late = 0) {
 
 // MARK: - Everybody
 
-struct Body { float2 middle; float4 head; float tall, low; };
+struct Body { float2 middle; float4 head; float tall; };
 inline Body body_of(int i, constant Frame &f) {
-    if (i == 0) return { f.dancer.xy, f.head, max(0.2, f.dancer.z), f.veil.w };
+    if (i == 0) return { f.dancer.xy, f.head, max(0.2, f.dancer.z) };
     float4 head = f.heads[i], feet = f.steps[i]; float low = min(feet.y, feet.w), tall = max(0.2, head.y + head.z - low);
-    return { float2(mix(head.x, (feet.x + feet.z) * 0.5, 0.35), head.y - 0.30 * tall), head, tall, low };
+    return { float2(mix(head.x, (feet.x + feet.z) * 0.5, 0.35), head.y - 0.30 * tall), head, tall };
 }
 /// Where a hand is. z is 0 without one.
 inline float3 hand_of(int h, constant Frame &f) { float4 a = f.trail[h * 16]; return a.z >= 0 ? float3(a.xy, 1) : h < 2 ? float3(f.hands[h].xy, 1) : float3(9, 9, 0); }
@@ -420,13 +420,12 @@ inline float2 was(int hand, float ago, constant Frame &f) {
     return a.z < 0 ? hand_of(hand, f).xy : b.z < 0 ? a.xy : mix(a.xy, b.xy, k - i);
 }
 
-/// Distance, age, and speed to one hand's ribbon. Ultra-lean coarse-chord cull + local-segment refinement.
-/// Returns (d2, age, speed); d2 = 9 when outside reach. Shading runs ONCE in aura() for the winning hand.
+/// The ribbon of one hand: x the squared distance, 9 out of reach, y its age, z how fast it was.
 inline float3 ribbon_hit(float2 p, int h, float2 hole, float reach2, int max_seg, bool full, constant Frame &f) {
     constant float4 *at = f.trail + h * 16;
     float4 a = at[0]; if (a.z < 0) return float3(9, 0, 0);
     if (max_seg <= 4) {
-        // Party mode (3-4 dancers): crisp 0.4 s ribbon evaluated in one 2-chord pass (3 loads total).
+        // Three or four people get a short ribbon in two pieces.
         float4 b = at[2], c = at[4];
         if (b.z < 0) return float3(9, 0, 0);
         float2 v0 = b.xy - a.xy, o0 = p - a.xy;

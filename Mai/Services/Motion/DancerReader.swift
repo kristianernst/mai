@@ -224,9 +224,8 @@ private struct Stance {
 
         var lift: Float?
         if let foot {
-            let up = ((sole ?? foot) - ground) / torso
+            lift = ((sole ?? foot) - ground) / torso
             ground += (foot - ground) * (1 - exp(-dt * (foot < ground ? 14 : (rising > 0.7 ? 0.1 : 2.2))))
-            lift = up
         }
         // Both feet have to leave the floor. Without feet in the picture, only a
         // push that nobody makes by standing up counts.

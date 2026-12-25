@@ -27,7 +27,7 @@ func dance(_ parts: [(ScriptedDancer.Act, Double)], view: Float = 0.5, gentle: B
     return cues
 }
 
-func scenes(_ change: (inout DancePartner, Double) -> Void, character: CompanionLook.Character = .stereo, seconds: Double = 12, rate: Int = 60) -> [CompanionScene] {
+func scenes(_ change: (inout DancePartner, Double) -> Void, character: CompanionLook.Character = .stereo, seconds: Double = 12, rate: Int = 60, moment each: (DanceMoment?) -> Void = { _ in }) -> [CompanionScene] {
     var rig = CompanionRig(), partner = DancePartner(), all = [CompanionScene]()
     for i in 0..<Int(seconds * Double(rate)) {
         var frame = CompanionFrame()
@@ -38,6 +38,7 @@ func scenes(_ change: (inout DancePartner, Double) -> Void, character: Companion
         change(&partner, frame.time)
         frame.partner = partner
         all.append(rig.step(frame, look: CompanionLook(character: character)))
+        each(rig.moment)
     }
     return all
 }

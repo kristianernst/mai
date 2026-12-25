@@ -123,10 +123,10 @@ struct CompanionRig {
     private var lastLove = false
     private var hopAge: Float = 1
 
-    private struct Spring {
+    struct Spring {
         var value = SIMD4<Float>.zero, velocity = SIMD4<Float>.zero
 
-        mutating func follow(_ goal: SIMD4<Float>, frequency: Float, damping: Float = 0.88, dt: Float, snap: Bool) {
+        mutating func follow(_ goal: SIMD4<Float>, frequency: Float, damping: Float = 0.88, dt: Float, snap: Bool = false) {
             if snap { value = goal; velocity = .zero; return }
             let n = max(1, Int(ceil(dt * 240))), step = dt / Float(n)
             for _ in 0..<n {
@@ -417,7 +417,7 @@ struct CompanionRig {
             let count = Int(beat), others = company.gazes.count - 1
             var goal = current ?? partner.gaze
             if !waits, others > 0, count % 8 == 5 || count % 8 == 6 && others > 1 { goal = company.gazes[1 + (count / 8 + count % 8) % others] }
-            gaze.follow(SIMD4(goal.x, goal.y, 0, 0), frequency: 15, damping: 0.72, dt: dt, snap: false)
+            gaze.follow(SIMD4(goal.x, goal.y, 0, 0), frequency: 15, damping: 0.72, dt: dt)
 
             for (i, now) in [company.matched, company.touched].enumerated() {
                 // The clock starts again with every new one. One that stands at 0 isn't running.
@@ -574,12 +574,12 @@ struct CompanionRig {
             last = at
             quiet += ((simd_length(speed) + 6 * abs(s.body.y) < 0.6 ? 1 : 0) - quiet) * (1 - exp(-dt * 2.4))
             // Everything loose trails behind and swings on. In between it drifts.
-            loose.follow(SIMD4(simd_clamp(speed * -0.40, SIMD3(repeating: -0.9), SIMD3(repeating: 0.9)), 0), frequency: 6.5, damping: 0.52, dt: dt, snap: false)
+            loose.follow(SIMD4(simd_clamp(speed * -0.40, SIMD3(repeating: -0.9), SIMD3(repeating: 0.9)), 0), frequency: 6.5, damping: 0.52, dt: dt)
             let idle = quiet * light, wind = SIMD3(sin(0.83 * clock) + 0.5 * sin(1.31 * clock + 2), 0.8 * sin(0.61 * clock + 1), 0.6 * sin(0.72 * clock + 4))
             s.body.y = min(0.24, max(-0.24, s.body.y + light * 0.10 * loose.value.x + 0.050 * idle * wind.x))
             s.body.z = min(0.24, max(-0.24, s.body.z + light * 0.08 * loose.value.z + 0.055 * idle * wind.y))
             // A helmet a size too large is always a little late.
-            slack.follow(SIMD4(at, 0), frequency: 27, damping: 0.42, dt: dt, snap: false)
+            slack.follow(SIMD4(at, 0), frequency: 27, damping: 0.42, dt: dt)
             func give(_ x: Float, _ most: Float) -> Float { most * tanh(x / most) }
             let lag = slack.value - SIMD4(at, 0), sits = SIMD3(give(lag.x, 0.022), give(lag.y, 0.034), give(lag.z, 0.022))
             seat += (sits - seat) * (1 - exp(-dt * 48))
@@ -814,11 +814,7 @@ struct DancePose {
 /// One continuous step. Accents are exceptions, always separated by a stretch
 /// back in the groove. Track hashes vary the spacing within a session.
 struct CompanionChoreography {
-    enum Figure: Equatable {
-        case step(CompanionStep)
-    }
-
-    private(set) var figure: Figure?
+    private(set) var figure: CompanionStep?
     private(set) var progress: Float = 0
     private(set) var direction: Float = 1
     private(set) var style = CompanionGenre.unmarked
@@ -827,7 +823,7 @@ struct CompanionChoreography {
     private(set) var rare = false
     private var beat: Double?
     private var track: Int?
-    private var random: UInt64 = 0
+    private var random = DanceRandom(seed: 0)
     private var rest: Float = 0, cooldown: Float = 0, surprise: Float = 0
     private var breathingRoom: Float = 6, patience: Float = 0
     private var loved = false
@@ -868,8 +864,7 @@ struct CompanionChoreography {
 
     // Only draw a new interval when something happens, never once per frame.
     private mutating func wait(_ low: Float, _ high: Float) -> Float {
-        random = random &* 6364136223846793005 &+ 1442695040888963407
-        return low + (high-low) * Float(random >> 40) / 16777216
+        low + (high-low) * Float(random.next() >> 40) / 16777216
     }
 
     private mutating func settle() {
@@ -885,8 +880,8 @@ struct CompanionChoreography {
         if snap { self = CompanionChoreography() }
         if snap || changed {
             track = f.track
-            random = UInt64(truncatingIfNeeded: f.track ?? 947) ^ 0xA731
-            if snap { repertoire = Repertoire(seed: random) }
+            random = DanceRandom(seed: UInt64(truncatingIfNeeded: f.track ?? 947) ^ 0xA731)
+            if snap { repertoire = Repertoire(seed: random.seed) }
             rest = max(rest, wait(12, 21))
             if snap { surprise = wait(68, 107) }
             breathingRoom = max(6, breathingRoom)
@@ -927,8 +922,7 @@ struct CompanionChoreography {
         if let figure {
             // Keep the tempo of a move throughout a style handover.
             let cycles = tick / (2 * .pi)
-            guard case let .step(step) = figure else { return }
-            progress += cycles * (style == .ambient || style == .classical ? 0.61 : 0.735) / step.cycles
+            progress += cycles * (style == .ambient || style == .classical ? 0.61 : 0.735) / figure.cycles
             if progress >= 1 { settle() }
             return
         }
@@ -953,14 +947,14 @@ struct CompanionChoreography {
             let isSignature = loved || wait(0, 1) < 0.4
             let best = CompanionStep.signature(bird: bird)
             if isSignature { repertoire.note(best) }
-            figure = .step(isSignature ? best : repertoire.pick(from: style.highlights, bird: bird))
+            figure = isSignature ? best : repertoire.pick(from: style.highlights, bird: bird)
             cooldown = wait(55, 81)
             surprise = wait(81, 142)
             loved = false
             patience = 0
         } else {
             // A few familiar phrases belong to each style and take turns.
-            figure = .step(repertoire.pick(from: style.accents, bird: bird))
+            figure = repertoire.pick(from: style.accents, bird: bird)
         }
     }
 }
@@ -1005,7 +999,7 @@ private struct Dance {
             }
             return DancePose()
         }
-        guard case let .step(next) = score.figure else {
+        guard let next = score.figure else {
             performing = false
             return DancePose()
         }
@@ -1266,15 +1260,7 @@ extension DancePose {
 extension DancePose {
     /// Hop into profile, glide backwards four times, kick back to centre.
     static func moonwalk(_ t: Float, bird: Bool, mirror: Float) -> DancePose {
-        func ease(_ a: Float, _ b: Float, _ value: Float) -> Float {
-            let u = min(1, max(0, (value - a) / (b - a)))
-            return u * u * (3 - 2 * u)
-        }
-        func bump(_ a: Float, _ b: Float) -> Float {
-            let u = min(1, max(0, (t - a) / (b - a)))
-            let arc = 4 * u * (1 - u)
-            return arc * arc
-        }
+        func bump(_ a: Float, _ b: Float) -> Float { accent(t, a, b) }
         func flight(_ a: Float, _ b: Float) -> Float {
             let u = min(1, max(0, (t - a) / (b - a)))
             let arc = 4 * u * (1 - u)
@@ -1282,21 +1268,21 @@ extension DancePose {
         }
 
         let entry = flight(0.05, 0.176), exit = flight(0.795, 0.951)
-        let profile = ease(0.05, 0.176, t) - ease(0.795, 0.951, t)
-        let glide = ease(0.123, 0.184, t) - ease(0.786, 0.849, t)
+        let profile = ramp(t, 0.05, 0.176) - ramp(t, 0.795, 0.951)
+        let glide = ramp(t, 0.123, 0.184) - ramp(t, 0.786, 0.849)
         let step = (t - 0.18) / 0.152
-        let a = ease(0.12, 0.88, step)
-        let b = ease(1.12, 1.88, step)
-        let c = ease(2.12, 2.88, step)
-        let d = ease(3.12, 3.88, step)
+        let a = ramp(step, 0.12, 0.88)
+        let b = ramp(step, 1.12, 1.88)
+        let c = ramp(step, 2.12, 2.88)
+        let d = ramp(step, 3.12, 3.88)
 
         // Each slide travels two strides on the flat foot and one on the
         // body. The opposite heel rolls up and holds its world-space toe
         // still. Exchange heels only in the short pause between slides.
         let stride: Float = bird ? 0.113 : 0.105
         let slide = stride * (0.5 - a + b - c + d)
-        let weight = 1 - 2 * ease(0.88, 1.12, step) + 2 * ease(1.88, 2.12, step)
-        let support = mirror * (weight - 2 * ease(2.88, 3.12, step))
+        let weight = 1 - 2 * ramp(step, 0.88, 1.12) + 2 * ramp(step, 1.88, 2.12)
+        let support = mirror * (weight - 2 * ramp(step, 2.88, 3.12))
         let angle: Float = bird ? 0.90 : 1.02
         let beat = 2 * Float.pi * step
         let load = bump(0, 0.096) + 0.75 * bump(0.15, 0.216)
@@ -1316,7 +1302,7 @@ extension DancePose {
         p.yaw -= 0.091 * cos(0.5 * beat - 0.23) * mirror * glide
         p.roll = mirror * (0.12 * entry - 0.17 * exit) - 0.088 * support * glide
         p.gaze = mirror * (0.037 * bump(0, 0.168) - 0.032 * bump(0.523, 0.87))
-        p.grin = ease(0.795, 0.847, t) - ease(0.898, 0.939, t)
+        p.grin = ramp(t, 0.795, 0.847) - ramp(t, 0.898, 0.939)
         p.blink = bump(0.034, 0.092) + bump(0.924, 0.987)
         p.wing = 0.61 * entry + 0.89 * exit + (0.357 - 0.115 * cos(beat)) * glide
 
@@ -1357,10 +1343,7 @@ extension DancePose {
     // Drop into a plié, transfer weight onto one toe, turn and open out.
     // The eyes spot the audience while the shoulders follow through.
     static func pirouette(_ t: Float, bird: Bool, mirror: Float) -> DancePose {
-        func ease(_ a: Float, _ b: Float) -> Float {
-            let v = min(1, max(0, (t - a) / (b - a)))
-            return v * v * (3 - 2 * v)
-        }
+        func ease(_ a: Float, _ b: Float) -> Float { ramp(t, a, b) }
         let wind = ease(0.01, 0.19) - ease(0.19, 0.328)
         let rise = ease(0.213, 0.334) - ease(0.656, 0.80)
         let catchStep = ease(0.688, 0.80) - ease(0.80, 0.945)
@@ -1420,10 +1403,7 @@ extension DancePose {
     // halfway between them so the supporting shoe never slides.
     static func waltz(_ t: Float, bird: Bool, mirror: Float) -> DancePose {
         let beat = (t - 0.051) * 8.2
-        func ease(_ a: Float, _ b: Float) -> Float {
-            let v = min(1, max(0, (beat - a) / (b - a)))
-            return v * v * (3 - 2 * v)
-        }
+        func ease(_ a: Float, _ b: Float) -> Float { ramp(beat, a, b) }
         func step(_ i: Float) -> Float { ease(i + 0.08, i + 0.89) }
         func toe(_ i: Float) -> Float {
             let lift = sin(.pi * min(1, max(0, beat - i)))
@@ -1479,14 +1459,10 @@ extension DancePose {
     // Roll onto the shoulder, balance on the crown, spin, then push off
     // the opposite shoulder. The floor follows the actual support profile.
     static func backspin(_ t: Float, bird: Bool, mirror: Float) -> DancePose {
-        func ease(_ a: Float, _ b: Float) -> Float {
-            let x = min(1, max(0, (t-a)/(b-a)))
-            return x*x*(3-2*x)
-        }
+        func ease(_ a: Float, _ b: Float) -> Float { ramp(t, a, b) }
         func hit(_ a: Float, _ b: Float, _ c: Float) -> Float {
             ease(a,b) - ease(b,c)
         }
-        func radius(_ x: Float, _ y: Float) -> Float { sqrt(x*x + y*y) }
         var p = DancePose()
         let m = mirror
         let up = ease(0.096,0.323), down = ease(0.692,0.906)
@@ -1501,24 +1477,7 @@ extension DancePose {
         p.flip = m * .pi * (up + down) + 0.224*inverted
         let lead = hit(0.301,0.391,0.487) - hit(0.584,0.663,0.756)
         p.turn = 0.166*inverted + m * (2 * .pi * spin - 0.34*lead)
-        let s = sin(p.flip), c = cos(p.flip)
-        let side = abs(s)
-        // Elliptical sections fitted to the mesh in the roll plane.
-        // Each candidate gives the distance below the rotating origin.
-        let support: Float
-        if bird {
-            let feet = 0.219*side + 0.429*c + radius(0.137*s,0.091*c)
-            let tuft = -0.128*s - 0.570*c + 0.036
-            let tail = -0.36*s - 0.28*c + 0.081
-            support = max(feet, tuft, tail, 0.490 - 0.028*c)
-        } else {
-            let heel = 0.348*side + 0.340*c + radius(0.221*s,0.180*c)
-            let pad = 0.565*side + 0.028*c + radius(0.093*s,0.137*c)
-            let tall = 0.235*s - 0.310*c + radius(0.252*s,0.217*c)
-            let short = -0.310*s - 0.211*c + radius(0.230*s,0.185*c)
-            support = max(heel,pad,tall,short)
-        }
-        p.lift = support - 0.52
+        p.lift = support(p.flip, bird: bird) - 0.52
         p.x = m * (0.079*wind - 0.081*hit(0.103,0.286,0.463) + 0.084*hit(0.633,0.858,0.976))
         p.squash = 0.118*wind + 0.102*catchBeat
         p.yaw = m * (-0.32*wind + 0.19*lead + 0.217*catchBeat)

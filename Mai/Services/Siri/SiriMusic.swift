@@ -200,8 +200,7 @@ struct CreateStationIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard mai.currentTrack != nil else { throw SiriSession.Failure.nothingPlaying }
-        try await SiriSession(mai: mai).run(.shortcut(.playSimilar, ""))
+        try await SiriSession(mai: mai).playSimilar()
         return .result()
     }
 }

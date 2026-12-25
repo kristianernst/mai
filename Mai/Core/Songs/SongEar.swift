@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-/// Preserve provenance without changing the existing SongFacts persistence format.
+/// A judgement, and where it comes from.
 struct SongEstimate: Sendable {
     enum Source: Hashable, Sendable {
         case recording, release, artist, credit, language, title, publicLists(Int), lyricsIndex
@@ -14,12 +14,8 @@ struct SongEstimate: Sendable {
 final class CatalogueEar: SongEar {
     static let shared = CatalogueEar()
 
-    /// The bridge sees a canonical style only. The intersection with search hits stays here.
-    typealias Search = @Sendable (String) async -> [String: Int]
     private let table: SongRows
     private let library: SongLibrary
-    private let search: Search?
-    private let lyrics: LyricMetadata?
 
     private struct Key: Hashable {
         let id: String
@@ -38,12 +34,9 @@ final class CatalogueEar: SongEar {
     }
     private let cache = Mutex(Cache())
 
-    init(url: URL? = Bundle.main.url(forResource: "SongEar", withExtension: "bin"),
-         library: SongLibrary = .shared, lyrics: LyricMetadata? = nil, search: Search? = nil) {
-        self.table = SongRows(url: url, magic: StyleData.edition, columns: 2)
+    init(url: URL? = Bundle.main.url(forResource: "SongEar", withExtension: "bin"), library: SongLibrary = .shared) {
+        table = SongRows(url: url, magic: StyleData.edition, columns: 2)
         self.library = library
-        self.lyrics = lyrics
-        self.search = search
     }
 
     /// The first nine bits follow the columns of the fitted voice model.
@@ -290,51 +283,6 @@ final class CatalogueEar: SongEar {
             state.expire()
             for (recording, count) in counts.prefix(40) where (1...2).contains(count) && !recording.isEmpty {
                 state.votes[Key(id: recording, style: id)] = count
-            }
-        }
-    }
-
-    func learn(about tracks: [Track], for style: MusicStyle, within limit: Duration) async {
-        guard limit > .zero, !Task.isCancelled, search != nil || lyrics != nil,
-              let canonical = StyleBook.style(named: style.name) else { return }
-        let deadline = ContinuousClock.now.advanced(by: min(limit, .seconds(1)))
-        let publicTracks = Array(tracks.lazy.filter { $0.provider.allowsLearning && !$0.id.isEmpty }.prefix(40))
-        let ids = Set(publicTracks.map(\.id))
-        guard !ids.isEmpty else { return }
-        enum Result: Sendable {
-            case lists([String: Int]), lyrics(String, Bool)
-        }
-        let (events, sink) = AsyncStream<Result>.makeStream()
-        let worker = Task {
-            await withTaskGroup(of: Void.self) { group in
-                if let search { group.addTask { sink.yield(.lists(await search(canonical.name))) } }
-                if let lyrics {
-                    group.addTask {
-                        for track in publicTracks {
-                            guard .now < deadline, !Task.isCancelled else { break }
-                            if let text = await lyrics.hasWords(track) { sink.yield(.lyrics(track.id, text)) }
-                        }
-                    }
-                }
-            }
-            sink.finish()
-        }
-        let timer = Task {
-            try? await Task.sleep(until: deadline, clock: .continuous)
-            sink.finish()
-        }
-        defer {
-            timer.cancel()
-            worker.cancel()
-            sink.finish()
-        }
-        for await event in events {
-            guard .now < deadline, !Task.isCancelled else { break }
-            switch event {
-            case .lists(let counts):
-                observe(counts.filter { ids.contains($0.key) }, for: canonical)
-            case let .lyrics(id, value):
-                cache.withLock { $0.words[id] = value }
             }
         }
     }

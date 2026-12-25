@@ -39,7 +39,7 @@ final class DanceBeatTests: XCTestCase {
 
     func testFollowsTheDancerWithoutASong() {
         for beat in [1.6, 2.0, 2.3] {
-            var clock = BeatClock(), reader = DancerReader(), noise = SteadyNoise(2)
+            var clock = BeatClock(), reader = DancerReader(), noise = SteadyNoise(2), errors = [Double]()
             var dancer = ScriptedDancer(parts: [.init(act: .groove, seconds: 16)])
             dancer.beat = beat
             for i in 0..<(16 * 30) {
@@ -47,8 +47,14 @@ final class DanceBeatTests: XCTestCase {
                 _ = reader.read(MotionSample(time: time, bodies: [dancer.pose(at: time, noise: &noise)!]))
                 clock.feel(reader.dancer.bounce, at: time)
                 clock.advance(to: time)
+                guard time > 10 else { continue }
+                // Their knees are at their lowest on the beat, and that's when Juju's should be.
+                let scale = [0.5, 1, 2].min { abs($0 - clock.tempo / beat) < abs($1 - clock.tempo / beat) }!
+                errors.append(miss((clock.beats - time * beat * scale) / min(1, scale)) / (beat * max(1, scale)) * 1000)
             }
             XCTAssertEqual(clock.leader, .dancer, "\(beat)")
+            XCTAssertLessThan(errors.sorted()[errors.count / 2], 80, "\(beat)")
+            print("DANCE without a song, \(beat) beats a second: off by \(Int(errors.sorted()[errors.count / 2])) ms, at worst \(Int(errors.max()!)) ms")
             let ratio = clock.tempo / beat
             XCTAssertTrue([0.5, 1, 2].contains { abs(ratio - $0) < 0.03 * $0 }, "\(beat) \(clock.tempo)")
         }
@@ -80,17 +86,12 @@ final class DanceBeatTests: XCTestCase {
     }
 
     func testPhoneLooksLessOftenWhenItGetsWarm() {
-        XCTAssertEqual(MotionPace.limit(heat: .nominal, saver: false), 30)
-        XCTAssertEqual(MotionPace.limit(heat: .nominal, saver: true), 24)
-        XCTAssertEqual(MotionPace.limit(heat: .serious, saver: false), 15)
-        XCTAssertEqual(MotionPace.limit(heat: .critical, saver: true), 10)
-
         var pace = MotionPace()
-        func looks(_ from: Double, cost: Double, heat: ProcessInfo.ThermalState) -> Int {
+        func looks(_ from: Double, cost: Double, heat: ProcessInfo.ThermalState, saver: Bool = false) -> Int {
             (0..<300).count { i in
                 let time = from + Double(i) / 30
                 guard pace.wants(time) else { return false }
-                pace.adjust(after: cost, heat: heat, saver: false, at: time)
+                pace.adjust(after: cost, heat: heat, saver: saver, at: time)
                 return true
             }
         }
@@ -100,9 +101,14 @@ final class DanceBeatTests: XCTestCase {
         // Vision that takes 45 ms can't be asked 30 times a second, warm or not.
         _ = looks(30, cost: 0.045, heat: .nominal)
         XCTAssertLessThanOrEqual(pace.rate, 10)
+        // It comes back one step at a time, or it would go up and down all evening.
         _ = looks(40, cost: 0.008, heat: .nominal)
+        XCTAssertLessThan(pace.rate, 30)
         _ = looks(50, cost: 0.008, heat: .nominal)
         _ = looks(60, cost: 0.008, heat: .nominal)
         XCTAssertGreaterThan(pace.rate, 15)
+        var saving = MotionPace()
+        swap(&pace, &saving)
+        XCTAssertEqual(Double(looks(0, cost: 0.01, heat: .nominal, saver: true)), 240, accuracy: 6, "Low Power Mode")
     }
 }

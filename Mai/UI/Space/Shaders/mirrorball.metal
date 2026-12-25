@@ -80,7 +80,6 @@ inline float creep(constant Frame &f) { return 1 + 0.06 * f.mood.w * (0.5 + 0.5 
 
 // MARK: - Everybody who dances
 
-inline int many(constant Frame &f) { return clamp(int(f.people.x + 0.5), 1, 4); }
 /// What the joints say about one of them. The first one is known best, the others from head and feet.
 struct Dancer { float2 middle, neck, hip, head; float4 feet; float tall, headR, floor, sure; };
 inline Dancer dancer(int i, constant Frame &f) {
@@ -92,7 +91,7 @@ inline Dancer dancer(int i, constant Frame &f) {
     return a;
 }
 
-// MARK: - Seven hues in one harmony (register-only, no array indexing to avoid GPU stack spills)
+// MARK: - Seven hues in one harmony
 
 /// Pink, coral, amber, mint, turquoise, blue, violet: the three colours of the cover, and what lies between them on the way
 /// around the wheel. All of them equally strong. A cover without colour gives mother-of-pearl.
@@ -109,7 +108,7 @@ inline Hues hues(constant Frame &f) {
     return { light(0, 0.66, 0.245), light(one * 0.5, 0.71, 0.205), light(one, 0.80, 0.165), light(one + two * 0.50, 0.79, 0.160),
              light(one + two * 0.74, 0.73, 0.150), light(one + two, 0.56, 0.245), light(one + two + three * 0.48, 0.60, 0.240) };
 }
-/// Fast register-only wheel lookup: pure select/mix, 1 smoothstep, zero local-memory spills.
+/// The wheel at x. Without an array, which would not fit into registers.
 inline float3 wheel(Hues h, float x) {
     x = clamp(x, 0.0f, 6.9999f);
     int i = int(x);
@@ -275,7 +274,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
     float fresh = exp(-pow((turned(round, f) - 0.9) * 1.5, 2.0)) * (0.3 + 0.7 * f.mood.x), shine = 1 + stays + 1.10 * reached + 0.65 * ring + 0.75 * fresh;
 
     // The dancers have the calmest place in the picture, above all a dark velvet halo around head and shoulders.
-    float still = 0, quiet = 0; int np = many(f);
+    float still = 0, quiet = 0; int np = dancers(f);
     for (int i = 0; i < np; i++) {
         Dancer a = dancer(i, f);
         float2 near = (p - a.middle) / float2(0.20, 0.55 * a.tall + 0.05);
@@ -471,8 +470,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
 
 // MARK: - Around the dancer
 
-/// Fast local-segment trail query: finds nearest coarse point in 6 taps, then refines only the segments around it.
-/// Uses `continue` (never `break`) across tracking gaps so trails stay continuous, while avoiding full 16-segment cubic Hermite overhead.
+/// The way a hand has taken, like the kit's way(): first the nearest of a few places, then only the pieces around it.
 inline float3 fast_trail(float2 p, constant float4 *at, bool full, bool crowd) {
     float least = 1e9, maxSpd = 0; int best = -1;
     int step = full ? 3 : 5;
@@ -498,7 +496,7 @@ inline float3 fast_trail(float2 p, constant float4 *at, bool full, bool crowd) {
 /// Hands write with tapered, crumbling mirror-dust ink: hot and thin at the hand, wider and torn into flipping tiles with age.
 inline float4 written(float2 p, float now, constant Frame &f, texture2d<float> noise, bool full) {
     float3 c = 0; float cover = 0; float3 white = f.colours[4].rgb;
-    int all = many(f), np = full ? all : 1;
+    int all = dancers(f), np = full ? all : 1;
     bool crowd = all > 1;
     for (int who = 0; who < np; who++) {
         Dancer a = dancer(who, f);
@@ -550,7 +548,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     bool full = f.view.w > 0.6;
     float outerD = full ? 0.095f : 0.045f;
     float maxD = full ? 0.48f : 0.16f;
-    // Fast global exit: fades smoothly well before the stage's 0.6 cutoff so long hand trails never clip harshly.
+    // It fades well before 0.6, where the stage cuts it off.
     if (d > maxD || d < -0.014f) return float4(0);
 
     Look l = look(f); float2 C = moon(l, f);
@@ -566,7 +564,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     if (!onBody && hands_light.a <= 0.0f && (hands_light.r + hands_light.g + hands_light.b) <= 0.001f) return float4(0);
 
     // Keep the head calm so bloom never washes haze over the face.
-    float headCalm = 1.0; int np = full ? many(f) : 1;
+    float headCalm = 1.0; int np = full ? dancers(f) : 1;
     for (int i = 0; i < np; i++) {
         Dancer a = dancer(i, f);
         float2 fh = (p - a.head) / (a.headR * float2(2.6, 2.5));
@@ -652,20 +650,26 @@ inline float3 skin(float2 p, float deep, Dancer who, Look l, constant Frame &f) 
     return light * there * pal * who.sure * (0.55 + 0.45 * f.sound.w) * (1 - 0.8 * f.mood.w) * (1 + 0.35 * (s < 9 ? blaze(s - length(p - C) * 0.25 * f.beat.w) : 0.0));
 }
 
+/// A mirror that flies past the lens. life is how much of its way is behind it, h its own chances.
+struct Loose { float2 at; float size, life; float3 h; };
+inline Loose loose(int i, constant Frame &f) {
+    float go = f.time.z * float(26 + i * 5) / 256 + i * 0.618, life = fract(go);
+    float3 h = hash23(float2(i, floor(go)) + f.time.w * 50);
+    float2 way = float2(cos(h.x * 6.283), sin(h.x * 6.283));
+    return { way * mix(0.8, 1.5, life * life) * float2(0.5 * f.view.x, 0.40) + float2(0, 0.02), mix(0.010, 0.046, life * life) * (0.7 + 0.6 * h.y), life, h };
+}
+
 float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     // Loose mirrors that fly past the lens, large and out of focus. They start wide of the dancer and leave at the sides.
-    float2 q = p + f.eye.xy * 1.9; float wide = 0.5 * f.view.x;
+    float2 q = p + f.eye.xy * 1.9;
     bool full = f.view.w > 0.6;
     int tiles = full ? 4 : 2;
 
     // Quick geometric hit test before computing look(f), so ~83% of pixels exit immediately.
     uint tileMask = 0;
     for (int i = 0; i < tiles; i++) {
-        float go = f.time.z * float(26 + i * 5) / 256 + i * 0.618, life = fract(go);
-        float3 h = hash23(float2(i, floor(go)) + f.time.w * 50);
-        float2 way = float2(cos(h.x * 6.283), sin(h.x * 6.283)), at = way * mix(0.8, 1.5, life * life) * float2(wide, 0.40) + float2(0, 0.02);
-        float s = mix(0.010, 0.046, life * life) * (0.7 + 0.6 * h.y);
-        if (length_squared(q - at) <= s * s * 5.2) tileMask |= (1u << i);
+        Loose m = loose(i, f);
+        if (length_squared(q - m.at) <= m.size * m.size * 5.2) tileMask |= (1u << i);
     }
     Dancer who;
     float deep = body_depth(p, f, who);
@@ -674,13 +678,10 @@ float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     Look l = look(f);
     float3 warm = f.colours[3].rgb, white = f.colours[4].rgb, c = 0; float cover = 0, now = key(0, l, f);
     if (tileMask != 0) {
-        int np = many(f); float2 C = moon(l, f);
+        int np = dancers(f); float2 C = moon(l, f);
         for (int i = 0; i < tiles; i++) {
             if (!(tileMask & (1u << i))) continue;
-            float go = f.time.z * float(26 + i * 5) / 256 + i * 0.618, life = fract(go);
-            float3 h = hash23(float2(i, floor(go)) + f.time.w * 50);
-            float2 way = float2(cos(h.x * 6.283), sin(h.x * 6.283)), at = way * mix(0.8, 1.5, life * life) * float2(wide, 0.40) + float2(0, 0.02);
-            float s = mix(0.010, 0.046, life * life) * (0.7 + 0.6 * h.y), turns = f.time.x * (0.5 + 0.7 * h.z) + h.y * 6.283;
+            Loose m = loose(i, f); float3 h = m.h; float2 at = m.at; float s = m.size, life = m.life, turns = f.time.x * (0.5 + 0.7 * h.z) + h.y * 6.283;
             float thin = cos(turns); float2 e = turn(h.z * 6.283 + f.time.x * 0.15) * (q - at); e.y /= max(0.16, abs(thin)); e /= s;
             float2 k = smoothstep(1.35, 0.55, abs(e)); float2 pal = (at - f.juju.xy) / max(0.05, f.juju.z);
             float free = 1; for (int j = 0; j < np; j++) { Dancer a = dancer(j, f); free = min(free, mix(1.0, smoothstep(0.8, 1.35, length((at - a.middle) / float2(0.15, max(0.1, 0.5 * a.tall)))), a.sure)); }

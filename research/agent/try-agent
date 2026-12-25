@@ -15,6 +15,6 @@ printf 'Working copy in %s\n' "$destination"
 rsync -a --exclude .git --exclude build --exclude bridge --exclude Mai.xcodeproj \
     --exclude '/Mai/Resources/PhonePi*.txt' "$project/" "$destination/"
 cd "$destination"
-git apply research/agent/agent.patch
+git apply research/agent/agent.patch 2>/dev/null || { print -u2 'The patch only fits the code from before the cleanup. HANDOVER.md says where that is.'; exit 1 }
 if (( $# == 0 )); then set -- all; fi
 exec ./verify "$@"

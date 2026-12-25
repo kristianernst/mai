@@ -77,7 +77,7 @@ struct ProfileButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                MaiFace(look: (try? JSONDecoder().decode(CompanionLook.self, from: savedLook)) ?? CompanionLook(), album: tint)
+                MaiFace(look: CompanionLook(saved: savedLook), album: tint)
                     .frame(width: 33, height: 33)
                     .modifier(Swap(isOn: !catchesHeart, isStill: reduceMotion))
                 Image(systemName: "heart.fill")

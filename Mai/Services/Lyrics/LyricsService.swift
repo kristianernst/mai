@@ -9,8 +9,7 @@ extension LyricsProviding {
     func clearCache() async {}
 }
 
-/// Fetches time-synced LRC and plain lyrics from LRCLIB (zero API key required),
-/// with normalized-title fallback for remastered titles and bounded in-memory caching.
+/// Lyrics from LRCLIB, which needs no key. Keeps the last few in memory.
 actor LyricsService: LyricsProviding {
     private let session: URLSession
     private var cache: [String: TrackLyrics] = [:]
@@ -42,34 +41,32 @@ actor LyricsService: LyricsProviding {
         }
         #endif
 
+        let none = TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false)
         let version = generation
         let result = await fetchFromLRCLIB(track: track)
-        guard version == generation, !Task.isCancelled else {
-            return TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false)
-        }
+        guard version == generation, !Task.isCancelled else { return none }
         switch result {
         case .found(let fetched):
             store(fetched, for: key)
             return fetched
         case .notFound:
-            let empty = TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false)
-            store(empty, for: key)
-            return empty
+            store(none, for: key)
+            return none
         case .transientError:
-            // Do not cache transient network timeouts/5xx so returning to the song can retry
-            return TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false)
+            // Not kept, so that returning to the song tries again.
+            return none
         }
     }
 
     // MARK: - LRCLIB API
 
-    private enum FetchOutcome {
-        case found(TrackLyrics)
+    private enum Outcome<Found> {
+        case found(Found)
         case notFound
         case transientError
     }
 
-    private func fetchFromLRCLIB(track: Track) async -> FetchOutcome {
+    private func fetchFromLRCLIB(track: Track) async -> Outcome<TrackLyrics> {
         let primaryArtist = track.artist.split(separator: ",").first.map(String.init) ?? track.artist
         let cleanArtist = primaryArtist.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalizedTitle = Self.normalizeTitle(track.title)
@@ -97,7 +94,7 @@ actor LyricsService: LyricsProviding {
 
             if let url = getComps.url {
                 switch await fetchJSON(LRCLIBRecord.self, url: url) {
-                case .ok(let record):
+                case .found(let record):
                     return .found(record.toTrackLyrics())
                 case .notFound:
                     break
@@ -115,7 +112,7 @@ actor LyricsService: LyricsProviding {
         ]
         if let url = searchComps.url {
             switch await fetchJSON([LRCLIBRecord].self, url: url) {
-            case .ok(let list):
+            case .found(let list):
                 if let best = list.first(where: { $0.syncedLyrics != nil }) ?? list.first {
                     return .found(best.toTrackLyrics())
                 }
@@ -129,13 +126,7 @@ actor LyricsService: LyricsProviding {
         return sawTransientError ? .transientError : .notFound
     }
 
-    private enum JSONResult<T> {
-        case ok(T)
-        case notFound
-        case transientError
-    }
-
-    private func fetchJSON<T: Decodable>(_ type: T.Type, url: URL) async -> JSONResult<T> {
+    private func fetchJSON<T: Decodable>(_ type: T.Type, url: URL) async -> Outcome<T> {
         var req = URLRequest(url: url)
         req.setValue("Mai/0.3", forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 6
@@ -144,10 +135,7 @@ actor LyricsService: LyricsProviding {
             guard let http = response as? HTTPURLResponse else { return .transientError }
             if http.statusCode == 404 { return .notFound }
             guard (200..<300).contains(http.statusCode) else { return .transientError }
-            if let decoded = try? JSONDecoder().decode(T.self, from: data) {
-                return .ok(decoded)
-            }
-            return .notFound
+            return (try? JSONDecoder().decode(T.self, from: data)).map(Outcome.found) ?? .notFound
         } catch {
             return .transientError
         }
@@ -166,8 +154,7 @@ actor LyricsService: LyricsProviding {
 
     // MARK: - Title Normalization & LRC Parser
 
-    /// Strips common suffixes like `(feat. ...)`, `(Remastered 2013)`,
-    /// `[Official Audio]`, or `- Remastered` to maximize LRCLIB hit rates.
+    /// LRCLIB often knows a song only without `(feat. …)`, `[Official Audio]` or `- Remastered`.
     static func normalizeTitle(_ title: String) -> String {
         var cleaned = title
         let patterns = [
@@ -176,10 +163,7 @@ actor LyricsService: LyricsProviding {
             #"\s*[-–—]\s*(?:remaster(?:ed)?(?:\s+\d{4})?|radio edit|single version|album version|live).*$"#
         ]
         for pattern in patterns {
-            if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
-                let range = NSRange(location: 0, length: (cleaned as NSString).length)
-                cleaned = regex.stringByReplacingMatches(in: cleaned, range: range, withTemplate: "")
-            }
+            cleaned = cleaned.replacingOccurrences(of: pattern, with: "", options: [.regularExpression, .caseInsensitive])
         }
         let trimmed = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? title : trimmed
@@ -187,26 +171,14 @@ actor LyricsService: LyricsProviding {
 
     static func parseLRC(_ raw: String) -> [LyricLine] {
         var parsed: [(Double, String)] = []
-        let regex = try? NSRegularExpression(pattern: #"\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]"#)
-
-        for rawLine in raw.split(whereSeparator: \.isNewline) {
-            let lineStr = String(rawLine)
-            guard let regex else { continue }
-            let ns = lineStr as NSString
-            let matches = regex.matches(in: lineStr, range: NSRange(location: 0, length: ns.length))
-            guard !matches.isEmpty else { continue }
-
-            let lastEnd = matches.last!.range.location + matches.last!.range.length
-            let text = ns.substring(from: lastEnd).trimmingCharacters(in: .whitespaces)
+        for line in raw.split(whereSeparator: \.isNewline) {
+            let stamps = line.matches(of: /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/.matchingSemantics(.unicodeScalar))
+            guard let last = stamps.last else { continue }
+            let text = line[last.range.upperBound...].trimmingCharacters(in: .whitespaces)
             guard !text.isEmpty else { continue }
-
-            for m in matches {
-                let minutes = Double(ns.substring(with: m.range(at: 1))) ?? 0
-                let seconds = Double(ns.substring(with: m.range(at: 2))) ?? 0
-                let fracStr = m.range(at: 3).location != NSNotFound ? ns.substring(with: m.range(at: 3)) : "0"
-                let divisor: Double = fracStr.count == 3 ? 1000 : (fracStr.count == 2 ? 100 : 10)
-                let fraction = (Double(fracStr) ?? 0) / divisor
-                parsed.append((minutes * 60 + seconds + fraction, text))
+            for stamp in stamps {
+                let minutes = Double(stamp.1) ?? 0, seconds = Double(stamp.2) ?? 0
+                parsed.append((minutes * 60 + seconds + (Double("0.\(stamp.3 ?? "0")") ?? 0), text))
             }
         }
 

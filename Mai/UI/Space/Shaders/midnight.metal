@@ -44,8 +44,7 @@ inline Hues hues(constant Frame &f) {
     auto next = [](float3 lab, float angle, float light, float pure) { return max(0.0, from_lab(float3(lab.x * light, turn(angle) * lab.yz * pure))); };
     return { next(blue, 0.86, 1.15, 1.45), next(gold, -1.26, 1.00, 1.12), next(blue, -0.92, 1.38, 1.08), max(0.0, from_lab(mix(blue, spark, 0.42))) };
 }
-/// Lightweight subset for aura/hands: skips violet and spark to_lab, uses precomputed rotation constants.
-/// On a hot phone (q <= 0.5) derives the same rose/petrol/mist tones linearly to save pow() calls.
+/// The three of them that the aura needs. A hot phone gets nearly the same without powers.
 struct AuraHues { float3 rose, teal, mist; };
 inline AuraHues aura_hues(constant Frame &f) {
     float3 b = f.colours[1].rgb, g = f.colours[2].rgb, s = f.colours[4].rgb;
@@ -391,7 +390,7 @@ inline float3 cools(float x, int who, thread const AuraHues &h, constant Frame &
 }
 /// Keeps faces clear of glare and haze so skin tones and features stay crisp for every person.
 inline float face_clear(float2 p, constant Frame &f) {
-    int all = clamp(int(f.people.x + 0.5), 1, 4);
+    int all = dancers(f);
     float keep = 1.0;
     for (int i = 0; i < all; i++) {
         float4 hd = i == 0 ? float4(f.head.xyz, f.dancer.w) : f.heads[i];
@@ -404,14 +403,13 @@ inline float face_clear(float2 p, constant Frame &f) {
     return keep;
 }
 /// A hand that moves leaves a thread of smoke where it was. It glows like an ember, cools, rises, widens, frays and is gone.
-/// Scans the trail with cheap dot/min ops (reusing loaded points, zero dynamic indexing after the scan), then shades once per hand.
 inline float4 smoke_of_hands(float2 p, constant Frame &f, texture2d<float> noise, thread bool &has_h, thread AuraHues &h) {
     float4 sum = 0, grain = 0; bool warped = false; float2 q = p; int all = hands(f);
     bool full = f.view.w > 0.5; bool party = all > 2;
     float life = !full ? 0.85 : party ? 1.05 : 1.65;
     for (int hand = 0; hand < all; hand++) {
         constant float4 *at = f.trail + hand * 16;
-        // Fast coarse AABB reject before touching the rest of the trail.
+        // Nowhere near this hand.
         float4 s0 = at[0], s4 = at[4];
         float4 s8 = (full && !party) ? at[8] : s4;
         float quick = max(s0.w, max(s4.w, s8.w));
@@ -446,7 +444,7 @@ inline float4 smoke_of_hands(float2 p, constant Frame &f, texture2d<float> noise
             if (d04 <= 0.0085) { float4 s1 = at[1], s2 = at[2], s3 = at[3]; test(s0, s1, 1); test(s1, s2, 0); test(s2, s3, 0); test(s3, s4, 0); }
             if (d48 <= 0.0085) { float4 s6 = at[6]; test(s4, s6, 0); test(s6, s8, 2); }
         } else {
-            // Party mode (2-4 dancers) or hot phone: 2 loads + 1 crisp 0.4s ribbon per hand.
+            // More people, or a hot phone: one short ribbon for each hand.
             test(s0, s4, 3);
         }
         if (best_d2 > 0.02) continue;
@@ -495,7 +493,7 @@ inline float4 duet(float2 p, constant Frame &f, texture2d<float> noise, thread b
         bool ok0 = l2.z >= 0, ok1 = r2.z >= 0;
         start[k] = !ok0 && !ok1 ? float2(middle, f.heads[who].y - 0.10) : !ok1 || (ok0 && abs(l2.x - middle) < abs(r2.x - middle)) ? l2.xy : r2.xy;
     }
-    // Tight corridor reject before warp or texture fetches.
+    // Nowhere near it.
     float lo_y = min(start[0].y, start[1].y), hi_y = max(start[0].y, start[1].y) + 0.46;
     float lo_x = min(middle - 0.125, min(start[0].x, start[1].x) - 0.035);
     float hi_x = max(middle + 0.125, max(start[0].x, start[1].x) + 0.035);

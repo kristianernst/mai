@@ -112,31 +112,10 @@ extension MusicProvider {
 struct DJTools: Sendable {
     let searchCatalog: @Sendable (_ query: String, _ limit: Int) async throws -> [Track]
     let fetchRelated: @Sendable (_ track: Track, _ limit: Int) async throws -> [Track]
-    let fetchNewReleases: @Sendable (_ limit: Int) async throws -> [Track]
-    let searchPlaylists: @Sendable (_ query: String, _ limit: Int) async throws -> [Track]
-    let saveTasteNote: @Sendable (_ note: String, _ isBan: Bool) async -> Void
-    /// Forgets what the listener said about these words, and tells how much that was.
-    let forget: @Sendable (_ words: String) async -> Int
+    var fetchNewReleases: @Sendable (_ limit: Int) async throws -> [Track] = { _ in [] }
+    var searchPlaylists: @Sendable (_ query: String, _ limit: Int) async throws -> [Track] = { _, _ in [] }
     /// Everything else an agent can look up, as songs that exist.
-    let find: @Sendable (_ tool: MusicTool) async -> [Track]
-
-    init(
-        searchCatalog: @escaping @Sendable (_ query: String, _ limit: Int) async throws -> [Track],
-        fetchRelated: @escaping @Sendable (_ track: Track, _ limit: Int) async throws -> [Track],
-        fetchNewReleases: @escaping @Sendable (_ limit: Int) async throws -> [Track] = { _ in [] },
-        searchPlaylists: @escaping @Sendable (_ query: String, _ limit: Int) async throws -> [Track] = { _, _ in [] },
-        saveTasteNote: @escaping @Sendable (_ note: String, _ isBan: Bool) async -> Void,
-        forget: @escaping @Sendable (_ words: String) async -> Int = { _ in 0 },
-        find: @escaping @Sendable (_ tool: MusicTool) async -> [Track] = { _ in [] }
-    ) {
-        self.searchCatalog = searchCatalog
-        self.fetchRelated = fetchRelated
-        self.fetchNewReleases = fetchNewReleases
-        self.searchPlaylists = searchPlaylists
-        self.saveTasteNote = saveTasteNote
-        self.forget = forget
-        self.find = find
-    }
+    var find: @Sendable (_ tool: MusicTool) async -> [Track] = { _ in [] }
 }
 
 protocol SetPlanner: Sendable {

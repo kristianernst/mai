@@ -27,7 +27,7 @@ inline Hues hues(constant Frame &f, float turn) {
 /// The drop is a wave of colour from left to right, through turquoise, blue, violet and rose, and behind it everything is green again. y is how far behind the wave we are.
 inline float2 key(float2 p, constant Frame &f) {
     float k = f.beat.y / 32, i = floor(k), u = smoothstep(0.0, 0.14, k - i); const float4 keys = float4(0.0, 0.26, -0.12, 0.38);
-    float secs = (1 - f.mood.z) * 8 / max(0.5, f.beat.w), wave = f.mood.z > 0 ? (secs * 0.40 - (p.x + 0.34) - 0.10 * abs(p.y)) / 0.36 : 2;
+    float secs = since_drop(f), wave = f.mood.z > 0 ? (secs * 0.40 - (p.x + 0.34) - 0.10 * abs(p.y)) / 0.36 : 2;
     return float2(mix(keys[int(i + 3) & 3], keys[int(i) & 3], u) + 0.06 * smoothstep(0.60, 0.95, f.mood.x) * smoothstep(0.0, 1.0, wave) + 2.9 * sin(M_PI_F * smoothstep(0.0, 1.0, wave)), wave);
 }
 /// The hues at this place. Without a wave they're the same everywhere, so the GPU works them out once for the whole picture.
@@ -91,10 +91,11 @@ inline float gathered(float a) { a = clamp(a, -1.0, 1.0); float s = a * a; retur
 /// The way to it is cut into pieces, shorter ones near us, and the light in each piece is added up exactly, so folds seen edge on get bright by themselves.
 /// At this height we see the sheet only up to one depth, beyond it we look under its lower edge. Cutting the light off right there gives a clean edge.
 /// Three kinds of rays run along it: broad ones that hardly move, finer ones, and hairlines the other way. blur is 0 in the sky and more in the lake.
-inline float3 curtain(float x, float e, thread const Curtain &c, constant Frame &f, texture2d<float> noise, thread const Hues &h, int steps, float2 drift, float lift, float open, float blur, bool allowRich) {
+/// The dim one far behind only has the broad ones, and nothing runs along it.
+template <bool isFar> inline float3 curtain(float x, float e, thread const Curtain &c, constant Frame &f, texture2d<float> noise, thread const Hues &h, int steps, float2 drift, float lift, float open, float blur) {
     if (e < 0.004) return 0;
     float lean = f.eye.x * 0.09, extra = 0.002 + blur * 0.03, t = f.time.x, run = f.time.z;   // near folds slide more than far ones when the dancer moves
-    bool rich = allowRich && f.view.w > 0.6 && blur == 0; float lively = smoothstep(0.15, 0.75, f.mood.x), bassAmp = 1.7 * f.sound.x * lively;
+    bool rich = !isFar && f.view.w > 0.6 && blur == 0; float lively = smoothstep(0.15, 0.75, f.mood.x), bassAmp = 1.7 * f.sound.x * lively;
     float invFootLift = 1.0 / (c.foot * lift), eScale = e * invFootLift, last = log2(eScale);
     float invSteps = 1.0 / steps, span = c.near - c.far, beat16 = f.beat.y * 0.0625, beat8 = f.beat.y * 0.125, beat2 = f.beat.y * 0.5;
     float v0 = c.far, a0 = (x - path(v0, exp2(v0), c, drift, lean)) / (c.thick * exp2(v0) + extra);
@@ -114,7 +115,11 @@ inline float3 curtain(float x, float e, thread const Curtain &c, constant Frame 
             if (up < 5 && along > 1e-5) {
                 // Rays blur away where the sheet turns its edge to us. Sampled along a slant, so they never repeat along the curtain.
                 float fine = 1 / (1 + 40 * whole * whole * c.rays * c.rays), finest = 1 / (1 + 500 * whole * whole);
-                float r2 = noise.sample(smooth_repeat, float2(w * 2.1 * c.rays + run * 26 / 1024, w * 0.37 + 0.6)).r, hair = 0, ripple = 0.35;
+                float broad = r1, hair = 0, ripple = 0.35, swell = 0;
+                if (!isFar) {
+                    broad = r1 * 0.45 + 0.55 * noise.sample(smooth_repeat, float2(w * 2.1 * c.rays + run * 26 / 1024, w * 0.37 + 0.6)).r;
+                    swell = 0.5 + 0.5 * cos((v * 0.16 - beat16) * 2 * M_PI_F); swell *= swell; swell *= swell; swell *= swell;   // every four bars a wave of tall violet rays
+                }
                 if (rich) {
                     if (r1 > 0.42 && finest > 0.04) {
                         float r3 = noise.sample(smooth_repeat, float2(w * 5.7 * c.rays - run * 88 / 1024, w * 0.83 + t * 3 / 1024)).g;
@@ -126,27 +131,26 @@ inline float3 curtain(float x, float e, thread const Curtain &c, constant Frame 
                         ripple = smoothstep(0.38, 0.74, ripple);   // the hem runs much faster than the rest
                     }
                 }
-                float ray = mix(0.45, r1 * 0.45 + r2 * 0.55, fine), strong = ray * ray * 2.6;
-                float tall = 0.30 + 0.70 * strong + 0.55 * r1 * r1 + 0.7 * hair + 0.35 * open;
-                float swell = 0.5 + 0.5 * cos((v * 0.16 - beat16) * 2 * M_PI_F); swell *= swell; swell *= swell; swell *= swell;   // every four bars a wave of tall violet rays
-                tall += 0.55 * swell;
-                float invTall = 1.0 / tall, uT = -up * invTall;
+                float ray = mix(0.45, broad, fine), strong = ray * ray * 2.6;
+                float tall = 0.30 + 0.70 * strong + 0.55 * r1 * r1 + 0.7 * hair + 0.35 * open + 0.55 * swell, uT = -up / tall;
                 float green = exp(uT * 3.7037) * smoothstep(-0.02, 0.07, up), next = smoothstep(0.03, 0.36, up) * exp(uT * 2.2727);
                 float violet = smoothstep(0.10, 0.85, up) * exp(uT * 1.3514);
-                float wine = up > 0.55 ? smoothstep(0.55, 1.5, up) * exp(uT * 1.0526) : 0;
-                float red = up > 1.0 ? smoothstep(1.0, 2.6, up) * exp(uT * 0.7143) : 0;
                 // Broad places have a hue of their own.
                 float place = smoothstep(0.36, 0.64, r1); float3 lead = mix(h.lead, h.next, place * 0.45);
-                // Light runs along the curtain: slowly once in eight beats, and with every second beat on the bass.
-                float age = 1 - fract(v * 0.30 - beat8);
-                float3 runs = fading(h, age) * exp(-age * 5.0) * smoothstep(0.0, 0.05, age) * 0.48;
-                if (bassAmp > 0.005) {
-                    float quick = 1 - fract(v * 0.42 - beat2);
-                    runs += fading(h, quick) * exp(-quick * 5.5) * smoothstep(0.0, 0.05, quick) * bassAmp;
+                float3 light = lead * green * 1.35 + h.next * next * 0.52 + h.violet * violet * (0.36 + 0.08 * open + 0.40 * swell);
+                if (!isFar) {
+                    if (up > 0.55) light += h.wine * smoothstep(0.55, 1.5, up) * exp(uT * 1.0526) * 0.20;
+                    if (up > 1.0) light += h.red * smoothstep(1.0, 2.6, up) * exp(uT * 0.7143) * (0.26 + 0.08 * open);
+                    // Light runs along the curtain: slowly once in eight beats, and with every second beat on the bass.
+                    float age = 1 - fract(v * 0.30 - beat8);
+                    float3 runs = fading(h, age) * exp(-age * 5.0) * smoothstep(0.0, 0.05, age) * 0.48;
+                    if (bassAmp > 0.005) {
+                        float quick = 1 - fract(v * 0.42 - beat2);
+                        runs += fading(h, quick) * exp(-quick * 5.5) * smoothstep(0.0, 0.05, quick) * bassAmp;
+                    }
+                    light += runs * (exp(uT * 5.0) + 0.35 * violet);
+                    if (up < 0.75) light += h.pale * exp(-up / (0.05 + 0.08 * hair)) * smoothstep(-0.01, 0.04, up) * (0.16 + 1.5 * hair);
                 }
-                float3 light = lead * green * 1.35 + h.next * next * 0.52 + h.violet * violet * (0.36 + 0.08 * open + 0.40 * swell) + h.wine * wine * 0.20 + h.red * red * (0.26 + 0.08 * open)
-                             + runs * (exp(uT * 5.0) + 0.35 * violet);
-                if (up < 0.75) light += h.pale * exp(-up / (0.05 + 0.08 * hair)) * smoothstep(-0.01, 0.04, up) * (0.16 + 1.5 * hair);
                 if (up < 0.24) light += h.rose * exp(-up * 29.4118) * (0.30 + 2.0 * ripple);
                 sum += light * along * (0.22 + 1.15 * strong + 1.1 * hair) * smoothstep(5.0, 3.0, up) * smoothstep(c.far, c.far + 0.9, v) * (1 - smoothstep(c.near - 0.6, c.near, v));
             }
@@ -156,40 +160,8 @@ inline float3 curtain(float x, float e, thread const Curtain &c, constant Frame 
     return max(0.0, mix(float3(dot(sum, float3(0.2126, 0.7152, 0.0722))), sum, 1.28));   // hues that lie on top of each other stay pure
 }
 
-/// Fast C1-smooth sine wave from turns (period 1), matching +sin(2*pi*turns) so 1024-second wrap is exact with zero trig.
+/// Nearly sin(2 * pi * turns), without the sine.
 inline float fsin_t(float turns) { float f = fract(turns) * 2.0 - 1.0; return -4.0 * f * (1.0 - abs(f)); }
-/// Soft far background curtain: fewer steps and one noise lookup for the dim back sheet.
-inline float3 curtain_far(float x, float e, thread const Curtain &c, constant Frame &f, texture2d<float> noise, thread const Hues &h, int steps, float2 drift, float lift, float open, float blur) {
-    if (e < 0.004) return 0;
-    float lean = f.eye.x * 0.09, extra = 0.002 + blur * 0.03, t = f.time.x;
-    float eScale = e / (c.foot * lift), last = log2(eScale), invSteps = 1.0 / steps, span = c.near - c.far;
-    float v0 = c.far, a0 = (x - path(v0, exp2(v0), c, drift, lean)) / (c.thick * exp2(v0) + extra);
-    float3 sum = 0;
-    for (int i = 1; i <= steps && v0 < last + 0.07; i++) {
-        float k = float(i) * invSteps, v1 = c.far + span * k * (1.45 - 0.45 * k), u = exp2(v1), dv = v1 - v0;
-        float a1 = (x - path(v1, u, c, drift, lean)) / (c.thick * u + extra);
-        if (min(a0, a1) < 1 && max(a0, a1) > -1 && eScale < 6.2 * u) {
-            float da = a1 - a0; if (abs(da) < 1e-3) da = 1e-3;
-            float w = v0 + dv * saturate(0.5 - 0.5 * (a0 + a1) * da / (da * da + 0.12));
-            float r1 = noise.sample(smooth_repeat, float2(w * 0.45 * c.rays + c.phase, w * 0.11 + t * 5 / 1024)).r;
-            float ends = saturate((last + (r1 - 0.5) * 0.12 - v0) / dv), in = clamp((-1 - a0) / da, 0.0, ends), out = clamp((1 - a0) / da, 0.0, ends);
-            float along = dv * (gathered(a0 + da * ends) - gathered(a0)) / da, whole = dv * (gathered(a1) - gathered(a0)) / da;
-            float v = v0 + dv * 0.5 * (in + out), up = max(0.0, eScale * exp2(-v) - 1);
-            if (up < 5 && along > 1e-5) {
-                float fine = 1 / (1 + 40 * whole * whole * c.rays * c.rays), ray = mix(0.45, r1, fine), strong = ray * ray * 2.6;
-                float tall = 0.30 + 0.70 * strong + 0.55 * r1 * r1 + 0.35 * open, uT = -up / tall;
-                float green = exp(uT * 3.7037) * smoothstep(-0.02, 0.07, up), next = smoothstep(0.03, 0.36, up) * exp(uT * 2.2727), violet = smoothstep(0.10, 0.85, up) * exp(uT * 1.3514);
-                float3 lead = mix(h.lead, h.next, smoothstep(0.36, 0.64, r1) * 0.45);
-                float3 light = lead * green * 1.35 + h.next * next * 0.52 + h.violet * violet * (0.36 + 0.08 * open);
-                if (up < 0.24) light += h.rose * exp(-up * 29.4118);
-                sum += light * along * (0.22 + 1.15 * strong) * smoothstep(5.0, 3.0, up) * smoothstep(c.far, c.far + 0.9, v) * (1 - smoothstep(c.near - 0.6, c.near, v));
-            }
-        }
-        v0 = v1; a0 = a1;
-    }
-    return max(0.0, mix(float3(dot(sum, float3(0.2126, 0.7152, 0.0722))), sum, 1.28));
-}
-
 /// The ridge across the lake, by its summits: where each stands, how high it is, how steep to the left and to the right.
 constant float4 peaks[5] = { {0.218, 0.086, 0.46, 0.50}, {0.130, 0.050, 0.34, 0.60}, {0.292, 0.060, 0.60, 0.30}, {0.030, 0.021, 0.16, 0.26}, {-0.300, 0.017, 0.16, 0.12} };
 
@@ -255,9 +227,9 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
 
     // The curtains. Upright lines meet far above us. At the drop they meet right over the dancer, and the curtain is drawn aside and up.
     float x = sky.x / max(0.14, 1 - up / zenith) * (1 - 0.16 * open), blur = lake ? 0.02 + 0.6 * smoothstep(0.0, 0.45, below) : 0;
-    c += curtain(x, up, main, f, noise, h, int(mix(lake ? 9.0 : 12.0, below > 0.11 ? 10.0 : lake ? 14.0 : 22.0, full)), drift, lift, open, blur, true) * power * 8.6 * (1 + 0.22 * pull);
+    c += curtain<false>(x, up, main, f, noise, h, int(mix(lake ? 9.0 : 12.0, below > 0.11 ? 10.0 : lake ? 14.0 : 22.0, full)), drift, lift, open, blur) * power * 8.6 * (1 + 0.22 * pull);
     Curtain behind { -2.4, 0.2, 0.20, -0.05, 0.42, 1.7, 3.9 + f.time.w * 2.0, 0.05, 0.05, 1.6 };
-    if (q > 0.6 && below < 0.12) c += curtain_far(x, up, behind, f, noise, h, 6, drift.yx * float2(0.6, 0.8), 1 + 0.03 * b + 0.5 * open, open, blur) * power * (0.9 + 0.5 * open);
+    if (q > 0.6 && below < 0.12) c += curtain<true>(x, up, behind, f, noise, h, 6, drift.yx * float2(0.6, 0.8), 1 + 0.03 * b + 0.5 * open, open, blur) * power * (0.9 + 0.5 * open);
     // Behind them, only while the sky is open: rays from everywhere that lead up to one point.
     if (open > 0.01 && !lake) {
         float2 to = float2(sky.x, zenith - up); float ray = noise.sample(smooth_repeat, float2(to.x / max(0.05, to.y) * 0.33 + 0.2, f.time.z * 11 / 1024)).r, wide = noise.sample(smooth_repeat, float2(to.x / max(0.05, to.y) * 0.09 + 0.6, f.time.z * 5 / 1024)).r;
@@ -313,22 +285,13 @@ inline float2 drifted(float4 a, float t1, float hph) {
     return a.xy + a.z * float2(0.105 * fsin_t(a.y * 2.069014 + hph + t1), 0.020);
 }
 
-/// Tint accumulated hand-curtain scalar weights without computing unused curtain hues (wine, red, gold).
-inline float3 hand_tint(float4 acc, float paleA, float2 p, constant Frame &f) {
-    float turn = f.mood.z > 0 ? key(p, f).x : key(float2(0), f).x;
-    float3 g = f.colours[2].rgb, v = f.colours[1].rgb;
-    float3 lead = hued(g, turn), next = hued(g, 0.68 + turn * 0.7), violet = hued(v, turn * 0.25);
-    float3 rose = hued(v, 1.15 + turn * 0.2) * float3(1.15, 0.8, 0.75) + 0.03;
-    return lead * acc.x + next * acc.y + violet * acc.z + rose * acc.w + f.colours[4].rgb * paleA;
-}
-
 float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> noise) {
     if (d < -0.02) return 0;
     bool rich = f.view.w > 0.55;
     int nHands = hands(f);
     float t = f.time.x, t1 = t * (150.0 / 1024.0);
     float3 written = 0;
-    // What the hands leave behind: a small curtain of northern light, tightly culled per hand and streamed with low register pressure.
+    // What the hands leave behind: a small curtain of northern light.
     int kMax = rich ? (nHands > 4 ? 11 : 13) : 10, kFine = nHands > 4 ? 1 : 4, kStep = nHands > 4 ? 3 : 2;
     for (int hand = 0; hand < nHands; hand++) {
         float4 rb = f.reach[hand];
@@ -386,7 +349,8 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
             }
         }
         if (acc.x + acc.y + acc.z + acc.w + paleA > 0) {
-            float3 sum = hand_tint(acc, paleA, p, f);
+            Hues h = hues_at(key(p, f), f);
+            float3 sum = h.lead * acc.x + h.next * acc.y + h.violet * acc.z + h.rose * acc.w + h.pale * paleA;
             written += hand < 2 ? sum : hued(sum, own_hue[hand / 2]);
         }
     }

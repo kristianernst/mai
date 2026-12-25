@@ -92,7 +92,7 @@ enum DJLine {
     static func ending(_ end: TimedRequest.End) -> String {
         switch end {
         case .after(let seconds): "I’ll stop in \(length(seconds))."
-        case .clock(let hour, let minute, _): "I’ll stop at \(hour):\(minute < 10 ? "0" : "")\(minute)."
+        case .clock: "I’ll stop at \(clock(end))."
         case .asleep: "I’ll stop in 45 minutes. Sleep well."
         }
     }
@@ -101,7 +101,7 @@ enum DJLine {
     static func size(_ amount: Amount) -> String {
         switch amount {
         case .songs(let count): "\(count) songs of it."
-        case .seconds(let seconds): "\(length(seconds).prefix(1).uppercased() + length(seconds).dropFirst()) of it."
+        case .seconds(let seconds): "\(length(seconds)) of it."
         case .until(let end): "Enough until \(clock(end))."
         case .times: "And plenty of it."
         }

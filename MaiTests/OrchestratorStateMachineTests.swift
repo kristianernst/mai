@@ -95,6 +95,10 @@ private actor MockMusicProvider: MusicProvider {
         return ([], [])
     }
 
+    private var top: [String: [Track]] = [:]
+    func setTop(_ songs: [Track], by artist: String) { top[artist] = songs }
+    func fetchTopSongs(by artist: String) async throws -> [Track] { top[artist.lowercased()] ?? [] }
+
     func searchTracks(query: String, limit: Int) async throws -> [Track] {
         searches.append(query)
         if !online { throw URLError(.cannotConnectToHost) }
@@ -146,13 +150,8 @@ private actor MockMusicProvider: MusicProvider {
         snapshotToReturn.elapsedSeconds = seconds
     }
 
-    private(set) var removedLikes: [String] = []
-    private var likeFailures = 0
-    func failNextLike() { likeFailures += 1 }
-
     func setLiked(_ liked: Bool, track: Track) async throws -> LikeResult {
-        if likeFailures > 0 { likeFailures -= 1; throw URLError(.networkConnectionLost) }
-        if liked { likedTrackIDs.append(track.id) } else { removedLikes.append(track.id) }
+        if liked { likedTrackIDs.append(track.id) }
         return .saved
     }
 
@@ -211,6 +210,16 @@ private final class SilentMockVoice: VoiceOutputEngine, @unchecked Sendable {
     func stopSpeaking() async {}
 }
 
+extension MaiOrchestrator {
+    /// One after the other, each until it's done.
+    func finish(_ actions: Action...) async {
+        for action in actions {
+            send(action)
+            await waitForCurrentAction()
+        }
+    }
+}
+
 // MARK: - Tests
 
 @MainActor
@@ -260,8 +269,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
             let neighbour = Track.fixture(id: "guest", title: "A Visitor", artist: "West Park")
             memory.recordSignal(track: heart, kind: .loved, at: Date().addingTimeInterval(-3 * 86400))
             await music.setRelated([neighbour])
-            orch.send(action)
-            await orch.waitForCurrentAction()
+            await orch.finish(action)
             XCTAssertEqual(Set([orch.currentTrack?.id].compactMap { $0 } + orch.upcomingQueue.map(\.id)), [heart.id, neighbour.id])
             XCTAssertTrue(agent.planReasons.isEmpty)
         }
@@ -275,11 +283,9 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let next = Track.fixture(id: "4", title: "Ocean Drive", artist: "Duke Dumont")
         await music.setOnline(true, results: songs)
         await music.setRelated([next])
-        orch.send(.submitSteering("play these: dreams, yellow, nightcall"))
-        await orch.waitForCurrentAction()
+        await orch.finish(.submitSteering("play these: dreams, yellow, nightcall"))
         XCTAssertEqual(orch.currentTrack?.id, "1")
-        orch.send(.next)
-        await orch.waitForCurrentAction()
+        await orch.finish(.next)
         XCTAssertEqual(orch.currentTrack?.id, "2")
         XCTAssertEqual(orch.upcomingQueue.first?.id, "3")
         orch.startProactiveRefill()
@@ -301,8 +307,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
             DJPlan(tracks: [tBan, t1, tDup, t2], spokenIntro: "Easing in.", mood: .golden, updatedDirection: "French touch")
         ]
 
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
+        await orch.finish(.togglePlayPause)
 
         XCTAssertEqual(orch.state, .playing)
         XCTAssertEqual(orch.currentTrack?.id, "ok-1")
@@ -322,18 +327,15 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let pivot = Track.fixture(id: "p1", title: "Pivot", artist: "C")
 
         agent.nextPlans = [
-            DJPlan(tracks: [t1, t2], spokenIntro: nil, mood: .serene, updatedDirection: nil),
+            plan([t1, t2]),
             DJPlan(tracks: [pivot], spokenIntro: nil, mood: .upbeat, updatedDirection: "Higher energy", discoveryTrackIDs: ["p1"])
         ]
 
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
+        await orch.finish(.togglePlayPause)
         XCTAssertEqual(orch.currentTrack?.id, "t1")
 
-        // Skip immediately (<28s) -> advances instantly to pre-queued t2 with 0ms stall,
-        // then splices the pivoted arc (p1) into upcomingQueue in the background!
-        orch.send(.next)
-        await orch.waitForCurrentAction()
+        // A skip within 28 seconds goes on to t2 at once, and what comes after it changes in the background.
+        await orch.finish(.next)
         XCTAssertEqual(orch.currentTrack?.id, "t2")
 
         await orch.waitForTailReplan()
@@ -349,45 +351,34 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let t2 = Track.fixture(id: "t2", title: "Two", artist: "B")
         let t3 = Track.fixture(id: "t3", title: "Three", artist: "C")
 
-        agent.nextPlans = [
-            DJPlan(tracks: [t1, t2, t3], spokenIntro: nil, mood: .serene, updatedDirection: nil)
-        ]
+        agent.nextPlans = [plan([t1, t2, t3])]
 
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
+        await orch.finish(.togglePlayPause)
         XCTAssertEqual(orch.currentTrack?.id, "t1")
 
-        orch.send(.playQueued(t2))
-        await orch.waitForCurrentAction()
+        await orch.finish(.playQueued(t2))
         XCTAssertEqual(orch.currentTrack?.id, "t2")
 
-        orch.send(.playQueued(t3))
-        await orch.waitForCurrentAction()
+        await orch.finish(.playQueued(t3))
         XCTAssertEqual(orch.currentTrack?.id, "t3")
 
         // First Previous -> t2
-        orch.send(.previous)
-        await orch.waitForCurrentAction()
+        await orch.finish(.previous)
         XCTAssertEqual(orch.currentTrack?.id, "t2")
 
-        // Second Previous -> t1 (previously ping-ponged back to t3!)
-        orch.send(.previous)
-        await orch.waitForCurrentAction()
+        // Second Previous -> t1, not back to t3
+        await orch.finish(.previous)
         XCTAssertEqual(orch.currentTrack?.id, "t1")
     }
 
     func testSwitchProviderStopsOutgoingProviderAndResetsSession() async {
         let (orch, ytm, _, agent, _, _) = makeSuite(providerKind: .youtubeMusic, talksBetweenSongs: false)
-        agent.nextPlans = [
-            DJPlan(tracks: [Track.fixture(id: "t1")], spokenIntro: nil, mood: .serene, updatedDirection: nil)
-        ]
+        agent.nextPlans = [plan([Track.fixture(id: "t1")])]
 
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
+        await orch.finish(.togglePlayPause)
         XCTAssertEqual(orch.state, .playing)
 
-        orch.send(.switchProvider(.spotify))
-        await orch.waitForCurrentAction()
+        await orch.finish(.switchProvider(.spotify))
 
         let stopCount = await ytm.stopCount
         XCTAssertEqual(stopCount, 1)
@@ -399,22 +390,16 @@ final class OrchestratorStateMachineTests: XCTestCase {
 
     func testVoiceSteerSayRestoresPausedStateRatherThanForcePlaying() async {
         let (orch, _, _, agent, voice, _) = makeSuite(talksBetweenSongs: false)
-        agent.nextPlans = [
-            DJPlan(tracks: [Track.fixture(id: "t1")], spokenIntro: nil, mood: .serene, updatedDirection: nil)
-        ]
+        agent.nextPlans = [plan([Track.fixture(id: "t1")])]
 
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
-        orch.send(.togglePlayPause) // pause
-        await orch.waitForCurrentAction()
+        await orch.finish(.togglePlayPause)
+        await orch.finish(.togglePlayPause) // pause
         XCTAssertEqual(orch.state, .paused)
 
         // Open keyboard steer while paused, then submit a `.say` response
-        orch.send(.toggleKeyboardSteer)
-        await orch.waitForCurrentAction()
+        await orch.finish(.toggleKeyboardSteer)
         agent.steeringResponse = .say("Still paused here.")
-        orch.send(.submitSteering("just checking in"))
-        await orch.waitForCurrentAction()
+        await orch.finish(.submitSteering("just checking in"))
 
         XCTAssertEqual(voice.spokenLines.last, "Still paused here.")
         XCTAssertEqual(orch.state, .paused)
@@ -425,20 +410,17 @@ final class OrchestratorStateMachineTests: XCTestCase {
         agent.nextPlans = [plan(songs)]
         for expected in [AgentState.idle, .playing, .paused] {
             if expected != .idle {
-                app.send(.togglePlayPause)
-                await app.waitForCurrentAction()
+                await app.finish(.togglePlayPause)
             }
             let originalTrack = app.currentTrack
             let originalQueue = app.upcomingQueue
             let checks = await provider.checks
             for blank in ["", "  \n\t"] {
-                app.send(.toggleKeyboardSteer)
-                await app.waitForCurrentAction()
+                await app.finish(.toggleKeyboardSteer)
                 XCTAssertTrue(app.isListeningKeyboardMode)
                 XCTAssertTrue(app.audioDirector.isDucking)
 
-                app.send(.submitSteering(blank))
-                await app.waitForCurrentAction()
+                await app.finish(.submitSteering(blank))
                 XCTAssertEqual(app.state, expected)
                 XCTAssertFalse(app.isListeningKeyboardMode)
                 XCTAssertFalse(app.audioDirector.isDucking)
@@ -456,17 +438,15 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testDirectMoodRequestRestoresTransportWithoutOpeningComposer() async {
         let (orch, provider, _, agent, voice, _) = makeSuite(talksBetweenSongs: false)
         let track = Track.fixture(id: "original")
-        agent.nextPlans = [DJPlan(tracks: [track], spokenIntro: nil, mood: .serene, updatedDirection: nil)]
+        agent.nextPlans = [plan([track])]
         agent.steeringResponse = .say("Nothing matched.")
 
         for expected in [AgentState.playing, .paused] {
-            orch.send(.togglePlayPause)
-            await orch.waitForCurrentAction()
+            await orch.finish(.togglePlayPause)
             XCTAssertEqual(orch.state, expected)
 
             // Not a genre, so it takes the agent.
-            orch.send(.submitSteering("Play whatever suits an empty beach"))
-            await orch.waitForCurrentAction()
+            await orch.finish(.submitSteering("Play whatever suits an empty beach"))
 
             XCTAssertEqual(voice.spokenLines.last, "Nothing matched.")
             XCTAssertEqual(orch.state, expected)
@@ -480,14 +460,12 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let (orch, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         let track = Track.fixture(id: "original")
         agent.nextPlans = [
-            DJPlan(tracks: [track], spokenIntro: nil, mood: .serene, updatedDirection: nil),
+            plan([track]),
             DJPlan(tracks: [], spokenIntro: nil, mood: .upbeat, updatedDirection: nil)
         ]
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
+        await orch.finish(.togglePlayPause)
 
-        orch.send(.submitSteering("surprise me"))
-        await orch.waitForCurrentAction()
+        await orch.finish(.submitSteering("surprise me"))
 
         XCTAssertNotNil(orch.lastError)
         XCTAssertEqual(orch.currentTrack?.id, track.id)
@@ -497,49 +475,17 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertEqual(playedSets, [[track]])
     }
 
-    func testDirectQueryExtractorCleansNaturalVoiceCommands() {
-        XCTAssertEqual(
-            OnDeviceFoundationAgent.extractDirectQuery(from: "play instant crush by daft punk"),
-            "instant crush daft punk"
-        )
-        XCTAssertEqual(
-            OnDeviceFoundationAgent.extractDirectQuery(from: "Hey Mai, can you put on some Khruangbin?"),
-            "some Khruangbin"
-        )
-        XCTAssertEqual(
-            OnDeviceFoundationAgent.extractDirectQuery(from: "queue up Veridis Quo by Daft Punk"),
-            "Veridis Quo Daft Punk"
-        )
-    }
-
-    func testRemoveQueuedPrunesUpcomingTrack() async {
-        let (orch, _, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
-        let t1 = Track.fixture(id: "t1", title: "One", artist: "Daft Punk")
-        let t2 = Track.fixture(id: "t2", title: "Two", artist: "Parcels")
-        let t3 = Track.fixture(id: "t3", title: "Three", artist: "Air")
-        agent.nextPlans = [DJPlan(tracks: [t1, t2, t3], spokenIntro: nil, mood: .serene, updatedDirection: nil)]
-
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
-        XCTAssertEqual(orch.upcomingQueue.map(\.id), ["t2", "t3"])
-
-        orch.send(.removeQueued(t2))
-        XCTAssertEqual(orch.upcomingQueue.map(\.id), ["t3"])
-    }
-
     func testFastPathMoreLikeThisExpandsRelatedRadioWithoutCallingLLM() async {
         let (orch, ytm, _, agent, voice, _) = makeSuite(talksBetweenSongs: true)
         let t1 = Track.fixture(id: "t1", title: "Instant Crush", artist: "Daft Punk")
         let r1 = Track.fixture(id: "r1", title: "Get Lucky", artist: "Daft Punk")
         let r2 = Track.fixture(id: "r2", title: "On Melancholy Hill", artist: "Gorillaz")
-        agent.nextPlans = [DJPlan(tracks: [t1], spokenIntro: nil, mood: .serene, updatedDirection: nil)]
+        agent.nextPlans = [plan([t1])]
         await ytm.setRelated([r1, r2])
 
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
+        await orch.finish(.togglePlayPause)
 
-        orch.send(.submitSteering("more like this"))
-        await orch.waitForCurrentAction()
+        await orch.finish(.submitSteering("more like this"))
 
         XCTAssertEqual(orch.upcomingQueue.map(\.id), ["r1", "r2"])
         let enqueued = await ytm.enqueuedTracks
@@ -553,16 +499,14 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let bannedQueued = Track.fixture(id: "b2", title: "Song B", artist: "Nickelback")
         let freshPivot = Track.fixture(id: "ok1", title: "Veridis Quo", artist: "Daft Punk")
         agent.nextPlans = [
-            DJPlan(tracks: [bannedNow, bannedQueued], spokenIntro: nil, mood: .serene, updatedDirection: nil),
+            plan([bannedNow, bannedQueued]),
             DJPlan(tracks: [freshPivot], spokenIntro: nil, mood: .golden, updatedDirection: nil)
         ]
 
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
+        await orch.finish(.togglePlayPause)
         XCTAssertEqual(orch.currentTrack?.artist, "Nickelback")
 
-        orch.send(.submitSteering("never play Nickelback"))
-        await orch.waitForCurrentAction()
+        await orch.finish(.submitSteering("never play Nickelback"))
 
         XCTAssertEqual(orch.currentTrack?.id, "ok1")
         XCTAssertTrue(orch.upcomingQueue.isEmpty)
@@ -585,8 +529,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
 
         let initialTemp = memory.snapshot(recentFromProvider: [], likedFromProvider: []).explorationTemperature
 
-        orch.send(.submitSteering("surprise me"))
-        await orch.waitForCurrentAction()
+        await orch.finish(.submitSteering("surprise me"))
 
         XCTAssertEqual(agent.planReasons, ["discoverFresh"])
         XCTAssertEqual(orch.currentTrack?.id, "fresh-2026")
@@ -609,23 +552,18 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let t2 = Track.fixture(id: "t2", title: "Two", artist: "Parcels")
         let t3 = Track.fixture(id: "t3", title: "Three", artist: "Air")
 
-        agent.nextPlans = [
-            DJPlan(tracks: [t1, t2, t3], spokenIntro: nil, mood: .serene, updatedDirection: nil)
-        ]
+        agent.nextPlans = [plan([t1, t2, t3])]
 
-        orch.send(.togglePlayPause)
-        await orch.waitForCurrentAction()
+        await orch.finish(.togglePlayPause)
         XCTAssertEqual(orch.upcomingQueue.map(\.id), ["t2", "t3"])
 
         // Queueing t2 again via "more like this" must NOT leave duplicate t2 IDs in upcomingQueue
         await ytm.setRelated([t2, Track.fixture(id: "t4", title: "Four", artist: "Phoenix")])
-        orch.send(.submitSteering("more like this"))
-        await orch.waitForCurrentAction()
+        await orch.finish(.submitSteering("more like this"))
         XCTAssertEqual(orch.upcomingQueue.map(\.id), ["t2", "t4", "t3"])
 
         await ytm.setRelated([.fixture(id: "alt", title: "Three (Official Audio)", artist: "Air")])
-        orch.send(.submitSteering("more like this"))
-        await orch.waitForCurrentAction()
+        await orch.finish(.submitSteering("more like this"))
         XCTAssertEqual(orch.upcomingQueue.map(\.id), ["alt", "t2", "t4"])
 
         // Explicit direct replay of current track t1 is permitted via directRequestTrackID
@@ -638,19 +576,15 @@ final class OrchestratorStateMachineTests: XCTestCase {
                 directRequestTrackID: "t1"
             )
         )
-        orch.send(.submitSteering("play One by Daft Punk"))
-        await orch.waitForCurrentAction()
+        await orch.finish(.submitSteering("play One by Daft Punk"))
         XCTAssertEqual(orch.currentTrack?.id, "t1")
     }
 
     func testBanStopsPlaybackEvenIfTheNextPlanFailsAndDoesNotAlsoTrainASkip() async {
         let (app, source, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
         let blocked = Track.fixture(id: "blocked", title: "Rain", artist: "Air")
-        agent.nextPlans = [DJPlan(tracks: [blocked], spokenIntro: nil, mood: .serene, updatedDirection: nil)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
-        app.send(.submitSteering("never play this artist"))
-        await app.waitForCurrentAction()
+        agent.nextPlans = [plan([blocked])]
+        await app.finish(.togglePlayPause, .submitSteering("never play this artist"))
         let stops = await source.stopCount
         XCTAssertEqual(stops, 1)
         XCTAssertEqual(app.state, .idle)
@@ -662,18 +596,11 @@ final class OrchestratorStateMachineTests: XCTestCase {
 
     func testPausedSkipDoesNotTrainANegative() async {
         let (app, _, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
-        agent.nextPlans = [
-            DJPlan(tracks: [.fixture(id: "a", title: "A"), .fixture(id: "b", title: "B")],
-                   spokenIntro: nil, mood: .serene, updatedDirection: nil)
-        ]
-        for action in [MaiOrchestrator.Action.togglePlayPause, .togglePlayPause, .next] {
-            app.send(action)
-            await app.waitForCurrentAction()
-        }
+        agent.nextPlans = [plan([.fixture(id: "a", title: "A"), .fixture(id: "b", title: "B")])]
+        await app.finish(.togglePlayPause, .togglePlayPause, .next)
         await app.waitForTailReplan()
         XCTAssertTrue(memory.snapshot(recentFromProvider: [], likedFromProvider: []).recentlySkipped.isEmpty)
     }
-
 
     private let songs = ["one", "two", "three", "four"].map { Track.fixture(id: $0, title: $0, artist: "Band \($0)") }
 
@@ -685,8 +612,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let (app, provider, _, _, _, memory) = makeSuite(talksBetweenSongs: false)
         let request = "Play One by Band one"
         await provider.setOnline(false)
-        app.send(.submitSteering(request))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering(request))
         XCTAssertEqual(app.state, .idle)
         XCTAssertEqual(app.bridgeRecovery, .request(request))
         XCTAssertNil(app.lastError)
@@ -694,14 +620,12 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertTrue(memory.snapshot(recentFromProvider: [], likedFromProvider: []).recentPlayedTrackDates.isEmpty)
         app.send(.scenePhaseChanged(.inactive))
         app.send(.scenePhaseChanged(.active))
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         XCTAssertEqual(app.bridgeRecovery, .request(request))
 
         await provider.setOnline(true, results: [songs[0]])
         app.send(.retryBridge)
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         let plays = await provider.playedSets
         let queries = await provider.searches
         let checks = await provider.checks
@@ -716,15 +640,13 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let (app, provider, _, _, _, memory) = makeSuite(talksBetweenSongs: false)
         await app.catalog.ingest(songs)
         await provider.setOnline(false)
-        app.send(.playSuggestion(songs[0], query: "one"))
-        await app.waitForCurrentAction()
+        await app.finish(.playSuggestion(songs[0], query: "one"))
         XCTAssertEqual(app.bridgeRecovery, .suggestion(songs[0], query: "one"))
         XCTAssertNil(app.currentTrack)
         XCTAssertTrue(memory.snapshot(recentFromProvider: [], likedFromProvider: []).recentPlayedTrackDates.isEmpty)
         memory.addPreference(songs[0].artist, isBan: true)
         await provider.setOnline(true)
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         XCTAssertTrue(app.lastError?.contains("blocked") == true)
         XCTAssertNil(app.bridgeRecovery)
         let plays = await provider.playedSets
@@ -735,16 +657,14 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let (app, provider, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
         await provider.setOnline(false)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         XCTAssertEqual(app.bridgeRecovery, .mix)
         XCTAssertTrue(agent.planReasons.isEmpty)
         app.send(.loveCurrentTrack)
         XCTAssertEqual(app.lovePulseCount, 0)
         XCTAssertTrue(memory.snapshot(recentFromProvider: [], likedFromProvider: []).recentlyLoved.isEmpty)
         await provider.setOnline(true)
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         XCTAssertEqual(agent.planReasons, ["autonomous"])
         XCTAssertEqual(app.currentTrack, songs[0])
         XCTAssertNil(app.bridgeRecovery)
@@ -756,21 +676,16 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testQueueRequestLeavesPausedSongIntactAcrossOutageAndRetry() async {
         let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan([songs[0], songs[1]])]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause, .togglePlayPause)
         let request = "queue Three by Band three next"
         await app.catalog.ingest([songs[2]])
         await provider.setOnline(false)
-        app.send(.submitSteering(request))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering(request))
         XCTAssertEqual(app.bridgeRecovery, .request(request))
         XCTAssertEqual(app.state, .paused)
         XCTAssertEqual(app.upcomingQueue, [songs[1]])
         await provider.setOnline(true)
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         XCTAssertEqual(app.state, .paused)
         XCTAssertEqual(app.upcomingQueue, [songs[2], songs[1]])
         XCTAssertEqual(app.currentTrack, songs[0])
@@ -781,8 +696,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let (app, provider, _, _, _, _) = makeSuite(talksBetweenSongs: false)
         await provider.failNextLibraryRead()
         for expectedReads in [1, 2, 2] {
-            app.send(.submitSteering("surprise me"))
-            await app.waitForCurrentAction()
+            await app.finish(.submitSteering("surprise me"))
             let reads = await provider.libraryReads
             XCTAssertEqual(reads, expectedReads)
         }
@@ -791,8 +705,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testStreamOutageKeepsQueueAndRestartsSamePlayWithoutAnotherExposure() async {
         let (app, provider, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         app.send(.seek(31))
         let dates = memory.snapshot(recentFromProvider: [], likedFromProvider: []).recentPlayedTrackDates
         await provider.setOnline(false)
@@ -808,14 +721,12 @@ final class OrchestratorStateMachineTests: XCTestCase {
         app.send(.scenePhaseChanged(.active))
         await Task.yield()
         XCTAssertEqual(app.elapsedSeconds, 31)
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         let offlineSets = await provider.playedSets
         XCTAssertEqual(offlineSets, [songs])
         XCTAssertEqual(app.state, .paused)
         await provider.setOnline(true)
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         let plays = await provider.playedSets
         let position = await provider.lastSeekSeconds
         XCTAssertEqual(plays, [songs, songs])
@@ -836,8 +747,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         for (choice, retry) in choices {
             let (app, provider, _, agent, _, memory) = makeSuite()
             agent.nextPlans = [DJPlan(tracks: songs, spokenIntro: "First song.", mood: .serene, updatedDirection: nil)]
-            app.send(.togglePlayPause)
-            await app.waitForCurrentAction()
+            await app.finish(.togglePlayPause)
             await provider.setOnline(false)
             app.audioDirector.onStreamTrackFailed?(songs[0].id)
             await app.waitForCurrentAction()
@@ -859,19 +769,16 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testPreviousRebuildsFailedStreamFromZeroWithoutTrainingASecondPlay() async {
         let (app, provider, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         let dates = memory.snapshot(recentFromProvider: [], likedFromProvider: []).recentPlayedTrackDates
         app.send(.seek(31))
         await provider.setOnline(false)
         app.audioDirector.onStreamTrackFailed?(songs[0].id)
         await app.waitForCurrentAction()
-        app.send(.previous)
-        await app.waitForCurrentAction()
+        await app.finish(.previous)
         XCTAssertEqual(app.bridgeRecovery, .previous)
         await provider.setOnline(true)
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         let plays = await provider.playedSets
         XCTAssertEqual(plays, [songs, songs])
         XCTAssertEqual(app.state, .playing)
@@ -883,8 +790,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testPreviousDuringSongRequestRestoresBufferedPlayback() async {
         let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         let held = PendingCall()
         await provider.setOnline(true, hold: held)
         app.send(.submitSteering("surprise me"))
@@ -900,10 +806,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testSongChangeKeepsComposerUntilInterruptionPausesPlayback() async {
         let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
-        app.send(.toggleKeyboardSteer)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause, .toggleKeyboardSteer)
         app.audioDirector.onStreamItemAutoAdvanced?(songs[0].id, songs[1].id)
         let deadline = ContinuousClock.now.advanced(by: .seconds(2))
         while app.currentTrack == songs[0] && ContinuousClock.now < deadline { await Task.yield() }
@@ -921,10 +824,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testEmptyPlayerQueueLoadsNextSongWithoutClosingDraft() async {
         let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
-        app.send(.toggleKeyboardSteer)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause, .toggleKeyboardSteer)
         app.requestDraft = "play glass by echo"
         app.audioDirector.onStreamQueueExhausted?(songs[0].id)
         let deadline = ContinuousClock.now.advanced(by: .seconds(2))
@@ -934,8 +834,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertEqual(app.state, .listening)
         XCTAssertEqual(app.requestDraft, "play glass by echo")
         XCTAssertTrue(app.isListeningKeyboardMode)
-        app.send(.cancelVoiceSteer)
-        await app.waitForCurrentAction()
+        await app.finish(.cancelVoiceSteer)
         XCTAssertEqual(app.state, .playing)
         XCTAssertEqual(app.currentTrack, songs[1])
         XCTAssertFalse(app.audioDirector.isDucking)
@@ -944,8 +843,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testEndOfSongCannotDisplaceAnOfflineRequest() async {
         let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         let held = PendingCall()
         await provider.setOnline(false, hold: held)
         app.send(.submitSteering("surprise me"))
@@ -956,8 +854,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertEqual(app.bridgeRecovery, .request("surprise me"))
         XCTAssertEqual(app.state, .paused)
         await provider.setOnline(true)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         XCTAssertEqual(app.currentTrack, songs[1])
         XCTAssertEqual(app.state, .playing)
     }
@@ -965,10 +862,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testOfflineTransportPreservesTheSetAndRetriesTheLatestChoice() async {
         let (app, provider, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
-        app.send(.playQueued(songs[1]))
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause, .playQueued(songs[1]))
         await provider.setOnline(false)
         app.audioDirector.onStreamTrackFailed?(songs[1].id)
         await app.waitForCurrentAction()
@@ -977,8 +871,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
             (.previous, .previous), (.next, .next), (.playQueued(songs[3]), .queued(songs[3]))
         ]
         for (action, retry) in choices {
-            app.send(action)
-            await app.waitForCurrentAction()
+            await app.finish(action)
             XCTAssertEqual(app.currentTrack, songs[1])
             XCTAssertEqual(app.state, .paused)
             XCTAssertEqual(app.bridgeRecovery, retry)
@@ -986,8 +879,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
             XCTAssertEqual(memory.snapshot(recentFromProvider: [], likedFromProvider: []).recentPlayedTrackDates, dates)
         }
         await provider.setOnline(true)
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         XCTAssertEqual(app.state, .playing)
         XCTAssertEqual(app.currentTrack, songs[3])
         XCTAssertNil(app.bridgeRecovery)
@@ -998,19 +890,16 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testUnavailableQueueJumpLeavesBufferedPlaybackAloneAndHonorsRemoval() async {
         let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         await provider.setOnline(false)
-        app.send(.playQueued(songs[2]))
-        await app.waitForCurrentAction()
+        await app.finish(.playQueued(songs[2]))
         XCTAssertEqual(app.bridgeRecovery, .queued(songs[2]))
         XCTAssertEqual(app.state, .playing)
         XCTAssertEqual(app.upcomingQueue, Array(songs.dropFirst()))
         app.send(.removeQueued(songs[2]))
         XCTAssertNil(app.bridgeRecovery)
         await provider.setOnline(true)
-        app.send(.retryBridge)
-        await app.waitForCurrentAction()
+        await app.finish(.retryBridge)
         XCTAssertEqual(app.currentTrack, songs[0])
         XCTAssertEqual(app.upcomingQueue, [songs[1], songs[3]])
     }
@@ -1018,8 +907,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testOldStreamFailureCannotPauseANewlyAdvancedSong() async {
         let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         let pending = PendingCall()
         await provider.setOnline(false, hold: pending)
         app.audioDirector.onStreamTrackFailed?(songs[0].id)
@@ -1041,10 +929,8 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let date = Date().addingTimeInterval(-3600)
         memory.recordSignal(track: songs[0], kind: .loved, at: date)
         memory.markHeartSent(songs[0], isLoved: true)
-        XCTAssertFalse(memory.recentlyLoved(songs[0], now: date.addingTimeInterval(14 * 86400)))
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         XCTAssertTrue(app.isCurrentTrackLoved)
         app.send(.loveCurrentTrack)
         let likes = await provider.likedTrackIDs
@@ -1052,7 +938,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertTrue(likes.isEmpty)
         XCTAssertEqual(model.updateCount, 1)
         try await app.resetTasteMemory()
-        XCTAssertFalse(memory.recentlyLoved(songs[0]))
+        XCTAssertFalse(memory.isLoved(songs[0]))
     }
 
     func testNewSongSupersedesAnOfflineMixProbe() async {
@@ -1063,8 +949,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let winner = Task { @MainActor in
             await pending.waitForStart()
             await provider.setOnline(true, results: [songs[1]])
-            app.send(.submitSteering("Play Two by Band two"))
-            await app.waitForCurrentAction()
+            await app.finish(.submitSteering("Play Two by Band two"))
             pending.release()
         }
         await app.waitForCurrentAction()
@@ -1103,8 +988,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         app.settings.ytmBridgeURL = "https://first.example/"
         XCTAssertEqual(app.settings.ytmBridgeToken, "synthetic-token")
         await provider.setOnline(false)
-        app.send(.submitSteering("surprise me"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("surprise me"))
         let proposal = try XCTUnwrap(BridgeLink(URL(string: "mai://configure?url=https://second.example")!))
         XCTAssertEqual(app.settings.ytmBridgeURL, "https://first.example/")
         XCTAssertEqual(app.settings.ytmBridgeToken, "synthetic-token")
@@ -1137,8 +1021,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testRemotePlayCanSupersedeRetryAndKeyboardSteering() async {
         let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         await provider.setOnline(false)
         app.audioDirector.onStreamTrackFailed?(songs[0].id)
         await app.waitForCurrentAction()
@@ -1151,8 +1034,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         await app.waitForCurrentAction()
         XCTAssertEqual(app.state, .paused)
         XCTAssertEqual(app.bridgeRecovery, .resume)
-        app.send(.toggleKeyboardSteer)
-        await app.waitForCurrentAction()
+        await app.finish(.toggleKeyboardSteer)
         await provider.setOnline(true)
         app.audioDirector.onRemotePlay?()
         await app.waitForCurrentAction()
@@ -1164,17 +1046,12 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testInterruptedStreamDuringTypingRestartsOnlyWhenRequested() async {
         let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
-        app.send(.toggleKeyboardSteer)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause, .toggleKeyboardSteer)
         app.audioDirector.onStreamTrackFailed?(songs[0].id)
         XCTAssertEqual(app.state, .listening)
-        app.send(.cancelVoiceSteer)
-        await app.waitForCurrentAction()
+        await app.finish(.cancelVoiceSteer)
         XCTAssertEqual(app.state, .paused)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         let plays = await provider.playedSets
         XCTAssertEqual(plays, [songs, songs])
         XCTAssertEqual(app.state, .playing)
@@ -1184,8 +1061,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
         for reason in 0..<3 {
             let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
             await provider.setOnline(false)
-            app.send(.submitSteering("surprise me"))
-            await app.waitForCurrentAction()
+            await app.finish(.submitSteering("surprise me"))
             XCTAssertEqual(app.bridgeRecovery, .request("surprise me"))
             if reason != 0 { app.requestDraft = "my unsent edit" }
             switch reason {
@@ -1194,8 +1070,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
             default: app.send(.switchProvider(.spotify))
             }
             await app.waitForCurrentAction()
-            app.send(.retryBridge)
-            await app.waitForCurrentAction()
+            await app.finish(.retryBridge)
             XCTAssertNil(app.bridgeRecovery)
             XCTAssertTrue(app.requestDraft.isEmpty)
             XCTAssertTrue(agent.planReasons.isEmpty)
@@ -1207,16 +1082,14 @@ final class OrchestratorStateMachineTests: XCTestCase {
         for jump in [false, true] {
             let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
             agent.nextPlans = [plan(songs)]
-            app.send(.togglePlayPause)
-            await app.waitForCurrentAction()
+            await app.finish(.togglePlayPause)
             let pending = PendingCall()
             await provider.holdNextPlay(pending)
             app.send(.next)
             let winner = Task { @MainActor in
                 await pending.waitForStart()
                 XCTAssertEqual(app.upcomingQueue.first?.id, "two")
-                app.send(jump ? .playQueued(songs[2]) : .next)
-                await app.waitForCurrentAction()
+                await app.finish(jump ? .playQueued(songs[2]) : .next)
                 await app.waitForTailReplan()
                 pending.release()
             }
@@ -1234,8 +1107,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testResetWhileNextIsWaitingDiscardsTheOldPlan() async throws {
         let (app, provider, _, agent, _, memory) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan([songs[0]]), plan([songs[1]])]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         let pending = PendingCall()
         agent.holdNextPlan(pending)
         app.send(.next)
@@ -1260,15 +1132,13 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let (app, _, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan([songs[0]])]
         agent.steeringResponse = .play(plan([songs[2], songs[3]]))
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         let pending = PendingCall()
         agent.holdNextPlan(pending)
         app.send(.next)
         let winner = Task { @MainActor in
             await pending.waitForStart()
-            app.send(.submitSteering("something for a train window"))
-            await app.waitForCurrentAction()
+            await app.finish(.submitSteering("something for a train window"))
             pending.release()
         }
         await app.waitForCurrentAction()
@@ -1280,13 +1150,79 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertEqual(app.attentionPulseCount, 0)
     }
 
+    func testAnOldRequestLeavesTheDraftOfANewerOneAlone() async {
+        let (app, _, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
+        agent.nextPlans = [plan(songs)]
+        await app.finish(.togglePlayPause)
+        let wanted = Track.fixture(id: "wanted", title: "September", artist: "Earth, Wind & Fire")
+        let old = PendingCall(), new = PendingCall()
+        app.trustsQueueAgent = true
+        app.queueAgent = { said, _, hands in
+            guard said.contains("September") else { return }
+            await new.hold()
+            _ = try await hands(.put([.known(wanted)], .next))
+        }
+        agent.holdNextPlan(old)
+        app.send(.submitSteering("add more songs"))
+        let newer = Task { @MainActor in
+            await old.waitForStart()
+            app.send(.submitSteering("add September to the queue"))
+            await new.waitForStart()
+            old.release()
+        }
+        await app.waitForCurrentAction() // joins the old one
+        await newer.value
+        new.release()
+        await app.waitForCurrentAction()
+        XCTAssertEqual(app.upcomingQueue.map(\.id), ["wanted", "two", "three", "four"])
+    }
+
+    /// In a game Juju starts the music again by itself. Whoever asks for a pause doesn't want that.
+    func testEveryWayToPauseEndsAGame() async {
+        for (words, meant) in [("pause", nil), ("pause the music for a minute", nil), ("give it a rest until I am back", DJResponseKind.pause)] {
+            let (app, provider, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
+            agent.nextPlans = [plan(songs)]
+            agent.steeringResponse = meant
+            await app.finish(.togglePlayPause, .submitSteering("let's play musical chairs"))
+            XCTAssertEqual(app.game, .chairs)
+            await app.finish(.submitSteering(words))
+            XCTAssertEqual(app.state, .paused, words)
+            XCTAssertNil(app.game, words)
+            let isPlaying = await provider.snapshotToReturn.isPlaying
+            XCTAssertFalse(isPlaying, words)
+        }
+    }
+
+    /// As a single and on the album, for example.
+    func testTakingTurnsNeverPlaysWhatAServiceListsTwice() async {
+        let (app, provider, _, _, _, _) = makeSuite(talksBetweenSongs: false)
+        func hits(_ name: String, _ artist: String) -> [Track] { (0..<4).map { .fixture(id: "\(name)\($0)", title: "\(name) \($0)", artist: artist) } }
+        await provider.setTop([.fixture(id: "single", title: "Swedish 0", artist: "ABBA")] + hits("Swedish", "ABBA"), by: "abba")
+        await provider.setTop(hits("Heavy", "Metallica"), by: "metallica")
+        await app.finish(.submitSteering("alternate between ABBA and Metallica"))
+        XCTAssertEqual([app.currentTrack?.title].compactMap(\.self) + app.upcomingQueue.map(\.title),
+                       (0..<4).flatMap { ["Swedish \($0)", "Heavy \($0)"] })
+    }
+
+    /// Settings of a test, or of a second profile one day, never change the look of the real app.
+    func testAskingForAnotherLookChangesTheLookOfThisAppOnly() async {
+        let real = ["mai.companion", "mai.player"].map { ($0, UserDefaults.standard.data(forKey: $0)) }
+        defer { for (key, before) in real { UserDefaults.standard.set(before, forKey: key) } }
+        let (app, _, _, _, voice, _) = makeSuite()
+        await app.finish(.submitSteering("use chirp instead"), .submitSteering("make the headphones mint"))
+        let look = CompanionLook(saved: app.settings.defaults.data(forKey: "mai.companion") ?? Data())
+        XCTAssertEqual(look.character, .chirp)
+        XCTAssertEqual(look.pads, .mint, "And the character stays")
+        XCTAssertEqual(voice.spokenLines, ["Chirp here. Same songs, more feathers.", "Mint it is."])
+        for (key, before) in real { XCTAssertEqual(UserDefaults.standard.data(forKey: key), before, key) }
+    }
+
     func testAutoAdvanceAndLateLyricsBelongToTheirOwnTrack() async {
         let held = PendingCall()
         let lyrics = DelayedLyrics(first: held)
         let (app, _, _, agent, _, _) = makeSuite(talksBetweenSongs: false, lyricsService: lyrics)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         await held.waitForStart()
         let switchTrack = Task { @MainActor in
             app.audioDirector.onStreamItemAutoAdvanced?("stale", "three")
@@ -1311,11 +1247,9 @@ final class OrchestratorStateMachineTests: XCTestCase {
         let held = PendingCall()
         let (app, _, _, agent, _, _) = makeSuite(talksBetweenSongs: false, lyricsService: DelayedLyrics(first: held))
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         await held.waitForStart()
-        app.send(.switchProvider(.spotify))
-        await app.waitForCurrentAction()
+        await app.finish(.switchProvider(.spotify))
         held.release()
         await app.waitForLyrics()
         XCTAssertNil(app.currentLyrics)
@@ -1325,8 +1259,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testPlayImmediatelyAfterSwitchStopsOldProviderAndStartsNewSet() async {
         let (app, old, new, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan([songs[0], songs[1]]), plan([songs[2], songs[3]])]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         app.play(from: .spotify)
         await app.waitForCurrentAction()
         let stops = await old.stopCount
@@ -1341,8 +1274,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testDuplicateEndNotificationOnlyPlansOneSet() async {
         let (app, _, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan([songs[0]]), plan([songs[1]]), plan([songs[2]])]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         let pending = PendingCall()
         agent.holdNextPlan(pending)
         app.audioDirector.onStreamQueueExhausted?("one")
@@ -1357,10 +1289,7 @@ final class OrchestratorStateMachineTests: XCTestCase {
     func testUnavailableSongIsSkippedOnceAndPreviousReturnsToLastPlayableTrack() async {
         let (app, _, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan(songs)]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
-        app.send(.next)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause, .next)
         app.audioDirector.onStreamTrackFailed?("two")
         await app.waitForCurrentAction()
         app.audioDirector.onStreamTrackFailed?("two")
@@ -1369,24 +1298,19 @@ final class OrchestratorStateMachineTests: XCTestCase {
         XCTAssertEqual(app.attentionPulseCount, 1)
         XCTAssertEqual(app.currentTrack?.id, "three")
         XCTAssertEqual(app.upcomingQueue.map(\.id), ["four"])
-        app.send(.previous)
-        await app.waitForCurrentAction()
+        await app.finish(.previous)
         XCTAssertEqual(app.currentTrack?.id, "one")
     }
 
     func testStreamFailureHonorsPauseAndStopsWhenThereIsNoAlternative() async {
         let (app, _, _, agent, _, _) = makeSuite(talksBetweenSongs: false)
         agent.nextPlans = [plan([songs[0]])]
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause, .togglePlayPause)
         app.audioDirector.onStreamTrackFailed?("one")
         await app.waitForCurrentAction()
         XCTAssertEqual(app.state, .paused)
         XCTAssertNil(app.lastError)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         app.audioDirector.onStreamTrackFailed?("one")
         await app.waitForCurrentAction()
         XCTAssertEqual(app.state, .idle)

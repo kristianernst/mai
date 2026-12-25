@@ -114,9 +114,7 @@ struct TabletopSurface: UIViewRepresentable {
             stage.drawPrimitives(type: .point, vertexStart: 0, vertexCount: 2600)
             stage.endEncoding()
 
-            guard let blit = commands.makeBlitCommandEncoder() else { return }
-            blit.generateMipmaps(for: texture)
-            blit.endEncoding()
+            commands.makeMipmaps(of: [texture])
             guard let floor = commands.makeRenderCommandEncoder(descriptor: display) else { return }
             floor.setRenderPipelineState(gpu.reflect)
             floor.setFragmentBytes(&frame, length: bytes, index: 0)

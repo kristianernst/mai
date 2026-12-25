@@ -77,7 +77,8 @@ final class Cutter: @unchecked Sendable {
         if let rough { run(remember, [bright, tint, rough, spare, isRoomKnown ? room : nothing, nextRoom], SIMD2(nextRoom.width, nextRoom.height)) }
         encoder.endEncoding()
         // Everything the chip still reads has to stay until it's done.
-        nonisolated(unsafe) let (used, finished, views) = (job, matte, held)
+        nonisolated(unsafe) let (used, finished) = (job, matte)
+        let views = held
         commands.addCompletedHandler { commands in
             withExtendedLifetime((used, views)) { done(commands.status == .completed ? finished : nil, commands.gpuEndTime - commands.gpuStartTime) }
         }

@@ -302,7 +302,6 @@ async def _run_workload(
     wall_ms = (time.perf_counter() - t_wall_start) * 1000.0
     sorted_lat = sorted(latencies_ms)
     total_reqs = len(latencies_ms)
-    cache_stats = module.get_catalog_cache_stats() if hasattr(module, "get_catalog_cache_stats") else None
 
     summary = {
         "total_requests": total_reqs,
@@ -321,7 +320,6 @@ async def _run_workload(
             "total": stub.search_calls + stub.related_calls,
             "peak_concurrent": stub.peak_concurrent,
         },
-        "cache_stats": cache_stats,
     }
     return summary, signatures
 
@@ -433,18 +431,6 @@ def main() -> int:
         b_s = before["stage_wall_ms"][stage.name]
         a_s = after["stage_wall_ms"][stage.name]
         print(f"  {stage.name:<26} {b_s:>10.2f} -> {a_s:>10.2f}")
-    if after["cache_stats"]:
-        s = after["cache_stats"]["search"]
-        r = after["cache_stats"]["related"]
-        print()
-        print(
-            f"Search cache stats:  hits={s['hits']} misses={s['misses']} coalesced={s['coalesced']} "
-            f"upstream={s['upstream_calls']} size={s['size']}/{s['max_items']}"
-        )
-        print(
-            f"Related cache stats: hits={r['hits']} misses={r['misses']} coalesced={r['coalesced']} "
-            f"upstream={r['upstream_calls']} size={r['size']}/{r['max_items']}"
-        )
     return 0
 
 

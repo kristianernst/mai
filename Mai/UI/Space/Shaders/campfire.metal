@@ -20,7 +20,6 @@ inline int friends(constant Frame &f) { return hands(f) / 2; }
 inline float sure(constant Frame &f, int i) { return i == 0 ? f.dancer.w : f.heads[i].w; }
 
 /// Seconds since the drop.
-inline float since_drop(constant Frame &f) { return (1 - f.mood.z) * 8 / max(0.5, f.beat.w); }
 
 /// How much music is playing: 1 in calm/groove/drop, 0 in a silent song so the night settles down.
 inline float heard(constant Frame &f) { return smoothstep(0.0, 0.35, f.sound.w + f.mood.x * 0.5); }
@@ -29,21 +28,18 @@ inline float heard(constant Frame &f) { return smoothstep(0.0, 0.35, f.sound.w +
 inline float lean(constant Frame &f) { return 2.4 * smoothstep(0.0, 0.35, f.beat.x) * exp(-2.5 * f.beat.x) * f.sound.w; }
 
 /// The fire's light, about 1. Flickers like wood, sinks to embers when the song holds its breath, and flares first of all at the drop.
+inline float burns(constant Frame &f, float flicker) {
+    float h = heard(f);
+    return (mix(0.68, 0.80, h) + (0.025 + 0.085 * h) * flicker + 0.12 * lean(f) + 0.22 * f.mood.x) * (1 - 0.68 * f.mood.w) + 0.9 * f.mood.z * f.mood.z * smoothstep(0.0, 0.06, since_drop(f));
+}
 inline float fire(constant Frame &f) {
-    float t = f.time.x, h = heard(f);
-    float flicker = 0.5 * sin(t * 5.1 + 1.7 * sin(t * 2.3)) + 0.3 * sin(t * 8.7 + 2.1 * sin(t * 1.7)) + 0.2 * sin(t * 13.1 + sin(t * 3.9));
-    return (mix(0.68, 0.80, h) + (0.025 + 0.085 * h) * flicker + 0.12 * lean(f) + 0.22 * f.mood.x) * (1 - 0.68 * f.mood.w) + 0.9 * f.mood.z * f.mood.z * smoothstep(0.0, 0.06, since_drop(f));
+    float t = f.time.x;
+    return burns(f, 0.5 * sin(t * 5.1 + 1.7 * sin(t * 2.3)) + 0.3 * sin(t * 8.7 + 2.1 * sin(t * 1.7)) + 0.2 * sin(t * 13.1 + sin(t * 3.9)));
 }
-
-/// Faster 2-wave fire flicker for the aura rim (matches fire()'s mood/hush/drop envelope).
-inline float fire_rim(constant Frame &f) {
-    float t = f.time.x, h = heard(f);
-    float flicker = 0.6 * sin(t * 5.1 + 1.4 * sin(t * 2.3)) + 0.4 * sin(t * 9.3);
-    return (mix(0.68, 0.80, h) + (0.025 + 0.085 * h) * flicker + 0.12 * lean(f) + 0.22 * f.mood.x) * (1 - 0.68 * f.mood.w) + 0.9 * f.mood.z * f.mood.z * smoothstep(0.0, 0.06, since_drop(f));
-}
+/// The same with two waves, for the rim of the body.
+inline float fire_rim(constant Frame &f) { float t = f.time.x; return burns(f, 0.6 * sin(t * 5.1 + 1.4 * sin(t * 2.3)) + 0.4 * sin(t * 9.3)); }
 inline float3 ember(constant Frame &f) { float3 c = f.colours[2].rgb; return mix(float3(1.0, 0.325, 0.066), c / max(0.05, max(c.r, max(c.g, c.b))), 0.25); }
 
-inline float4 look(float2 p, texture2d<float> noise) { return noise.sample(smooth_repeat, p, level(0)); }
 
 /// From a cool ember of a star to a hot blue one.
 inline float3 heat(float k) { return k < 0.45 ? mix(float3(1.0, 0.50, 0.24), float3(1.0, 0.90, 0.78), k / 0.45) : mix(float3(1.0, 0.92, 0.86), float3(0.46, 0.66, 1.0), (k - 0.45) / 0.55); }
@@ -51,7 +47,7 @@ inline float3 heat(float k) { return k < 0.45 ? mix(float3(1.0, 0.50, 0.24), flo
 /// A colour at full strength.
 inline float3 pure(float3 c) { return c / max(0.05, max(c.r, max(c.g, c.b))); }
 
-/// The six hues of this night, precomputed once per pixel so every lookup costs one mix.
+/// The six hues of this night.
 struct Palette { float3 gold, coral, rose, violet, sea, mint; };
 inline Palette make_palette(constant Frame &f) {
     float3 rose = pure(f.colours[3].rgb), blue = pure(f.colours[1].rgb);
@@ -601,26 +597,18 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
 
 // MARK: - Around the dancer
 
-/// Fast 2-segment spark ribbon for hot phones (q <= 0.55) and 3–4 person parties: 1-load f.reach reject, 3 loads, zero sqrt/pow/sin/texture.
+/// The light of a hand in two pieces, for a hot phone and for three or four people.
 inline float3 spark_ink_fast(float2 p, constant Frame &f, int hand, float3 warmC, float3 midC, float3 coolC) {
     float4 box = f.reach[clamp(hand, 0, 7)];
     if (any(box != 0) && (box.z < box.x || any(p < box.xy - 0.044) || any(p > box.zw + 0.044))) return 0;
     constant float4 *at = f.trail + hand * 16;
-    float4 a = at[0], b = at[6], d = at[12];
-    if (a.z < 0 && b.z < 0) return 0;
-
     float least = 1e9, sum = 0; float2 old = 0;
-    if (a.z >= 0 && b.z >= 0) {
+    for (int i = 0; i < 12; i += 6) {
+        float4 a = at[i], b = at[i + 6]; if (a.z < 0 || b.z < 0) continue;
         float2 v = b.xy - a.xy, o = p - a.xy;
         float t_ = saturate(dot(o, v) / max(1e-9, dot(v, v))); o -= v * t_;
         float far = dot(o, o);
-        if (far < 0.0025) { float w = 1.0 / ((far + 2e-6) * (far + 2e-6)); sum += w; old += w * mix(a.zw, b.zw, t_); least = far; }
-    }
-    if (b.z >= 0 && d.z >= 0) {
-        float2 v = d.xy - b.xy, o = p - b.xy;
-        float t_ = saturate(dot(o, v) / max(1e-9, dot(v, v))); o -= v * t_;
-        float far = dot(o, o);
-        if (far < 0.0025) { float w = 1.0 / ((far + 2e-6) * (far + 2e-6)); sum += w; old += w * mix(b.zw, d.zw, t_); least = min(least, far); }
+        if (far < 0.0025) { float w = 1.0 / ((far + 2e-6) * (far + 2e-6)); sum += w; old += w * mix(a.zw, b.zw, t_); least = min(least, far); }
     }
     if (least > 0.0014 || sum <= 0.0) return 0;
 
@@ -636,7 +624,7 @@ inline float3 spark_ink_fast(float2 p, constant Frame &f, int hand, float3 warmC
     return tone * light * 0.052;
 }
 
-/// Deluxe campfire spark hand writing for 1–2 people at full quality: 1-load f.reach reject, 5 coarse spans, 16-point Hermite refinement on ribbon, noise tearing and crisp cell sparks.
+/// The same for one or two people at full quality: a smooth curve through all places, torn, with sparks.
 inline float3 spark_ink_full(float2 p, constant Frame &f, int hand, texture2d<float> noise, thread bool &hasPal, thread Palette &pal, float hueShift) {
     float4 box = f.reach[clamp(hand, 0, 7)];
     if (any(box != 0) && (box.z < box.x || any(p < box.xy - 0.052) || any(p > box.zw + 0.052))) return 0;
@@ -715,31 +703,20 @@ inline float3 spark_ink_full(float2 p, constant Frame &f, int hand, texture2d<fl
 /// What a quick hand leaves in the air: a trail of sparks that tears. Gold at the hand, then coral and rose, and blue when they're nearly out.
 inline float3 written(float2 p, constant Frame &f, texture2d<float> noise, bool fine) {
     if (f.dancer.w < 0.01) return 0;
-    float3 c = 0; int all_ = friends(f);
-    if (!fine || all_ > 2) {
-        float3 warmC = float3(1.0, 0.68, 0.24), midC = pure(f.colours[3].rgb), coolC = pure(f.colours[1].rgb) + float3(0.10, 0.20, 0.0);
-        for (int n = 0; n < all_; n++) {
-            float4 head = f.heads[n]; if (n > 0 && head.w < 0.01) continue;
-            float feet = min(f.steps[n].y, f.steps[n].w), size = max(0.1, head.y - feet);
-            if (abs(p.x - head.x) > size * 0.65 + 0.04 || p.y < feet + size * 0.12 || p.y > head.y + size * 0.50) continue;
-            float3 wC = n == 0 ? warmC : (n == 1 ? mix(warmC, midC, 0.4) : n == 2 ? mix(midC, coolC, 0.35) : mix(warmC, coolC, 0.35));
-            float3 hw = spark_ink_fast(p, f, n * 2, wC, midC, coolC) + spark_ink_fast(p, f, n * 2 + 1, wC, midC, coolC);
-            if (hw.x + hw.y + hw.z > 0.0) {
-                float2 dh = p - head.xy;
-                float faceClear = smoothstep(head.z * head.z * 0.75, head.z * head.z * 3.0, dot(dh, dh));
-                c += hw * (0.25 + 0.75 * faceClear);
-            }
-        }
-        return c * f.dancer.w;
-    }
+    float3 c = 0; int all_ = friends(f); bool quick = !fine || all_ > 2;
+    float3 warmC = float3(1.0, 0.68, 0.24), midC = pure(f.colours[3].rgb), coolC = pure(f.colours[1].rgb) + float3(0.10, 0.20, 0.0);
     bool hasPal = false; Palette pal = {};
     for (int n = 0; n < all_; n++) {
         float4 head = f.heads[n]; if (n > 0 && head.w < 0.01) continue;
         float feet = min(f.steps[n].y, f.steps[n].w), size = max(0.1, head.y - feet);
         if (abs(p.x - head.x) > size * 0.65 + 0.04 || p.y < feet + size * 0.12 || p.y > head.y + size * 0.50) continue;
-        float hueShift = 0.45 * n;
-        float3 hw = spark_ink_full(p, f, n * 2, noise, hasPal, pal, hueShift)
-                  + spark_ink_full(p, f, n * 2 + 1, noise, hasPal, pal, hueShift);
+        float3 hw;
+        if (quick) {
+            float3 wC = n == 0 ? warmC : (n == 1 ? mix(warmC, midC, 0.4) : n == 2 ? mix(midC, coolC, 0.35) : mix(warmC, coolC, 0.35));
+            hw = spark_ink_fast(p, f, n * 2, wC, midC, coolC) + spark_ink_fast(p, f, n * 2 + 1, wC, midC, coolC);
+        } else {
+            hw = spark_ink_full(p, f, n * 2, noise, hasPal, pal, 0.45 * n) + spark_ink_full(p, f, n * 2 + 1, noise, hasPal, pal, 0.45 * n);
+        }
         if (hw.x + hw.y + hw.z > 0.0) {
             float2 dh = p - head.xy;
             float faceClear = smoothstep(head.z * head.z * 0.75, head.z * head.z * 3.0, dot(dh, dh));
@@ -755,7 +732,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     if (d < -0.012 || d > 0.10) return float4(max(float3(0.0), light), 0);
     float far = max(0.0, d); float2 hot = hearth(f); float away = length(hot - edge);
     if (!fine) {
-        // Lean hot-phone body rim: zero texture fetches, zero palette divisions, zero sin().
+        // The rim on a hot phone.
         float feet_ = min(f.steps[0].y, f.steps[0].w), looks = facing(d, edge, p, hot, f), near = exp(-max(0.0, away - 0.32) * 4.4);
         float stands = smoothstep(feet_ - 0.016, feet_ + 0.03, p.y);
         float2 dh = p - f.head.xy; float headCalm = mix(0.24, 1.0, smoothstep(f.head.z * f.head.z * 1.3, f.head.z * f.head.z * 5.5, dot(dh, dh)));
@@ -824,7 +801,7 @@ float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
         c = mix(flame, float3(1.0, 0.68, 0.35), 0.15) * float3(1, 0.92, 0.7) * blaze * 0.055 * exp(-dd * 13);
     }
 
-    // Unified per-person pass: firelight on shins/hips AND fireflies settling on still hands, gated by person reach.
+    // Firelight on shins and hips, and fireflies that settle on still hands.
     if (there > 0.001) {
         float on = 0, fireFall = -1.0;
         int all_ = friends(f), nOrb = !fine ? 3 : (all_ > 2 ? 3 : 6);

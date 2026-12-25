@@ -18,19 +18,6 @@ protocol MotionSource: AnyObject {
     var space: SpaceFeed? { get set }
 }
 
-extension MotionSource {
-    /// Deaf unless a source knows how to listen.
-    var hears: Bool {
-        get { false }
-        set {}
-    }
-    /// Without a cut-out unless a source knows how to make one.
-    var space: SpaceFeed? {
-        get { nil }
-        set {}
-    }
-}
-
 /// Receives camera pictures on the camera's own queue. It has to be done with each before the next.
 protocol FrameTap: AnyObject, Sendable {
     func take(_ picture: CVPixelBuffer, at time: Double)

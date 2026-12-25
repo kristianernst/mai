@@ -124,26 +124,20 @@ struct DreamBook: Codable, Equatable, Sendable {
         if !exclusions.isEmpty, privacy.token("key") != keyCheck { throw Failure.changedKey }
     }
 
-    enum Step: CaseIterable { case open, gather, count, prepare, validate, finish }
-
     /// Returns an unpublished copy. The owner compares the source revision and original
     /// book again on its serial writer immediately before a single atomic replacement.
-    func dreaming(_ input: DreamInput, privacy: DreamPrivacy,
-                  checkpoint: (Step) throws -> Void = { _ in }) throws -> Self? {
+    func dreaming(_ input: DreamInput, privacy: DreamPrivacy) throws -> Self? {
         try Task.checkCancellation()
-        try checkpoint(.open)
         let now = input.now, calendar = input.calendar
         guard input.enabled, !input.isPrivate, [14, 90, 365].contains(input.retentionDays),
               isDue(at: now, calendar: calendar, revision: input.revision),
               !input.plays.isEmpty || !input.asks.isEmpty || current != nil else { return nil }
         try check(privacy)
-        let notes = DreamNote.current(input.notes, at: now)
-        let rules = Dictionary(uniqueKeysWithValues: notes.map { ($0.topic.key, $0.rule) })
+        let rules = DreamNote.rules(input.notes, at: now)
         func forgotten(_ key: String) -> Bool {
             !exclusions.isEmpty && exclusions.contains(privacy.token(key))
         }
 
-        try checkpoint(.gather)
         var counts = DreamCounts(now: now, calendar: calendar, retention: input.retentionDays)
         for play in input.plays {
             try Task.checkCancellation()
@@ -156,9 +150,7 @@ struct DreamBook: Codable, Equatable, Sendable {
             guard seen.insert(ask.id).inserted else { continue }
             counts.add(ask, filter: filter, rules: rules, forgotten: forgotten)
         }
-        try checkpoint(.count)
         let memories = try counts.best()
-        try checkpoint(.prepare)
         let old = night(at: now, calendar: calendar)
         let canSpeak = mentionedAt.map { now.timeIntervalSince($0) >= 7 * 86400 } ?? true
         let requested = memories.contains { ($0.evidence.askedDays ?? 0) >= 4 }
@@ -170,7 +162,6 @@ struct DreamBook: Codable, Equatable, Sendable {
         } : nil
         let night = DreamNight(date: now, memories: memories, morning: morning)
 
-        try checkpoint(.validate)
         guard Set(memories.map(\.id)).count == memories.count, memories.count <= 6,
               memories.allSatisfy({ item in
                   let evidence = item.evidence
@@ -190,7 +181,6 @@ struct DreamBook: Codable, Equatable, Sendable {
             copy.mentionedAt = now
             copy.mentionedTopic = privacy.token(morning.id)
         }
-        try checkpoint(.finish)
         try Task.checkCancellation()
         return copy
     }

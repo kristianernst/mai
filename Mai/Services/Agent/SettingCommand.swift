@@ -57,20 +57,12 @@ enum SettingCommand: Equatable {
 
     init?(_ utterance: String) {
         let text = Direction.plain(utterance).joined(separator: " ")
-        if Self.lyrics.matches(text) { self = .show(.lyrics(true)); return }
-        if Self.noLyrics.matches(text) { self = .show(.lyrics(false)); return }
-        if Self.queue.matches(text) { self = .show(.queue); return }
-        if Self.liked.matches(text) { self = .show(.page(.liked)); return }
-        if Self.played.matches(text) { self = .show(.page(.played)); return }
-        if Self.icon.matches(text) { self = .show(.page(.icon)); return }
-        if Self.profile.matches(text) { self = .show(.page(.mai)); return }
-        if Self.speakers.matches(text) { self = .show(.speakers); return }
-        if Self.sharing.matches(text) { self = .share; return }
-        if Self.accountWords.matches(text) { self = .accounts; return }
-        if Self.deleting.matches(text) { self = .delete; return }
-        if Self.quiet.matches(text) { self = .talks(false); return }
-        if Self.chatty.matches(text) { self = .talks(true); return }
-        if Self.sourceQuestion.matches(text) { self = .whichSource; return }
+        let simple: [(Phrase, SettingCommand)] = [
+            (Self.lyrics, .show(.lyrics(true))), (Self.noLyrics, .show(.lyrics(false))), (Self.queue, .show(.queue)), (Self.liked, .show(.page(.liked))), (Self.played, .show(.page(.played))),
+            (Self.icon, .show(.page(.icon))), (Self.profile, .show(.page(.mai))), (Self.speakers, .show(.speakers)), (Self.sharing, .share), (Self.accountWords, .accounts), (Self.deleting, .delete),
+            (Self.quiet, .talks(false)), (Self.chatty, .talks(true)), (Self.sourceQuestion, .whichSource)
+        ]
+        if let command = simple.first(where: { $0.0.matches(text) })?.1 { self = command; return }
         if let name = Self.namedSource.capture(text) {
             self = .source(MusicProviderKind.choices.first { $0.service.spokenNames.contains(name) })
             return
@@ -140,14 +132,16 @@ enum SettingCommand: Equatable {
         "pink": .pink, "lyserød": .pink, "lyserøde": .pink, "orange": .tangerine, "tangerine": .tangerine, "blue": .blue, "blå": .blue,
         "green": .mint, "mint": .mint, "turquoise": .mint, "teal": .mint, "grøn": .mint, "grønne": .mint, "like the cover": .album, "like the album": .album, "match the cover": .album, "match the album": .album
     ]
+    private static let colour = "(pink|orange|tangerine|blue|green|mint|turquoise|teal|red|yellow|purple|black|white|gold|silver|grey|gray|brown|lyserøde?|blå|grønne?|røde?|gule?|lilla|sorte?|hvide?|(?:like|match) the (?:cover|album))"
     private static let namedColour = Phrase("(?:make|change|turn|paint|colou?r|dye|i want|give me|farv|gør|lav)(?: (?:your|the|my|dine|hovedtelefonerne|headphones|head phones|pads|ear pads|ears|cushions|colou?r|puder|ørepuder|hovedtelefoner|to|til|be|with|a))*"
-        + " (pink|orange|tangerine|blue|green|mint|turquoise|teal|red|yellow|purple|black|white|gold|silver|grey|gray|brown|lyserøde?|blå|grønne?|røde?|gule?|lilla|sorte?|hvide?|(?:like|match) the (?:cover|album))(?: (?:headphones|head phones|pads|ears|ear pads|hovedtelefoner|please))*(?<=headphones|pads|ears|hovedtelefoner| cover| album)"
-        + "|(?:make|change|turn|paint|colou?r|dye|farv|gør|lav) (?:your|the|my|dine) (?:head ?phones|ear ?phones|(?:ear )?pads|ears|cushions|hovedtelefoner|ørepuder|puder)(?: (?:to|into|be|til))? (pink|orange|tangerine|blue|green|mint|turquoise|teal|red|yellow|purple|black|white|gold|silver|grey|gray|brown|lyserøde?|blå|grønne?|røde?|gule?|lilla|sorte?|hvide?|(?:like|match) the (?:cover|album))")
+        + " \(colour)(?: (?:headphones|head phones|pads|ears|ear pads|hovedtelefoner|please))*(?<=headphones|pads|ears|hovedtelefoner| cover| album)"
+        + "|(?:make|change|turn|paint|colou?r|dye|farv|gør|lav) (?:your|the|my|dine) (?:head ?phones|ear ?phones|(?:ear )?pads|ears|cushions|hovedtelefoner|ørepuder|puder)(?: (?:to|into|be|til))? \(colour)")
 
     private static let discs: [String: PlayerItem.ID] = [
         "pizza": "margherita", "margherita": "margherita", "diamond": "brilliant", "diamant": "brilliant", "brilliant": "brilliant", "pool": "deep-end", "swimming pool": "deep-end", "duck": "deep-end", "rubber duck": "deep-end", "and": "deep-end",
         "hurricane": "southerly", "storm": "southerly", "orkan": "southerly", "sand": "raked", "sand garden": "raked", "zen garden": "raked", "garden": "raked", "vinyl": "long-player", "black": "long-player", "normal": "long-player", "ordinary": "long-player", "plain": "long-player"
     ]
-    private static let namedDisc = Phrase("(?:put|use|show|change to|switch to|set|spin|i want|give me|læg|brug|sæt)(?: (?:on|me|back|the|a|an|my|en|et|der))* (\(discs.keys.sorted { $0.count > $1.count }.joined(separator: "|")))(?: (?:disc|disk|record|vinyl|plade|pladen))?(?: (?:behind the cover|behind the sleeve|on the (?:player|record player|turntable|platter)|as (?:the|my) (?:disc|disk|record)|bag coveret|på (?:pladespilleren|spilleren)))"
-        + "|(?:put|use|show|change to|switch to|set|spin|i want|give me|læg|brug|sæt)(?: (?:on|me|back|the|a|an|my|en|et|der))* (\(discs.keys.sorted { $0.count > $1.count }.joined(separator: "|"))) (?:disc|disk|record|plade)(?: (?:on|på))?")
+    private static let putDisc = "(?:put|use|show|change to|switch to|set|spin|i want|give me|læg|brug|sæt)(?: (?:on|me|back|the|a|an|my|en|et|der))* (\(discs.keys.sorted { $0.count > $1.count }.joined(separator: "|")))"
+    private static let namedDisc = Phrase("\(putDisc)(?: (?:disc|disk|record|vinyl|plade|pladen))?(?: (?:behind the cover|behind the sleeve|on the (?:player|record player|turntable|platter)|as (?:the|my) (?:disc|disk|record)|bag coveret|på (?:pladespilleren|spilleren)))"
+        + "|\(putDisc) (?:disc|disk|record|plade)(?: (?:on|på))?")
 }

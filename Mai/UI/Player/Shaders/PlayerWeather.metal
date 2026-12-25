@@ -3,15 +3,6 @@ using namespace player;
 
 // Southerly and Raked: weather over open sea, and a garden of sand.
 
-inline float3 lampsOn(constant Frame &f, float3 p, float3 n, float3 own, bool withArm) {
-    float3 light = f.sky.rgb * (0.6 + 0.4 * n.z) * (withArm ? armAmbient(f, p) : 1.0);
-    for (int i = 0; i < 4; i++) {
-        float shade = withArm && i < 3 ? armShade(f, p, f.lights[i]) : 1.0;
-        light += f.lights[i].color.rgb * matte(f.lights[i], p, n) * shade * discShade(f, p, f.lights[i], own);
-    }
-    return light;
-}
-
 // ------------------------------------------------------------------ storm
 
 constant float floorZ = 0.029, ceiling = 0.112;    // Bottom of the air, and how tall the tallest cloud is
@@ -202,7 +193,7 @@ fragment float4 playerWood(Surface in [[stage_in]], constant Piece &piece [[buff
     float ring = 0.5 + 0.5 * sin(along * 58 + 3 * g + 1.6 * sin(p.x * 3.3));
     float pore = smoothstep(0.62, 0.86, grit.sample(tiled, float2(along * 11, p.x * 0.5)).b);
     float3 wood = mix(float3(0.085, 0.038, 0.016), float3(0.190, 0.092, 0.040), ring * 0.7 + g * 0.45) * (1 - 0.40 * pore);
-    float3 light = lampsOn(f, in.world, n, centre, true);
+    float3 light = onDisc(f, in.world, n, centre);
     float3 t = normalize(piece.model[0].xyz + n * 0.001);
     t = normalize(t - n * dot(t, n));
     float3 sheen = brushed(f, in.world, n, t, v, 0.16, 0.12 + curl(n), 0.045, 5);
@@ -220,7 +211,7 @@ fragment float4 playerStone(Surface in [[stage_in]], constant Piece &piece [[buf
     float moss = 0.88 * smoothstep(0.50, 0.72, h * 0.62 + l * 0.30 + 0.34 * n.z - 0.10) * smoothstep(0.02, 0.35, n.z + 0.25);
     rock = mix(rock, mix(float3(0.040, 0.062, 0.016), float3(0.120, 0.150, 0.042), g), moss);
     float ground = smoothstep(0.050, 0.100, q.z);
-    float3 light = lampsOn(f, in.world, n, centre, false) * (0.45 + 0.55 * ground);
+    float3 light = (f.sky.rgb * (0.6 + 0.4 * n.z) + lamplight(f, in.world, n, centre, 0)) * (0.45 + 0.55 * ground);
     float3 c = rock * light + studio(f, in.world, reflect(-v, n), 0.45, false) * 0.03 * (1 - moss) * ground;
     return lit(unveil(c, f, in.world, n, in.local.xy, 0.45 + 0.55 * ground, piece.c.z, centre), piece.a.w);
 }

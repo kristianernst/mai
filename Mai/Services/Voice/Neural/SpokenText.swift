@@ -46,7 +46,7 @@ enum SpokenText {
     }
 
     private static func year(_ number: Int) -> String {
-        guard (1100..<2100).contains(number), !(2000..<2010).contains(number), number != 1000 else { return words(number) }
+        guard (1100..<2100).contains(number), !(2000..<2010).contains(number) else { return words(number) }
         let (century, rest) = number.quotientAndRemainder(dividingBy: 100)
         if rest == 0 { return words(century) + " hundred" }
         return words(century) + (rest < 10 ? " oh " : " ") + words(rest)

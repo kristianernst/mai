@@ -10,6 +10,7 @@
   ./verify ask --file FILE       the same, one request a line. --offline uses made-up songs and needs no network
   ./verify screens               pictures of the screens in build/verify/screens
   ./verify bridge                the tests of the YouTube Music bridge
+  ./verify size                  lines of code by folder, without blank lines and comments
   ./verify phone                 a Release build for a real phone. It isn't installed anywhere
   JUJU_PERSONAL=1 ./verify all   use the optional personal project for this run
   ./verify off                   switch its simulators off
@@ -68,6 +69,9 @@ def simulators(count=COUNT):
             if mine[name]["state"] != "Booted":
                 run("xcrun", "simctl", "boot", mine[name]["udid"])
             found[number] = mine[name]["udid"]
+            # Core ML compiles Juju's voice again for every run and keeps each copy, until the disk is full.
+            for copies in Path.home().glob(f"Library/Developer/CoreSimulator/Devices/{found[number]}/data/Containers/Data/Application/*/Library/Caches/com.mai.agent/com.apple.e5rt.e5bundlecache"):
+                shutil.rmtree(copies, ignore_errors=True)
             if len(found) == count:
                 return found
         if not found:
@@ -100,6 +104,19 @@ def bridge():
     code, text = run("bridge/.venv/bin/pytest", "-q", "bridge", log=OUT / "bridge.txt")
     print("bridge: " + text.strip().splitlines()[-1].strip("= "))
     return not code
+
+
+def size():
+    """Lines of code by folder, without blank lines and comments. The idea is tinygrad's sz.py."""
+    sizes = {}
+    for path in [*(ROOT / "Mai").rglob("*"), *(ROOT / "MaiTests").rglob("*"), *(ROOT / "bridge").glob("*.py")]:
+        if path.suffix in (".swift", ".metal", ".h", ".py"):
+            comment = r'#.*|"""[\s\S]*?"""' if path.suffix == ".py" else r"//.*|/\*[\s\S]*?\*/"
+            code = re.sub(rf"^[ \t]*(?:{comment})[ \t]*$", "", path.read_text(), flags=re.M)
+            folder = "/".join(path.relative_to(ROOT).parts[:-1][:3])
+            sizes[folder] = sizes.get(folder, 0) + sum(1 for line in code.splitlines() if line.strip())
+    for folder, lines in [*sorted(sizes.items()), ("in total", sum(sizes.values()))]:
+        print(f"{lines:7,}  {folder}")
 
 
 def state():
@@ -141,7 +158,9 @@ def xctest(number, sim, which, env, limit=2):
     results = OUT / f"tests-{number}.xcresult"
     shutil.rmtree(results, ignore_errors=True)
     code, text = run("xcodebuild", "-project", "Mai.xcodeproj", "-scheme", "Mai", "-derivedDataPath", OUT / "build", "-destination", f"id={sim}", "-resultBundlePath", results,
-                     "-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", limit * 60, "test-without-building", *which,
+                     "-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", limit * 60,
+                     # Without this, a test that fails has Xcode diagnose the whole Mac for minutes.
+                     "-collect-test-diagnostics", "never", "test-without-building", *which,
                      log=OUT / f"tests-{number}.txt", env={f"TEST_RUNNER_{k}": v for k, v in env.items()}, timeout=max(900, limit * 90))
     # The log is no proof: lines in it get mixed up. The result bundle has every test.
     found, cases = json.loads(run("xcrun", "xcresulttool", "get", "test-results", "tests", "--path", results)[1] or "{}") if results.exists() else {}, []
@@ -249,6 +268,8 @@ def main():
         return [run("xcrun", "simctl", "shutdown", s["udid"]) for s in known().values() if s["state"] == "Booted"] and None
     if words == ["phone"]:
         return build(None)
+    if words == ["size"]:
+        return size()
     if words == ["bridge"]:
         return bridge()
     if words[:1] == ["ask"]:

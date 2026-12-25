@@ -1,5 +1,5 @@
 import Foundation
-import SwiftData
+import Synchronization
 import XCTest
 @testable import Mai
 
@@ -91,6 +91,116 @@ final class RecallTests: XCTestCase {
         XCTAssertNotEqual(try period("what did I hear yesterday",pacific), yesterday)
     }
 
+    /// It's noon on Christmas Day, a Friday. Each line starts on the first day and ends before the second.
+    func testTheDaysPeopleMean() throws {
+        let c = calendar, noon = try XCTUnwrap(c.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 12)))
+        let style = Date.ISO8601FormatStyle(timeZone: c.timeZone).year().month().day()
+        for (words, from, to) in [
+            ("what was that song I heard today", "2026-12-25", "2026-12-26"), ("what did I hear yesterday", "2026-12-24", "2026-12-25"),
+            ("what did I hear on Monday", "2026-12-21", "2026-12-22"), ("what did I hear on Friday", "2026-12-18", "2026-12-19"),
+            ("what did I hear last Saturday", "2026-12-19", "2026-12-20"), ("hvad hørte jeg sidste lørdag", "2026-12-19", "2026-12-20"),
+            ("what did I hear last Monday", "2026-12-14", "2026-12-15"), ("what did I hear last weekend", "2026-12-19", "2026-12-21"),
+            ("what did I hear two days ago", "2026-12-23", "2026-12-24"), ("hvad hørte jeg i forgårs", "2026-12-23", "2026-12-24"),
+            ("what did I hear a few days ago", "2026-12-18", "2026-12-25"), ("what did I hear two weeks ago", "2026-12-11", "2026-12-12"),
+            ("what did I hear a month ago", "2026-11-25", "2026-11-26"), ("what did I hear last month", "2026-11-01", "2026-12-01"),
+            ("hvad hørte jeg sidste år", "2025-01-01", "2026-01-01")
+        ] {
+            guard case .find(let query) = RecallIntent.parse(words, now: noon, calendar: c) else { XCTFail(words); continue }
+            let days = query.range.map { [$0.lowerBound, $0.upperBound].map(style.format) }
+            XCTAssertEqual(days, [from, to], words)
+        }
+    }
+
+    func testTheTimeOfDayPeopleMean() throws {
+        let c = calendar, noon = try XCTUnwrap(c.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 12)))
+        for (words, inside, outside) in [
+            ("what did I hear yesterday morning", [(24, 6), (24, 11)], [(24, 4), (24, 12), (25, 9)]),
+            ("what did I hear yesterday afternoon", [(24, 12), (24, 17)], [(24, 11), (24, 18)]),
+            ("hvad hørte jeg i går aftes", [(24, 18), (24, 23)], [(24, 17), (25, 1)]),
+            // A night goes on after midnight.
+            ("what did I hear last night", [(24, 19), (25, 1), (25, 4)], [(24, 17), (25, 6)])
+        ] {
+            guard case .find(let query) = RecallIntent.parse(words, now: noon, calendar: c) else { XCTFail(words); continue }
+            for (times, isMeant) in [(inside, true), (outside, false)] {
+                for (day, hour) in times {
+                    let date = try XCTUnwrap(c.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: 30)))
+                    XCTAssertEqual(query.covers(date, calendar: c), isMeant, "\(words), on the \(day)th at \(hour):30")
+                }
+            }
+        }
+    }
+
+    func testASongThatNeverSoundedIsNoAnswer() async throws {
+        let store = try memory(), session = UUID(), ids = (0..<4).map { _ in UUID() }
+        for (i, title) in ["Broken", "Silent", "Heard", "Skipped"].enumerated() {
+            try await store.start(song(title), id: ids[i], session: session, position: i, requested: false, at: now.addingTimeInterval(-86400 + Double(i) * 200))
+        }
+        try await store.update(ids[0], heard: 4, end: .failed)
+        try await store.update(ids[1], heard: 0, end: .stopped)
+        try await store.update(ids[3], heard: 9, end: .skipped)
+        try await store.update(ids[2], heard: 200, end: .completed)
+        let answer = try await find("what was that song from yesterday", in: store)
+        XCTAssertEqual(answer.matches.map(\.track.title), ["Heard", "Skipped"], "One they skipped is less likely, even when it came later")
+    }
+
+    func testAHeartFromTodayIsNotFromLastWeek() async throws {
+        let store = try memory(), track = song("Late love")
+        try await store.start(track, id: UUID(), session: UUID(), position: 0, requested: false, at: now.addingTimeInterval(-7 * 86400))
+        try await store.heart(track, isLoved: true, at: now)
+        let answer = try await find("what did I heart last week?", in: store)
+        XCTAssertEqual(answer.matches.map(\.track.title), [])
+    }
+
+    func testABlockedNeighbourIsNotShown() async throws {
+        let store = try memory(), session = UUID(), at = now.addingTimeInterval(-86400)
+        try await store.start(song("Fine", artist: "Sade"), id: UUID(), session: session, position: 0, requested: false, at: at)
+        try await store.start(song("Blocked", artist: "Grove"), id: UUID(), session: session, position: 1, requested: false, at: at.addingTimeInterval(200))
+        let shown = try await find("what was that Sade song from yesterday", in: store)
+        for (banned, titles) in [([], ["Blocked"]), (["Grove"], [])] as [([String], [String])] {
+            let next = try await store.answer(.neighbor(1), shown: shown, provider: .youtubeMusic, knowledge: facts, bannedTerms: banned, calendar: calendar)
+            XCTAssertEqual(next.matches.map(\.track.title), titles)
+        }
+    }
+
+    /// “The second one” an hour later is about something else.
+    func testAnAnswerIsForgottenAfterAWhile() async throws {
+        let clock = Mutex(now)
+        let store = try ListeningJournal(inMemory: true, now: { clock.withLock { $0 } })
+        for (i, title) in ["A", "B"].enumerated() {
+            try await store.start(song(title), id: UUID(), session: UUID(), position: 0, requested: false, at: now.addingTimeInterval(-86400 + Double(i)))
+        }
+        let shown = try await find("that song from yesterday", in: store)
+        for (minutes, isPlayed) in [(44.0, true), (2, false)] {
+            clock.withLock { $0 += minutes * 60 }
+            let answer = try await store.answer(.play(1), shown: shown, provider: .youtubeMusic, knowledge: facts, calendar: calendar)
+            XCTAssertEqual(answer.action == .play(song("A")), isPlayed, "\(minutes) minutes later")
+        }
+    }
+
+    func testItAnswersInTheirLanguageAndSaysWhatItDoesNotKeep() async throws {
+        let store = try memory()
+        try await store.start(song("Alene"), id: UUID(), session: UUID(), position: 0, requested: false, at: now.addingTimeInterval(-86400))
+        let danish = try await find("hvad hed sangen jeg hørte i går", in: store)
+        XCTAssertEqual(danish.matches.count, 1)
+        let next = try await store.answer(.neighbor(1), shown: danish, provider: .youtubeMusic, knowledge: facts, calendar: calendar)
+        XCTAssertEqual(next.message, "Jeg mangler den del af rækkefølgen.")
+        let words = try await find("what were the lyrics of that song I heard yesterday", in: store)
+        XCTAssertEqual(words.message, "I don’t keep lyrics in history.")
+    }
+
+    func testACalmSongIsTheOneWithLittleEnergy() async throws {
+        struct Levels: SongKnowledge {
+            func facts(for track: Track) -> SongFacts? { SongFacts(energy: .init(value: track.title == "Calm" ? 0.1 : 0.9, source: .catalogue)) }
+        }
+        let store = try memory()
+        for title in ["Calm", "Loud"] { try await store.start(song(title), id: UUID(), session: UUID(), position: 0, requested: false, at: now.addingTimeInterval(-86400)) }
+        for (words, title) in [("what was that calm song I heard yesterday", "Calm"), ("what was that energetic song I heard yesterday", "Loud")] {
+            let intent = try XCTUnwrap(RecallIntent.parse(words, now: now, calendar: calendar))
+            let answer = try await store.answer(intent, provider: .youtubeMusic, knowledge: Levels(), calendar: calendar)
+            XCTAssertEqual(answer.matches.map(\.track.title), [title], words)
+        }
+    }
+
     /// “That soul song I loved last week” is the liked one, even when it's filed
     /// under R&B or nobody knows its genre.
     func testLikedSongsCountWithNearbyOrUnknownGenres() async throws {
@@ -156,9 +266,9 @@ final class RecallTests: XCTestCase {
         try await store.heart(one,isLoved:false,at:now)
         let noHeart = try await find("what did I heart last week?",in:store)
         XCTAssertTrue(noHeart.matches.isEmpty)
-        let changes = try await store.hearts()
+        let changes = try await store.readHearts()
         XCTAssertEqual(changes.map(\.isLoved),[false,true])
-        try await store.delete(heart:changes[0].id)
+        try await store.delete(day:now,calendar:calendar)
         let noResurrection = try await find("what did I heart last week?",in:store)
         XCTAssertTrue(noResurrection.matches.isEmpty)
         try await store.delete(play:ids[1])
@@ -196,6 +306,7 @@ final class RecallTests: XCTestCase {
         XCTAssertEqual(none.action,.dismiss)
         await store.setPrivate(true)
         try await store.start(song("Hidden"),id:UUID(),session:UUID(),position:0,requested:false)
+        try await store.heart(song("Hidden"),isLoved:true)
         await store.setPrivate(false)
         let stale = try await find("yes play that",in:store,shown:second)
         XCTAssertEqual(stale.action,.show)

@@ -49,7 +49,7 @@ inline float3 kin(Look l, float turn, float light, float2 key) { return kin(l, t
 /// Real stars go from blue through white to amber. Here they lean towards the cover.
 inline float3 starlight(Look l, float x) { return mix(x < 0.5 ? mix(float3(0.42, 0.62, 1.25), float3(1), x * 2) : mix(float3(1), float3(1.25, 0.62, 0.26), x * 2 - 1), x < 0.6 ? l.arms * 1.4 : l.heart, 0.30); }
 
-/// Precomputed cover-honest palette for this pixel, avoiding repeated Oklab conversions.
+/// The hues this pixel needs, worked out once.
 struct Pal { float3 plus, minus, opp, rose, aqua, gold; };
 inline Pal palette(Look l, float2 key, bool fast) {
     Pal p;
@@ -217,10 +217,10 @@ inline float cloudH(float2 Q, float on, float2x2 spin, Kind k, texture2d<float> 
 }
 /// xyz translucent rose hydrogen glow + soft young-star rim, w gentle transmission through delicate foreground dark dust
 inline float4 nebula(Ray ray, float2 P, float rHere, float here, float angle, float2x2 spin, Kind k, Look l, Pal pal, float2 w, float3 hot, float youngHere, float fine, float crisp, bool fast, texture2d<float> noise) {
-    // Fast radial reject before ray-height arm() trig — skips ~50% of the screen!
+    // Half of the picture is outside the disc.
     if (rHere < 0.12 || rHere > 1.42) return float4(0, 0, 0, 1);
 
-    // Hot-phone path (q0.4): single-sample volumetric nebula right on the disc plane (1 texture fetch, zero extra arm() trig).
+    // A hot phone gets one look at the gas, right in the plane of the disc.
     if (fast) {
         if (here < 0.03) return float4(0, 0, 0, 1);
         float h = cloudH(P, here, spin, k, noise);
@@ -297,7 +297,7 @@ inline float4 nebula(Ray ray, float2 P, float rHere, float here, float angle, fl
 inline float2 under(float2 at, float3 foot) { float2 v = at - foot.xy; float d = dot(v, v); return foot.xy + v * sqrt(max(0.0, d - foot.z) / max(d, 1e-6)); }
 inline float2 aside(float2 star, float3 foot) { float2 v = star - foot.xy; float d = dot(v, v); return foot.xy + v * sqrt((d + foot.z) / max(d, 1e-6)); }
 inline float3 ground(float2 p, Look l, Pal pal, float stir, bool fast, texture2d<float> noise, constant Frame &f) {
-    int all = clamp(int(f.people.x + 0.5), 1, 4); float low = 9; for (int i = 0; i < all; i++) low = min(low, min(f.steps[i].y, f.steps[i].w));
+    int all = dancers(f); float low = 9; for (int i = 0; i < all; i++) low = min(low, min(f.steps[i].y, f.steps[i].w));
     low -= 0.010; float deep = low + 0.17 - p.y; if (f.dancer.w <= 0 || deep < 0.05) return 0;                               // the horizon of the floor is a little above the feet
     float z = 0.17 / deep; float2 at = float2(p.x * z, z);
     // The one of a bar is gold and goes twice as far, from both feet. The others are small, left and right in turn, each in its own hue.
@@ -371,7 +371,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
     Pal pal = palette(l, key, fast);
 
     // Where a hand was, the stars wake up for a moment.
-    // Tight register-reused AABB (zero sqrt): 2 segments for 1-2 people, crisp 1-segment wake for a 4-person crowd so 8 hands stay super fast!
+    // Two pieces for one or two people, one piece for a crowd.
     float stir = 0; float3 written = 0;
     int nh = hands(f);
     bool crowdHands = nh > 4;
@@ -425,7 +425,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
     // 2. A wide quiet dark cosmic bay on the outer right (opposite the heart) and bottom-right behind Juju,
     //    while keeping the sweeping main galaxy arm behind the dancer rich and alive (including gold dust at 7.4s).
     float faceQuiet = 1.0;
-    int peopleCount = clamp(int(f.people.x + 0.5), 1, 4);
+    int peopleCount = dancers(f);
     if (f.dancer.w > 0.01) {
         for (int i = 0; i < peopleCount; i++) {
             if (f.heads[i].w < 0.05) continue;
@@ -573,7 +573,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     }
 
     // Dust in the colour of the cover lifts off the shoulders, and the light of the heart blows it away.
-    int all = clamp(int(f.people.x + 0.5), 1, 4); float powder = 0, clear = 1, blows = -sign(sun.x - f.dancer.x);
+    int all = dancers(f); float powder = 0, clear = 1, blows = -sign(sun.x - f.dancer.x);
     for (int i = 0; i < all; i++) clear = min(clear, smoothstep(1.1, 2.6, length(p - f.heads[i].xy) / max(0.02, f.heads[i].z)));        // bright light close to a head would spill over the face
     if (d > 0) {
         for (int i = 0; i < all * 2; i++) {

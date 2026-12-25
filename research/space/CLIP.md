@@ -1,5 +1,7 @@
 # Clip: from the end of the dance to the post
 
+> These notes are history. The clip, the loop and the card were never connected to the app, and their code went on 25 December 2026. The whole dance is saved as one film instead.
+
 The film of a dance is only a rough cut. Clip looks at what happened in it and makes three things: a **clip** of up to 15 seconds, a **loop** of about 7, and a **card**. The clip plays at once, everything else is made while they watch it. Nothing is kept unless they save it, and closing deletes all of it.
 
 ## For the others

@@ -165,7 +165,7 @@ struct PlayerControls: View {
         if showThumbnail {
             Button(action: openRecord) {
                 HStack(spacing: 12) {
-                    TrackArtworkView(track: track, vibe: orchestrator.vibe, cornerRadius: MaiTaste.Radii.miniSleeve)
+                    TrackArtworkView(track: track, vibe: orchestrator.vibe, cornerRadius: 11)
                         .frame(width: 50, height: 50)
                     metadata
                 }
@@ -225,8 +225,7 @@ struct PlayerControls: View {
     /// Previous, Play and Next in the middle. Phones without a sidebar keep the
     /// panels on either side of them.
     private var transport: some View {
-        let playing = orchestrator.isMusicPlaying
-        let busy = orchestrator.state == .thinking
+        let isOn = orchestrator.isMusicPlaying || orchestrator.state == .thinking
         let diameter: CGFloat = compact ? 54 : 68
         return HStack(spacing: 0) {
             if showPanels {
@@ -237,7 +236,7 @@ struct PlayerControls: View {
             Button {
                 orchestrator.send(.togglePlayPause)
             } label: {
-                Image(systemName: playing || busy ? "pause.fill" : "play.fill")
+                Image(systemName: isOn ? "pause.fill" : "play.fill")
                     .font(.system(size: compact ? 21 : 26, weight: .semibold))
                     .contentTransition(.symbolEffect(.replace.offUp))
                     .foregroundStyle(Color(uiColor: .systemBackground))
@@ -245,7 +244,7 @@ struct PlayerControls: View {
                     .background(MaiTaste.ink(scheme), in: Circle())
             }
             .buttonStyle(PressStyle(depth: 0.93))
-            .accessibilityLabel(playing || busy ? "Pause" : "Play")
+            .accessibilityLabel(isOn ? "Pause" : "Play")
             .padding(.horizontal, showPanels ? 20 : 34)
             RoundAction(symbol: "forward.fill", label: "Next", size: 26) { orchestrator.send(.next) }
             if showPanels {
@@ -590,10 +589,6 @@ struct UpNextView: View {
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 8, trailing: 0))
     }
-}
-
-extension PlayerLook {
-    init(saved data: Data) { self = (try? JSONDecoder().decode(PlayerLook.self, from: data)) ?? PlayerLook() }
 }
 
 extension Track {

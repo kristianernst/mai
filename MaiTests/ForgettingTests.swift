@@ -96,7 +96,7 @@ final class ForgettingTests: XCTestCase {
     func testMusicAndSettingsAreNotForgetting() {
         for line in ["forget it", "forget that", "never mind", "forget everything", "forget everything you know about me", "delete my history", "forget me not", "play Forget You by CeeLo Green", "can you play Coldplay again", "play that again", "you can play that again",
                      "forget all about that, play some jazz", "forget the timer", "don't you forget about me", "remove the rap songs from the queue", "I don't like this", "I don't like this song anymore", "play songs about forgetting", "the music is good again",
-                     "glem det", "slet alt", "play I Don't Like Mondays", "forget about it"] {
+                     "glem det", "slet alt", "glem den sidste sang", "glem det sidste", "forget all about this one, it was a joke", "play I Don't Like Mondays", "forget about it"] {
             XCTAssertNil(MemoryCommand(line), line)
         }
     }
@@ -146,6 +146,35 @@ final class ForgettingTests: XCTestCase {
         XCTAssertEqual(reply, "I hadn’t written anything down about polka.")
     }
 
+    /// What somebody can export afterwards has nothing of theirs in it, and all of it is back when they change their mind.
+    func testForgettingEverythingAboutAnArtistLeavesNothingInTheHistory() async throws {
+        let mai = makeMai()
+        func song(_ id: String, _ artist: String) -> Track { .fixture(id: id, title: "Song \(id)", artist: artist, provider: .youtubeMusic) }
+        for track in [song("played", "Coldplay"), song("other", "Adele")] {
+            mai.diary.begin(track, requested: true)
+            for second in 0...20 { mai.diary.hear(Double(second)) }
+            mai.diary.finish(.completed)
+        }
+        // One they love, one whose heart they took back, and one by somebody else.
+        for (track, isKept) in [(song("loved", "Coldplay"), true), (song("regretted", "Coldplay"), false), (song("hers", "Adele"), true)] {
+            mai.memory.recordSignal(track: track, kind: .loved)
+            mai.diary.heart(track, isLoved: true)
+            if !isKept { mai.memory.removeHeart(track); mai.diary.heart(track, isLoved: false) }
+        }
+        func lines() async -> [String] { (await mai.diary.export() ?? "").split(separator: "\n").map(String.init).sorted() }
+        let before = await lines()
+        for id in ["played", "loved", "regretted", "other", "hers"] { XCTAssertTrue(before.contains { $0.contains(id) }, id) }
+
+        _ = await say("forget everything about Coldplay", to: mai)
+        let after = await lines()
+        for id in ["Coldplay", "played", "loved", "regretted"] { XCTAssertFalse(after.contains { $0.contains(id) }, "\(id) is still in \(after)") }
+        for id in ["other", "hers"] { XCTAssertTrue(after.contains { $0.contains(id) }, "\(id) is by somebody else") }
+
+        _ = await say("no, keep it", to: mai)
+        let back = await lines()
+        XCTAssertEqual(back, before)
+    }
+
     func testABlockedArtistCanComeBack() async {
         let mai = makeMai()
         _ = await say("never play Nickelback", to: mai)
@@ -178,5 +207,5 @@ private actor Nothing: MusicProvider {
     func resume() async throws {}
     func stop() async {}
     func seek(to seconds: Double) async throws {}
-    func currentPlayback() async throws -> PlaybackSnapshot { PlaybackSnapshot(currentTrack: nil, isPlaying: false, elapsedSeconds: 0, durationSeconds: 0) }
+    func currentPlayback() async throws -> PlaybackSnapshot { .empty }
 }

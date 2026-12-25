@@ -6,7 +6,7 @@ Newest first. Everything that worked before still works, unless it says otherwis
 
 - **Faces stay crisp, warm and never blown out — in dark rooms and bright drops alike.** Face-centred local contrast around each face's own midpoint (`mix(0.18, 0.34, dim)`) restores shadows around eyes, nose and mouth equally for light, medium and dark skin; softening `stale` on faces and removing flat additive rim/air haze on faces and bare skin stops dark skin blowing out at drops. Verified with `check.sh`: Stardust Faces **ok** (86–131%, detail 75%, tint 8), Retro Sun Faces **ok** (95–151%, detail 65%, tint 10), Supernova Faces **ok** (87–127%, tint 11).
 - **Fast multi-person hand trails (`float4 reach[8]` at the very end of `Frame`).** `xy` is the min corner and `zw` the max corner of each hand's trail (`1, 1, -1, -1` for no trail; all zeros = unknown safe fallback). `way(p, f, hand, reach = 0.25)` now rejects far hands in 4 comparisons and passes a lean sliding-window loop with multi-trail gap support (`if (a.z < 0 || b.z < 0) continue;`). `ink()` uses `reach = 0.055`. Ask `way()` only for the radius your light needs (e.g. `way(p, f, h, 0.04)`).
-- **Stage & bench speed + C2 safety:** `light_lamp` has `[[max_total_threads_per_threadgroup(512)]]` (compiles cleanly on macOS & iOS Metal 3.2). The soft bubble/dust reveal can now render at half size via `reveal` and pass into `finish` as `[[texture(14)]]` (falls back inline if nil; cuts reveal time ~40% from 0.85–0.99 ms to 0.53–0.65 ms). The bench now skips outline on repeated camera frames, paces lamps by clock, fills `head.w` (beats since drop) and `mood.w` breath, supports `SPACE_FRONT_ON(NAME)`, and `mend` recovers pale hands against even walls.
+- **Stage & bench speed + C2 safety:** `light_lamp` has `[[max_total_threads_per_threadgroup(512)]]` (compiles cleanly on macOS & iOS Metal 3.2). The soft bubble/dust reveal can now render at half size via `reveal` and pass into `finish` as `[[texture(14)]]` (falls back inline if nil; cuts reveal time ~40% from 0.85–0.99 ms to 0.53–0.65 ms). The bench now skips outline on repeated camera frames, paces lamps by clock, fills `head.w` (beats since drop) and `mood.w` breath, and `mend` recovers pale hands against even walls.
 - **For Engine (`Mai/UI/Space/SpaceFrame.swift`):** add at the very end of `SpaceFrame` (and reset in `rest()`):
 
 ```swift
@@ -58,12 +58,6 @@ for (int h = 0; h < hands(f); h++) { float3 k = ink(p, f, h); c += k.x * shades(
 - **The see-through thigh at 6.2 s is fixed.** Vision saw that leg at a third of its strength in one single picture. `mend` now holds legs together like arms, and it works in dark rooms too.
 - **The reveal has a rhythm:** the lights go out from the ceiling down in the first 300 ms, the bubble closes faster and faster, hits the floor at 1.5 s, and in that very picture a ring runs out. `veil.x` itself is as before.
 - **What flies past in `front` glows now**, half as much as the same light in `back`.
-- **`lately(f, hand, from, to)`** from the motion director: how high a hand has been lately, with the weight of something big. For curtains and skies that hang on a hand.
-
-```metal
-float lift = lately(f, 0, -0.1, 0.3);
-```
-
 - **These jumps never existed in the app, take your repairs out if you like:** `sound.w` falls over a third of a second at the held breath and rises within a picture. The speed of the hands no longer flickers with `--fps 60`. The floor (`veil.w`) stays where it is when somebody jumps.
 - **The bench draws `ground_live`** with the real steps, the real aura and Juju's real picture, so Juju's reflection is Juju and no grey blob. An aura is held back below the feet if the world has a ground.
 - **With `--people`** an arm can be missing in single pictures. The dancers are cut out with Vision's raw outline to put them together. That's only the test picture.
@@ -188,7 +182,7 @@ For the engine, the passes in their order. `outlines`, `light` and `picture` in 
 | Light | `light_wide`, then `light_lamp` as one group of 16 x 32 threads with 4 KB of threadgroup memory | back, aura, camera | `wide`, a sixteenth of the size, and `lamp`, 4 x 1 |
 | Picture | `finish` | textures 0 to 13: camera, cut-out, back, aura, bloom, outline, noise, front, Juju, fit, own, old, wide, lamp | the screen |
 
-All of it takes 0.36 ms at 1398 x 2034 on this Mac. The old passes (`shrink`, `grow`, `finish` with fewer textures) still work and look plainer.
+All of it takes 0.36 ms at 1398 x 2034 on this Mac.
 
 ## 23 December, 17:20: Juju is in the picture, and a dark room is dark
 
@@ -201,9 +195,9 @@ All of it takes 0.36 ms at 1398 x 2034 on this Mac. The old passes (`shrink`, `g
 
 `/tmp/juju-space-bench/space` is new. Your commands stay the same.
 
-- **Every `.metal` file in `kit/` is loaded when the bench starts.** `ground`, `echo` and `change` are drawn as soon as their files exist, with the arguments in `APP.md`. A file that doesn't compile is left out with a warning, so nobody waits for anybody. Each file is a library of its own, as in the app, so helpers with the same name don't clash.
+- **Every `.metal` file in `Mai/UI/Space/Shaders` that isn't a world is loaded when the bench starts.** `ground`, `echo` and `change` are drawn as soon as their files exist, with the arguments in `APP.md`. A file that doesn't compile is left out with a warning, so nobody waits for anybody. Each file is a library of its own, as in the app, so helpers with the same name don't clash.
 - **Ground**: `f.eye.w` says which one: 0 none, 1 glass, 2 water, 3 dust, 4 grid. It comes from the world's line `// ground: water`. A world without that line gets glass. `--ground dust` overrides it. It's drawn at half size and laid over the back, once for each world while two of them run, so `change` turns world and ground together.
 - **Echo**: `past` is a ring of 12 cut-outs, one every half beat. Slices are linear when you sample them. `ages[i]` belongs to slice `i`, and the slices are **not** sorted. Find the one with the largest x that has w > 0 and go round from there (`i = (oldest + k) % 12`) to paint old before new. z is the speed of the fastest joint, in heights a second.
 - **Order**: back, ground, (change), echo, aura, dancer, bloom, front.
 - `--only ground` and `--only echo` show one on its own, `--cost` lists both.
-- For the engine: two new functions in `Stage.metal`. `lay` puts one premultiplied layer over another, `cutout` makes one slice of `past` (target `rgba8Unorm_srgb`, a third of the size, `Finish.size` in buffer 1).
+- For the engine: `lay` in `Stage.metal` puts one premultiplied layer over another, `echo_cutout` in `Echo.metal` makes one slice of `past` (target `rgba8Unorm_srgb`, a third of the size, `Finish.size` in buffer 1).

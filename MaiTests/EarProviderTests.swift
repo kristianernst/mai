@@ -4,7 +4,7 @@ import XCTest
 
 final class EarProviderTests: XCTestCase {
     @MainActor
-    func testStyleEvidenceStaysInMemoryAndRequiresExactVotes() async throws {
+    func testOnlyPlaylistsNamedExactlyLikeTheStyleCount() async throws {
         defer { MockURLProtocol.handler = nil }
         MockURLProtocol.handler = { req in
             let url = try XCTUnwrap(req.url)
@@ -25,16 +25,11 @@ final class EarProviderTests: XCTestCase {
         let tracks = try await provider.searchPlaylists("hard rock", limit: 15)
         XCTAssertEqual(tracks.count, 3)
         let style = try XCTUnwrap(StyleBook.style(named: "hard rock"))
-        let ear = provider.makeSongEar()
-        let knowledge: any SongKnowledge = RecordShop(ear: ear)
-        let rankerEar = try XCTUnwrap(knowledge as? any SongEar)
-        await rankerEar.learn(about: tracks, for: style, within: .seconds(1))
-        XCTAssertEqual(rankerEar.fit(of: tracks[0], to: style), ear.fit(of: tracks[0], to: style))
-        XCTAssertNotNil(RecordShop().fit(of: tracks[0], to: style))
-        for instance in [CatalogueEar.shared, ear] {
-            XCTAssertEqual(instance.fitEvidence(of: tracks[0], to: style)?.sources, [.publicLists(2)])
-            XCTAssertNil(instance.fit(of: tracks[1], to: style))
-            XCTAssertNil(instance.fit(of: tracks[2], to: style))
+        for ear in [CatalogueEar.shared, RecordShop()] as [any SongEar] {
+            XCTAssertNotNil(ear.fit(of: tracks[0], to: style))
+            XCTAssertNil(ear.fit(of: tracks[1], to: style))
+            XCTAssertNil(ear.fit(of: tracks[2], to: style))
         }
+        XCTAssertEqual(CatalogueEar.shared.fitEvidence(of: tracks[0], to: style)?.sources, [.publicLists(2)])
     }
 }

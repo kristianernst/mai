@@ -54,7 +54,7 @@ final class PlaybackMeterTests: XCTestCase {
         let later = try XCTUnwrap(meter.levels(at: 5.01))
         XCTAssertGreaterThan(current.x, current.z)
         XCTAssertGreaterThan(later.z, later.x)
-        for time in [-1, 3.9, 4.5, 400, Double.nan, Double.infinity] {
+        for time in [-1, 3.9, 3.98, 4.5, 400, Double.nan, Double.infinity] {
             XCTAssertNil(meter.levels(at: time))
         }
         meter.isEnabled = false

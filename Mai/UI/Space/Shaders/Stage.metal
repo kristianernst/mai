@@ -1,5 +1,4 @@
 // Puts the picture together: the room, the world behind the dancer, what hugs the body, the dancer, and what flies past.
-// The stage belongs to one agent. Worlds never change it.
 #include "Space.h"
 
 namespace space {
@@ -15,8 +14,6 @@ vertex Quad quad(uint id [[vertex_id]], constant Frame &f [[buffer(0)]]) {
     return out;
 }
 
-constexpr sampler edge(coord::normalized, address::clamp_to_edge, filter::linear);
-
 // MARK: - Colour
 
 /// room is how much brighter than white the screen can be: 1 is an ordinary picture, 2 lets the brightest lights go up to twice as bright.
@@ -31,13 +28,6 @@ inline float3 to_screen(float3 c, float room = 1) {
 // sRGB without powers, closer to the real curve than one step of an 8-bit picture.
 inline float3 to_linear(float3 c) { return max(c / 12.92, c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878)); }
 inline float3 to_srgb(float3 c) { float3 a = sqrt(max(c, 0.0)), b = sqrt(a), d = sqrt(b); return mix(c * 12.92, 0.585122381 * a + 0.783140355 * b - 0.368262736 * d, step(0.0031308, c)); }
-
-/// From the view to the camera's picture, which fills it and may lose its sides.
-inline float2 in_room(float2 uv, float view, float room) {
-    float2 q = uv - 0.5;
-    if (room > view) q.x *= view / room; else q.y *= room / view;
-    return q + 0.5;
-}
 
 // MARK: - Everybody
 
@@ -63,7 +53,7 @@ kernel void mend(texture2d<float> room [[texture(0)]], texture2d<float> matte [[
     auto in_view = [&](float2 q) { return float2((q.x - 0.5) * how.z, 0.5 - q.y) * k; };
     auto in_picture = [&](float2 q) { return float2(q.x / k / how.z + 0.5, 0.5 - q.y / k); };
     float2 p = in_view(uv);
-    int all = clamp(int(f.people.x + 0.5), 1, 4);
+    int all = dancers(f);
     for (int who = 0; who < all; who++) {
         // The one Juju dances with is known best. Of the others the head, the feet and the hands are.
         float4 head = who == 0 ? f.head : f.heads[who], step_at = who == 0 ? f.feet : f.steps[who]; float here = who == 0 ? f.dancer.w : head.w;
@@ -343,35 +333,12 @@ kernel void bloom_up(texture2d<float> own [[texture(0)]], texture2d<float> small
     out.write(own.read(id) * float4(0.92, 0.92, 0.92, 1) + sum / 16 * float4(1.15, 1.04, 0.98, 1), id);
 }
 
-// The same as brushes, for a stage without compute.
-/// Halves a picture. how.x keeps only what's brighter.
-fragment float4 shrink(Quad in [[stage_in]], texture2d<float> source [[texture(0)]], constant float4 &how [[buffer(1)]]) {
-    float2 px = 1 / float2(source.get_width(), source.get_height());
-    float4 sum = source.sample(edge, in.uv) * 4;
-    for (int i = 0; i < 4; i++) sum += source.sample(edge, in.uv + px * float2(i & 1 ? 1 : -1, i & 2 ? 1 : -1));
-    sum /= 8;
-    return how.x > 0 ? float4(sum.rgb * smoothstep(how.x, how.x + 0.9, max(sum.r, max(sum.g, sum.b))), 1) : sum;
-}
-fragment float4 grow(Quad in [[stage_in]], texture2d<float> source [[texture(0)]]) {
-    float2 px = 1 / float2(source.get_width(), source.get_height());
-    float4 sum = 0;
-    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) sum += source.sample(edge, in.uv + px * float2(x, y)) * (x == 0 ? 2 : 1) * (y == 0 ? 2 : 1);
-    return sum / 16;
-}
-
 // MARK: - Small helpers
 
 /// Lays one layer over another. Both are premultiplied.
 fragment float4 lay(Quad in [[stage_in]], texture2d<float> layer [[texture(0)]]) { return layer.sample(edge, in.uv); }
 
 // MARK: - Everything together
-
-/// The dancer on their own, for the echoes: colour times matte, linear, with the matte in alpha. how is Finish.size.
-fragment float4 cutout(Quad in [[stage_in]], constant float4 &how [[buffer(1)]], constant Frame &f [[buffer(0)]], texture2d<float> room [[texture(0)]], texture2d<float> matte [[texture(1)]]) {
-    float2 at = in_room(in.uv, f.view.x, how.z);
-    float who = smoothstep(0.30, 0.78, matte.sample(edge, at).r);
-    return float4(to_linear(room.sample(edge, at).rgb) * who, who);
-}
 
 // The room gives way: a dome of light closes from the ceiling and the walls down to the feet, and what it has passed turns to dust.
 

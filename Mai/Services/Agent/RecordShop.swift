@@ -17,9 +17,6 @@ struct RecordShop: SongKnowledge, SongEar {
 
     func fit(of track: Track, to style: MusicStyle) -> Judgement? { ear.fit(of: track, to: style) }
     func vocals(in track: Track) -> Judgement? { ear.vocals(in: track) }
-    func learn(about tracks: [Track], for style: MusicStyle, within limit: Duration) async {
-        await ear.learn(about: tracks, for: style, within: limit)
-    }
 
     func facts(for track: Track) -> SongFacts? {
         guard track.provider.allowsLearning else { return nil }

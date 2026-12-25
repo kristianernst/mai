@@ -74,7 +74,7 @@ struct SpaceShot: Sendable {
         guard var a = scenes.first?.frame else { return SpaceFrame() }
         guard let b = scenes.dropFirst().first?.frame else { return a }
         let x = min(1, max(0, (through - 0.38) / 0.37)), k = x * x * (3 - 2 * x)
-        for i in 0..<5 { a.colours[i] = SIMD4(SpaceColour.blend(a.colours[i].rgb, b.colours[i].rgb, k), 1) }
+        for i in 0..<5 { a.colours[i] = SIMD4(SpaceTint.blend(a.colours[i].rgb, b.colours[i].rgb, k), 1) }
         a.eye.w = through > 0.4 ? b.eye.w : a.eye.w
         return a
     }
@@ -91,24 +91,6 @@ struct SpaceShot: Sendable {
 
     /// Below this the picture is the camera's own, to the pixel. It takes over so early that nobody sees it.
     var opening: Float { let k = min(1, max(0, frame.veil.x / 0.08)); return k * k * (3 - 2 * k) }
-}
-
-/// Colours that meet without turning grey on the way, in Oklab. The same as `blend` in Space.h.
-enum SpaceColour {
-    private static let toCones = simd_float3x3(rows: [SIMD3(0.4122214708, 0.5363325363, 0.0514459929), SIMD3(0.2119034982, 0.6806995451, 0.1073969566), SIMD3(0.0883024619, 0.2817188376, 0.6299787005)])
-    private static let toLab = simd_float3x3(rows: [SIMD3(0.2104542553, 0.7936177850, -0.0040720468), SIMD3(1.9779984951, -2.4285922050, 0.4505937099), SIMD3(0.0259040371, 0.7827717662, -0.8086757660)])
-    private static let fromCones = toCones.inverse, fromLab = toLab.inverse
-
-    static func blend(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ t: Float) -> SIMD3<Float> {
-        func lab(_ c: SIMD3<Float>) -> SIMD3<Float> {
-            let cones = toCones * c
-            return toLab * SIMD3(cbrt(cones.x), cbrt(cones.y), cbrt(cones.z))
-        }
-        guard t > 0 else { return a }
-        guard t < 1 else { return b }
-        let cones = fromLab * simd_mix(lab(a), lab(b), SIMD3(repeating: t))
-        return simd_max(fromCones * (cones * cones * cones), .zero)
-    }
 }
 
 private extension SIMD4<Float> { var rgb: SIMD3<Float> { SIMD3(x, y, z) } }

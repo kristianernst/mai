@@ -35,7 +35,8 @@ final class SongClueTests: XCTestCase {
     /// These describe music and might be titles. Mai's table of known songs settles it.
     func testDoubleMeanings() {
         let double: [(String, String?)] = [("play rock and roll",nil),("play soul man","soul man"),("play happier","happier"),("play slower",nil),("play fast car",nil),("play happy","happy"),("play dancing in the dark","dancing in the dark"),("play old town road",nil),
-         ("play jazz",nil),("play slow jazz","slow jazz"),("play sleep",nil),("play something slow",nil),("play sad songs",nil),("play it slower",nil),("play happy music",nil),("play wonderwall",nil),("slower",nil),("something calm",nil)]
+         ("play jazz",nil),("play slow jazz","slow jazz"),("play sleep",nil),("play something slow",nil),("play sad songs",nil),("play it slower",nil),("play happy music",nil),("play wonderwall",nil),("slower",nil),("something calm",nil),
+         ("play some rock",nil),("play rock",nil),("play hip hop",nil),("play heavy metal",nil),("play drum and bass",nil),("spil noget rock",nil),("play some 90s rock",nil),("play classic rock",nil),("play rock with you","rock with you"),("play punk rock song","punk rock song")]
         for (text, title) in double { XCTAssertEqual(NamedMusic.doubleMeaning(in: text), title, text) }
     }
 
@@ -118,13 +119,7 @@ final class SongClueTests: XCTestCase {
         XCTAssertNil(NamedMusic.find("wonderwall", in: [song("Wonderwall (Karaoke Version)", "Sing Along")]))
     }
 
-    func testKindsOfMusicAreNotLookedUpAsTitles() {
-        for text in ["play some rock", "play rock", "play hip hop", "play heavy metal", "play drum and bass", "spil noget rock", "play some 90s rock", "play classic rock"] {
-            XCTAssertNil(NamedMusic.doubleMeaning(in: text), text)
-        }
-        for (text, title) in [("play rock with you", "rock with you"), ("play punk rock song", "punk rock song")] {
-            XCTAssertEqual(NamedMusic.doubleMeaning(in: text), title)
-        }
+    func testAYouInItMakesItATitle() {
         XCTAssertTrue(NamedMusic.isPersonal("Rock with You"))
         for text in ["relaxing piano music", "sad and slow", "fast car", "show me"] { XCTAssertFalse(NamedMusic.isPersonal(text), text) }
     }

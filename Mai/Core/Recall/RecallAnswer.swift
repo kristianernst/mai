@@ -18,7 +18,7 @@ struct RecallAnswer: Equatable, Sendable {
     var isHistory = true
     fileprivate var version = UUID()
     fileprivate var validUntil = Date.distantPast
-    fileprivate var danish = false
+    fileprivate(set) var danish = false
 }
 
 extension RecallAnswer {
@@ -81,12 +81,7 @@ extension ListeningJournal {
                 let reason = Self.reason(hit, calendar: calendar, danish: da)
                 return RecallMatch(id: hit.play.id, track: hit.play.track, reason: reason, startedAt: hit.play.startedAt)
             }
-            let message: String
-            if clarify {
-                message = say("The first or the second?", "Den første eller den anden?")
-            } else {
-                message = say("This one looks close.", "Det kunne være den her.")
-            }
+            let message = clarify ? say("The first or the second?", "Den første eller den anden?") : say("This one looks close.", "Det kunne være den her.")
             return RecallAnswer(message: message, matches: matches, selectedIndex: clarify ? nil : 0,
                                 version: version, validUntil: expiry, danish: da)
         }
@@ -141,7 +136,6 @@ extension ListeningJournal {
               reply.matches.allSatisfy({ $0.track.provider == provider && !banned.matches($0.track) }) else {
             return empty("I need a song to go from.", "Jeg mangler en sang at gå ud fra.")
         }
-        let choose = say("Which one?", "Hvilken en?")
         let target: Int?
         switch intent {
         case .choose(let index): target = index
@@ -155,7 +149,7 @@ extension ListeningJournal {
             return reply
         }
         guard let index = target, reply.matches.indices.contains(index) else {
-            reply.message = choose
+            reply.message = say("Which one?", "Hvilken en?")
             return reply
         }
         let match = reply.matches[index]

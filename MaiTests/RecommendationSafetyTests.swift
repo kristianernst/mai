@@ -31,21 +31,19 @@ final class RecommendationSafetyTests: XCTestCase {
         let recent = CandidateTrack(track: upload, source: .freshRelease, tasteProximity: 1)
         let direct = CandidateTrack(track: upload, source: .core, isDirectRequest: true)
         let learned = await memory.fittedModel(now: now)
-        var repeats = 0
         for model in [LocalTasteModel(), learned] {
             ctx.taste.localModel = model
             func mix(_ candidates: [CandidateTrack]) -> [Track] {
                 DJCandidateRanker.rankAndMix(candidates: candidates, context: ctx, reason: .autonomous,
                                              pinDirectRequestFirst: true, now: now).tracks
             }
-            if mix([recent] + other).contains(upload) { repeats += 1 }
+            XCTAssertFalse(mix([recent] + other).contains(upload))
             XCTAssertEqual(mix([recent]), [upload], "Allow reserve when there is no alternative")
             XCTAssertEqual(mix([direct] + other).first, upload)
             ctx.taste.bannedArtists = [song.artist]
             XCTAssertFalse(mix([direct] + other).contains(upload))
             ctx.taste.bannedArtists = []
         }
-        XCTAssertEqual(repeats, 0)
     }
 
     func testNewestExposureWinsAcrossLegacyAndCurrentMetadata() throws {
@@ -95,7 +93,6 @@ final class RecommendationSafetyTests: XCTestCase {
                 }
             }
         }
-        print("MAI_GUARD exploration=\(counts)")
         XCTAssertEqual(counts, Array(repeating: trials.map { $0.2 }, count: 4).flatMap { $0 })
     }
 
@@ -114,31 +111,27 @@ final class RecommendationSafetyTests: XCTestCase {
         let (app, provider) = localRequestSuite()
         let other = Track.fixture(id: "drift", title: "Drift", artist: "Night Arcade")
         await provider.returnHits([RequestCatalog.song, other])
-        func ask(_ request: String) async {
-            app.send(.submitSteering(request))
-            await app.waitForCurrentAction()
-        }
-        await ask("play Night Drive by Paper Moons")
+        await app.finish(.submitSteering("play Night Drive by Paper Moons"))
         XCTAssertEqual(app.currentTrack, RequestCatalog.song)
         app.send(.loveCurrentTrack)
-        await ask("queue Drift by Night Arcade next")
+        await app.finish(.submitSteering("queue Drift by Night Arcade next"))
         XCTAssertEqual(app.upcomingQueue.first, other)
-        await ask("never play Night Arcade")
+        await app.finish(.submitSteering("never play Night Arcade"))
         XCTAssertFalse(app.upcomingQueue.contains(other))
-        await ask("play Drift by Night Arcade")
+        await app.finish(.submitSteering("play Drift by Night Arcade"))
         XCTAssertTrue(app.lastError?.contains("blocked") == true)
         XCTAssertEqual(app.currentTrack, RequestCatalog.song)
         let track = Track.fixture(id: "moss", title: "Forest", artist: "Sunrise")
         await provider.returnHits([track])
-        await ask("queue Forest by Sunrise next")
+        await app.finish(.submitSteering("queue Forest by Sunrise next"))
         XCTAssertEqual(app.upcomingQueue.first, track)
         let model = await app.memory.fittedModel()
         XCTAssertFalse(model.isNeutral)
         app.memory.addPreference("quiet mornings")
         app.memory.recordSignal(track: other, kind: .earlySkip, wasDiscovery: true)
         try await app.resetTasteMemory()
-        let queueCount = app.upcomingQueue.count
-        let wasPlaying = app.currentTrack != nil
+        XCTAssertNil(app.currentTrack)
+        XCTAssertTrue(app.upcomingQueue.isEmpty)
         app.audioDirector.onStreamItemAutoAdvanced?(RequestCatalog.song.id, track.id)
         app.audioDirector.onStreamQueueExhausted?(RequestCatalog.song.id)
         await Task.yield()
@@ -146,9 +139,6 @@ final class RecommendationSafetyTests: XCTestCase {
         let snapshot = app.memory.snapshot(recentFromProvider: [], likedFromProvider: [])
         let refit = await app.memory.fittedModel()
         let entries = await app.catalog.liveEntryCount
-        print("MAI_JOURNEY resetActive=\(wasPlaying) queue=\(queueCount) index=\(entries) playedAfterReset=\(snapshot.recentPlayedTrackDates.count)")
-        XCTAssertFalse(wasPlaying)
-        XCTAssertEqual(queueCount, 0)
         XCTAssertEqual(app.state, .idle)
         XCTAssertNil(app.currentTrack)
         XCTAssertNil(app.currentLyrics)
@@ -166,10 +156,8 @@ final class RecommendationSafetyTests: XCTestCase {
         XCTAssertTrue(snapshot.recentlySkipped.isEmpty)
         XCTAssertTrue(snapshot.recentlyCompleted.isEmpty)
         XCTAssertTrue(snapshot.preferenceNotes.isEmpty)
-        await ask("play Forest by Sunrise")
+        await app.finish(.submitSteering("play Forest by Sunrise"))
         XCTAssertEqual(app.currentTrack, track)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
     }
 
     func testFeedbackReversesOnlyAfterSustainedContradiction() async {
@@ -216,18 +204,13 @@ final class RecommendationSafetyTests: XCTestCase {
         let (app, provider) = localRequestSuite()
         let song = Track.fixture(id: "title", title: "Don't Play", artist: "Other Band")
         await provider.returnHits([song])
-        app.send(.submitSteering("Play Don't Play by Other Band"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("Play Don't Play by Other Band"))
         XCTAssertEqual(app.currentTrack, song)
         XCTAssertTrue(app.memory.bannedArtists().isEmpty)
-        app.send(.submitSteering("Hi Mai, could you please never play music by Björk again?"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("Hi Mai, could you please never play music by Björk again?"))
         XCTAssertEqual(app.memory.bannedArtists(), ["Björk"])
-        app.send(.submitSteering("play Army of Me by Bjork"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("play Army of Me by Bjork"))
         XCTAssertTrue(app.lastError?.contains("blocked") == true)
         XCTAssertEqual(app.currentTrack, song)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
     }
 }

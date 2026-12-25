@@ -81,14 +81,14 @@ actor PhononEngine {
     }
 
     /// Stopping iteration cancels generation. Only one line runs at a time.
-    nonisolated func speak(_ text: String, voice: String) -> AsyncThrowingStream<[Float], Error> {
+    nonisolated func speak(_ text: String, voice: String) -> AsyncThrowingStream<SpeechChunk, Error> {
         AsyncThrowingStream { continuation in
             let previous = pending.swap()
             let task = Task {
                 await previous.wait()
                 defer { previous.next.finish() }
                 do {
-                    try await self.generate(text, voice: voice) { continuation.yield($0) }
+                    try await self.generate(text, voice: voice) { continuation.yield(SpeechChunk(samples: $0, sampleRate: Self.sampleRate)) }
                     continuation.finish()
                 } catch { continuation.finish(throwing: error) }
             }

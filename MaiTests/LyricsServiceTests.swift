@@ -13,8 +13,7 @@ final class LyricsServiceTests: XCTestCase {
         nonisolated(unsafe) var reads = 0
         MockURLProtocol.handler = { request in
             let count = lock.withLock { reads += 1; return reads }
-            let json = #"{"instrumental":false,"plainLyrics":"line \#(count)"}"#
-            return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
+            return request.reply(200, #"{"instrumental":false,"plainLyrics":"line \#(count)"}"#)
         }
         let service = LyricsService(session: MockURLProtocol.makeSession())
         let first = Track.fixture(id: "shared", provider: .youtubeMusic)
@@ -29,6 +28,51 @@ final class LyricsServiceTests: XCTestCase {
         XCTAssertEqual(two.plainLines, ["line 2"])
         XCTAssertEqual(three.plainLines, ["line 3"])
         XCTAssertNil(URLSession.maiMedia.configuration.urlCache)
+    }
+
+    /// Somebody starts a private session, or leaves, while the words are still on their way.
+    func testAnAnswerFromBeforeTheCacheWasClearedIsNotKept() async throws {
+        let lock = NSLock(), asked = expectation(description: "On its way"), release = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var reads = 0
+        MockURLProtocol.handler = { request in
+            let count = lock.withLock { reads += 1; return reads }
+            if count == 1 { asked.fulfill(); release.wait() }
+            return request.reply(200, #"{"instrumental":false,"plainLyrics":"line \#(count)"}"#)
+        }
+        let service = LyricsService(session: MockURLProtocol.makeSession()), song = Track.fixture(id: "one")
+        let early = Task { await service.lyrics(for: song) }
+        await fulfillment(of: [asked], timeout: 5)
+        await service.clearCache()
+        release.signal()
+        let old = await early.value, new = await service.lyrics(for: song)
+        XCTAssertTrue(old.isEmpty)
+        XCTAssertEqual(new.plainLines, ["line 2"])
+    }
+
+    /// The song stays without words when LRCLIB doesn't have them, and only then.
+    func testAnOutageIsTriedAgainAndAMissingSongIsNot() async {
+        for (status, isAskedAgain) in [(503, true), (404, false)] {
+            let lock = NSLock()
+            nonisolated(unsafe) var reads = 0
+            MockURLProtocol.handler = { request in
+                lock.withLock { reads += 1 }
+                return request.reply(status)
+            }
+            let service = LyricsService(session: MockURLProtocol.makeSession()), song = Track.fixture(id: "one")
+            _ = await service.lyrics(for: song)
+            let first = lock.withLock { reads }
+            _ = await service.lyrics(for: song)
+            XCTAssertEqual(lock.withLock { reads } > first, isAskedAgain, "\(status)")
+        }
+    }
+
+    func testASearchPrefersWordsThatRunAlong() async {
+        MockURLProtocol.handler = { request in
+            guard request.url!.path == "/api/search" else { return request.reply(404) }
+            return request.reply(200, #"[{"plainLyrics":"Only the words"},{"plainLyrics":"In time","syncedLyrics":"[00:10.00]In time"}]"#)
+        }
+        let lyrics = await LyricsService(session: MockURLProtocol.makeSession()).lyrics(for: .fixture(id: "one"))
+        XCTAssertEqual(lyrics.syncedLines.map(\.text), ["In time"])
     }
 
     func testParseLRCSupportsCentisecondsMillisecondsAndMultiTimestamps() {
@@ -76,34 +120,14 @@ final class LyricsServiceTests: XCTestCase {
     func testLRCLIBFallsBackToNormalizedTitleAndRetriesAfterTransientError() async {
         let lock = NSLock()
         nonisolated(unsafe) var requestedTitles: [String] = []
-        nonisolated(unsafe) var failFirstCall = true
 
         MockURLProtocol.handler = { req in
             let comps = URLComponents(url: req.url!, resolvingAgainstBaseURL: false)
             let title = comps?.queryItems?.first(where: { $0.name == "track_name" })?.value ?? ""
-            let shouldFail = lock.withLock { () -> Bool in
-                requestedTitles.append(title)
-                if failFirstCall {
-                    failFirstCall = false
-                    return true
-                }
-                return false
-            }
-
-            if shouldFail {
-                let resp = HTTPURLResponse(url: req.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!
-                return (resp, Data())
-            }
-
-            if title == "Instant Crush" {
-                let json = """
-                {"instrumental":false,"syncedLyrics":"[00:10.00]I didn't want to be the one to forget","plainLyrics":"I didn't want to be the one to forget"}
-                """
-                let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-                return (resp, Data(json.utf8))
-            }
-            let resp = HTTPURLResponse(url: req.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!
-            return (resp, Data())
+            let isFirst = lock.withLock { requestedTitles.append(title); return requestedTitles.count == 1 }
+            if isFirst { return req.reply(503) }
+            guard title == "Instant Crush" else { return req.reply(404) }
+            return req.reply(200, #"{"instrumental":false,"syncedLyrics":"[00:10.00]I didn't want to be the one to forget","plainLyrics":"I didn't want to be the one to forget"}"#)
         }
 
         let service = LyricsService(session: MockURLProtocol.makeSession())

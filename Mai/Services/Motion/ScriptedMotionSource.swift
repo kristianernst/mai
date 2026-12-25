@@ -35,7 +35,6 @@ final class ScriptedMotionSource: MotionSource {
     }
 
     private static var name: String { ProcessInfo.processInfo.environment["MAI_DANCE"] ?? UserDefaults.standard.string(forKey: "MAI_DANCE") ?? "show" }
-    static var routine: ScriptedDancer { .named(name) }
 
     convenience init(dancer: ScriptedDancer, footage: URL? = ScriptedMotionSource.footage) {
         self.init(troupe: ScriptedTroupe(members: [.init(dancer: dancer)]), footage: footage)

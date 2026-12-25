@@ -176,6 +176,14 @@ final class SpaceCutoutTests: XCTestCase {
         XCTAssertEqual(cut(cutter, [], mask: nil, presence: 0).share, 0)
     }
 
+    /// Vision still sees something where the last of them was. They fade out of it all the same.
+    func testWhoeverLeavesFades() throws {
+        let cutter = try cutter(), person = body(), mask = draw([person], 512, isMask: true)
+        for _ in 0..<3 { _ = cut(cutter, [person], mask: mask) }
+        XCTAssertEqual(cut(cutter, [person], mask: mask, presence: 0.4).at(person, .root), 0.4, accuracy: 0.05)
+        XCTAssertEqual(cut(cutter, [person], mask: mask, presence: 0).share, 0)
+    }
+
     func testNothingOfTheRoomStaysAfterSpace() throws {
         let cutter = try cutter(), person = body()
         XCTAssertTrue(cutter.isEmpty)
@@ -261,6 +269,19 @@ final class SpaceCutoutTests: XCTestCase {
             XCTAssertTrue(one.isCut || i == 0)
         }
         XCTAssertEqual(got.withLock { $0 }.last!.presence, 0, accuracy: 0.3)
+    }
+
+    /// Two pictures are on their way, and the joints of the second one are found first.
+    func testJointsBelongToTheirOwnPicture() throws {
+        let line = CutLine(cutter: try cutter()), feed = SpaceFeed(), got = Mutex([Float]()), both = expectation(description: "both")
+        both.expectedFulfillmentCount = 2
+        feed.each = { dancer in got.withLock { $0.append(dancer.bodies.first?[.root].x ?? -1) }; both.fulfill() }
+        line.feed = feed
+        let people = [body(at: 0.3), body(at: 0.45)]
+        for (i, person) in people.enumerated() { line.see(draw([person], 720, isMask: false), at: 5 + Double(i) / 30, light: 0.5, hasJoints: true, drawn: draw([person], 512, isMask: true)) }
+        for i in [1, 0] { line.know([people[i]], at: 5 + Double(i) / 30) }
+        wait(for: [both], timeout: 10)
+        XCTAssertEqual(got.withLock { $0 }, [0.3, 0.45])
     }
 
     func testNothingHappensWhileNobodyListens() throws {

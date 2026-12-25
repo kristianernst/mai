@@ -37,8 +37,6 @@ protocol SongEar: Sendable {
     func fit(of track: Track, to style: MusicStyle) -> Judgement?
     /// 1 is sung or rapped from start to end, 0 is instrumental.
     func vocals(in track: Track) -> Judgement?
-    /// Asks outside about songs the phone doesn't know. Returns what it has when the time is up.
-    func learn(about tracks: [Track], for style: MusicStyle, within limit: Duration) async
 }
 
 extension SongEar {

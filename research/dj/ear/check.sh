@@ -11,7 +11,7 @@ cmp "$work/StyleData.swift" Mai/Core/Songs/StyleData.swift
 mkdir -p "$work/Sources" "$work/Tests"
 cp Mai/Core/Songs/*.swift Mai/Services/Agent/{Crate,Direction}.swift "$work/Sources/"
 awk '/^struct LyricLine:/ {exit} {print}' Mai/Core/Models/DomainModels.swift > "$work/Sources/Track.swift"
-cp MaiTests/{SongFactsTests,SongIdentityTests,SongLibraryTests,SongEarTests}.swift "$work/Tests/"
+cp MaiTests/{SongFactsTests,SongTitleTests,SongLibraryTests,SongEarTests}.swift "$work/Tests/"
 cp Mai/Resources/Songs/SongLibrary.bin "$work/"
 { echo 'import Foundation'; echo '@testable import Mai'; sed -n '/^extension Track {/,/^}/p' MaiTests/TestHelpers.swift; } > "$work/Tests/Fixture.swift"
 developer="$(xcrun --sdk macosx --show-sdk-platform-path)/Developer"

@@ -102,7 +102,7 @@ final class Dancer2 {
         date += dt
         let pose = CompanionMotion.Pose(state: playing ? .playing : .idle, energy: 0.6, tint: Self.tint)
         motion.advance(to: date, pose: pose, sound: 0)
-        var f = CompanionFrame(motion, tint: motion.tint, isDark: dark, pose: pose)
+        var f = CompanionFrame(motion, isDark: dark, pose: pose)
         (f.genre, f.partner, f.themeSelected, f.bands) = (genre, partner, false, bands)
         scene = rig.step(f, look: look)
         light.advance(moment ?? rig.moment, heat: heat ?? rig.heat, genre: genre, scene: scene, place: place ?? .alone(bird: bird),

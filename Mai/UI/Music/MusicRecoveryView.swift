@@ -73,9 +73,8 @@ struct MusicRecoveryView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
                             Text(headline)
-                                .font(.system(.title, design: .rounded, weight: .bold))
+                                .heading(.title)
                                 .minimumScaleFactor(0.8)
-                                .accessibilityAddTraits(.isHeader)
                             Spacer(minLength: 0)
                             close
                         }

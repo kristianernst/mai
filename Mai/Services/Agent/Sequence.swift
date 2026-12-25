@@ -53,7 +53,8 @@ struct TwoParts: Equatable {
                   let a = Range(match.range(at: 1), in: text), let b = Range(match.range(at: 2), in: text) else { continue }
             let parts = [String(text[a]), String(text[b])]
             // Both have to be music. “From here to eternity” isn't.
-            guard parts.allSatisfy({ Direction.understand($0).map { !$0.isEmpty && $0.exclusions.isEmpty } == true }), Direction.understand(parts[0])?.style != Direction.understand(parts[1])?.style || Direction.understand(parts[0])?.qualities != Direction.understand(parts[1])?.qualities else { continue }
+            let meant = parts.compactMap { Direction.understand($0) }.filter { !$0.isEmpty && $0.exclusions.isEmpty }
+            guard meant.count == 2, meant[0].style != meant[1].style || meant[0].qualities != meant[1].qualities else { continue }
             (first, second) = (parts[0], parts[1])
             return
         }
@@ -92,7 +93,6 @@ struct Decades: Equatable {
     }
 
     nonisolated(unsafe) private static let pattern = /(?:play |give me |spil |giv mig |put on )*(?:(?:one|a|1|en|et) )?(?:song|track|hit|sang|nummer) (?:from |for |of |per |fra |pr )?(?:each |every |hvert |a )?(?:decade|årti)(?: (?:since|from|starting(?: in| with| from)?|beginning in|siden|fra|startende (?:i|med)) (?:the )?(\w+))?(?: (?:until|to|til|up to) .+)?/
-    func list(for year: Int) -> String { Years.hits(of: year) }
 }
 
 /// “Something calm now, and in half an hour something for the party”, “switch to jazz in

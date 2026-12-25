@@ -97,6 +97,76 @@ final class DanceGroupTests: XCTestCase {
         XCTAssertEqual(floor.people.count, 1)
     }
 
+    /// Whoever leads keeps the lead until they stop, even if somebody next to them starts something, too.
+    func testASecondLeaderWaitsForTheFirst() {
+        for order in [[0, 1], [1, 0]] {
+            var floor = DanceFloor(), noise = SteadyNoise(12), first: Int?
+            floor.isOn = true
+            let early = ScriptedDancer(parts: [.init(act: .stand, seconds: 2), .init(act: .circle, seconds: 7), .init(act: .stand, seconds: 5)])
+            let late = ScriptedDancer(parts: [.init(act: .stand, seconds: 5), .init(act: .robot, seconds: 9)])
+            let cast = ScriptedTroupe(members: [ScriptedTroupe.Member(dancer: early, x: -0.17), .init(dancer: late, x: 0.17)].enumerated().sorted { order[$0.offset] < order[$1.offset] }.map(\.element))
+            for i in 0..<(14 * 30) {
+                let time = Double(i) / 30
+                floor.see(MotionSample(time: time, bodies: cast.bodies(at: time, noise: &noise)))
+                floor.advance(to: time, levels: nil)
+                if i == 135 { first = floor.dancerID; XCTAssertEqual(floor.lead?.kind, .circle) }
+                if (4.5...8.8).contains(time) { XCTAssertEqual(floor.dancerID, first, "at \(time) s, order \(order)") }
+            }
+            XCTAssertNotEqual(floor.dancerID, first, "Then it's the other one's turn")
+            XCTAssertEqual(floor.partner.cue?.reply, .follow(.robot))
+        }
+    }
+
+    func testAJumpCountsWhoeverElseIsLeading() {
+        var floor = DanceFloor(), noise = SteadyNoise(3), jumped: Double?
+        floor.isOn = true
+        let leader = ScriptedDancer(parts: [.init(act: .stand, seconds: 1), .init(act: .robot, seconds: 9)])
+        let jumper = ScriptedDancer(parts: [.init(act: .nod, seconds: 6), .init(act: .jump, seconds: 1.5), .init(act: .nod, seconds: 2)])
+        let cast = ScriptedTroupe(members: [.init(dancer: leader, x: -0.17), .init(dancer: jumper, x: 0.17)])
+        for i in 0..<(9 * 30) {
+            let time = Double(i) / 30
+            floor.see(MotionSample(time: time, bodies: cast.bodies(at: time, noise: &noise)))
+            floor.advance(to: time, levels: nil)
+            if i == 170 { XCTAssertEqual(floor.lead?.kind, .robot) }
+            if floor.partner.cue?.reply == .jump { jumped = jumped ?? time }
+        }
+        XCTAssertLessThan((jumped ?? 99) - 6.44, 0.2)
+        XCTAssertGreaterThan(jumped ?? 0, 6)
+    }
+
+    /// Vision loses somebody for a quarter or almost half of a second, and they're a little higher in the picture when it finds them.
+    func testComingBackIntoViewIsNotAJump() {
+        for back in [47, 53] {
+            var group = DanceGroup(), ids = Set<Int>()
+            for i in 0..<90 where !(40..<back).contains(i) {
+                var person = pose(x: 0.3)
+                if i >= back { for joint in BodyPose.Joint.allCases { person[joint].y += 0.10 } }
+                let people = group.read(MotionSample(time: Double(i) / 30, bodies: [person]))
+                if i > 20 { ids.formUnion(people.map(\.id)) }
+                XCTAssertFalse(people.flatMap(\.cues).contains { $0.move == .jump }, "\(i)")
+            }
+            XCTAssertEqual(ids.count, 1, "Still the same person")
+        }
+    }
+
+    /// A wave can be too slow for the quick reader. The network still sees it, and which hand it was.
+    func testTheNetworkKnowsWhichHandWaves() throws {
+        let model = try XCTUnwrap(MotionClassifier.bundled)
+        for isMirrored in [false, true] {
+            let cast = ScriptedTroupe(members: [.init(dancer: ScriptedDancer(parts: [.init(act: .stand, seconds: 1.5), .init(act: .wave, seconds: 6)], jitter: 0, dropouts: 0), isMirrored: isMirrored)])
+            func waves(_ model: MotionClassifier?) -> [Float] {
+                var group = DanceGroup(model: model), noise = SteadyNoise(6)
+                return (0..<210).flatMap { i in
+                    let time = Double(i) / 30, slowly = time < 1.5 ? time : 1.5 + (time - 1.5) / 4
+                    return group.read(MotionSample(time: time, bodies: cast.bodies(at: slowly, noise: &noise))).flatMap(\.cues).filter { $0.move == .wave }.map(\.side)
+                }
+            }
+            let sides = waves(model)
+            XCTAssertGreaterThan(sides.count, waves(nil).count)
+            XCTAssertEqual(Set(sides), [isMirrored ? -1 : 1])
+        }
+    }
+
     func testGroupDoesNotFreezeWhenOneDancerKeepsMoving() {
         var floor = DanceFloor(), noise = SteadyNoise(27)
         floor.isOn = true

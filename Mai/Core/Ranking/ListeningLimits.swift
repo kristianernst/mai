@@ -218,7 +218,7 @@ extension ListeningLimits {
         var answered = true
         func rank(_ tracks: [Track]) -> RankedSetResult {
             let candidates = tracks.filter {
-                !LocalHeuristicAgent.isHardUnofficialVariant($0) && !LocalHeuristicAgent.isLongFormOrMixSpam($0)
+                $0.isOfficial
             }.map { CandidateTrack(track: $0, source: .core) }
             return DJCandidateRanker.rankAndMix(candidates: candidates, context: context, reason: reason,
                                                        targetCount: context.songCount)

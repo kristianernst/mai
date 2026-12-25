@@ -19,7 +19,7 @@ With `f.people.x` of 2 or more, everybody has their own strip of the picture, up
 ## For Light and kit, and Engine
 
 - **`ages[i].z`** is the fastest moment since the last slice. The bench does it already.
-- **Slices** are drawn with `echo_cutout` from `Echo.metal`. The plain `cutout` doesn't work any more, its edge is too hard.
+- **Slices** are drawn with `echo_cutout` from `Echo.metal`.
 - **`f.mood.z`** is expected to fall evenly from 1 to 0 over two bars.
 - **Reduce Motion:** send all `ages` with `w = 0`, then nothing is drawn.
 - **Quality:** at `f.view.w` of 0.7 or less there's one copy fewer and no trail.

@@ -159,6 +159,18 @@ inline float discShade(constant Frame &f, float3 p, constant Light &l, float3 ow
     return open;
 }
 
+/// The four lamps on a matte surface. The arm only stands in front of the first `arms`.
+inline float3 lamplight(constant Frame &f, float3 p, float3 n, float3 own, int arms = 3) {
+    float3 light = 0;
+    for (int i = 0; i < 4; i++) light += f.lights[i].color.rgb * matte(f.lights[i], p, n) * (i < arms ? armShade(f, p, f.lights[i]) : 1.0) * discShade(f, p, f.lights[i], own);
+    return light;
+}
+
+/// Light reaching the top of a disc, with the arm above it.
+inline float3 onDisc(constant Frame &f, float3 p, float3 n, float3 own) {
+    return f.sky.rgb * armAmbient(f, p) * (0.6 + 0.4 * n.z) + lamplight(f, p, n, own);
+}
+
 /// The room in a reflection: sky above, and below it whatever is really there.
 /// Metal without a dark record or a bright deck under it looks like plastic.
 inline float3 room(constant Frame &f, float3 p, float3 r, float w) {

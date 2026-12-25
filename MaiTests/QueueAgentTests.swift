@@ -112,6 +112,11 @@ final class QueueAgentTests: XCTestCase {
         XCTAssertEqual(QueueTool.add("occasion: trip to skagen", howMuch: "", .end).placed(as: "x"), .add("trip to skagen", howMuch: "", .end))
     }
 
+    func testATimeIsSaidLikeATime() {
+        XCTAssertEqual(DJLine.ending(.clock(hour: 2, minute: 5, isExact: true)), "I’ll stop at 2:05.")
+        XCTAssertEqual(DJLine.whole(.until(.clock(hour: 23, minute: 30, isExact: true))), "enough until 23:30")
+    }
+
     func testEmptyQueueHasNoLastSong() {
         XCTAssertNil(QueueTool.places(in: "the last song", among: []))
         XCTAssertNil(QueueTool.places(in: "next two", among: []))
@@ -443,7 +448,7 @@ final class QueueAgentTests: XCTestCase {
         await account.signIn()
         let agent = CloudAPIAgent(apiKeyProvider: { "" }, chatGPT: account, responses: OpenAIResponses(session: openAI.session))
         let context = DJContext(currentTrack: nil, recentQueueHistory: [], taste: TasteMemoryStore(inMemory: true).snapshot(recentFromProvider: [], likedFromProvider: []), currentVibe: .sereneSky, activeDirection: nil, timeOfDayLabel: "evening")
-        let tools = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in [] }, saveTasteNote: { _, _ in XCTFail("Notes go through the draft") })
+        let tools = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in [] })
         var steps: [QueueTool] = []
         try await agent.work(on: "ten hours for the festival", scene: "Nothing is playing.", context: context, tools: tools) { step in steps.append(step); return "Done." }
         XCTAssertEqual(steps.count, 12)
@@ -461,7 +466,7 @@ final class QueueAgentTests: XCTestCase {
         let agent = CloudAPIAgent(apiKeyProvider: { "" }, chatGPT: account, terms: { MusicService.spotify.terms }, responses: OpenAIResponses(session: openAI.session))
         let context = DJContext(currentTrack: nil, recentQueueHistory: [], taste: TasteMemoryStore(inMemory: true).snapshot(recentFromProvider: [], likedFromProvider: []), currentVibe: .sereneSky, activeDirection: nil, timeOfDayLabel: "evening")
         let song = Track.fixture(id: "s", title: "Hidden Song", artist: "Hidden Artist", provider: .spotify)
-        let tools = DJTools(searchCatalog: { _, _ in [song] }, fetchRelated: { _, _ in [song] }, saveTasteNote: { _, _ in }, find: { _ in [song] })
+        let tools = DJTools(searchCatalog: { _, _ in [song] }, fetchRelated: { _, _ in [song] }, find: { _ in [song] })
         try await agent.work(on: "make it longer", scene: "The queue has 7 songs.", context: context, tools: tools) { _ in "Done." }
         for seen in openAI.seen("/responses") {
             let text = String(decoding: try JSONEncoder().encode(try XCTUnwrap(seen.body)), as: UTF8.self)

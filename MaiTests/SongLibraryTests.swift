@@ -38,18 +38,26 @@ final class SongLibraryTests: XCTestCase {
     func testWorkDoesNotTransferTheOriginalRecordingFacts() throws {
         let original = song("ABBA", "Dancing Queen")
         let cover = song("Cher", "Dancing Queen")
-        XCTAssertTrue(library.sameWork(original, cover))
         XCTAssertEqual(library.facts(for: cover)?.year, 2018)
         // This cover has its own assessment, independent of the ABBA entry.
         XCTAssertNotEqual(library.facts(for: cover)?.pace, library.facts(for: original)?.pace)
         XCTAssertEqual(library.facts(for: cover)?.sounds, [])
         XCTAssertEqual(library.facts(for: cover)?.genres, [])
         let unknown = song("Simons", "Dancing Queen")
-        XCTAssertTrue(library.sameWork(original, unknown))
         XCTAssertNil(library.facts(for: unknown)?.pace)
         XCTAssertNil(library.facts(for: unknown)?.energy)
         XCTAssertEqual(library.facts(for: unknown)?.feels, [])
-        XCTAssertFalse(library.sameWork(original, song("Girls' Generation", "Dancing Queen")))
+    }
+
+    /// “Who sang this first?” is about the one that plays.
+    func testWhichRecordingWasTheFirst() throws {
+        for (artist, isThis) in [("ABBA", true), ("Cher", false)] {
+            let first = try XCTUnwrap(library.original(of: song(artist, "Dancing Queen")), artist)
+            XCTAssertEqual(first.artist, "abba")
+            XCTAssertEqual(first.year, 1976)
+            XCTAssertEqual(first.isThis, isThis, artist)
+        }
+        XCTAssertNil(library.original(of: song("Unknown", "Dancing Queen")))
     }
 
     func testEditorialLevelsKeepMeasuredSoundProvenance() throws {

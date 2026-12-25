@@ -13,7 +13,6 @@ enum AgentState: Equatable, Sendable {
     case speaking
 }
 
-/// Curated 5-mood palette mapped cleanly from agent selections — no float hue guessing.
 enum MoodVibe: String, CaseIterable, Codable, Sendable {
     case serene
     case twilight
@@ -46,10 +45,6 @@ struct VibePalette: Equatable, Codable, Sendable {
 
     var primaryColor: Color {
         Color(hue: primaryHue, saturation: 0.42 + energy * 0.22, brightness: 0.94)
-    }
-
-    var secondaryColor: Color {
-        Color(hue: secondaryHue, saturation: 0.36 + warmth * 0.24, brightness: 0.92)
     }
 }
 
@@ -97,7 +92,9 @@ struct Track: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// Lowercased primary artist name used consistently for author diversity, exposure decay, and bans.
-    var primaryArtistNormalized: String {
+    var primaryArtistNormalized: String { Self.normalizeArtist(artist) }
+
+    static func normalizeArtist(_ artist: String) -> String {
         let first = artist.split(separator: ",").first.map(String.init) ?? artist
         return first
             .replacingOccurrences(of: "feat.", with: "", options: .caseInsensitive)
@@ -110,9 +107,7 @@ struct Track: Identifiable, Hashable, Codable, Sendable {
         #"\s*-\s*official\s+(?:music\s+)?(?:video|audio|lyric\s+video|visualizer)\b.*$"#
     ].map { try! NSRegularExpression(pattern: $0, options: .caseInsensitive) }
 
-    var normalizedTitle: String { Self.normalizeTitle(title) }
-
-    private static func normalizeTitle(_ title: String) -> String {
+    var normalizedTitle: String {
         var stripped = title
         if title.contains("(") || title.contains("[") || title.contains("-") {
             for pattern in Self.duplicateTags {
@@ -165,15 +160,7 @@ struct TrackLyrics: Equatable, Sendable {
 
     func activeLineIndex(at elapsedSeconds: Double) -> Int? {
         guard !syncedLines.isEmpty else { return nil }
-        var match: Int?
-        for (idx, line) in syncedLines.enumerated() {
-            if line.timeSeconds <= elapsedSeconds + 0.18 {
-                match = idx
-            } else {
-                break
-            }
-        }
-        return match ?? 0
+        return max(0, syncedLines.prefix { $0.timeSeconds <= elapsedSeconds + 0.18 }.count - 1)
     }
 }
 
@@ -194,7 +181,7 @@ struct PlaybackSnapshot: Equatable, Sendable {
     static let empty = PlaybackSnapshot(currentTrack: nil, isPlaying: false, elapsedSeconds: 0, durationSeconds: 0)
 }
 
-// MARK: - X-Algo Candidate Sources & Multimodal Context
+// MARK: - Candidate Sources & Multimodal Context
 
 enum CandidateSource: String, Codable, Sendable {
     case core              // In-network: direct request, liked/recent taste anchors
@@ -245,54 +232,19 @@ enum AudioOutputRouteKind: String, Codable, Sendable {
     case builtIn
 }
 
-/// 100% on-device multimodal listening context (CoreMotion + AVAudioSession route + calendar + ambient light).
-struct MultimodalContext: Equatable, Codable, Sendable {
+/// From motion, the audio route and the calendar. It stays on the device.
+struct MultimodalContext: Equatable, Sendable {
     var activity: MotionActivityKind
     var audioRoute: AudioOutputRouteKind
-    var dayOfWeekLabel: String
     var timeOfDayLabel: String
     var isWeekend: Bool
-    var ambientBrightness: Double // 0.0 (dark room) ... 1.0 (bright outdoor sun)
 
     static let `default` = MultimodalContext(
         activity: .unknown,
         audioRoute: .builtIn,
-        dayOfWeekLabel: "weekday",
         timeOfDayLabel: DJContext.currentTimeOfDayLabel(),
-        isWeekend: false,
-        ambientBrightness: 0.5
+        isWeekend: false
     )
-
-    var tempoEnergyHint: String {
-        switch activity {
-        case .running:
-            return "running — high-energy momentum (130+ BPM)"
-        case .cycling:
-            return "cycling — propulsive rhythmic drive (120–135 BPM)"
-        case .walking:
-            return "walking — effortless forward groove (105–125 BPM)"
-        case .automotive:
-            return "in transit — steady hypnotic flow"
-        case .stationary:
-            return isWeekend ? "relaxed stationary — rich, warm listening" : "stationary focus — spacious grooves, lower vocal clutter"
-        case .unknown:
-            return "\(timeOfDayLabel) flow"
-        }
-    }
-
-    var routeHint: String {
-        switch audioRoute {
-        case .headphones: "headphones/AirPods (intimate detail, rich texture)"
-        case .carAudio: "car audio (warm bass, driving groove)"
-        case .airPlay, .speaker: "external speaker (open, social atmosphere)"
-        case .builtIn: "iPhone speaker"
-        }
-    }
-
-    var promptSummary: String {
-        let lightLabel = ambientBrightness < 0.28 ? "low-light" : (ambientBrightness > 0.72 ? "bright daylight" : "ambient light")
-        return "\(dayOfWeekLabel) \(timeOfDayLabel), \(tempoEnergyHint), via \(routeHint), \(lightLabel)"
-    }
 }
 
 // MARK: - Agent Planning & Context
@@ -308,7 +260,7 @@ struct TasteSnapshot: Sendable {
     /// Those of them that may go to OpenAI, because the service they're from allows it.
     var shareable: Set<String> = []
 
-    // Wave 2: Persistent 14-day exposure ledger & adaptive curiosity bandit signals
+    // What played in the last 14 days, and how curious to be
     var recentPlayedTrackDates: [String: Date] = [:]
     var recentPlayedRecordingDates: [String: Date] = [:]
     var recentPlayedArtistCounts: [String: Int] = [:]
@@ -417,19 +369,6 @@ enum DJPromptHelpers {
         return cues.contains { lower.contains($0) }
     }
 
-    static func overplayedArtistsSummary(from taste: TasteSnapshot, limit: Int = 5) -> String {
-        guard limit > 0 else { return "" }
-        return taste.recentPlayedArtistCounts
-            .filter { !$0.key.isEmpty && $0.value > 0 }
-            .sorted { lhs, rhs in
-                if lhs.value != rhs.value { return lhs.value > rhs.value }
-                return lhs.key < rhs.key
-            }
-            .prefix(limit)
-            .map { "\($0.key) (\($0.value)x)" }
-            .joined(separator: ", ")
-    }
-
     /// Scores newly released tracks against the listener's taste neighborhood.
     /// Unrelated global drops stay strictly below `DJCandidateRanker`'s `0.45` reserved-slot floor.
     static func scoreFreshReleases(
@@ -440,15 +379,8 @@ enum DJPromptHelpers {
     ) -> [CandidateTrack] {
         guard !tracks.isEmpty else { return [] }
 
-        var affinityArtists = Set<String>()
-        for (artist, affinity) in context.taste.artistLoveAffinities where affinity > 0.2 {
-            let norm = normalizeArtistName(artist)
-            if !norm.isEmpty { affinityArtists.insert(norm) }
-        }
-        for artist in relatedArtists {
-            let norm = normalizeArtistName(artist)
-            if !norm.isEmpty { affinityArtists.insert(norm) }
-        }
+        let loved = context.taste.artistLoveAffinities.filter { $0.value > 0.2 }.map(\.key)
+        let affinityArtists = Set((loved + relatedArtists).map(Track.normalizeArtist)).subtracting([""])
 
         var directionPhrases = context.taste.preferenceNotes
         if let direction = context.activeDirection, !direction.isEmpty {
@@ -460,7 +392,7 @@ enum DJPromptHelpers {
 
         return tracks.map { track in
             let normArtist = track.primaryArtistNormalized
-            let matchesAffinity = !normArtist.isEmpty && affinityArtists.contains(normArtist)
+            let matchesAffinity = affinityArtists.contains(normArtist)
             let matchesDirection: Bool
             if !matchesAffinity, !directionTokens.isEmpty, !normArtist.isEmpty {
                 let artistTokens = tokenizeWords(track.artist)
@@ -475,14 +407,6 @@ enum DJPromptHelpers {
                 tasteProximity: (matchesAffinity || matchesDirection) ? 0.85 : baselineProximity
             )
         }
-    }
-
-    private static func normalizeArtistName(_ raw: String) -> String {
-        let first = raw.split(separator: ",").first.map(String.init) ?? raw
-        return first
-            .replacingOccurrences(of: "feat.", with: "", options: .caseInsensitive)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
     }
 
     private static func tokenizeWords(_ text: String) -> Set<String> {
@@ -503,7 +427,7 @@ struct DJPlan: Sendable {
     var spokenIntro: String?
     var mood: MoodVibe
     var updatedDirection: String?
-    var discoveryTrackIDs: Set<String>
+    var discoveryTrackIDs: Set<String> = []
     var directRequestTrackID: String? = nil
     /// An album or someone's own songs, played as they are.
     var isList = false
@@ -512,28 +436,12 @@ struct DJPlan: Sendable {
     var isShort = false
     /// Somebody didn't answer in time, so no songs doesn't mean that there are none.
     var isLate = false
-
-    init(
-        tracks: [Track],
-        spokenIntro: String?,
-        mood: MoodVibe,
-        updatedDirection: String?,
-        discoveryTrackIDs: Set<String> = [],
-        directRequestTrackID: String? = nil
-    ) {
-        self.tracks = tracks
-        self.spokenIntro = spokenIntro
-        self.mood = mood
-        self.updatedDirection = updatedDirection
-        self.discoveryTrackIDs = discoveryTrackIDs
-        self.directRequestTrackID = directRequestTrackID
-    }
 }
 
 enum DJResponseKind: Sendable {
     case play(DJPlan)
     case queue(DJPlan)
-    case pause(spoken: String?)
+    case pause
     case resume(spoken: String?)
     case say(String)
     case followUp(FollowUp)

@@ -52,11 +52,7 @@ fragment float4 playerLabel(Surface in [[stage_in]], constant Piece &piece [[buf
     // A pressed ring and a sliver of paper round the hole.
     float press = smoothstep(0.012 + px, 0.0, abs(r - 0.90)) * 0.5;
     paper = mix(paper, float3(0.82), smoothstep(0.075 + px, 0.075 - px, r) * 0.9);
-    float3 light = f.sky.rgb * armAmbient(f, in.world);
-    for (int i = 0; i < 4; i++) {
-        float shade = i == 3 ? 1.0 : armShade(f, in.world, f.lights[i]);
-        light += f.lights[i].color.rgb * matte(f.lights[i], in.world, n) * shade * discShade(f, in.world, f.lights[i], piece.model[3].xyz);
-    }
+    float3 light = f.sky.rgb * armAmbient(f, in.world) + lamplight(f, in.world, n, piece.model[3].xyz);
     float3 c = paper * light * (1 - press * 0.12) * (0.6 + 0.4 * in.ao) + shine(f, in.world, n, v, 0.42, 0.04, 0.8);
     c = unveil(c, f, in.world, n, in.local.xy, 1 - 0.12 * press, piece.b.z, piece.model[3].xyz);
     return lit(c, piece.c.w);

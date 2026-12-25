@@ -13,7 +13,6 @@ namespace space { namespace powder {
 
 // MARK: - Shared
 
-inline float4 look(float2 p, texture2d<float> noise) { return noise.sample(smooth_repeat, p, level(0)); }
 
 /// The light: low, on the left, just outside the picture.
 inline float2 lamp(constant Frame &f) { return layer(float2(-f.view.x * 0.5 + 0.004, -0.040), 200, f); }
@@ -45,7 +44,7 @@ inline Key pick(Key a, Key b, bool second) { return second ? b : a; }
 /// With several people everybody has one powder of their own.
 inline float3 owns(Key k, int person) { return float3(person == 0 ? k.b : person == 1 ? k.a : person == 2 ? k.c : k.d); }
 /// Seconds since the drop, below 0 without one.
-inline float dropped(constant Frame &f) { return f.mood.z > 0 ? (1 - f.mood.z) * 8 / max(0.5, f.beat.w) : -1; }
+inline float dropped(constant Frame &f) { return f.mood.z > 0 ? since_drop(f) : -1; }
 /// Distance to the nearest active head in head radii, so bright powder leaves a gentle clear pocket around every face.
 inline float headDist(float2 p, constant Frame &f) {
     if (f.dancer.w < 0.01) return 9.0;
@@ -354,7 +353,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
     if (here.y < hz + 0.05 && open > 0.02) {
         const float4 deeps = float4(1.7, 2.8, 5.0, 9.0), lows = float4(0.235, 0.115, 0.045, 0.006), highs = float4(0.046, 0.030, 0.014, 0.007), waves = float4(4.2, 6.1, 10.5, 19.0);
         // Everybody's shadow falls away from the light.
-        float stands = 1; int feet = f.dancer.w > 0 ? clamp(int(f.people.x + 0.5), 1, 4) : 0;
+        float stands = 1; int feet = f.dancer.w > 0 ? dancers(f) : 0;
         for (int i = 0; i < feet; i++) {
             float4 two = i == 0 ? f.feet : f.steps[i]; float2 foot = p - float2((two.x + two.z) * 0.5, i == 0 ? f.veil.w : min(two.y, two.w) - 0.02); float along = clamp(foot.x, 0.0, 0.22); foot.x -= along;
             stands *= 1 - 0.75 * exp(-dot(foot * float2(1, 3.0), foot * float2(1, 3.0)) / square(0.045 + along * 0.12)) * (1 - along * 3.5);
@@ -407,7 +406,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
 
 // MARK: - Around the dancer
 
-/// Ultra-lean 1-load AABB bitmask per hand using precomputed f.reach (with 2-load fallback if unset), rejecting distant hands before any texture fetch or segment math.
+/// Which hands are near enough to matter, one bit for each.
 inline uint nearHands(float2 p, constant Frame &f) {
     uint mask = 0; int total = hands(f);
     for (int h = 0; h < total; h++) {
@@ -429,7 +428,7 @@ inline uint nearHands(float2 p, constant Frame &f) {
 }
 
 /// Powder that hangs where hands have been: thin & hot at the hand, billowing softer and tearing as it ages.
-/// Uses carry-forward segment loads (3 segments for 1-2 people, 2 segments for 3-4 people or low quality) and zero exp/log.
+/// Three pieces for one or two people, two for more or on a hot phone.
 float3 written(float2 p, uint mask, constant Frame &f) {
     if (mask == 0) return float3(-9, 0, 0);
     float bestAll = -9, share = 0, old = 0, best = 0, which = 0, grain = -1;

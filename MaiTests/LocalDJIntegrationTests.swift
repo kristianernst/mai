@@ -2,6 +2,60 @@ import Foundation
 import XCTest
 @testable import Mai
 
+actor RequestCatalog: MusicProvider {
+    static let song = Track.fixture(id: "night", title: "Night Drive", artist: "Paper Moons")
+    var isConnected: Bool { true }
+    private(set) var searchCount = 0
+    private(set) var libraryCount = 0
+    private(set) var relatedCount = 0
+    private(set) var played: [Track] = []
+    var hits = [song]
+    func returnHits(_ tracks: [Track]) { hits = tracks }
+
+    func fetchTasteLibrary() async throws -> (recent: [Track], liked: [Track]) {
+        libraryCount += 1
+        return ([], [])
+    }
+    func searchTracks(query: String, limit: Int) async throws -> [Track] {
+        searchCount += 1
+        return Array(hits.prefix(limit))
+    }
+    func fetchRelated(to track: Track, limit: Int) async throws -> [Track] {
+        relatedCount += 1
+        return [Track.fixture(id: "related-\(relatedCount)", title: "Track \(relatedCount)", artist: "Artist \(relatedCount)")]
+    }
+    func playSet(tracks: [Track]) async throws {
+        if let first = tracks.first { played.append(first) }
+    }
+    func currentPlayback() async throws -> PlaybackSnapshot { .empty }
+    func enqueue(track: Track) async throws {}
+    func pause() async throws {}
+    func resume() async throws {}
+    func stop() async {}
+    func seek(to seconds: Double) async throws {}
+}
+
+private struct NoVoice: VoiceOutputEngine {
+    func speak(_ text: String, onProgress: @escaping @MainActor @Sendable (SpeechProgress) -> Void) async throws {}
+    func stopSpeaking() async {}
+}
+
+@MainActor
+func localRequestSuite() -> (MaiOrchestrator, RequestCatalog) {
+    let source = RequestCatalog()
+    let defaults = UserDefaults(suiteName: "mai.request.\(UUID().uuidString)")!
+    let settings = AppSettings(defaults: defaults, useKeychain: false)
+    settings.musicProvider = .youtubeMusic
+    settings.talksBetweenSongs = false
+    let orchestrator = MaiOrchestrator(
+        settings: settings, memory: TasteMemoryStore(inMemory: true),
+        audioDirector: AudioDirector(), lyricsService: LyricsService(session: MockURLProtocol.makeSession()),
+        sources: MusicSources(source),
+        forceAgentOverride: LocalHeuristicAgent(), systemVoice: NoVoice()
+    )
+    return (orchestrator, source)
+}
+
 @MainActor
 final class LocalDJIntegrationTests: XCTestCase {
     private let recording = Track.fixture(id: "original", title: "Instant Crush (feat. Julian Casablancas)",
@@ -13,8 +67,7 @@ final class LocalDJIntegrationTests: XCTestCase {
         let (app, source) = localRequestSuite()
         await source.returnHits([cover, remix, RequestCatalog.song, recording])
         for command in ["Play Instant Crush by Daft Punk", "Hey Mai, please play Instant Crush by Daft Punk!"] {
-            app.send(.submitSteering(command))
-            await app.waitForCurrentAction()
+            await app.finish(.submitSteering(command))
             XCTAssertEqual(app.state, .playing)
             XCTAssertEqual(app.currentTrack?.id, recording.id)
         }
@@ -28,39 +81,30 @@ final class LocalDJIntegrationTests: XCTestCase {
         let specific = await app.suggestions(for: "play Instant Crush by Daft")
         XCTAssertFalse(specific.contains(cover))
         XCTAssertEqual(specific.first?.id, recording.id)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
     }
 
     func testMissLeavesPlaybackAloneAndBanWinsEvenWhenARecordingIsIndexed() async {
         let (app, provider) = localRequestSuite()
-        app.send(.submitSteering("play Night Drive by Paper Moons"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("play Night Drive by Paper Moons"))
         await provider.returnHits([cover, remix])
-        app.send(.submitSteering("play Instant Crush by Daft Punk"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("play Instant Crush by Daft Punk"))
         XCTAssertTrue(app.lastError?.contains("Couldn’t find") == true)
         XCTAssertEqual(app.state, .playing)
         XCTAssertEqual(app.currentTrack?.id, RequestCatalog.song.id)
 
         await app.catalog.ingest([recording])
-        app.send(.submitSteering("Hey Mai, never play Daft Punk"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("Hey Mai, never play Daft Punk"))
         XCTAssertTrue(app.memory.bannedArtists().contains("Daft Punk"))
         let hits = await app.suggestions(for: "play instant crush by daft punk")
         XCTAssertTrue(hits.isEmpty)
-        app.send(.submitSteering("play Instant Crush by Daft Punk"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("play Instant Crush by Daft Punk"))
         XCTAssertTrue(app.lastError?.contains("blocked") == true)
         let plays = await provider.played
         XCTAssertEqual(plays.map(\.id), [RequestCatalog.song.id])
         XCTAssertNoThrow(try app.memory.removeBan("Daft Punk"))
-        app.send(.submitSteering("queue Instant Crush by Daft Punk next"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("queue Instant Crush by Daft Punk next"))
         XCTAssertEqual(app.upcomingQueue.map(\.id), [recording.id])
         XCTAssertEqual(app.currentTrack?.id, RequestCatalog.song.id)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
     }
 
     func testTapRevalidatesIDAfterReorderingAndResetInvalidatesSuggestions() async throws {
@@ -69,10 +113,7 @@ final class LocalDJIntegrationTests: XCTestCase {
         let first = await app.suggestions(for: "insta")
         XCTAssertEqual(first.map(\.id), [recording.id])
         await app.catalog.ingest([cover, remix, .fixture(id: "other", title: "Instant Crush", artist: "Other")])
-        app.send(.toggleKeyboardSteer)
-        await app.waitForCurrentAction()
-        app.send(.playSuggestion(recording, query: "insta"))
-        await app.waitForCurrentAction()
+        await app.finish(.toggleKeyboardSteer, .playSuggestion(recording, query: "insta"))
         XCTAssertEqual(app.currentTrack?.id, recording.id)
         XCTAssertFalse(app.isListeningKeyboardMode)
         app.send(.loveCurrentTrack)
@@ -84,32 +125,24 @@ final class LocalDJIntegrationTests: XCTestCase {
         XCTAssertFalse(app.isCurrentTrackLoved)
         let suggestions = await app.suggestions(for: "insta")
         XCTAssertTrue(suggestions.isEmpty)
-        app.send(.playSuggestion(recording, query: "insta"))
-        await app.waitForCurrentAction()
+        await app.finish(.playSuggestion(recording, query: "insta"))
         let played = await provider.played
         let searches = await provider.searchCount
         XCTAssertEqual(played.count, 1)
         XCTAssertEqual(searches, 0)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
     }
 
     func testPauseResumeAndRestartFromComposerLeaveNoDeadListeningState() async {
         let (app, _) = localRequestSuite()
-        app.send(.submitSteering("play Night Drive by Paper Moons"))
-        await app.waitForCurrentAction()
+        await app.finish(.submitSteering("play Night Drive by Paper Moons"))
         for (command, expected) in [("Pause the music for a minute", AgentState.paused),
                                     ("Resume playback", .playing), ("restart", .playing)] {
-            app.send(.toggleKeyboardSteer)
-            await app.waitForCurrentAction()
+            await app.finish(.toggleKeyboardSteer)
             XCTAssertEqual(app.state, .listening)
-            app.send(.submitSteering(command))
-            await app.waitForCurrentAction()
+            await app.finish(.submitSteering(command))
             XCTAssertEqual(app.state, expected)
             XCTAssertFalse(app.isListeningKeyboardMode)
         }
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
     }
 
     func testFavoriteOpensMixWithoutRepeatingOrIgnoringBlocks() async {
@@ -119,13 +152,10 @@ final class LocalDJIntegrationTests: XCTestCase {
         await provider.returnHits([RequestCatalog.song, blocked, cover, next])
         app.memory.addPreference(blocked.title, isBan: true)
         app.memory.recordSignal(track: RequestCatalog.song, kind: .loved)
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
+        await app.finish(.togglePlayPause)
         let songs = [app.currentTrack].compactMap { $0 } + app.upcomingQueue
         XCTAssertTrue(songs.contains { $0.id == next.id }, "\(songs.map(\.title))")
         XCTAssertTrue(songs.allSatisfy { ![blocked.id, cover.id].contains($0.id) })
-        app.send(.togglePlayPause)
-        await app.waitForCurrentAction()
     }
 
     func testLearningUsesOneOutcomePerPlayAndExpiresAtFourteenDays() async {
@@ -146,7 +176,7 @@ final class LocalDJIntegrationTests: XCTestCase {
         XCTAssertTrue(expired.isNeutral)
     }
 
-    func testBoundedReplayAndCachedModelCost() async {
+    func testOnlyTheLastTwoHundredSignalsCount() async {
         let memory = TasteMemoryStore(inMemory: true)
         let now = Date()
         for i in 0..<210 {
@@ -154,16 +184,8 @@ final class LocalDJIntegrationTests: XCTestCase {
             let track = Track.fixture(id: "item-\(i)", title: i.isMultiple(of: 2) ? "Horizon \(i) (Acoustic)" : "Tonight \(i) (VIP Remix)", artist: "Performer \(i)")
             memory.recordSignal(track: track, kind: i.isMultiple(of: 2) ? .loved : .earlySkip, at: time)
         }
-        var model = LocalTasteModel()
-        let fit = await ContinuousClock().measure { model = await memory.fittedModel(now: now) }
+        let model = await memory.fittedModel(now: now)
         XCTAssertEqual(model.updateCount, 200)
-        let cached = await ContinuousClock().measure {
-            for _ in 0..<100 {
-                let again = await memory.fittedModel(now: now)
-                XCTAssertEqual(again.updateCount, 200)
-            }
-        }
-        print("MAI_BENCH replay=200 fit_seconds=\(fit) cached_100_seconds=\(cached) features=\(model.storedFeatureCount)")
     }
 
     func testParsingRespectsSongTitlesAndQueueIntent() {

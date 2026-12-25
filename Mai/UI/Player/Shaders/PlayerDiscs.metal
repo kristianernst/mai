@@ -1,16 +1,6 @@
 #include "PlayerCommon.h"
 using namespace player;
 
-/// Light reaching the top of a disc, with the arm above it.
-inline float3 onDisc(constant Frame &f, float3 p, float3 n, float3 own) {
-    float3 light = f.sky.rgb * armAmbient(f, p) * (0.6 + 0.4 * n.z);
-    for (int i = 0; i < 4; i++) {
-        float shade = i == 3 ? 1.0 : armShade(f, p, f.lights[i]);
-        light += f.lights[i].color.rgb * matte(f.lights[i], p, n) * shade * discShade(f, p, f.lights[i], own);
-    }
-    return light;
-}
-
 // ------------------------------------------------------------------ black vinyl
 
 /// Every song cuts its own record. Loud passages are cut deep and scatter light

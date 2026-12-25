@@ -100,8 +100,8 @@ enum FollowUp: Equatable {
             self = .request("play \(song.playerTitle) by \(song.artist)")
             return
         }
-        if let first = history.exchanges.compactMap(\.song).first, let found = Phrase.first.firstMatch(text) {
-            self = found.contains("like") ? .request("play something like \(first.playerTitle) by \(first.artist)") : .replay(first)
+        if let first = history.exchanges.compactMap(\.song).first, Phrase.first.matches(text) {
+            self = text.contains("like") ? .request("play something like \(first.playerTitle) by \(first.artist)") : .replay(first)
             return
         }
         // “Go back to the jazz”
@@ -218,8 +218,6 @@ struct Phrase: Sendable {
         return (1..<match.numberOfRanges).lazy.compactMap { Range(match.range(at: $0), in: text) }.first.map { String(text[$0]) }
     }
 
-    func firstMatch(_ text: String) -> String? { match(text).map { _ in text } }
-
     private func match(_ text: String) -> NSTextCheckingResult? {
         regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
     }
@@ -307,10 +305,10 @@ struct Phrase: Sendable {
             "\\b(?:you|youre|it|its|mai|song)(?: (?:just|only|always|are|is|has|have|keeps?))* (?:playing|played|repeating|repeated|looping|on repeat|on a loop)\\b.*\\b(?:the same|again|already|yourself|over and over)\\b",
             "\\b(?:it|song)(?: (?:just|has|keeps|kept))* (?:starts?|started|starting|restarts?|restarted|restarting|went|goes|going)(?: (?:over|again|back|from the (?:start|beginning|top)))+\\b",
             "\\b(?:didnt|havent|hasnt) (?:we|you|i|this|that|it) (?:just |already |been )*(?:hear|heard|play|played|playing|have|had)\\b",
-            "\\b(?:we|i|you|weve|ive|youve) (?:just|already) (?:heard|had|played) \\(it)\\b|\\b(?:heard|had|played) \\(it) (?:already|just now|a (?:minute|second|moment) ago)\\b",
+            "\\b(?:we|i|you|weve|ive|youve) (?:just|already) (?:heard|had|played) \(it)\\b|\\b(?:heard|had|played) \(it) (?:already|just now|a (?:minute|second|moment) ago)\\b",
             "^(?:oh |hey |mai )*(?:ugh|argh|seriously|really|not|jeez|god|come on)\\b.*\\bagain\\b|\\bagain (?:really|seriously|ugh|come on)$|\\bagain with (?:this|that|the)\\b",
             "\\b(?:its|thats|this is|its on|this is on) (?:still |just )*(?:playing |on )?(?:the same (?:\(song)|thing|music)|repeat|a loop)\\b"
-        ].joined(separator: "|").replacingOccurrences(of: "\\(it)", with: it))
+        ].joined(separator: "|"))
     }()
 
     /// Starting a song over throws them back to its first second, so it takes

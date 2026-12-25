@@ -37,7 +37,7 @@ actor ListeningJournal {
     let database: JournalDatabase
     let clock: @Sendable () -> Date
     private(set) var isPrivate = false
-    private var revision = UUID()
+    private(set) var version = UUID()
 
     init(inMemory: Bool = false, file: URL? = nil, now: @escaping @Sendable () -> Date = Date.init) throws {
         let db = try JournalDatabase(inMemory: inMemory, file: file)
@@ -61,12 +61,12 @@ actor ListeningJournal {
             if retention == .off { try sealImport() }
             try Self.expire(database, now: clock())
         }
-        revision = UUID()
+        version = UUID()
     }
 
     func setPrivate(_ enabled: Bool) {
         isPrivate = enabled
-        revision = UUID()
+        version = UUID()
     }
 
     func prune() throws { try Self.expire(database, now: clock()) }
@@ -144,17 +144,6 @@ actor ListeningJournal {
                   end.map { .text($0.rawValue) } ?? .null, .text(id.uuidString)])
     }
 
-    /// Only a deliberate correction may replace an already finished outcome.
-    func correct(play id: UUID, heard: TimeInterval?, end: RecallPlay.End?, requested: Bool?) throws {
-        guard heard.map({ $0.isFinite && $0 >= 0 }) ?? true else { throw JournalDatabase.Failure.invalidRecord }
-        try prune()
-        try database.run("UPDATE plays SET heard=?, ending=?, requested=? WHERE id=?", [
-            heard.map(Value.number) ?? .null, end.map { .text($0.rawValue) } ?? .null,
-            requested.map { .number($0 ? 1 : 0) } ?? .null, .text(id.uuidString)
-        ])
-        revision = UUID()
-    }
-
     func heart(_ track: Track, isLoved: Bool, at: Date? = nil) throws {
         guard !isPrivate, track.provider.allowsLearning, !track.id.isEmpty else { return }
         try prune()
@@ -164,7 +153,7 @@ actor ListeningJournal {
             try insert(RecallHeart(id: UUID(), provider: track.provider, song: track.id,
                                    at: date, isLoved: isLoved, current: true))
         }
-        revision = UUID()
+        version = UUID()
     }
 
     private func insert(_ event: RecallHeart) throws {
@@ -185,7 +174,7 @@ actor ListeningJournal {
         try prune()
         guard try accepts(ask.at, now: clock()) else { return }
         try insert(ask)
-        revision = UUID()
+        version = UUID()
     }
 
     private func insert(_ ask: RecallAsk) throws {
@@ -217,7 +206,7 @@ actor ListeningJournal {
     func restore(_ asks: [RecallAsk]) throws {
         try database.transaction { for ask in asks { try insert(ask) } }
         try prune()
-        revision = UUID()
+        version = UUID()
     }
 
     /// Everything a dream may look at, read in one go. Nil when there's nothing it may see.
@@ -270,12 +259,7 @@ actor ListeningJournal {
         return results
     }
 
-    func hearts() throws -> [RecallHeart] {
-        try prune()
-        return try readHearts()
-    }
-
-    private func readHearts() throws -> [RecallHeart] {
+    func readHearts() throws -> [RecallHeart] {
         var results: [RecallHeart] = []
         try database.rows("SELECT id,source,song,stamp,loved,current FROM hearts ORDER BY stamp DESC") { row in
             guard let id = UUID(uuidString: String(cString: sqlite3_column_text(row, 0))),
@@ -286,10 +270,6 @@ actor ListeningJournal {
                                        isLoved: sqlite3_column_int(row, 4) == 1, current: sqlite3_column_int(row, 5) == 1))
         }
         return results
-    }
-
-    func delete(track: Track) throws {
-        try erase("source=? AND song=?", [.text(track.provider.rawValue), .text(track.id)], hearts: "source=? AND song=?")
     }
 
     func forget(provider: MusicProviderKind) throws {
@@ -305,12 +285,26 @@ actor ListeningJournal {
     }
 
     func delete(play id: UUID) throws { try erase("id=?", [.text(id.uuidString)], hearts: nil) }
+
+    /// Every heart these songs got or lost. Returns them, for a change of mind.
+    func forget(heartsOf songs: [Track]) throws -> [RecallHeart] {
+        let theirs = Set(songs.map { [$0.provider.rawValue, $0.id] })
+        let gone = try readHearts().filter { theirs.contains([$0.provider.rawValue, $0.song]) }
+        for heart in gone { try erase(nil, [.text(heart.id.uuidString)], hearts: "id=?") }
+        return gone
+    }
+
+    func restore(_ hearts: [RecallHeart]) throws {
+        try database.transaction { for heart in hearts { try insert(heart) } }
+        try prune()
+        version = UUID()
+    }
+
     func restore(_ plays: [RecallPlay]) throws {
         try database.transaction { for play in plays { try insert(play) } }
         try prune()
-        revision = UUID()
+        version = UUID()
     }
-    func delete(heart id: UUID) throws { try erase(nil, [.text(id.uuidString)], hearts: "id=?") }
 
     private func erase(_ plays: String?, _ values: [Value], hearts: String?, asks: String? = nil) throws {
         try database.transaction {
@@ -319,7 +313,7 @@ actor ListeningJournal {
             if let hearts { try database.run("DELETE FROM hearts WHERE \(hearts)", values) }
             if let asks { try database.run("DELETE FROM asks WHERE \(asks)", values) }
         }
-        revision = UUID()
+        version = UUID()
     }
 
     func exportText(from kinds: [MusicProviderKind] = MusicProviderKind.allCases) throws -> String {
@@ -348,6 +342,4 @@ actor ListeningJournal {
         }
         return lines.joined(separator: "\n")
     }
-
-    var version: UUID { revision }
 }

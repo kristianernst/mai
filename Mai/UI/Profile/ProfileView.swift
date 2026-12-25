@@ -140,7 +140,7 @@ struct ProfileView: View {
                         HStack(spacing: 10) {
                             RoundAction(symbol: "chevron.left", label: "Back", action: back)
                                 .glassEffect(.regular.interactive(), in: .circle)
-                            Text(page.title).font(.system(.title3, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
+                            Text(page.title).heading(.title3)
                             Spacer(minLength: 0)
                         }
                         .frame(height: 52)

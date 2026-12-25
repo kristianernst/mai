@@ -199,6 +199,15 @@ final class EffectsTests: XCTestCase {
         XCTAssertTrue(path.last!.z < 0.001)
     }
 
+    func testAHandThatWasMistakenDrawsNoStreakAcrossThePicture() {
+        var trail = HandTrail()
+        func hand(_ i: Int) -> SIMD2<Float> { SIMD2(i < 20 ? 0.1 : 0.7, 0.3 + 0.012 * Float(i)) }
+        for i in 0..<30 { trail.see(hand(i), at: Double(i) / 30) }
+        let path = trail.path(at: 29.0 / 30, size: 0.02) ?? []
+        XCTAssertFalse(path.isEmpty)
+        XCTAssertTrue(path.allSatisfy { $0.x > 0.65 }, "It starts anew where the hand really is")
+    }
+
     func testAHandAtRestHasNoTrail() {
         var trail = HandTrail()
         for i in 0..<40 { trail.see(SIMD2(0.5 + 0.002 * Float(i % 2), 0.6), at: Double(i) / 30) }

@@ -39,13 +39,6 @@ struct SongLibrary: SongKnowledge {
                          language: row[1].isEmpty ? nil : String(row[1]))
     }
 
-    /// Only distinct, dated performer credits on the same documented composition qualify.
-    func sameWork(_ a: Track, _ b: Track) -> Bool {
-        guard a.provider.allowsLearning, b.provider.allowsLearning,
-              let left = record(for: a), !left[7].isEmpty, let right = record(for: b) else { return false }
-        return left[7] == right[7]
-    }
-
     func knows(artist: String) -> Bool { rows.holds(prefix: SongTitle.fold(artist) + "|") }
 
     /// Who recorded a song first, out of everyone known to have done that same song. “Hallelujah”
@@ -91,14 +84,8 @@ struct SongRows: Sendable {
         self.columns = columns
         guard let url, let bytes = try? Data(contentsOf: url, options: .alwaysMapped),
               bytes.count >= 12, bytes.starts(with: magic.utf8),
-              bytes.word(at: 4) > 0 else {
-            data = Data()
-            count = 0
-            return
-        }
-        let size = bytes.word(at: 4)
-        guard size <= (bytes.count - 12) / 4, bytes.word(at: 8) == 12 + size * 4,
-              bytes.word(at: 8 + size * 4) == bytes.count else {
+              case let size = bytes.word(at: 4), size > 0, size <= (bytes.count - 12) / 4,
+              bytes.word(at: 8) == 12 + size * 4, bytes.word(at: 8 + size * 4) == bytes.count else {
             data = Data()
             count = 0
             return

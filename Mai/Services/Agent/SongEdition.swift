@@ -17,16 +17,12 @@ struct EditionRequest: Equatable {
     let name: String
 
     init?(_ utterance: String) {
-        let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”?!.").union(.newlines)).replacing(#/(?i),? (?:please|pls|tak|for me)$/#, with: "")
+        let text = utterance.unquoted.replacing(#/(?i),? (?:please|pls|tak|for me)$/#, with: "")
         let manners = #"^(?:(?:please|can you|could you|can i(?: have| hear)?|may i hear|just|only|kan du|kan jeg høre|må jeg høre|bare|kun) )*"#, verb = #"(?:play|put on|spil|afspil|sæt|find|i want(?: to hear)?|jeg vil høre)(?: me| mig)? "#
         let words = #"(live|acoustic|akustiske?|unplugged|original(?:e)?|remix(?:ed)?|instrumental(?:e)?|extended|long(?:er)?|lange|full|12 inch|short(?:er)?|korte|radio|demo|clean|explicit|uncensored|sped[ -]?up|slowed(?: down)?|piano|orchestral|studio|(?:\w+)[ -]minutes?|(?:\w+)[ -]minutters?)"#
         let kind = #"(?: (?:version(?:en)?|edit|mix|cut|recording|take|one|udgaven?|remix|optagelsen?))"#
         let without = #"(?:,? (?:and )?(?:not|ikke) .+)?$"#
-        func parts(_ pattern: String) -> [String]? {
-            guard let regex = try? NSRegularExpression(pattern: manners + pattern + without, options: .caseInsensitive),
-                  let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
-            return (1..<match.numberOfRanges).compactMap { Range(match.range(at: $0), in: text).map { String(text[$0]).trimmingCharacters(in: CharacterSet(charactersIn: " ,\"“”")) } }
-        }
+        func parts(_ pattern: String) -> [String]? { text.captures(manners + pattern + without, trimming: " ,\"“”")?.compactMap(\.self) }
         // “99 Luftballons in German”, “the Danish version of Last Christmas”
         let tongue = "(" + Self.tongues.keys.sorted().joined(separator: "|") + ")"
         if let hit = parts("(?:" + verb + #")(?:the |den )?(.+?) (?:in|på|auf|en) "# + tongue) ?? parts("(?:" + verb + ")?(?:the |a |den |en )?" + tongue + #" (?:version|cover|udgave|udgaven) (?:of|to|af) (.+?)"#).map({ $0.reversed() }), hit.count == 2,
@@ -73,12 +69,11 @@ struct EditionRequest: Equatable {
         case "demo": return .marked(["demo"])
         case "piano": return .marked(["piano"])
         case "orchestral": return .marked(["orchestra", "orchestral", "symphonic"])
-        case "original", "originale": return .original
+        case "original", "originale", "studio": return .original
         case "clean": return .clean
         case "explicit", "uncensored": return .explicit
         case "radio", "short", "shorter", "korte": return .short
         case "long", "longer", "lange", "extended", "full", "12 inch": return .long
-        case "studio": return .original
         case let word where word.hasPrefix("sped"): return .marked(["sped up", "speed up"])
         case let word where word.hasPrefix("slowed"): return .marked(["slowed"])
         default:
@@ -143,11 +138,9 @@ enum Roundabout: Equatable {
     case track(Int, of: String, by: String?)
 
     init?(_ utterance: String) {
-        let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”?!.").union(.newlines))
+        let text = utterance.unquoted
         func parts(_ pattern: String) -> [String?]? {
-            guard let regex = try? NSRegularExpression(pattern: #"^(?:(?:please|can you|could you|kan du) )*(?:(?:play|put on|spil|afspil|sæt|i want(?: to hear)?)(?: me| mig)? )?"# + pattern + #"(?:,? (?:please|now|tak|på))*$"#, options: .caseInsensitive),
-                  let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
-            return (1..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]).trimmingCharacters(in: CharacterSet(charactersIn: " \"“”")) } }
+            text.captures(#"^(?:(?:please|can you|could you|kan du) )*(?:(?:play|put on|spil|afspil|sæt|i want(?: to hear)?)(?: me| mig)? )?"# + pattern + #"(?:,? (?:please|now|tak|på))*$"#)
         }
         let film = #"(?:the |a )?(?:movie |film |show |series |game |musical |filmen |serien |spillet )?"#
         if let found = parts(#"(?:the |some of the |hele )?(?:soundtrack|score|soundtracket|filmmusikken|musical|original soundtrack) (?:from|to|of|for|fra|til) "# + film + #"(.+?)(?: (?:movie|film|show|series|soundtrack))?"#)

@@ -18,7 +18,7 @@ constant float GLASS = 0.474;
 // MARK: - The shake
 
 /// Seconds since the drop, 99 when there is none.
-inline float since(constant Frame &f) { return f.mood.z > 0.002 ? (1 - f.mood.z) * 8 / max(0.5, f.beat.w) : 99; }
+inline float since(constant Frame &f) { return f.mood.z > 0.002 ? since_drop(f) : 99; }
 /// How far the globe is tilted, in radians, s seconds after somebody shook it: 5 degrees within 80 ms, then back over the middle and out, less each time.
 /// What hangs or lies loose in it gets a later s, so it stays behind.
 inline float jolt(float s) { return s <= 0 || s > 20 ? 0 : 0.100 * smoothstep(0.0, 0.08, s) * exp(-1.6 * s) * cos(7.0 * (s - 0.08)); }
@@ -35,8 +35,7 @@ constant float2 WINDOW = float2(-0.222, -0.155);     // the window of the cabin 
 // MARK: - The people
 
 struct One { float2 mid; float tall; float3 head; float4 feet; float sure; };
-inline int people(constant Frame &f) { return clamp(int(f.people.x + 0.5), 1, 4); }
-/// 0 over any active face, 1 well clear of all faces. Vectorized across all four dancers with zero loops.
+/// 0 over any active face, 1 well clear of all faces.
 inline float face_clear(float2 p, constant Frame &f, float inner, float outer) {
     float4 hx = float4(f.head.x, f.heads[1].x, f.heads[2].x, f.heads[3].x);
     float4 hy = float4(f.head.y, f.heads[1].y, f.heads[2].y, f.heads[3].y);
@@ -129,22 +128,6 @@ inline float crystal(float2 q, float r, float thin, float chance) {
     float barb = smoothstep(thin * 1.4, thin * 0.2, abs(fract(row) - 0.5) * gap * 0.866) * smoothstep(reach, reach * 0.6, out);
     float heart = smoothstep(thin * 1.4, 0.0, abs(q.x - r * 0.17)) * 0.7;
     return max(stem, max(barb * 0.85, heart));
-}
-
-/// Crystals on places in q that stay where they are. One grows when the edge comes near and shrinks when it leaves.
-/// d is how far the edge is, out the way that leads away from it. share is how many places have one.
-inline float freeze(float2 q, float d, float2 out, float reach, float cell, float share, float lean, float thin, float key) {
-    float best = 0; float2 u = turn(lean) * q / cell - 0.5, i = floor(u);
-    for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
-        float2 at = i + float2(x, y); float3 h = hash23(at + key);
-        if (fract(h.x * 17.3 + h.z * 7.1) > share) continue;
-        float2 way = (u - at - (h.xy - 0.5) * 0.5) * cell;       // from the middle of the crystal to here
-        float away = d - dot(turn(-lean) * way, out);             // how far its middle is from the edge
-        float grown = smoothstep(reach, reach * 0.15, abs(away + 0.002)), size = cell * (0.40 + 0.55 * h.z), here = length(way);
-        if (here > size * grown || grown < 0.05) continue;
-        best = max(best, crystal(way, size, thin, h.z) * smoothstep(size * grown, size * grown * 0.55, here) * (0.45 + 0.60 * h.y));
-    }
-    return best;
 }
 
 /// Feathers of frost that grow straight out of an edge, from places in q that stay where they are. A feather shrinks away when the edge leaves its place.
@@ -590,7 +573,7 @@ inline float settled(constant Frame &f) {
     return f.mood.z > 0 ? grown * max(smoothstep(0.07, 0.02, k), 0.9 * smoothstep(0.30, 1.0, k) + 0.1 * smoothstep(0.9, 1.0, k)) : grown;
 }
 
-/// Fast 4-chord capsule check around hand `hand`'s 1.6s path: returns (d2, age, speed) in one float4 op.
+/// The way of a hand in four pieces: x the squared distance, y its age, z how fast it was.
 /// At full quality this rejects >98.8% of pixels before calling kit `ink(p, f, h)`; at low quality (hot phone) it draws the ribbon directly.
 inline float3 chords(float2 p, constant Frame &f, int hand, float pad) {
     constant float4 *at = f.trail + hand * 16;
@@ -616,7 +599,7 @@ inline float3 chords(float2 p, constant Frame &f, int hand, float pad) {
 inline float4 snow_ink(float2 p, float rich, constant Frame &f, texture2d<float> noise) {
     if (p.y < -0.35) return 0;
     float4 wrote = 0;
-    int np = people(f);
+    int np = dancers(f);
     float pad = rich > 0 ? 0.032 : 0.026, pad2 = pad * pad;
     for (int n = 0; n < np; n++) {
         float4 hd = n == 0 ? float4(f.head.xyz, f.dancer.w) : f.heads[n];
@@ -798,7 +781,7 @@ float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     }
     if (c.r + c.g + c.b + a <= 1e-4) return 0;
     float clear = face_clear(p, f, 0.95, 1.95);
-    int n = people(f);
+    int n = dancers(f);
     for (int i = 0; i < n; i++) { One who = person(i, f); float2 v = (p - who.mid) / float2(0.13, 0.30); clear = min(clear, 1 - 0.58 * exp(-dot(v, v)) * who.sure); }
     float2 mate = (p - f.juju.xy) / max(0.02, 0.46 * f.juju.z); float close = dot(mate, mate); clear *= 1 - 0.92 * exp(-close * close);   // Juju has a face too
     return float4(c, a) * clear;

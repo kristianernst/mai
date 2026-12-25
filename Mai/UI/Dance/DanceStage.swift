@@ -6,8 +6,8 @@ struct DanceStage: View {
     let orchestrator: MaiOrchestrator
     var safe = EdgeInsets()
     var fold: ClosedRange<CGFloat>?
-    /// Which world the song belongs in. Without one they dance in the room.
-    var space: SpaceDirector?
+    /// Which world the song belongs in.
+    let space: SpaceDirector
 
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -53,7 +53,7 @@ struct DanceStage: View {
     }
 
     var body: some View {
-        let look = (try? JSONDecoder().decode(CompanionLook.self, from: savedLook)) ?? CompanionLook()
+        let look = CompanionLook(saved: savedLook)
         GeometryReader { geo in
             let size = geo.size, view = Float(size.width / max(1, size.height))
             let whole = DanceFrame(picture: session.aspect, view: view)
@@ -86,7 +86,7 @@ struct DanceStage: View {
             .task(id: size) {
                 session.makeFilm = {
                     guard let renderer = await CompanionBody.renderer else { return nil }
-                    let isInSpace = space != nil && studio.space.time != nil
+                    let isInSpace = studio.space.time != nil
                     let film = await DanceFilm.make(view: view, renderer: renderer, isInSpace: isInSpace, hears: session.hears)
                     studio.filmsSpace = isInSpace
                     studio.film = film
@@ -104,7 +104,7 @@ struct DanceStage: View {
         let scale = size.height / CGFloat(whole.height)
         let pose = CompanionMotion.Pose(state: .playing, energy: orchestrator.vibe.energy, tint: orchestrator.vibe.primaryColor)
         motion.advance(to: .now, pose: pose, sound: 0)
-        var frame = CompanionFrame(motion, tint: motion.tint, isDark: session.isDark, pose: pose)
+        var frame = CompanionFrame(motion, isDark: session.isDark, pose: pose)
         frame.genre = CompanionGenre(style: orchestrator.style)
         frame.partner = partner
         let (scene, light) = studio.light(session, frame, look, shape: studio.canvas.trunk)
@@ -116,9 +116,9 @@ struct DanceStage: View {
         // Drawn at the size of the next spot and scaled on the way there, so the surface is made once.
         let side = max(1, CGFloat(goal.size / DanceSpot.share) * scale)
         return ZStack {
-            if space != nil { SpaceLayer(surface: studio.space.picture) }
+            SpaceLayer(surface: studio.space.picture)
             EffectsLayer(surface: studio.canvas.back)
-            CompanionBody(look: look, motion: motion, side: side, tint: motion.tint, isDark: session.isDark, pose: pose)
+            CompanionBody(look: look, motion: motion, side: side, isDark: session.isDark, pose: pose)
                 .companionMusic(style: orchestrator.style, selected: false)
                 .dancing(with: partner, glow: light.glow)
                 .inSpace(studio.space.around)
@@ -127,12 +127,10 @@ struct DanceStage: View {
                 .position(x: CGFloat(spot.x - whole.left) * scale,
                           y: CGFloat(whole.top - spot.floor) * scale - side * (0.5 - CGFloat(DanceSpot.feet)))
             EffectsLayer(surface: studio.canvas.front, frame: whole, picture: light, canvas: studio.canvas)
-            if let space {
-                let cue = cue(partner, spot, view, film: film.map { ($0, shot) })
-                SpaceLayer(surface: studio.space.front) {
-                    hear(partner, space)
-                    studio.space.show(cue, space, from: session.source)
-                }
+            let cue = cue(partner, spot, view, film: film.map { ($0, shot) })
+            SpaceLayer(surface: studio.space.front) {
+                hear(partner)
+                studio.space.show(cue, space, from: session.source)
             }
         }
     }
@@ -154,7 +152,7 @@ struct DanceStage: View {
         return cue
     }
 
-    private func hear(_ partner: DancePartner, _ space: SpaceDirector) {
+    private func hear(_ partner: DancePartner) {
         // The song goes on while Juju talks or thinks.
         space.hear(SpaceSong(orchestrator.currentTrack), levels: orchestrator.audioDirector.visualizerLevels, beats: partner.beats, tempo: Double(partner.tempo),
                    dance: partner.energy, at: CACurrentMediaTime(), isPlaying: orchestrator.state != .paused && orchestrator.state != .idle,
@@ -174,11 +172,7 @@ struct DanceStage: View {
 
 private struct Mirror: UIViewRepresentable {
     let view: UIView
-    func makeUIView(context: Context) -> UIView {
-        let box = UIView()
-        box.isUserInteractionEnabled = false
-        return box
-    }
+    func makeUIView(context: Context) -> UIView { UIView() }
 
     /// In a box of its own, so whichever stage is on screen has the picture.
     func updateUIView(_ box: UIView, context: Context) {
@@ -188,52 +182,5 @@ private struct Mirror: UIViewRepresentable {
         view.frame = box.bounds
         view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         box.addSubview(view)
-    }
-}
-
-/// The lower half of a folded phone is the dance floor. On every beat a ring of light spreads
-/// from your feet and one from Mai's, brighter the harder you both dance.
-struct DanceLight: View {
-    let session: DanceSession
-    let hue: Double
-    @Environment(\.scenePhase) private var phase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("mai.companion") private var savedLook = Data()
-
-    var body: some View {
-        let look = (try? JSONDecoder().decode(CompanionLook.self, from: savedLook)) ?? CompanionLook()
-        let yours = Color(hue: hue, saturation: 0.72, brightness: 1), rgb = look.pads.rgb(SIMD3(0.4, 0.6, 1))
-        let mine = Color(red: Double(rgb.x), green: Double(rgb.y), blue: Double(rgb.z))
-        TimelineView(.animation(minimumInterval: session.pace, paused: phase != .active)) { _ in
-            // Read here, so the canvas has something new to draw in every frame.
-            let floor = session.floor, partner = floor.partner, frame = floor.frame
-            Canvas { context, size in
-                func across(_ x: Float) -> CGFloat { CGFloat((x - frame.left) / max(0.01, frame.width)) * size.width }
-                let energy = Double(partner.energy)
-                light(context, size, at: across(floor.standing.x), mine, partner.beats, energy)
-                if !partner.isGone { light(context, size, at: across(floor.dancer.centre), yours, partner.beats, energy) }
-            }
-        }
-        .background(.black)
-        .accessibilityHidden(true)
-    }
-
-    private func light(_ context: GraphicsContext, _ size: CGSize, at x: CGFloat, _ color: Color, _ beats: Double, _ energy: Double) {
-        var context = context
-        context.blendMode = .plusLighter
-        // Lying flat on the table, seen from where you dance.
-        context.translateBy(x: x, y: 0)
-        context.scaleBy(x: 1, y: 0.62)
-        func ring(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2)) }
-        let pool = size.width * 0.42
-        context.fill(ring(pool), with: .radialGradient(Gradient(colors: [color.opacity(0.26 + 0.34 * energy), color.opacity(0)]),
-                                                       center: .zero, startRadius: 0, endRadius: pool))
-        guard !reduceMotion else { return }
-        let since = beats - beats.rounded(.down), lasts = 3
-        for beat in 0..<lasts {
-            let age = (Double(beat) + since) / Double(lasts), fade = pow(1 - age, 1.7) * min(1, age * 14)
-            let radius = size.width * (0.05 + (0.34 + 0.3 * energy) * (1 - pow(1 - age, 1.8)))
-            context.stroke(ring(radius), with: .color(color.opacity(fade * (0.12 + 0.88 * energy))), lineWidth: 2 + (5 + 9 * energy) * (1 - age))
-        }
     }
 }

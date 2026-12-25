@@ -16,7 +16,6 @@ inline float blaze(float u) { return (0.35 * smoothstep(0.0, 0.012, u) + 0.65 * 
 
 /// One of up to four people. 0 is the one Juju dances with.
 struct Dancer { float2 head, middle; float4 feet; float tall, sure; };
-inline int dancers(constant Frame &f) { return clamp(int(f.people.x + 0.5), 1, 4); }
 inline Dancer dancer(int who, constant Frame &f) {
     if (who == 0) return { f.head.xy, f.dancer.xy, f.feet, f.dancer.z, f.dancer.w };
     float4 at = f.heads[who], feet = f.steps[who];
@@ -36,14 +35,6 @@ inline Hues hues(constant Frame &f) {
     h.sea = hue(cool, -0.40, 0.84, 0.135); h.green = hue(cool, -1.08, 0.88, 0.200);
     return h;
 }
-inline Hues hues_aura(constant Frame &f) {
-    Hues h; h.deep = f.colours[0].rgb; h.coral = f.colours[1].rgb; h.amber = f.colours[2].rgb; h.gold = f.colours[3].rgb; h.spark = f.colours[4].rgb;
-    float3 warm = to_lab(h.coral), cool = to_lab(h.deep);
-    h.rose = hue(warm, -0.56, 0.70, 0.205); h.violet = hue(warm, -1.50, 0.53, 0.185);
-    h.sea = hue(cool, -0.40, 0.84, 0.135); h.green = 0;
-    return h;
-}
-
 /// Soap film: rose, gold and turquoise run into each other through apricot, green and lilac.
 inline float3 pearl(float x, thread const Hues &h) { float3 w = 0.5 + 0.5 * cos(6.28318 * (x + float3(0, 0.33, 0.67))); w *= w; return h.rose * w.x + h.gold * w.y + h.sea * w.z; }
 
@@ -466,7 +457,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
         if (hasBox && (any(p < box.xy - pad) || any(p > box.zw + pad))) continue;
         constant float4 *at = f.trail + hand * 16; if (at[1].z < 0) continue;
         float2 wp = p + drift * ((hand & 1) ? -1.0 : 1.0);
-        // Single-pass coarse polyline check (5 segments, 6 loads) rejects >90% of pixels inside the bounding box.
+        // Five coarse pieces say for most pixels that they are nowhere near it.
         float least = 1e9, most = at[1].w; int nearSeg = -1; float2 bestZW = 0;
         float4 prev = at[1];
         for (int i = 1; i < 15; i += 3) {
@@ -495,7 +486,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     }
     float glows = rich ? (many > 1 ? 0.060 : 0.100) : (many > 1 ? 0.046 : 0.072); bool wet = m < px, warm = d < glows; if (!wet && !warm && writes.x < 0.002) return 0;
 
-    Hues hu = hues_aura(f); float3 deep = hu.deep, coral = hu.coral, amber = hu.amber, gold = hu.gold, spark = hu.spark, c = 0; float a = 0;
+    Hues hu = hues(f); float3 deep = hu.deep, coral = hu.coral, amber = hu.amber, gold = hu.gold, spark = hu.spark, c = 0; float a = 0;
     if (warm && d > -0.006) {
         // Warm light, only outside the body. It trembles, it doesn't burn. Orange leads, the side away from the sun shimmers like the sea.
         float o = max(0.0, d), off = skank(f) * f.sound.w;

@@ -30,7 +30,8 @@ enum Compound {
                 let head = String(text[..<range.lowerBound]), tail = String(text[range.upperBound...])
                 let isStrong = isTurn && Direction.plain(String(text[range])).count > 1
                 guard isClear(tail), isStrong || !isTurn && Direction.plain(head).count > 2 || isTurn && isClear(head) else { continue }
-                return tail
+                // “Play It's Oh So Quiet” is no wish for quiet.
+                return NamedMusic.isKnownTitle(text) ? nil : tail
             }
         }
         return nil
@@ -76,7 +77,7 @@ struct SongList: Equatable {
         guard (2...12).contains(parts.count), parts.allSatisfy({ part in
             let words = Direction.plain(part)
             return (1...9).contains(words.count) && !Self.wishes.contains(words[0]) && Direction.understand(part) == nil
-        }) else { return nil }
+        }), !NamedMusic.isKnownTitle(text) else { return nil } // “Now and Then by The Beatles” is one song.
         names = parts
         isNext = match.1 != nil || ["queue", "add", "line up"].contains(match.2.lowercased())
     }
@@ -86,7 +87,8 @@ struct SongList: Equatable {
         let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " .!?").union(.newlines))
         guard let match = text.wholeMatch(of: /(?i)(?:(?:please|can you|could you|kan du),? )*(?:put|stick|add|throw|chuck|slip|play|queue|læg|sæt|tilføj|spil|smid|gem) (?:the song |sangen )?(.+?) (?:(?:at|to) the (?:very )?(?:end|back|bottom)(?: of (?:the|my) (?:queue|list))?|last|til sidst|til slut|bagerst|sidst i køen)(?: please| tak)?/) else { return nil }
         let name = String(match.1).trimmingCharacters(in: CharacterSet(charactersIn: " \"“”")), words = Direction.plain(name)
-        guard (1...9).contains(words.count), !wishes.contains(words[0]) || words.count > 1, Direction.understand(name) == nil else { return nil }
+        guard (1...9).contains(words.count), !wishes.contains(words[0]) || words.count > 1, Direction.understand(name) == nil,
+              !NamedMusic.isKnownTitle(text) else { return nil } // “At Last”, “Save the Best for Last”
         return name
     }
 

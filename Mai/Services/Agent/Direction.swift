@@ -210,10 +210,7 @@ struct Direction: Equatable, Sendable {
     /// The same wish with less in it, for when all of it together is more than anybody has.
     /// The country goes last, and what must not play always stays.
     var looser: [Direction] {
-        var steps: [Direction] = [], next = self
-        let voices: [Quality] = [.instrumental, .vocal, .female, .male]
-        if occasion != nil { next.occasion = nil; steps.append(next) }
-        if qualities.contains(where: { !voices.contains($0) }) { next.qualities.removeAll { !voices.contains($0) }; steps.append(next) }
+        var steps = plainer, next = steps.last ?? self
         if era != nil, style != nil || origin != nil { next.era = nil; steps.append(next) }
         if origin != nil, style != nil { (next.origin, next.isSung) = (nil, false); steps.append(next) }
         return steps.filter { !$0.isVague }
@@ -222,10 +219,7 @@ struct Direction: Equatable, Sendable {
     /// Where the music goes once nobody has more of it: the same wish with less around it, then the styles next door.
     /// The language, the country, the years, the voice and what must not play always stay.
     var nextDoor: [Direction] {
-        var steps: [Direction] = [], next = self
-        let voices: [Quality] = [.instrumental, .vocal, .female, .male]
-        if occasion != nil { next.occasion = nil; steps.append(next) }
-        if qualities.contains(where: { !voices.contains($0) }) { next.qualities.removeAll { !voices.contains($0) }; steps.append(next) }
+        var steps = plainer, next = steps.last ?? self
         if let style, let known = StyleBook.style(named: style) {
             for name in known.near.prefix(2) {
                 var near = next
@@ -236,6 +230,15 @@ struct Direction: Equatable, Sendable {
             if origin != nil, isSung || !known.traits.contains(where: { [.electronic, .instrumental].contains($0.kind) }) { next.style = nil; steps.append(next) }
         }
         return steps.filter { !$0.isVague }
+    }
+
+    /// Without the occasion, and then without the mood. The voice stays.
+    private var plainer: [Direction] {
+        var steps: [Direction] = [], next = self
+        let voices: [Quality] = [.instrumental, .vocal, .female, .male]
+        if occasion != nil { next.occasion = nil; steps.append(next) }
+        if qualities.contains(where: { !voices.contains($0) }) { next.qualities.removeAll { !voices.contains($0) }; steps.append(next) }
+        return steps
     }
 
     /// Nothing but “like this artist” says little about the music.
@@ -314,8 +317,7 @@ struct Direction: Equatable, Sendable {
             next.exclusions.append(exclusion)
         }
         for quality in steer.qualities {
-            next.qualities.removeAll { quality.rules.contains($0) || $0 == quality }
-            next.qualities.append(quality)
+            next.qualities.add(quality)
             if quality == .old || quality == .new { next.era = nil }
         }
         if let era = steer.era {
@@ -388,8 +390,7 @@ struct Direction: Equatable, Sendable {
             case .quality(let quality, let isRelative):
                 let alreadyNegative = ["no", "without", "uden", "ingen"].contains(words[index])
                 let quality = isOpposite && !alreadyNegative ? quality.opposite : quality
-                steer.qualities.removeAll { quality.rules.contains($0) || $0 == quality }
-                steer.qualities.append(quality)
+                steer.qualities.add(quality)
                 if isRelative || isOpposite { steer.isRelative = true }
                 isOpposite = false
             case .exclude(let exclusion):
@@ -444,8 +445,7 @@ struct Direction: Equatable, Sendable {
             case .quality(.instrumental, _) where isNegated: steer.qualities.append(.vocal)
             case _ where isNegated: break
             case .quality(let quality, _):
-                steer.qualities.removeAll { quality.rules.contains($0) || $0 == quality }
-                steer.qualities.append(quality)
+                steer.qualities.add(quality)
             case .era(let era): steer.era = era
             case .origin(let origin): (steer.origin, steer.isSung) = (origin, isSung(words, at: index - length))
             case .occasion(let occasion): steer.occasion = steer.occasion ?? occasion
@@ -483,7 +483,7 @@ struct Direction: Equatable, Sendable {
         func add(_ phrases: String, _ term: Term) {
             for phrase in phrases.components(separatedBy: ", ") { terms[phrase] = term }
         }
-        add("any, a, an, the, bit, little, lot, of, please, maybe, perhaps, hmm, um, uh, ok, okay, no, nah, actually, now, then, just, really, "
+        add("any, a, an, the, bit, little, lot, of, please, maybe, perhaps, hmm, um, uh, ok, okay, nah, actually, now, then, just, really, "
             + "can, could, you, we, i, im, id, ill, want, need, would, love, lets, let, us, me, it, its, is, this, that, thats, "
             + "make, go, going, keep, get, be, being, one, ones, kind, sort, vibe, vibes, thing, stuff, feel, feeling, feels, "
             + "try, how, what, about, for, to, on, so, very, much, hey, mai, thanks, tonight, today, all, right, in the mood, "
@@ -494,7 +494,7 @@ struct Direction: Equatable, Sendable {
         add("some, something, anything, music, song, songs, track, tracks, tune, tunes, play, put, put on, start", .subject)
         add("more, even, instead, but, same, similar, still, also, other, rather, something like this, like this, like that, "
             + "than this, than that, change it to, switch to", .relative)
-        add("with, without, and, in, from", .opening)
+        add("with, and, in, from", .opening)
         add("less, too, not so, not as, not too, not that, not, way too, bit too, little too, less of the", .less)
 
         // Base words describe. Comparisons ask for a change.
@@ -532,7 +532,7 @@ struct Direction: Equatable, Sendable {
             ("focus, focusing, focused, study, studying, study to, work, working, work to, coding, concentrate, concentration, homework", "focus"),
             ("a run, run, running, jogging, my run", "running"), ("the gym, gym, workout, a workout, working out, exercise, lifting", "the gym"),
             ("dinner, dinner party, dinner with friends", "dinner"), ("sleep, sleeping, bed, bedtime, falling asleep, fall asleep, fall asleep to, sleep to, drift off, drift off to, doze off, doze off to", "sleep"),
-            ("a drive, driving, road trip, a road trip, the car, long drive, night drive, late night drive, drive home, the drive, car ride, in the car, commute, the commute, my commute, køretur, køreturen, i bilen", "driving"), ("reading, read to, a book", "reading"), ("cleaning, chores", "cleaning")
+            ("a drive, driving, road trip, a road trip, the car, long drive, night drive, late night drive, drive home, the drive, car ride, in the car, commute, the commute, my commute, køretur, køreturen, bilen, i bilen", "driving"), ("reading, read to, a book", "reading"), ("cleaning, chores", "cleaning")
         ] { add(phrases, .occasion(occasion)) }
 
         for (heard, name) in styles { terms[heard] = .style(name) }
@@ -546,16 +546,10 @@ struct Direction: Equatable, Sendable {
             add(forms, .era(era))
         }
 
-        for origin in ["Danish", "Swedish", "Norwegian", "Finnish", "Icelandic", "Nordic", "Scandinavian", "German", "French", "Italian", "Spanish",
-                       "Portuguese", "Brazilian", "Latin", "Cuban", "British", "Irish", "American", "Australian", "Japanese", "Korean", "African",
-                       "Nigerian", "Jamaican", "Belgian", "Greek", "Turkish", "Dutch", "Canadian", "Mexican", "Colombian", "Argentinian", "Polish", "Ukrainian",
-                       "Indian", "Ghanaian", "Malian", "Faroese", "Austrian"] {
-            terms[origin.lowercased()] = .origin(origin)
-        }
         add("only, not louder, but not louder, not too loud, ikke højere, uden at være højere, dog, også, gang", .filler)
         add("stadig, stadigvæk, stadig sådan her, sådan her, sådan, still like this", .relative)
         add("zero, minus, absolutely no", .negative)
-        add("kinda, a blend of, a mix of, mixed with, mixed, blend, hits, hit, og, til, med, en, et, lidt, der, hvor, de, at, i, tak, blandet, bare, lige, meget, gerne", .filler)
+        add("kinda, a blend of, a mix of, mixed with, mixed, blend, hits, hit, og, til, med, en, et, lidt, der, hvor, de, tak, blandet, bare, lige, meget, gerne", .filler)
         add("noget, spil, musik, numre, sange, sang, sangene, nummer", .subject)
         add("men, det samme, samme, mere som det her, som denne, som den her, samme stil, samme lyd, mere, stil, som det her", .relative)
         add("fra, på", .opening)
@@ -577,9 +571,9 @@ struct Direction: Equatable, Sendable {
         add("no drums, without drums, zero drums, no percussion, without percussion, no drum, uden trommer, ingen trommer", .quality(.acoustic, isRelative: false))
         add("or vocals, or singing, or lyrics, or words, or voices, nor vocals, nor singing, eller sang, eller vokal, eller vokaler, eller tekst", .quality(.instrumental, isRelative: false))
         // A few words from the neighbours.
-        add("ruhig, ruhiges, ruhige, entspannt, entspanntes, tranquilo, tranquila, tranquilla, calme, tranquille, lugnt, lugn, lugna, rolige, roligt", .quality(.calm, isRelative: false))
-        add("fröhlich, fröhliches, alegre, alegres, feliz, joyeux, joyeuse, allegro, allegra, glatt, glada, munter", .quality(.happy, isRelative: false))
-        add("traurig, trauriges, triste, tristes, sorgligt, sorgsen", .quality(.sad, isRelative: false))
+        add("ruhig, ruhiges, ruhige, entspannt, entspanntes, tranquilo, tranquila, tranquilla, calme, tranquille, lugnt, lugn, lugna", .quality(.calm, isRelative: false))
+        add("fröhlich, fröhliches, alegre, alegres, feliz, joyeux, joyeuse, allegro, allegra, glatt, glada", .quality(.happy, isRelative: false))
+        add("traurig, trauriges, tristes, sorgligt, sorgsen", .quality(.sad, isRelative: false))
         add("spiel, spiele, spiel mir, bitte, etwas, was, für, zum, zur, mir, mal, pon, ponme, pon algo de, algo de, algo, para, por favor, toca, joue, mets, mets moi, du, des, de la, quelque chose de, pour, metti, suona, un po di, un po, qualcosa di, per favore, per, spela, spill, spelar, något, noe, för, att, och, litt, lite", .filler)
         add("musica, música, musique, musikk, canciones, chansons, lieder, låtar, låter", .subject)
         add("dormir, dormire, schlafen, einschlafen, sova, sovna", .occasion("sleep"))
@@ -624,35 +618,36 @@ struct Direction: Equatable, Sendable {
             let short = String(String(year).suffix(2))
             add("\(decade), \(short)erne, \(short)er, \(year)erne", .era(year < 2000 ? short + "s" : "\(year)s"))
         }
-        for (words, origin) in [("denmark, danmark", "Danish"), ("sweden, sverige", "Swedish"), ("norway, norge", "Norwegian"), ("finland", "Finnish"), ("iceland, island", "Icelandic"), ("germany, tyskland", "German"), ("france, frankrig", "French"),
-                                ("italy, italien", "Italian"), ("spain, spanien", "Spanish"), ("portugal", "Portuguese"), ("brazil, brasilien", "Brazilian"), ("cuba", "Cuban"), ("england, britain, the uk, storbritannien, scotland, wales", "British"), ("ireland, irland", "Irish"),
-                                ("australia, australien", "Australian"), ("japan", "Japanese"), ("korea, south korea, sydkorea", "Korean"), ("nigeria", "Nigerian"), ("belgium, belgien", "Belgian"), ("greece, grækenland", "Greek"), ("turkey, tyrkiet", "Turkish"), ("the netherlands, holland", "Dutch"), ("canada, canadisk, canadiske", "Canadian"), ("mexico, mexicansk, mexicanske", "Mexican"),
-                                ("colombia, colombiansk, colombianske", "Colombian"), ("argentina, argentinsk, argentinske", "Argentinian"), ("poland, polen, polsk, polske", "Polish"), ("ukraine, ukrainsk, ukrainske", "Ukrainian"), ("india, indien, indisk, indiske", "Indian"),
-                                ("south african, south africa, sydafrika, sydafrikansk, sydafrikanske", "South African"), ("ghana, ghanesisk", "Ghanaian"), ("mali, malisk", "Malian"), ("the faroe islands, faroe islands, færøerne, færøsk, færøske", "Faroese"),
-                                ("austria, østrig, østrigsk, østrigske", "Austrian"), ("finsk, finske", "Finnish"), ("islandsk, islandske", "Icelandic"), ("nordisk, nordiske", "Nordic"), ("skandinavisk, skandinaviske", "Scandinavian"), ("japansk, japanske", "Japanese"),
-                                ("koreansk, koreanske", "Korean"), ("irsk, irske", "Irish"), ("britisk, britiske", "British"), ("amerikansk, amerikanske, america, amerika", "American"), ("australsk, australske", "Australian"), ("brasiliansk, brasilianske", "Brazilian"),
-                                ("græsk, græske", "Greek"), ("tyrkisk, tyrkiske", "Turkish"), ("hollandsk, hollandske", "Dutch"), ("belgisk, belgiske", "Belgian"), ("portugisisk, portugisiske", "Portuguese"), ("jamaica, jamaicansk", "Jamaican"), ("afrikansk, afrikanske, africa, afrika", "African")] {
-            add(words, .origin(origin))
-        }
-        for (words, origin) in [("dansk, danske, dansksproget", "Danish"), ("svensk, svenske", "Swedish"),
-                                ("norsk, norske", "Norwegian"), ("fransk, franske", "French"), ("tysk, tyske", "German"),
-                                ("spansk, spanske", "Spanish"), ("italiensk, italienske", "Italian"), ("engelsk, engelske, english", "English")] {
-            add(words, .origin(origin))
-        }
-        add("kan, kunne, vi, du, jeg, vil, gerne, høre, spille, sæt, sætte, nu, er, helt, kun, masser af, "
-            + "fyr op for, man kan, synger, i stedet, proper, really, just, out, at all, beats, beat music, søndag, sunday, "
+        for (origin, words) in [
+            ("Danish", "danish, denmark, danmark, dansk, danske, dansksproget"), ("Swedish", "swedish, sweden, sverige, svensk, svenske"), ("Norwegian", "norwegian, norway, norge, norsk, norske"),
+            ("Finnish", "finnish, finland, finsk, finske"), ("Icelandic", "icelandic, iceland, island, islandsk, islandske"), ("Nordic", "nordic, nordisk, nordiske"),
+            ("Scandinavian", "scandinavian, skandinavisk, skandinaviske"), ("German", "german, germany, tyskland, tysk, tyske"), ("French", "french, france, frankrig, fransk, franske"),
+            ("Italian", "italian, italy, italien, italiensk, italienske"), ("Spanish", "spanish, spain, spanien, spansk, spanske"), ("Portuguese", "portuguese, portugal, portugisisk, portugisiske"),
+            ("Brazilian", "brazilian, brazil, brasilien, brasiliansk, brasilianske"), ("Latin", "latin"), ("Cuban", "cuban, cuba"),
+            ("British", "british, england, britain, the uk, storbritannien, scotland, wales, britisk, britiske"), ("Irish", "irish, ireland, irland, irsk, irske"),
+            ("American", "american, amerikansk, amerikanske, america, amerika"), ("Australian", "australian, australia, australien, australsk, australske"),
+            ("Japanese", "japanese, japan, japansk, japanske"), ("Korean", "korean, korea, south korea, sydkorea, koreansk, koreanske"), ("African", "african, afrikansk, afrikanske, africa, afrika"),
+            ("Nigerian", "nigerian, nigeria"), ("Jamaican", "jamaican, jamaica, jamaicansk"), ("Belgian", "belgian, belgium, belgien, belgisk, belgiske"),
+            ("Greek", "greek, greece, grækenland, græsk, græske"), ("Turkish", "turkish, turkey, tyrkiet, tyrkisk, tyrkiske"), ("Dutch", "dutch, the netherlands, holland, hollandsk, hollandske"),
+            ("Canadian", "canadian, canada, canadisk, canadiske"), ("Mexican", "mexican, mexico, mexicansk, mexicanske"), ("Colombian", "colombian, colombia, colombiansk, colombianske"),
+            ("Argentinian", "argentinian, argentina, argentinsk, argentinske"), ("Polish", "polish, poland, polen, polsk, polske"), ("Ukrainian", "ukrainian, ukraine, ukrainsk, ukrainske"),
+            ("Indian", "indian, india, indien, indisk, indiske"), ("Ghanaian", "ghanaian, ghana, ghanesisk"), ("Malian", "malian, mali, malisk"),
+            ("Faroese", "faroese, the faroe islands, faroe islands, færøerne, færøsk, færøske"), ("Austrian", "austrian, austria, østrig, østrigsk, østrigske"),
+            ("South African", "south african, south africa, sydafrika, sydafrikansk, sydafrikanske"), ("English", "english, engelsk, engelske")
+        ] { add(words, .origin(origin)) }
+        add("kan, kunne, vi, jeg, vil, høre, spille, sæt, sætte, nu, helt, kun, masser af, "
+            + "fyr op for, man kan, synger, i stedet, proper, out, at all, beats, beat music, søndag, sunday, "
             + "saturdays, saturday, weekend, late night, early morning", .filler)
         add("uden, ingen, ikke, no, without, skip the, avoid, except, excluding, anything but", .negative)
         add("poppy", .style("pop"))
         add("cinematic, filmic, like a movie, like a film, filmisk, som en film", .style("film score"))
         add("rocksange, rockmusik", .style("rock"))
         add("klassisk musik, klassisk", .style("classical"))
-        add("angry, vred, aggressiv, furious, rage, raging, so angry, pissed off, pissed, mad, rasende, sur, arrig, let it out, frustrated", .quality(.aggressive, isRelative: false))
+        add("angry, vred, furious, rage, raging, so angry, pissed off, pissed, mad, rasende, sur, arrig, let it out, frustrated", .quality(.aggressive, isRelative: false))
         add("tung, tunge, gang i, tryk på", .quality(.lively, isRelative: false))
         add("hårdere, tungere", .quality(.lively, isRelative: true))
         add("stille og roligt, stille og rolig", .quality(.calm, isRelative: false))
         add("aftensmad, aftensmaden, middag, middagen", .occasion("dinner"))
-        add("køretur, køreturen, bilen", .occasion("driving"))
         add("uden vokaler, ingen vokal, ingen sang, no vocal, no singers, no singer, no talking", .quality(.instrumental, isRelative: true))
         add("with strings, med strygere", .sound("strings"))
         add("with guitar, med guitar", .sound("guitar"))
@@ -678,4 +673,12 @@ struct Direction: Equatable, Sendable {
     ] + ["jazz", "house", "disco", "techno", "trance", "ambient", "electronic", "synthwave", "garage", "indie", "shoegaze", "folk",
          "funk", "soul", "gospel", "blues", "reggae", "reggaeton", "dub", "afrobeats", "amapiano", "salsa", "rock", "metal", "punk",
          "grunge", "pop", "country", "classical", "opera", "piano"].map { ($0, $0) }
+}
+
+private extension [Direction.Quality] {
+    /// The latest wish wins over what it rules out.
+    mutating func add(_ quality: Direction.Quality) {
+        removeAll { quality.rules.contains($0) || $0 == quality }
+        append(quality)
+    }
 }

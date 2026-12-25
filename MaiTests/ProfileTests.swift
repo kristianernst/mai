@@ -7,29 +7,13 @@ final class ProfileTests: XCTestCase {
     private let soul = Track.fixture(id: "soul", title: "Tell Me Something Good", artist: "Rufus")
     private let spotify = Track.fixture(id: "away", title: "Around the World", artist: "Daft Punk", provider: .spotify)
 
-    private actor Silence: MusicProvider {
-        var isConnected: Bool { true }
-        func fetchTasteLibrary() async throws -> (recent: [Track], liked: [Track]) { ([], []) }
-        func searchTracks(query: String, limit: Int) async throws -> [Track] { [] }
-        func fetchRelated(to track: Track, limit: Int) async throws -> [Track] { [] }
-        func playSet(tracks: [Track]) async throws {}
-        func enqueue(track: Track) async throws {}
-        func pause() async throws {}
-        func resume() async throws {}
-        func stop() async {}
-        func seek(to seconds: Double) async throws {}
-        func currentPlayback() async throws -> PlaybackSnapshot {
-            PlaybackSnapshot(currentTrack: nil, isPlaying: false, elapsedSeconds: 0, durationSeconds: 0)
-        }
-    }
-
     private func makeMai(provider: MusicProviderKind = .youtubeMusic, sources: MusicSources? = nil) -> MaiOrchestrator {
         let settings = AppSettings(defaults: UserDefaults(suiteName: "mai.profile.\(UUID().uuidString)")!, useKeychain: false)
         settings.musicProvider = provider
         return MaiOrchestrator(
             settings: settings, memory: TasteMemoryStore(inMemory: true), diary: ListeningDiary(),
             audioDirector: AudioDirector(), lyricsService: LyricsService(session: MockURLProtocol.makeSession()),
-            sources: sources ?? MusicSources(Silence()), forceAgentOverride: LocalHeuristicAgent()
+            sources: sources ?? MusicSources(MadeUpMusic()), forceAgentOverride: LocalHeuristicAgent()
         )
     }
 
@@ -46,7 +30,7 @@ final class ProfileTests: XCTestCase {
     }
 
     func testOnlyAvailableSourcesAppearInLikesHistoryAndSharing() async throws {
-        let sources = MusicSources([.appleMusic: Silence()])
+        let sources = MusicSources([.appleMusic: MadeUpMusic()])
         let mai = makeMai(provider: .appleMusic, sources: sources), shelf = LikedShelf()
         let apple = Track.fixture(id: "here", title: "Available", provider: .appleMusic)
         let preview = Track.fixture(id: "preview", title: "Preview only", provider: .ambient)
@@ -95,6 +79,12 @@ final class ProfileTests: XCTestCase {
         shelf.toggle(song, in: mai)
         shelf.load(from: mai)
         XCTAssertEqual(shelf.songs.map(\.id), ["funk"])
+
+        // Liked again while it plays, and then somebody comes back to the page.
+        like(song, in: mai)
+        shelf.load(from: mai)
+        XCTAssertEqual(shelf.songs.first, song)
+        XCTAssertTrue(shelf.isLiked(song), "A new heart isn't one that was taken back")
     }
 
     func testClearingEverythingAlsoClearsLikes() async throws {
@@ -132,13 +122,6 @@ final class ProfileTests: XCTestCase {
         mai.keepHistory(for: .days14)
         mai.memory.recordPlayStart(track: funk)
         XCTAssertFalse(mai.memory.recentRecordingIDs().isEmpty)
-    }
-
-    func testProfileOpensWhereItWasAskedTo() {
-        XCTAssertEqual(ProfilePlace(), .mai)
-        XCTAssertEqual(ProfilePlace.liked.tab, .memory)
-        XCTAssertEqual(ProfilePlace.music(), ProfilePlace(tab: .music))
-        XCTAssertEqual(ProfilePlace.music(.spotify).path, [.source(.spotify)])
     }
 
     func testUnknownLooksFallBackToTheDefault() {

@@ -17,14 +17,12 @@ final class FindItAgainTests: XCTestCase {
         func stock(_ tracks: [Track]) { shelf = tracks }
         func searchTracks(query: String, limit: Int) async throws -> [Track] { shelf }
         func fetchRelated(to track: Track, limit: Int) async throws -> [Track] { [] }
-        func fetchNewReleases(limit: Int) async throws -> [Track] { [] }
         func playSet(tracks: [Track]) async throws { sets.append(tracks); place = 0 }
         func enqueue(track: Track) async throws { queued.append(track) }
         func pause() async throws {}
         func resume() async throws {}
         func stop() async {}
         func seek(to seconds: Double) async throws { place = seconds }
-        func setLiked(_ liked: Bool, track: Track) async throws -> LikeResult { .deviceOnly }
         /// Every look finds the song a second further on.
         func currentPlayback() async throws -> PlaybackSnapshot {
             place += 1
@@ -43,6 +41,11 @@ final class FindItAgainTests: XCTestCase {
             sources: MusicSources(player), forceAgentOverride: LocalHeuristicAgent()
         )
         return (app, player, diary)
+    }
+
+    private func say(_ words: String, to app: MaiOrchestrator) async {
+        app.send(.submitSteering(words))
+        await app.waitForCurrentAction()
     }
 
     /// Listens long enough for the diary to notice.
@@ -76,6 +79,70 @@ final class FindItAgainTests: XCTestCase {
         let plays = await diary.plays()
         XCTAssertEqual(plays.suffix(2).map(\.track.id).sorted(), ["jazz", "other"])
         XCTAssertTrue(plays.allSatisfy { ($0.heard ?? 0) > 0 && $0.requested == true })
+    }
+
+    /// A look back is over when something else begins, and nobody else gets to see it.
+    func testWhatWasFoundIsPutAwayInTime() async throws {
+        let (app, _, _) = makeApp()
+        try await listen(app, to: jazz)
+        try await listen(app, to: other)
+        let question = "what was that jazz song I heard today?"
+        await say(question, to: app)
+        XCTAssertEqual(app.found?.matches.first?.track.id, "jazz")
+        await say("what was that polka song I heard today?", to: app)
+        XCTAssertEqual(app.found?.matches.first?.track.id, "jazz", "Finding nothing takes nothing away")
+        await say("what song is this?", to: app)
+        XCTAssertNil(app.found)
+        await say(question, to: app)
+        XCTAssertNotNil(app.found)
+        app.send(.scenePhaseChanged(.background))
+        XCTAssertNil(app.found)
+    }
+
+    func testAPlayThatDoesNotCountIsGoneFromTheHistory() async throws {
+        let (app, _, diary) = makeApp()
+        try await listen(app, to: jazz)
+        try await listen(app, to: other)
+        await say("forget the last song I played", to: app)
+        var plays = await diary.plays().map(\.track.id)
+        XCTAssertEqual(plays, ["other"])
+        XCTAssertEqual(Set(app.memory.recentRecordingIDs()), ["other"])
+        await say("don't count this", to: app)
+        plays = await diary.plays().map(\.track.id)
+        XCTAssertEqual(plays, [])
+        XCTAssertEqual(app.currentTrack?.id, "other", "The music goes on")
+    }
+
+    /// “Never mind” brings back what was forgotten a moment ago, but not what somebody deleted since.
+    func testWhatIsDeletedStaysDeleted() async throws {
+        for deletion in ["everything", "the history", "the account"] {
+            let (app, _, diary) = makeApp()
+            try await listen(app, to: jazz)
+            app.addHeart(jazz)
+            await say("I love Chet Baker", to: app)
+            await say("forget everything about Chet Baker", to: app)
+            XCTAssertTrue(app.memory.lovedSongs().isEmpty)
+            switch deletion {
+            case "everything": try await app.resetTasteMemory()
+            case "the history": try await app.deleteHistory()
+            default: app.disconnect(.youtubeMusic)
+            }
+            await say("never mind", to: app)
+            let plays = await diary.plays()
+            XCTAssertEqual(plays.map(\.track.id), [], deletion)
+            XCTAssertTrue(app.memory.recentRecordingIDs().isEmpty, deletion)
+            if deletion == "everything" { XCTAssertTrue(app.memory.notes.isEmpty && app.memory.lovedSongs().isEmpty) }
+        }
+    }
+
+    func testDeletingEverythingDeletesTheHistory() async throws {
+        let (app, _, diary) = makeApp()
+        try await listen(app, to: soul)
+        var plays = await diary.plays()
+        XCTAssertEqual(plays.map(\.track.id), ["soul"])
+        try await app.resetTasteMemory()
+        plays = await diary.plays()
+        XCTAssertTrue(plays.isEmpty)
     }
 
     /// Bringing over older plays can take longer than starting a song.
@@ -133,6 +200,8 @@ final class FindItAgainTests: XCTestCase {
         try await listen(app, to: soul)
         let secret = await diary.plays()
         XCTAssertTrue(secret.isEmpty)
+        let given = await app.dreams.sources?()
+        XCTAssertNil(given, "No dream looks at it")
         XCTAssertTrue(app.memory.recentRecordingIDs().isEmpty)
 
         app.send(.submitSteering("end private session"))

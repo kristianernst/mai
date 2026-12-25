@@ -70,10 +70,8 @@ enum Amount: Equatable, Sendable {
     /// “50 songs”, “thirty rock songs”, “twenty five more”, but never “80s songs” or “top 40”.
     private static func count(in words: [String], isAlone: Bool) -> Int? {
         for index in words.indices {
-            var value = PlayerCommand.numbers[words[index]].map(Int.init) ?? Int(words[index]), next = index + 1
+            var value = (PlayerCommand.numbers[words[index]] ?? round[words[index]]).map(Int.init) ?? Int(words[index]), next = index + 1
             if next < words.count, let both = PlayerCommand.numbers[words[index] + " " + words[next]].map(Int.init) { (value, next) = (both, next + 1) }
-            if words[index] == "hundred" || words[index] == "hundrede" { value = 100 }
-            if words[index] == "dozen" { value = 12 }
             guard let value, (1...200).contains(value), index == 0 || !["top", "the", "my", "from", "in", "fra", "blink", "sum"].contains(words[index - 1]) else { continue }
             if isAlone, next == words.count || words[next...].allSatisfy(["more", "extra", "mere", "til", "in", "all", "total", "of", "them", "these", "ialt", "i", "alt", "or", "so"].contains) { return value }
             // “A few slow songs” may have a word or two in between, “a party with lots of songs” is no one song.
@@ -86,6 +84,7 @@ enum Amount: Equatable, Sendable {
         return nil
     }
 
+    private static let round = ["hundred": 100.0, "hundrede": 100, "dozen": 12]
     private static let nouns: Set<String> = ["song", "songs", "track", "tracks", "tune", "tunes", "bangers", "numbers", "sang", "sange", "nummer", "numre"]
     /// Nobody plans further ahead than this.
     static let longest = 9.0 * 3600
@@ -101,7 +100,7 @@ enum Amount: Equatable, Sendable {
     private func isSaid(in words: [String]) -> Bool {
         func has(_ values: [Double]) -> Bool {
             words.indices.contains { index in
-                guard let value = Double(words[index]) ?? PlayerCommand.numbers[words[index]] else { return ["hundred", "hundrede"].contains(words[index]) && values.contains(100) || words[index] == "dozen" && values.contains(12) }
+                guard let value = Double(words[index]) ?? PlayerCommand.numbers[words[index]] ?? Self.round[words[index]] else { return false }
                 let both = index + 1 < words.count ? PlayerCommand.numbers[words[index] + " " + words[index + 1]] : nil
                 return values.contains(value) || both.map(values.contains) == true
             }

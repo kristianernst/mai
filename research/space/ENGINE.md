@@ -52,7 +52,7 @@ Without the app: `research/space/bench/stage.sh` builds the app's renderer for t
 
 ## Getting shaders into the app
 
-`research/space/bench/ship.sh /tmp/space-YOU` copies the kit and every world into `Mai/UI/Space/Shaders` of that folder and writes `SpaceWorlds.swift` from the first lines of the worlds. It takes three seconds and compiles everything for the iPhone first. A file that doesn't compile stays out, and it says why.
+They live there: `Mai/UI/Space/Shaders` is the only copy, and the bench and the checks read it too. After a change to the first lines of a world, `research/space/bench/ship.sh` writes `SpaceWorlds.swift`. It takes three seconds and compiles everything for the iPhone first. If a file doesn't compile, it says why and writes nothing.
 
 ## Who fills what in a SpaceFrame
 

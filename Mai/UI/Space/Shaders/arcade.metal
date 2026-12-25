@@ -44,7 +44,7 @@ inline float3 chance(float3 c) { return hash23(c.xy + c.z * 17.3 + 40.0); }
 /// Keeps brightness calm directly behind every dancer's face so bloom never washes out skin tones.
 inline float headCalm(float2 p, constant Frame &f, float rOut, float rIn, float floorVal) {
     float k = 1.0;
-    int people = clamp(int(f.people.x + 0.5), 1, 4);
+    int people = dancers(f);
     for (int n = 0; n < people; n++) {
         float4 a = n == 0 ? f.head : f.heads[n];
         if (n > 0 && a.w < 0.05) continue;
@@ -148,7 +148,7 @@ inline float4 corner(float2 q, float size, float soft, float roll) {
     return float4(top, (1.0 - top) * right, (1.0 - top) * (1.0 - right), smoothstep(soft, -soft, d));
 }
 
-/// Fast crisp isometric loose cubes on one layer (replaces expensive 3D ray-box on tiny floating cubes).
+/// Small loose cubes on one layer, drawn flat instead of traced.
 inline float4 loose(float2 q, float cells, float share, float seed, float beatStep, float tick, float key, float tint, float fade, float3 cast, constant Frame &f) {
     float2 g = q * cells, i = floor(g); float3 h = hash23(i + seed);
     if (h.z > share) return 0;
@@ -179,7 +179,7 @@ struct Land {
 };
 struct Hit { float t; float3 n, cell, at; };
 
-// Precomputed crater centres and inverse squared radii (each has an antipodal twin).
+// Centres of the craters and one over their radius squared. Each has a twin on the other side.
 constant float3 CRATER_POS[2] = { float3(-0.30, 0.52, -0.80) * BALL, float3(0.80, -0.20, -0.56) * BALL };
 constant float CRATER_INV_R2[2] = { 1.0 / (5.0 * 5.0), 1.0 / (3.6 * 3.6) };
 
@@ -197,7 +197,7 @@ inline float3 land(float3 q, thread const Land &l) {
     return float3(h, seam, hills);
 }
 
-/// Lean height-only solid test for DDA inner loop (keeps register footprint small for high GPU occupancy).
+/// Whether there is a block at this place. Only that, because it runs in the inner loop.
 inline bool solid(float3 cell, thread const Land &l) {
     float3 q = (cell + 0.5) / l.grain; float r2 = dot(q, q);
     if (r2 > (BALL + OVER) * (BALL + OVER) || q.y < l.bottom) return false;
@@ -259,7 +259,7 @@ inline View look(float2 p, constant Frame &f, float tick) {
     return v;
 }
 
-/// Fast screen-space hand touch on the planet (1 anchor per hand, instant reject for 4 people).
+/// Hands touch the planet, one place for each hand.
 inline float2 touched(float2 p, constant Frame &f) {
     float2 on = 0;
     int nh = hands(f);
@@ -293,7 +293,7 @@ float4 planet(View v, float2 p, constant Frame &f, texture2d<float> noise, float
         float core = heart > 0 ? v.mid - sqrt(heart) - 0.5 : 1e9;
         float cross = (l.top + (l.rain > 0 ? 3.0 : 0.0) - v.o.y) / (abs(v.d.y) < 1e-4 ? 1e-4 : v.d.y);
         float t0 = v.d.y < 0 ? max(v.t0, cross) : v.t0, t1 = v.d.y > 0 ? min(v.t1, cross) : v.t1;
-        // Walk the outer shell first (clamped before core), then jump directly to core if shell missed — zero empty-air steps!
+        // The outer shell first, then straight on to the core. Between them there is only air.
         if (t0 < t1) {
             float shellEnd = core < 1e8 ? min(t1, core) : t1;
             if (t0 < shellEnd) met = walk(v.o * 2.0, v.d, t0 * 2.0, shellEnd * 2.0, hi ? 15 : 9, l, h);
@@ -420,7 +420,7 @@ float4 planet(View v, float2 p, constant Frame &f, texture2d<float> noise, float
 }
 
 /// The large blocks of the old planet flying past the lens smoothly at the drop. w is distance, 0 nothing.
-float4 burst(View v, float2 p, constant Frame &f, texture2d<float> noise, float px, float kf, float maxDist, float calm, float3 cast, thread float &cover) {
+float4 burst(View v, constant Frame &f, texture2d<float> noise, float px, float kf, float maxDist, float calm, float3 cast, thread float &cover) {
     cover = 0;
     if (kf > 9.0) return 0;
     float fadeEnd = smoothstep(9.0, 7.2, kf);
@@ -556,7 +556,7 @@ float4 island(float2 p, View v, constant Frame &f, texture2d<float> noise, float
 
     float2 away = normalize(-SUN.xz); float shadeF = 0.0; float3 under = 0;
     bool nearFeet = high <= 0.4 * TILE && n.y > 0 && f.dancer.w > 0.5 && abs(at.z - l.middle.y) < 0.25;
-    int people = clamp(int(f.people.x + 0.5), 1, 4);
+    int people = dancers(f);
     for (int pn = 0; pn < people; pn++) {
         float4 feet = f.steps[pn]; float low = min(feet.y, feet.w), fs = TALL / max(0.05, horizon - low + 0.02);
         float2 g = at.xz - float2(o.x + ((feet.x + feet.z) * 0.5 - slide) * fs, LENS * fs);
@@ -687,7 +687,7 @@ float4 place(float2 p, constant Frame &f, texture2d<float> noise, float tick, fl
     auto lay = [&](float3 c, float a) { sum += c * a * left; left *= 1.0 - a; };
 
     float4 ground = island(p, v, f, noise, px, tick, kStep, kf, fine, cast);
-    float4 old = burst(v, p, f, noise, px, kf, ground.a > 0 ? 20.0 : 1e5, calm, cast, cover);
+    float4 old = burst(v, f, noise, px, kf, ground.a > 0 ? 20.0 : 1e5, calm, cast, cover);
     if (old.w > 0 && old.w < 20.0) { lay(old.rgb, cover); if (left < 0.01) return float4(sum, 1.0); }
     if (ground.a > 0) { lay(ground.rgb, 1.0); return float4(sum, 1.0); }
 
@@ -750,12 +750,12 @@ inline float headMask(float2 mid, constant Frame &f, int people) {
     return head;
 }
 
-/// Everything around the body stands on a grid. Fast 2-point hand pre-reject keeps 4-person GPU cost <= 0.12 ms.
+/// Everything around the body stands on a grid.
 float4 hug(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> outline) {
     if (d < -0.02) return 0;
     const float b = 0.0120;
     bool hi = f.view.w > 0.55;
-    int people = clamp(int(f.people.x + 0.5), 1, 4);
+    int people = dancers(f);
     int nh = people * 2;
     float tick = ticks(f), pixel = 2.0 * f.view.y;
     float3 white = f.colours[4].rgb, cast = colorCast(f);
@@ -764,7 +764,7 @@ float4 hug(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> o
     float head = -1.0;
     auto getHead = [&]() { if (head < 0.0) head = headMask(mid, f, people); return head; };
 
-    // Tight band around body outline: blocks only exist for d in [-0.012, 0.032].
+    // Blocks only exist this close to the outline.
     if (d > -0.012 && d < 0.032) {
         float3 o = nearest(float2(mid.x / f.view.x + 0.5, 0.5 - mid.y), outline);
         float off = o.x / b;
@@ -793,7 +793,7 @@ float4 hug(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> o
     }
 
     // Hands write in the air in crisp blocks: hot & thin at the hand, wider & crumbling with age.
-    // Tight 4-point AABB pre-reject skips 92%+ of pixels in 4 reads per hand, keeping 4-person aura <= 0.11 ms.
+    // Four places of a hand say for most pixels that it is somewhere else.
     if (d < 0.36) {
         float least = 1e9, age = 9.0, fast = 0.0; int writer = 0;
         int maxPt = hi ? (people == 1 ? 12 : 8) : 6;
@@ -940,7 +940,7 @@ float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     }
 
     if (c.a <= 0.0001) return 0;
-    int people = clamp(int(f.people.x + 0.5), 1, 4);
+    int people = dancers(f);
     float room = f.juju.w > 0 ? smoothstep(0.50, 0.72, length((p - f.juju.xy) / max(0.01, f.juju.z * float2(1.1, 1.0)))) : 1.0;
     room *= headMask(p, f, people);
     return max(0.0, c) * room;

@@ -51,6 +51,15 @@ final class SpaceTests: XCTestCase {
         for h in 0..<8 { XCTAssertEqual(frame.reach[h], SIMD4(1, 1, -1, -1)) }
     }
 
+    func testReduceMotionStopsBothHandsAndLetsNothingBurst() {
+        var frame = SpaceFrame()
+        (frame.hands[0].z, frame.hands[1].z, frame.touch) = (3, 3, SIMD4(0.1, 0, 0.05, 1))
+        frame.rest()
+        XCTAssertEqual(frame.hands[0].z, 0)
+        XCTAssertEqual(frame.hands[1].z, 0)
+        XCTAssertGreaterThan(frame.touch.z, 1.5, "the burst of touching hands is over, and they only glow")
+    }
+
     func testWorldsAreLoadedOnceAndTheAwaitedOnesFirst() {
         var line = SpaceLine(), order = [String]()
         order.append(line.next()?.id ?? "")
@@ -85,64 +94,163 @@ final class SpaceTests: XCTestCase {
         let picture = UIView()
         var space: SpaceFeed?
         var film: FrameTap?
+        var hears = false
         func start() async throws -> AsyncStream<MotionSample> { AsyncStream { $0.finish() } }
         func stop() {}
     }
 
+    /// The stage in a window, with a camera that delivers what a test gives it.
+    @MainActor private final class Theatre {
+        let stage = SpaceStage(), director = SpaceDirector(), camera = Camera(), window: UIWindow
+        var cue = SpaceStage.Cue(), time = 10.0
+        /// The feed lets go of a picture it has shown once. A busy chip takes it later, so somebody has to keep it.
+        private var held: SpaceDancer?
+
+        init() async throws {
+            window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first))
+            window.rootViewController = UIViewController()
+            window.isHidden = false
+            for surface in [stage.picture, stage.front] {
+                surface.frame = CGRect(x: 0, y: 0, width: 72, height: 96)
+                window.addSubview(surface)
+            }
+            cue.isOn = true
+            for _ in 0..<500 where camera.space == nil { show(); try await rest() }
+            XCTAssertNotNil(camera.space)
+        }
+        func close() { stage.close(); window.isHidden = true }
+        /// A moment for the graphics chip, which is busy on a busy Mac.
+        func rest() async throws { try await Task.sleep(for: .milliseconds(10)) }
+        func show(_ time: Double? = nil) { self.time = time ?? self.time; stage.show(cue, director, from: camera, at: self.time) }
+
+        /// A new picture of the camera, 30 a second. Everybody in `people` is cut out of it, and nil is one that nobody could cut anybody out of.
+        func film(_ people: [SpaceDancer.Place]?) async throws {
+            func buffer(_ format: OSType) throws -> CVPixelBuffer {
+                var made: CVPixelBuffer?
+                CVPixelBufferCreate(nil, 72, 96, format, [kCVPixelBufferIOSurfacePropertiesKey: [:] as [String: Any]] as CFDictionary, &made)
+                return try XCTUnwrap(made)
+            }
+            time += 1.0 / 30
+            var dancer = try SpaceDancer(picture: buffer(kCVPixelFormatType_32BGRA), matte: people == nil ? nil : buffer(kCVPixelFormatType_OneComponent8), time: time)
+            if let first = people?.first { (dancer.place, dancer.others) = (first, Array(people!.dropFirst())) }
+            held = dancer
+            camera.space?.put(dancer, at: time)
+            show()
+            try await rest()
+        }
+    }
+
     @MainActor
     func testTheRoomSleepsAfterTwoSecondsAndAWorldOutlastsTheCamera() async throws {
-        let stage = SpaceStage(), director = SpaceDirector(), camera = Camera()
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIViewController()
-        window.isHidden = false
-        defer { stage.close(); window.isHidden = true }
-        for surface in [stage.picture, stage.front] {
-            surface.frame = CGRect(x: 0, y: 0, width: 72, height: 96)
-            window.addSubview(surface)
-        }
-        var cue = SpaceStage.Cue()
-        cue.isOn = true
-        func show(_ time: Double) { stage.show(cue, director, from: camera, at: time) }
-        for _ in 0..<500 where camera.space == nil {
-            show(10)
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        let theatre = try await Theatre(), stage = theatre.stage, camera = theatre.camera
+        defer { theatre.close() }
+        theatre.cue.isDancing = true
+        theatre.show(11)
+        theatre.show(12.99)
         XCTAssertNotNil(camera.space)
-        cue.isDancing = true
-        show(11)
-        show(12.99)
+        theatre.cue.isFilming = true
+        theatre.show(13)
         XCTAssertNotNil(camera.space)
-        cue.isFilming = true
-        show(13)
-        XCTAssertNotNil(camera.space)
-        cue.isFilming = false
-        show(13.01)
+        theatre.cue.isFilming = false
+        theatre.show(13.01)
         XCTAssertNil(camera.space)
-        director.hold(nil, .unknown, through: 0.1)
-        show(13.02)
+        theatre.director.hold(nil, .unknown, through: 0.1)
+        theatre.show(13.02)
         let feed = try XCTUnwrap(camera.space)
-        func deliver(_ time: Double) async throws {
-            var buffer: CVPixelBuffer?
-            let attributes = [kCVPixelBufferIOSurfacePropertiesKey: [:] as [String: Any]] as CFDictionary
-            CVPixelBufferCreate(nil, 72, 96, kCVPixelFormatType_32BGRA, attributes, &buffer)
-            feed.put(SpaceDancer(picture: try XCTUnwrap(buffer), time: time), at: time)
-            // The picture takes a moment on a busy Mac.
-            for _ in 0..<200 where stage.time != time { show(time); try await Task.sleep(for: .milliseconds(10)) }
-            XCTAssertEqual(stage.time, time)
+        func deliver() async throws {
+            try await theatre.film(nil)
+            for _ in 0..<200 where stage.time != theatre.time { theatre.show(); try await theatre.rest() }
+            XCTAssertEqual(stage.time, theatre.time)
         }
-        try await deliver(13.05)
+        try await deliver()
         // Another app takes the camera, or the phone is too hot for it. The world stays all the same.
-        for i in 1...40 { show(13.05 + Double(i) / 10); if i.isMultiple(of: 10) { try await Task.sleep(for: .milliseconds(20)) } }
-        XCTAssertEqual(stage.time, 13.05)
+        let last = theatre.time
+        for i in 1...40 { theatre.show(last + Double(i) / 10); if i.isMultiple(of: 10) { try await theatre.rest() } }
+        XCTAssertEqual(stage.time, last)
         XCTAssertTrue(camera.space === feed)
         XCTAssertFalse(stage.picture.isHidden)
-        try await Task.sleep(for: .milliseconds(100))
-        try await deliver(18)
+        try await theatre.rest()
+        try await deliver()
         XCTAssertFalse(stage.picture.isHidden)
         stage.close()
         XCTAssertNil(camera.space)
         XCTAssertNil(stage.time)
+    }
+
+    /// Everything a phone does to a world while somebody dances, all the way to the picture: they're cut out, lost, and the phone gets as hot as it can.
+    @MainActor
+    func testTheWorldOutlastsHeatAndGoesWhenNobodyKnowsWherePeopleAre() async throws {
+        let theatre = try await Theatre(), stage = theatre.stage
+        defer { theatre.close() }
+        theatre.director.hold(nil, .unknown, through: 0.6)
+        func veil() -> Float { stage.shown?.frame.veil.x ?? 0 }
+        for _ in 0..<1500 where veil() < 0.59 { try await theatre.film([]) }
+        XCTAssertEqual(veil(), 0.6, accuracy: 0.001)
+        // As hot as a phone gets, for ten seconds: fewer details, and the world is still there.
+        UserDefaults.standard.set(3, forKey: "MAI_HEAT")
+        defer { UserDefaults.standard.removeObject(forKey: "MAI_HEAT") }
+        for _ in 0..<300 { try await theatre.film([]) }
+        XCTAssertEqual(veil(), 0.6, accuracy: 0.001)
+        XCTAssertEqual(stage.shown?.frame.view.w ?? 1, 0.4, accuracy: 0.001)
+        XCTAssertFalse(stage.picture.isHidden)
+        // Vision has lost them, and nobody knows where people are. Then it's their own room.
+        for _ in 0..<600 where veil() > 0 { try await theatre.film(nil) }
+        XCTAssertEqual(veil(), 0)
+    }
+
+    /// The phone says Reduce Motion, and it has to arrive in what's drawn.
+    @MainActor
+    func testReduceMotionReachesThePicture() async throws {
+        let theatre = try await Theatre(), stage = theatre.stage
+        defer { theatre.close() }
+        var one = SpaceDancer.Place()
+        (one.presence, one.middle.x, one.left.z) = (1, 0.6, 3)
+        theatre.director.hold(nil, .unknown, through: 0.6)
+        for isGentle in [false, true] {
+            theatre.cue.isGentle = isGentle
+            for i in 0..<1500 where i < 30 || stage.shown?.frame.veil.x ?? 0 < 0.59 {
+                one.leftWay.see(SIMD2(0.3 + 0.1 * Float(sin(theatre.time)), 0.6), scale: 0.2, at: theatre.time)
+                try await theatre.film([one])
+            }
+            let shot = try XCTUnwrap(stage.shown), frame = shot.frame
+            XCTAssertEqual(shot.isGentle, isGentle)
+            XCTAssertEqual(frame.eye.x == 0, isGentle, "stars slide against each other")
+            XCTAssertEqual(frame.hands[0].z == 0, isGentle, "hands throw light")
+            XCTAssertEqual(frame.trail.indices.allSatisfy { frame.trail[$0].z < 0 }, isGentle, "and write with it")
+        }
+    }
+
+    /// The camera has stopped, and the outline is gone after a second. Hands, wings and faces of people who aren't there would stay in the picture for good.
+    @MainActor
+    func testWhoeverWasInThePictureLeavesWhenTheCameraStops() async throws {
+        let theatre = try await Theatre(), stage = theatre.stage
+        defer { theatre.close() }
+        var one = SpaceDancer.Place(), two = SpaceDancer.Place()
+        (one.presence, two.presence, two.head.x) = (1, 1, 0.55)
+        theatre.director.hold(nil, .unknown, through: 0.6)
+        for _ in 0..<1500 where stage.shown?.frame.people.x != 2 || stage.shown?.frame.veil.x ?? 0 < 0.59 { try await theatre.film([one, two]) }
+        XCTAssertEqual(stage.shown?.frame.people.x, 2)
+        for _ in 0..<90 { theatre.show(theatre.time + 1.0 / 30); try await theatre.rest() }
+        XCTAssertEqual(stage.shown?.frame.people.x, 0)
+        XCTAssertEqual(stage.shown?.frame.dancer.w, 0)
+        XCTAssertEqual(stage.shown?.frame.veil.x ?? 0, 0.6, accuracy: 0.001, "and the world stays")
+    }
+
+    func testNothingIsLeftOfADancerWhoIsGone() {
+        var place = SpaceDancer.Place()
+        (place.presence, place.left.z, place.floor) = (1, 3, 0.2)
+        for i in 0..<30 { place.leftWay.see(SIMD2(0.2 + Float(i) * 0.01, 0.6), scale: 0.2, at: Double(i) / 30) }
+        let pose = SpaceDancer.Pose(place: place, aspect: 0.75, time: 29.0 / 30, bodies: [], others: [place])
+        var here = SpaceFrame(), gone = SpaceFrame()
+        pose.fill(&here)
+        XCTAssertGreaterThanOrEqual(here.trail[3].z, 0)
+        pose.empty.fill(&gone)
+        XCTAssertEqual(gone.dancer.w, 0)
+        XCTAssertEqual(gone.people.x, 0)
+        XCTAssertEqual(gone.hands[0].z, 0)
+        XCTAssertTrue(gone.trail.indices.allSatisfy { gone.trail[$0].z < 0 }, "the light they wrote")
+        XCTAssertEqual(gone.veil.w, here.veil.w, "the floor stays where it was")
+        XCTAssertEqual(pose.empty.time, pose.time)
     }
 
     func testAStoredPoseReturnsBothCameraBuffers() throws {
@@ -285,6 +393,26 @@ final class SpaceTests: XCTestCase {
         XCTAssertEqual(budget.keeps, 1)
     }
 
+    func testSavingPowerIsHalfOfThePicturesAndFewerDetails() {
+        var budget = SpaceBudget()
+        budget.adjust(after: 0.002, warmth: .cool, saver: true, dt: 1.0 / 60)
+        XCTAssertLessThan(budget.quality, 0.7)
+        XCTAssertFalse(budget.shouldDraw(after: 1.0 / 60, newPicture: false))
+        XCTAssertTrue(budget.shouldDraw(after: 1.0 / 30, newPicture: false))
+    }
+
+    func testLightsBrighterThanWhiteNeverDazzleOrJump() {
+        var glow = SpaceGlow(), was: Float = 1, step: Float = 0
+        func run(_ screen: Float, isAllowed: Bool) { for _ in 0..<240 { glow.advance(screen, isAllowed: isAllowed, 1 / 60); step = max(step, abs(glow.headroom - was)); was = glow.headroom } }
+        run(16, isAllowed: true)
+        XCTAssertEqual(glow.headroom, 4, "a screen that can do more shows no more, right in front of a face")
+        run(2, isAllowed: true)
+        XCTAssertEqual(glow.headroom, 2)
+        run(16, isAllowed: false)
+        XCTAssertEqual(glow.headroom, 1, "a hot phone and one that saves power stay at white")
+        XCTAssertLessThan(step, 0.06)
+    }
+
     // MARK: - Who may see space
 
     func testTheRoomOnlyGoesWherePeopleAreKnown() {
@@ -378,7 +506,7 @@ final class SpaceTests: XCTestCase {
 
     // MARK: - Pictures
 
-    /// A grey room with a red person in the middle of it, seen by a camera.
+    /// A grey room with a red person in the middle of it, seen by a camera. One arm is up, so left isn't right and up isn't down.
     private struct Studio {
         let space: SpaceRenderer, boards: SpaceBoards, page: any MTLTexture, room: any MTLTexture, matte: any MTLTexture
         static let width = 270, height = 480
@@ -401,7 +529,7 @@ final class SpaceTests: XCTestCase {
             var picture = [UInt8](), who = [UInt8]()
             for y in 0..<480 {
                 for x in 0..<270 {
-                    let isPerson = abs(x - 135) < 40 && y > 100 && y < 400
+                    let isPerson = Self.isPerson(x, y)
                     picture += isPerson ? [40, 50, 190, 255] : [UInt8(90 + x / 4), 128, 140, 255]
                     who.append(isPerson ? 255 : 0)
                 }
@@ -409,6 +537,9 @@ final class SpaceTests: XCTestCase {
             room.replace(region: MTLRegionMake2D(0, 0, 270, 480), mipmapLevel: 0, withBytes: picture, bytesPerRow: 270 * 4)
             matte.replace(region: MTLRegionMake2D(0, 0, 270, 480), mipmapLevel: 0, withBytes: who, bytesPerRow: 270)
         }
+
+        /// In the camera's own picture, y down.
+        static func isPerson(_ x: Int, _ y: Int) -> Bool { abs(x - 135) < 40 && y > 100 && y < 400 || x > 50 && x < 100 && y > 105 && y < 135 }
 
         func frame(_ world: SpaceWorld, veil: Float) -> SpaceFrame {
             var f = SpaceFrame()
@@ -421,7 +552,8 @@ final class SpaceTests: XCTestCase {
         }
 
         /// Blue, green, red and alpha, row by row from the top.
-        func draw(_ worlds: [SpaceWorld], veil: Float, isRough: Bool = false, through: Float = 0, share: Float = 1, at time: Double = 1, touch: Float = -1, isTaken: Bool = true) throws -> [SIMD4<UInt8>] {
+        func draw(_ worlds: [SpaceWorld], veil: Float, isRough: Bool = false, through: Float = 0, share: Float = 1, at time: Double = 1, touch: Float = -1, isTaken: Bool = true,
+                  isGentle: Bool = false, camera: [any MTLTexture]? = nil, how: SIMD4<Float> = .zero, change: (inout SpaceFrame) -> Void = { _ in }) throws -> [SIMD4<UInt8>] {
             worlds.forEach(space.load)
             let c = try XCTUnwrap(space.queue.makeCommandBuffer())
             boards.fit(270, 480, space.device)
@@ -432,9 +564,10 @@ final class SpaceTests: XCTestCase {
                 shot.scenes[0].frame.touch = SIMD4(0.085, 0, touch, 1)
                 for i in [0, 32] { shot.scenes[0].frame.trail[i] = SIMD4(0.085, 0, 0, 0) }
             }
-            (shot.isRough, shot.through) = (isRough, through)
+            for i in shot.scenes.indices { change(&shot.scenes[i].frame) }
+            (shot.isRough, shot.isGentle, shot.through) = (isRough, isGentle, through)
             let person: [(SIMD4<Float>, Float)] = [(SIMD4(0.28, 0.75, 0.28, 0.2), 0.09)]
-            if isTaken { space.take([room], how: .zero, matte: isRough ? nil : matte, limbs: isRough ? person : [], frame(worlds[0], veil: veil), on: boards, c) }
+            if isTaken { space.take(camera ?? [room], how: how, matte: isRough ? nil : matte, limbs: isRough ? person : [], frame(worlds[0], veil: veil), on: boards, c) }
             if shot.opening > 0 { space.draw(shot, ages: Array(repeating: .zero, count: 12), share: share, at: time, on: boards, c) }
             let pass = MTLRenderPassDescriptor(), size = MTLSize(width: Self.width, height: Self.height, depth: 1)
             pass.colorAttachments[0].texture = page
@@ -454,7 +587,7 @@ final class SpaceTests: XCTestCase {
         /// The camera's own pixel, mirrored.
         func camera(_ x: Int, _ y: Int) -> SIMD4<Int> {
             let u = 269 - x
-            return abs(u - 135) < 40 && y > 100 && y < 400 ? SIMD4(40, 50, 190, 255) : SIMD4(90 + u / 4, 128, 140, 255)
+            return Self.isPerson(u, y) ? SIMD4(40, 50, 190, 255) : SIMD4(90 + u / 4, 128, 140, 255)
         }
     }
 
@@ -499,10 +632,55 @@ final class SpaceTests: XCTestCase {
     func testBeforeTheRoomGivesWayItIsTheCamerasPictureToThePixel() throws {
         let studio = try Studio(), picture = try studio.draw([.unknown], veil: 0)
         for y in stride(from: 3, to: 480, by: 11) {
-            for x in stride(from: 2, to: 270, by: 7) where abs(abs(269 - x - 135) - 40) > 1 && abs(y - 100) > 1 && abs(y - 400) > 1 {
+            for x in stride(from: 2, to: 270, by: 7) where [-2, 2].allSatisfy({ studio.camera(x + $0, y).z == studio.camera(x, y).z && studio.camera(x, y + $0).z == studio.camera(x, y).z }) {
                 XCTAssertLessThanOrEqual(distance(picture[y * 270 + x], studio.camera(x, y)), 1, "\(x) \(y)")
             }
         }
+    }
+
+    /// The camera's picture and Vision's mask lie the same way round, or an arm would be a hole in the room somewhere else.
+    func testTheOutlineLiesWhereThePersonIs() throws {
+        let studio = try Studio(), picture = try studio.draw([.unknown], veil: 1)
+        func isRed(_ x: Int, _ y: Int) -> Bool { let c = picture[y * 270 + x]; return Int(c.z) > Int(c.x) + 60 }
+        XCTAssertEqual(studio.camera(195, 120).z, 190, "that's the arm")
+        XCTAssertTrue(isRed(195, 120), "the arm is gone")
+        for (x, y) in [(74, 120), (195, 359), (74, 359)] {
+            XCTAssertGreaterThan(distance(picture[y * 270 + x], studio.camera(x, y)), 12, "\(x) \(y) is a hole into the room")
+        }
+    }
+
+    /// A phone's camera sends light and colour apart, in one of three ways. With the wrong one every face is green or pale.
+    func testTheCamerasColoursAreTheRealOnes() throws {
+        let studio = try Studio(), colours: [SIMD3<Double>] = [SIMD3(0.75, 0.2, 0.16), SIMD3(0.85, 0.62, 0.5), SIMD3(0.1, 0.35, 0.7), SIMD3(1, 1, 1), SIMD3(0, 0, 0)]
+        func plane(_ format: MTLPixelFormat, _ bytes: [UInt8]) throws -> any MTLTexture {
+            let t = try XCTUnwrap(studio.space.device.makeTexture(descriptor: .texture2DDescriptor(pixelFormat: format, width: 1, height: 1, mipmapped: false)))
+            t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: bytes, bytesPerRow: 4)
+            return t
+        }
+        for (name, red, blue, isFull, how) in [("video range", 0.2126, 0.0722, false, SIMD4<Float>(1, 0, 0, 0)), ("full range", 0.2126, 0.0722, true, SIMD4(1, 0, 1, 0)), ("BT.601", 0.299, 0.114, true, SIMD4(1, 1, 1, 0))] {
+            for c in colours {
+                // As the standards write them down.
+                let y = red * c.x + (1 - red - blue) * c.y + blue * c.z, cb = (c.z - y) / (2 - 2 * blue), cr = (c.x - y) / (2 - 2 * red)
+                func byte(_ v: Double) -> UInt8 { UInt8(min(255, max(0, v.rounded()))) }
+                let light = byte(isFull ? y * 255 : 16 + y * 219), wide = isFull ? 255.0 : 224
+                let picture = try studio.draw([.unknown], veil: 0, camera: [plane(.r8Unorm, [light]), plane(.rg8Unorm, [byte(128 + cb * wide), byte(128 + cr * wide)])], how: how)
+                XCTAssertLessThanOrEqual(distance(picture[240 * 270 + 135], SIMD4(Int(c.z * 255), Int(c.y * 255), Int(c.x * 255), 255)), 4, "\(name) \(c)")
+            }
+        }
+    }
+
+    /// Reduce Motion: the next world opens around the dancer without a flight, so the old one hardly moves until then.
+    func testWithReduceMotionAChangeOnlyOpens() throws {
+        let studio = try Studio(), worlds = [SpaceWorld.named("whale")!, .unknown]
+        _ = try studio.draw([worlds[0]], veil: 1)
+        let before = try studio.draw([worlds[0]], veil: 1)
+        /// The upper corners, where the next world comes last.
+        func moved(_ isGentle: Bool) throws -> Double {
+            let picture = try studio.draw(worlds, veil: 1, through: 0.3, isGentle: isGentle)
+            return apart(Array(picture[0..<270 * 60]), Array(before[0..<270 * 60]))
+        }
+        let gentle = try moved(true), usual = try moved(false)
+        XCTAssertGreaterThan(usual, gentle * 2 + 1, "usual \(usual), gentle \(gentle)")
     }
 
     func testAWorldThatIsNotThereYetShowsTheRoom() throws {
@@ -592,4 +770,77 @@ final class SpaceTests: XCTestCase {
         XCTAssertLessThan(try apart(settled(worlds, 0), first), 5)
         XCTAssertLessThan(try apart(settled(worlds, 1), last), 5)
     }
+
+    #if os(iOS)
+    // MARK: - Flashes
+
+    /// WCAG 2.3.1: more than three flashes within a second over a quarter of any 10 degrees of what one sees can start a seizure. A flash is light
+    /// that goes up and down again by a tenth of the brightest, with the darker side below 0.8. On a phone at 30 cm, 10 degrees are a third of its height.
+    /// The most of them in one second. `film` has 30 pictures a second, each 18 by 32 places of linear light.
+    private func flashes(_ film: [[Float]]) -> Int {
+        let wide = 18, high = 32, side = high / 3
+        var turned = Array(repeating: [Int](repeating: 0, count: wide * high), count: film.count)
+        for c in 0..<wide * high {
+            var low = film[0][c], top = low, way = 0
+            for (i, picture) in film.enumerated() {
+                let v = picture[c]
+                (low, top) = (min(low, v), max(top, v))
+                if v - low >= 0.1, low < 0.8, way <= 0 { (turned[i][c], way, top) = (1, 1, v) } else if top - v >= 0.1, v < 0.8, way >= 0 { (turned[i][c], way, low) = (-1, -1, v) }
+                if way > 0 { low = v < top - 0.1 ? low : max(low, top - 0.1) } else if way < 0 { top = v > low + 0.1 ? top : min(top, low + 0.1) }
+            }
+        }
+        var most = 0
+        for y in stride(from: 0, through: high - side, by: 3) {
+            for x in stride(from: 0, through: wide - side, by: 2) {
+                var turns = [Int](), last = 0
+                for i in film.indices {
+                    // Whatever happens within an eighth of a second happens at once.
+                    var net = 0
+                    for j in max(0, i - 3)...i { for b in y..<y + side { for a in x..<x + side { net += turned[j][b * wide + a] } } }
+                    let way = net * 4 >= side * side ? 1 : net * 4 <= -side * side ? -1 : 0
+                    if way != 0, way != last { (last, turns) = (way, turns + [i]) }
+                }
+                for (n, i) in turns.enumerated() { most = max(most, turns[n...].prefix { $0 - i < 30 }.count / 2) }
+            }
+        }
+        return most
+    }
+
+    func testFlashesAreCounted() {
+        func film(_ hz: Int, _ light: Float, places: Int = 18 * 32) -> [[Float]] { (0..<60).map { i in (0..<18 * 32).map { $0 < places && i * hz * 2 / 30 % 2 == 0 ? light : 0.1 } } }
+        XCTAssertEqual(flashes(film(5, 0.9)), 5)
+        XCTAssertEqual(flashes(film(2, 0.9)), 2)
+        XCTAssertEqual(flashes(film(5, 0.15)), 0, "too weak to be one")
+        XCTAssertEqual(flashes(film(5, 0.9, places: 18)), 0, "too small to be one")
+    }
+
+    /// The fastest song there is, from its held breath over the drop, as the director hands it to every world.
+    @MainActor
+    func testNoWorldFlashesMoreThanThreeTimesASecond() throws {
+        let studio = try Studio(), song = PaperSong.club(174), drop = song.drops[0]
+        let light = (0..<256).map { v -> Float in let x = Float(v) / 255; return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        for world in SpaceWorld.all {
+            let director = SpaceDirector(look: { _ in SongNature() }, cover: { _ in nil })
+            director.choose(world)
+            director.isHome = false
+            var noise = SteadyNoise(5), film = [[Float]]()
+            for i in 0..<Int((drop + 2.2) * 60) {
+                let time = Double(i) / 60
+                director.hear(SpaceSong(nil), levels: song.levels(at: time, noise: &noise), beats: time * song.bpm / 60, tempo: song.bpm / 60, dance: 0.6, at: time)
+                guard time > drop - 0.8, i.isMultiple(of: 2) else { continue }
+                XCTAssertEqual(director.world, world)
+                let picture = try studio.draw([world], veil: 1, at: time) { director.fill(&$0, next: false, at: time) }
+                film.append((0..<18 * 32).map { c in
+                    var sum: Float = 0
+                    for y in stride(from: 2, to: 15, by: 5) { for x in stride(from: 2, to: 15, by: 5) {
+                        let p = picture[(c / 18 * 15 + y) * 270 + c % 18 * 15 + x]
+                        sum += 0.0722 * light[Int(p.x)] + 0.7152 * light[Int(p.y)] + 0.2126 * light[Int(p.z)]
+                    } }
+                    return sum / 9
+                })
+            }
+            XCTAssertLessThanOrEqual(flashes(film), 3, world.id)
+        }
+    }
+    #endif
 }

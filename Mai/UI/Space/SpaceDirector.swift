@@ -141,11 +141,6 @@ final class SpaceDirector {
         }
     }
 
-    /// For somebody who only knows the world. With the same world twice, it's the one that's here.
-    func fill(_ frame: inout SpaceFrame, as world: SpaceWorld, at time: Double) {
-        fill(&frame, next: world != now.world && world == coming?.world, at: time)
-    }
-
     private var clocks: SIMD3<Double> { SIMD3(score.seconds, score.beats, score.travel) }
     /// After 1024 a clock starts again, in a new scene, where nobody sees it jump. Beats only by whole bars.
     private var zero: SIMD3<Double> {

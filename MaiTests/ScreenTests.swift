@@ -7,7 +7,8 @@ import XCTest
 @MainActor
 final class ScreenTests: XCTestCase {
     private struct Silence: VoiceOutputEngine {
-        func speak(_ text: String, onProgress: @escaping @MainActor @Sendable (SpeechProgress) -> Void) async throws {}
+        var seconds = 0.0
+        func speak(_ text: String, onProgress: @escaping @MainActor @Sendable (SpeechProgress) -> Void) async throws { try await Task.sleep(for: .seconds(seconds)) }
         func stopSpeaking() async {}
     }
     private struct NoLyrics: LyricsProviding { func lyrics(for track: Track) async -> TrackLyrics { TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false) } }
@@ -16,7 +17,7 @@ final class ScreenTests: XCTestCase {
         AppleMusicAccount(gate: .init(permission: { answer }, ask: { answer }, subscription: { (canPlay, canSubscribe) }), defaults: UserDefaults(suiteName: "mai.screens.\(UUID().uuidString)")!)
     }
 
-    private func makeApp(_ account: AppleMusicAccount) -> MaiOrchestrator {
+    private func makeApp(_ account: AppleMusicAccount, talksFor seconds: Double = 0) -> MaiOrchestrator {
         let settings = AppSettings(defaults: UserDefaults(suiteName: "mai.screens.\(UUID().uuidString)")!, useKeychain: false), music = MadeUpMusic()
         settings.musicProvider = .appleMusic
         settings.talksBetweenSongs = false
@@ -29,17 +30,20 @@ final class ScreenTests: XCTestCase {
         }
         let sources = MusicSources(Dictionary(uniqueKeysWithValues: MusicProviderKind.choices.map { ($0, music) }), accounts: accounts)
         return MaiOrchestrator(settings: settings, memory: TasteMemoryStore(inMemory: true), audioDirector: AudioDirector(), lyricsService: NoLyrics(), sources: sources,
-                               forceAgentOverride: LocalHeuristicAgent(), systemVoice: Silence(), cloudVoice: Silence())
+                               forceAgentOverride: LocalHeuristicAgent(), systemVoice: Silence(seconds: seconds), cloudVoice: Silence(seconds: seconds))
     }
 
     /// One picture, or several of the same screen, each this many seconds after the one before.
-    private func picture(_ name: String, _ view: some View, dark: Bool = false, after seconds: [Double] = [1.6]) async throws {
+    private func picture(_ name: String, _ view: some View, size: CGSize? = nil, dark: Bool = false, after seconds: [Double] = [1.6]) async throws {
         guard let folder = ProcessInfo.processInfo.environment["SCREENS"] else { throw XCTSkip("./verify screens") }
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
+        if let size { window.frame.size = size }
         window.overrideUserInterfaceStyle = dark ? .dark : .light
+        // A look that another test chose on this simulator doesn't belong in here.
+        let looks = try XCTUnwrap(UserDefaults(suiteName: "mai.screens.\(UUID().uuidString)"))
         // A window made by hand counts as one in the background, where nothing moves.
-        window.rootViewController = UIHostingController(rootView: view.environment(\.scenePhase, .active))
+        window.rootViewController = UIHostingController(rootView: view.defaultAppStorage(looks).environment(\.scenePhase, .active))
         window.windowLevel = .alert
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
@@ -73,6 +77,21 @@ final class ScreenTests: XCTestCase {
         let playing = await playing(account())
         try await picture("3 playing", MainStageView(orchestrator: playing))
         try await picture("4 the words are elsewhere", LyricsStageView(orchestrator: playing).padding(24), dark: true, after: [0.6])
+    }
+
+    /// Whoever needs help sees the number to call, whatever the size of the words and the phone.
+    func testSomebodyInTrouble() async throws {
+        for (name, size) in [("closed", CGSize(width: 466, height: 678)), ("open", CGSize(width: 867, height: 635)), ("upright", CGSize(width: 635, height: 867)),
+                             ("narrow", CGSize(width: 382, height: 644)), ("low", CGSize(width: 867, height: 420))] {
+            for (text, type) in [("", DynamicTypeSize.large), (", large text", .accessibility3)] {
+                let app = makeApp(account(), talksFor: 8)
+                app.send(.scenePhaseChanged(.active))
+                app.send(.submitSteering("I don’t want to live anymore"))
+                try await picture("12 in trouble, \(name)\(text)", MainStageView(orchestrator: app).dynamicTypeSize(type), size: size, after: [2.2])
+                app.send(.dismissCare)
+                await app.waitForCurrentAction()
+            }
+        }
     }
 
     /// The simulator has no camera, so two stick figures dance in front of it.

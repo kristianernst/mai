@@ -48,8 +48,11 @@ struct DanceTurns: Sendable {
         if let led, let step = Self.step(for: led, isGentle: isGentle) {
             if lead?.kind == led.kind { last = now }
             if lead?.kind == led.kind, isWith { lead?.pace = led.pace; return nil }
-            // Whatever else was due can wait. Only the floor can't.
-            guard !isInTheAir else { return nil }
+            // Whatever else was due can wait. Only the floor can't. It never comes down while it holds on to another lead.
+            guard !isInTheAir else {
+                if lead?.kind != led.kind { lead = nil }
+                return nil
+            }
             if lead?.kind != led.kind {
                 (began, last, joined) = (now, now, joined + 1)
                 isCopying = offer.map { $0.kind == led.kind && now < $0.until } == true

@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-/// Official Spotify Web API MusicProvider (atomic set playback, 429 backoff, PKCE auto-refresh).
+/// Plays in the Spotify app, through Spotify's Web API.
 final class SpotifyMusicProvider: MusicProvider, @unchecked Sendable {
     private let auth: SpotifyAuthManager
     private let clientIDProvider: @Sendable () async -> String
@@ -42,43 +42,31 @@ final class SpotifyMusicProvider: MusicProvider, @unchecked Sendable {
             queryItems: [URLQueryItem(name: "limit", value: "20")]
         )
 
-        let recentDecoded = try? JSONDecoder().decode(SpotifyRecentlyPlayedResponse.self, from: try await recentData)
-        let likedDecoded = try? JSONDecoder().decode(SpotifySavedTracksResponse.self, from: try await likedData)
-
-        let recent = (recentDecoded?.items ?? []).map { $0.track.toTrack() }
-        let liked = (likedDecoded?.items ?? []).map { $0.track.toTrack() }
-        return (recent, liked)
+        let recent = try? JSONDecoder().decode(SpotifyPage<SpotifyListedTrack>.self, from: try await recentData)
+        let liked = try? JSONDecoder().decode(SpotifyPage<SpotifyListedTrack>.self, from: try await likedData)
+        return ((recent?.items ?? []).map { $0.track.toTrack() }, (liked?.items ?? []).map { $0.track.toTrack() })
     }
 
-    func searchTracks(query: String, limit: Int = 6) async throws -> [Track] {
-        let clamped = max(1, min(10, limit))
-        let data = try await request(
-            path: "/v1/search",
-            queryItems: [
-                URLQueryItem(name: "type", value: "track"),
-                URLQueryItem(name: "limit", value: String(clamped)),
-                URLQueryItem(name: "q", value: query)
-            ]
-        )
-        let decoded = try JSONDecoder().decode(SpotifySearchResponse.self, from: data)
-        return decoded.tracks.items.map { $0.toTrack() }
+    func searchTracks(query: String, limit: Int) async throws -> [Track] {
+        try await find(query, "track", limit: max(1, min(10, limit))).tracks?.items.map { $0.toTrack() } ?? []
     }
 
-    func fetchRelated(to track: Track, limit: Int = 5) async throws -> [Track] {
+    private func find(_ words: String, _ type: String, limit: Int) async throws -> SpotifySearchResponse {
+        let found = try await request(path: "/v1/search", queryItems: [
+            URLQueryItem(name: "type", value: type), URLQueryItem(name: "limit", value: String(limit)), URLQueryItem(name: "q", value: words)
+        ])
+        return try JSONDecoder().decode(SpotifySearchResponse.self, from: found)
+    }
+
+    func fetchRelated(to track: Track, limit: Int) async throws -> [Track] {
         let primaryArtist = track.artist.split(separator: ",").first.map(String.init) ?? track.artist
         let query = primaryArtist.isEmpty ? track.title : "artist:\(primaryArtist)"
-        let results = try await searchTracks(query: query, limit: limit + 2)
-        return results.filter { $0.id != track.id }.prefix(limit).map { $0 }
+        return Array(try await searchTracks(query: query, limit: limit + 2).filter { $0.id != track.id }.prefix(limit))
     }
 
-    func fetchNewReleases(limit: Int = 10) async throws -> [Track] {
-        let clamped = max(1, min(10, limit))
+    func fetchNewReleases(limit: Int) async throws -> [Track] {
         let currentYear = Calendar.current.component(.year, from: Date())
-        do {
-            return try await searchTracks(query: "year:\(currentYear - 1)-\(currentYear)", limit: clamped)
-        } catch {
-            return []
-        }
+        return (try? await searchTracks(query: "year:\(currentYear - 1)-\(currentYear)", limit: limit)) ?? []
     }
 
     func fetchTopSongs(by artist: String) async throws -> [Track] {
@@ -86,37 +74,31 @@ final class SpotifyMusicProvider: MusicProvider, @unchecked Sendable {
     }
 
     func fetchAlbum(_ query: String) async throws -> [Track] {
-        let found = try await request(path: "/v1/search", queryItems: [
-            URLQueryItem(name: "type", value: "album"), URLQueryItem(name: "limit", value: "1"), URLQueryItem(name: "q", value: query)
-        ])
-        guard let album = try JSONDecoder().decode(SpotifyAlbumSearchResponse.self, from: found).albums.items.first else { return [] }
+        guard let album = try await find(query, "album", limit: 1).albums?.items.first else { return [] }
         return try await songs(on: album)
     }
 
     func fetchLatest(by artist: String, _ kind: Release) async throws -> [Track] {
-        let found = try await request(path: "/v1/search", queryItems: [
-            URLQueryItem(name: "type", value: "artist"), URLQueryItem(name: "limit", value: "1"), URLQueryItem(name: "q", value: artist)
-        ])
-        guard let id = try JSONDecoder().decode(SpotifyArtistSearchResponse.self, from: found).artists.items.first?.id else { return [] }
+        guard let id = try await find(artist, "artist", limit: 1).artists?.items.first?.id else { return [] }
         let groups = switch kind { case .any: "single,album"; case .song: "single"; case .album: "album" }
         let releases = try await request(path: "/v1/artists/\(id)/albums", queryItems: [
             URLQueryItem(name: "include_groups", value: groups), URLQueryItem(name: "limit", value: "10")
         ])
-        let newest = try JSONDecoder().decode(SpotifyAlbumSearchResponse.Paging.self, from: releases).items
+        let newest = try JSONDecoder().decode(SpotifyPage<SpotifyAlbum>.self, from: releases).items
             .max { ($0.details.releaseDate ?? "") < ($1.details.releaseDate ?? "") }
         return if let newest { try await songs(on: newest) } else { [] }
     }
 
-    private func songs(on album: SpotifyAlbumSearchResponse.Album) async throws -> [Track] {
+    private func songs(on album: SpotifyAlbum) async throws -> [Track] {
         let songs = try await request(path: "/v1/albums/\(album.id)/tracks", queryItems: [URLQueryItem(name: "limit", value: "50")])
-        return try JSONDecoder().decode(SpotifyAlbumTracksResponse.self, from: songs).items.map { song in
+        return try JSONDecoder().decode(SpotifyPage<SpotifyTrackDTO>.self, from: songs).items.map { song in
             var song = song
             song.album = album.details
             return song.toTrack()
         }
     }
 
-    /// Sends the entire curated arc atomically in one Spotify Connect command.
+    /// The whole set goes over in one order.
     func playSet(tracks: [Track]) async throws {
         guard let first = tracks.first else { return }
         let known = try await devices()
@@ -267,13 +249,8 @@ final class SpotifyMusicProvider: MusicProvider, @unchecked Sendable {
         path: String,
         queryItems: [URLQueryItem] = [],
         method: String = "GET",
-        body: Data? = nil,
-        retriedAuth: Bool = false,
-        retriedRateLimit: Bool = false
+        body: Data? = nil
     ) async throws -> Data {
-        let clientID = await clientIDProvider()
-        let token = try await auth.validAccessToken(clientID: clientID, forceRefresh: retriedAuth)
-
         var comps = URLComponents(string: "https://api.spotify.com\(path)")
         if !queryItems.isEmpty {
             comps?.queryItems = queryItems
@@ -285,51 +262,33 @@ final class SpotifyMusicProvider: MusicProvider, @unchecked Sendable {
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.timeoutInterval = 12
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let body {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = body
         }
 
-        let (data, response) = try await session.data(for: req)
-        guard let http = response as? HTTPURLResponse else {
-            throw MaiError.networkFailure("No HTTP response from Spotify.")
-        }
-        if http.statusCode == 204 { return Data() }
-        if http.statusCode == 401 {
-            if !retriedAuth {
-                return try await request(
-                    path: path,
-                    queryItems: queryItems,
-                    method: method,
-                    body: body,
-                    retriedAuth: true,
-                    retriedRateLimit: retriedRateLimit
-                )
+        var retriedAuth = false, retriedRateLimit = false
+        while true {
+            let token = try await auth.validAccessToken(clientID: await clientIDProvider(), forceRefresh: retriedAuth)
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            let (data, response) = try await session.data(for: req)
+            guard let http = response as? HTTPURLResponse else {
+                throw MaiError.networkFailure("No HTTP response from Spotify.")
             }
-            throw SpotifyProblem.signedOut
-        }
-        // A used-up quota won't clear while anyone waits.
-        if http.statusCode == 429, !retriedRateLimit, !String(decoding: data, as: UTF8.self).contains("QUOTA_EXCEEDED") {
-            let wait = min(15, max(0.05, http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 2))
-            try await Task.sleep(for: .seconds(wait))
-            return try await request(
-                path: path,
-                queryItems: queryItems,
-                method: method,
-                body: body,
-                retriedAuth: retriedAuth,
-                retriedRateLimit: true
-            )
-        }
-        if http.statusCode == 404 {
-            let text = String(data: data, encoding: .utf8) ?? ""
-            if text.localizedCaseInsensitiveContains("NO_ACTIVE_DEVICE") || path.contains("/me/player") {
-                throw SpotifyProblem.asleep
+            var text: String { String(decoding: data, as: UTF8.self) }
+            switch http.statusCode {
+            case 204: return Data()
+            case 200..<300: return data
+            case 401 where !retriedAuth: retriedAuth = true
+            // A used-up quota won't clear while anyone waits.
+            case 429 where !retriedRateLimit && !text.contains("QUOTA_EXCEEDED"):
+                retriedRateLimit = true
+                let wait = min(15, max(0.05, http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 2))
+                try await Task.sleep(for: .seconds(wait))
+            case 404 where path.contains("/me/player") || text.localizedCaseInsensitiveContains("NO_ACTIVE_DEVICE"): throw SpotifyProblem.asleep
+            default: throw SpotifyProblem(status: http.statusCode, body: data)
             }
         }
-        guard (200..<300).contains(http.statusCode) else { throw SpotifyProblem(status: http.statusCode, body: data) }
-        return data
     }
 }
 
@@ -384,32 +343,26 @@ private struct SpotifyAlbumDTO: Decodable {
         return Int(releaseDate.prefix(4))
     }
 }
-private struct SpotifyRecentlyPlayedResponse: Decodable { let items: [SpotifyPlayHistoryItem] }
-private struct SpotifyPlayHistoryItem: Decodable { let track: SpotifyTrackDTO }
-private struct SpotifySavedTracksResponse: Decodable { let items: [SpotifySavedItem] }
-private struct SpotifySavedItem: Decodable { let track: SpotifyTrackDTO }
-private struct SpotifySearchResponse: Decodable { let tracks: SpotifyTrackPaging }
-private struct SpotifyAlbumSearchResponse: Decodable {
-    struct Paging: Decodable { let items: [Album] }
-    struct Album: Decodable {
-        let id: String
-        let details: SpotifyAlbumDTO
-
-        private enum CodingKeys: String, CodingKey { case id }
-        init(from decoder: any Decoder) throws {
-            id = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .id)
-            details = try SpotifyAlbumDTO(from: decoder)
-        }
-    }
-    let albums: Paging
-}
-private struct SpotifyArtistSearchResponse: Decodable {
-    struct Paging: Decodable { let items: [Artist] }
+private struct SpotifyPage<Item: Decodable>: Decodable { let items: [Item] }
+/// A song among the liked or the played ones.
+private struct SpotifyListedTrack: Decodable { let track: SpotifyTrackDTO }
+/// Has only what was asked for.
+private struct SpotifySearchResponse: Decodable {
     struct Artist: Decodable { let id: String }
-    let artists: Paging
+    let tracks: SpotifyPage<SpotifyTrackDTO>?
+    let albums: SpotifyPage<SpotifyAlbum>?
+    let artists: SpotifyPage<Artist>?
 }
-private struct SpotifyAlbumTracksResponse: Decodable { let items: [SpotifyTrackDTO] }
-private struct SpotifyTrackPaging: Decodable { let items: [SpotifyTrackDTO] }
+private struct SpotifyAlbum: Decodable {
+    let id: String
+    let details: SpotifyAlbumDTO
+
+    private enum CodingKeys: String, CodingKey { case id }
+    init(from decoder: any Decoder) throws {
+        id = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .id)
+        details = try SpotifyAlbumDTO(from: decoder)
+    }
+}
 private struct SpotifyDevicesResponse: Decodable { let devices: [SpotifyDeviceDTO] }
 private struct SpotifyDeviceDTO: Decodable {
     let id: String?

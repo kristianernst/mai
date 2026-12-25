@@ -41,6 +41,49 @@ final class WordingTests: XCTestCase {
         }
     }
 
+    /// Everything here is a song by somebody, whatever its title says. Found by asking for each of the 24,000 titles in the song table.
+    func testATitleIsNoOrder() {
+        let songs: [(title: String, artist: String)] = [
+            // Sounds like the player
+            ("Stop", "Spice Girls"), ("Don't Stop", "Fleetwood Mac"), ("Turn It Up", "Pink"), ("Shut Up", "The Black Eyed Peas"), ("Wait a Minute", "Willow"), ("Repeat", "Grimm Grimm"), ("At Last", "Etta James"), ("Save the Best for Last", "Vanessa Williams"),
+            ("It's Oh So Quiet", "Björk"), ("Rewind", "Paolo Nutini"), ("Hold On", "Wilson Phillips"),
+            // Like something to say to Juju, or to ask
+            ("Headlines", "Drake"), ("I Wish It Could Be Christmas Every Day", "Wizzard"), ("Hello", "Adele"), ("Who Are You", "The Who"), ("What Is Love", "Haddaway"), ("What Time Is It", "Spin Doctors"), ("Help", "The Beatles"), ("Marry Me", "Train"), ("Good Morning", "Kanye West"),
+            // Like a setting, a heart or something to forget
+            ("Talk to Me", "Stevie Nicks"), ("I Like It", "Cardi B"), ("Forget You", "CeeLo Green"), ("No Sleep Tonight", "The Faders"), ("No Milk Today", "Herman's Hermits"), ("Show Me Love", "Robin S"),
+            // Like two songs, a moment, a year or a place
+            ("Now and Then", "The Beatles"), ("And Then We Kiss", "Britney Spears"), ("Build God, Then We'll Talk", "Panic at the Disco"), ("Rockin' Around the Christmas Tree", "Brenda Lee"), ("The Kids Are Alright", "The Who"), ("Save the Last Dance for Me", "The Drifters"),
+            ("1979", "The Smashing Pumpkins"), ("Havana", "Camila Cabello"), ("7 Years", "Lukas Graham"),
+            // Like any song at all
+            ("Something in the Way", "Nirvana"), ("Something About Us", "Daft Punk"), ("Some Nights", "Fun"), ("Anything Goes", "Frank Sinatra"), ("The Best of Me", "Bryan Adams"), ("Then He Kissed Me", "The Crystals"), ("Missing", "Everything But the Girl"),
+            // Danish, and Danish words that are English ones
+            ("Vågner i nat", "The Minds of 99"), ("Kald det kærlighed", "Lars Lilholt Band"), ("Hjem til Aarhus", "På Slaget 12"), ("Tag mig med", "Rasmus Seebach"), ("Fed", "Suspekt"), ("Pause", "Klovn")
+        ]
+        for (title, artist) in songs {
+            let said = "play \(title) by \(artist)"
+            XCTAssertEqual(SongRequest(said), SongRequest("play \(title) by \(artist)."), said)
+            XCTAssertEqual(SongRequest(said)?.title, title, said)
+            XCTAssertEqual(SongRequest(said)?.artist, artist, said)
+            let taken: [(String, Any?)] = [("Care", Care(said)), ("a command", PlayerCommand(said)), ("a setting", SettingCommand(said)), ("a heart", HeartCommand(said)), ("forgetting", MemoryCommand(said)), ("a block", Exclusion(said)), ("small talk", SmallTalk(said)),
+                                           ("a moment", Occasion(said)), ("a place", Places.wish(in: said)), ("a year", Years(said)), ("a list", SongList(said)), ("the last one", SongList.last(in: said)), ("two wishes", Compound.parts(of: said)), ("a second thought", Compound.point(of: said)),
+                                           ("privacy", Phrase.privacy(said)), ("a question", Question.wantsAnswer(said) ? said : nil)]
+            for (what, found) in taken { XCTAssertNil(found, "“\(said)” is taken for \(what)") }
+        }
+        // Without the artist, only a song people know is safe from its own words.
+        for said in ["play headlines", "play I Wish It Could Be Christmas Every Day", "play Dr Feelgood"] { XCTAssertNil(SmallTalk(said), said) }
+        for said in ["play the news", "read me the headlines", "play jazz every day", "play dr radio", "put on the radio"] { XCTAssertNotNil(SmallTalk(said), said) }
+        for said in ["play at last", "play save the best for last"] { XCTAssertNil(SongList.last(in: said), said) }
+        XCTAssertEqual(SongList.last(in: "play yellow last"), "yellow")
+        XCTAssertNil(SongList("play and then we kiss"))
+        XCTAssertNil(Compound.point(of: "play it's oh so quiet"))
+        for said in ["play rockin' around the christmas tree", "play the kids are alright", "play save the last dance for me"] { XCTAssertNil(Occasion(said), said) }
+        for said in ["play music for the kids", "play it's a rainy day", "play the last dance", "play white noise", "play christmas tree songs"] { XCTAssertNotNil(Occasion(said), said) }
+        XCTAssertNil(SongRequest("play something calm by the sea but not sad"))
+        XCTAssertNil(SongRequest("play some songs by abba"))
+        XCTAssertNil(SongRequest("play hurt by johnny cash, but not the live one"), "Nobody is called that")
+        XCTAssertNil(SongRequest("play dreams by fleetwood mac and then yellow by coldplay"))
+    }
+
     func testMomentsHaveLists() {
         let december = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 23))!, june = Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 5))!
         let expected: [(String, String?)] = [
@@ -74,11 +117,11 @@ final class WordingTests: XCTestCase {
         }
         for said in ["play abba", "play rock and roll", "switch to jazz"] { XCTAssertNil(TakingTurns(said), said) }
 
-        for (said, first, second) in [("warm up with disco then go full techno", "disco", "techno"), ("take me from jazz to techno without me noticing", "jazz", "techno"), ("start slow and end in a party", "slow", "a party"), ("start with jazz and end with hip hop", "jazz", "hip hop"), ("først jazz og så techno", "jazz", "techno")] {
+        for (said, first, second) in [("warm up with disco then go full techno", "disco", "techno"), ("take me from jazz to techno without me noticing", "jazz", "techno"), ("start slow and end in a party", "slow", "a party"), ("start with jazz and end with hip hop", "jazz", "hip hop"), ("først jazz og så techno", "jazz", "techno"), ("a set that goes from sad to happy", "sad", "happy")] {
             XCTAssertEqual(TwoParts(said)?.first, first, said)
             XCTAssertEqual(TwoParts(said)?.second, second, said)
         }
-        for said in ["from here to eternity", "play jazz", "take me to church", "start me up", "from paris to berlin"] { XCTAssertNil(TwoParts(said), said) }
+        for said in ["from here to eternity", "play jazz", "take me to church", "start me up", "from paris to berlin", "songs from sweden to dance to", "music from the 80s", "something that goes with wine"] { XCTAssertNil(TwoParts(said), said) }
 
         let now = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 23))!
         XCTAssertEqual(Decades("one song from every decade since the fifties", now: now)?.years, [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020])
@@ -120,9 +163,15 @@ final class WordingTests: XCTestCase {
                               ("my hands are covered in flour can you turn that down a notch", "turn that down a notch"), ("jeg står i brusebadet, kan du skrue op", "skrue op")] {
             XCTAssertEqual(Compound.point(of: said), point, said)
         }
-        for said in ["no more jazz", "play no diggity", "play so what", "please please me", "skip", "turn it down please", "hold on, I'm coming by sam and dave", "play actually romantic", "i mean it when i say play abba"] { XCTAssertNil(Compound.point(of: said), said) }
+        for said in ["no more jazz", "play no diggity", "play so what", "please please me", "skip", "turn it down please", "hold on, I'm coming by sam and dave", "play actually romantic", "i mean it when i say play abba", "this is a private session, so i won't write that down", "i know it's late, so what", "sorry, no, i love abba"] { XCTAssertNil(Compound.point(of: said), said) }
         XCTAssertEqual(Compound.parts(of: "get this off and give me the next tune"), ["give me the next tune"])
         XCTAssertEqual(Compound.parts(of: "skip this and turn it up a bit"), ["skip this", "turn it up a bit"])
+    }
+
+    /// “Add” in “add songs until it's 3 hours long” would make it three hours longer.
+    func testMoreIsNotTheSameAsAltogether() {
+        for said in ["20 more", "add another hour", "forlæng den med en time", "tyve til"] { XCTAssertTrue(Amount.isMore(said), said) }
+        for said in ["make it 3 hours", "add songs until it's 3 hours long", "add enough for four hours altogether", "en fest på 3 timer"] { XCTAssertFalse(Amount.isMore(said), said) }
     }
 
     func testTopicsAreAboutSomething() {
@@ -150,7 +199,7 @@ final class WordingTests: XCTestCase {
             ("you and me, dj battle", .battle), ("let everyone add a song", .everyone), ("i wish you could dance like that", .canDance), ("merry christmas", .christmas), ("glædelig jul", .christmas), ("godt nytår", .newYear), ("jeg sagde ikke pause", .misheard), ("repeat the album", .loop)
         ] { XCTAssertEqual(SmallTalk(said), topic, said) }
         for said in ["play happy new year by abba", "play what is love", "play you don't understand me", "karaoke night", "play last christmas", "start karaoke"] { XCTAssertNil(SmallTalk(said), said) }
-        for topic in SmallTalk.allCases { XCTAssertTrue(topic.lines.allSatisfy { !$0.isEmpty && DJLine.isSpeakable($0) }, topic.rawValue) }
+        for topic in SmallTalk.allCases { XCTAssertTrue(!topic.lines.isEmpty && topic.lines.allSatisfy { !$0.isEmpty && DJLine.isSpeakable($0) }, topic.rawValue) }
     }
 
     func testPraiseHasToSoundLikeIt() {
@@ -163,12 +212,9 @@ final class WordingTests: XCTestCase {
         XCTAssertNil(Phrase.privacy("private dancer"))
         XCTAssertEqual(Phrase.unremembered("play jazz for ten minutes and don't remember it"), "play jazz for ten minutes")
         XCTAssertNil(Phrase.unremembered("like this but don't save it"))
-    }
-
-    func testFeelingNothingIsHeard() {
-        for said in ["i feel nothing today", "i'm just so numb", "i feel empty inside", "jeg føler mig helt tom", "jeg føler ingenting", "lately i feel numb"] { XCTAssertEqual(Care(said), .numb, said) }
-        for said in ["play i feel nothing", "comfortably numb", "numb by linkin park", "i feel good", "i feel nothing like dancing", "nothing", "jeg er tom for idéer"] { XCTAssertNotEqual(Care(said), .numb, said) }
-        XCTAssertNil(Care.numb.card(inDanish: false, from: Helpline()))
+        for said in ["play jazz and stop remembering things", "play jazz, off the record", "off the record, play jazz"] { XCTAssertEqual(Phrase.privateRequest(said), "play jazz", said) }
+        XCTAssertEqual(Phrase.privateRequest("spil jazz, og husk ikke noget"), "spil jazz")
+        for said in ["play jazz and blues", "play private dancer, then stop"] { XCTAssertNil(Phrase.privateRequest(said), said) }
     }
 
     func testSongsForACeremony() {
@@ -245,6 +291,8 @@ final class WordingTests: XCTestCase {
         XCTAssertEqual(Years("music from 1984", now: now)?.fits(1987, on: 1980...1989), false, "The decade's list only helps with songs from that year")
         XCTAssertEqual(Years("a playlist for my dad's 70th, he loves dancing", now: now)?.lists.map(\.name), ["70s hits", "1971 hits", "1973 hits", "1975 hits"])
         XCTAssertEqual(Years("a playlist for my dad's 70th, he loves dancing", now: now)?.fits(nil, on: 1970...1979), true)
+        XCTAssertEqual(Years("music from before 1990", now: now)?.fits(nil, on: 1980...1989), true)
+        XCTAssertEqual(Years("only songs from before 1990", now: now)?.fits(nil, on: 1980...1989), false, "“Only” means that somebody has to know")
         XCTAssertEqual(Years("something from 1955", now: now)?.wider?.range, 1953...1957)
         XCTAssertEqual(Years("something from 1955", now: now)?.wider?.lists.map(\.name), ["50s hits"])
         XCTAssertEqual(Years("songs from the last ten years", now: now)?.lists.map(\.name), ["2010s hits", "2020s hits"])
@@ -368,12 +416,6 @@ final class WordingTests: XCTestCase {
         for said in ["three songs by nobody at all ever", "one more song", "two songs and then stop", "play 1979 by the smashing pumpkins", "three times a lady by the commodores", "play a song by adele"] { XCTAssertNil(SetPlan.counted(said), said) }
     }
 
-    func testFromOneMoodToAnother() {
-        XCTAssertEqual(TwoParts("a set that goes from sad to happy")?.first, "sad")
-        XCTAssertEqual(TwoParts("a set that goes from sad to happy")?.second, "happy")
-        for said in ["songs from sweden to dance to", "music from the 80s", "something that goes with wine"] { XCTAssertNil(TwoParts(said), said) }
-    }
-
     func testAModelPicksByNumber() {
         func song(_ title: String) -> Track { Track(id: title, uri: "", title: title, artist: "Somebody", album: nil, durationSeconds: 200, provider: .youtubeMusic, artworkURL: nil, releaseYear: 1984) }
         var pile = SongPile()
@@ -401,6 +443,7 @@ final class WordingTests: XCTestCase {
 
     func testForWhomComesBeforeTheComma() {
         for said in ["my kid is turning 5, play something", "min søn er 3, spil noget", "my daughter turns 7 today, play something fun"] { XCTAssertTrue(Occasion.isForChild(said), said) }
+        for (age, isChild) in [(12, true), (13, false)] { XCTAssertEqual(Occasion("music for my \(age) year old") != nil, isChild, "\(age)") }
         for said in ["my son is 16, play something", "my daughter turns 15 today, play something fun", "my son is annoying me, play something"] { XCTAssertFalse(Occasion.isForChild(said), said) }
         for said in ["en 70 års fødselsdag, spil noget de kan danse til", "a playlist for my dad's 70th, he loves dancing"] { XCTAssertTrue(Years.isForSomebody(said), said) }
         XCTAssertFalse(Years.isForSomebody("play something from 1984"))

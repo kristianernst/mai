@@ -6,23 +6,20 @@ struct PlayerLook: Codable, Equatable, Sendable {
     var player: PlayerItem.ID = PlayerCatalog.defaultPlayer.id
     var disc: PlayerItem.ID = PlayerCatalog.defaultDisc.id
 
-    init(player: PlayerItem.ID = PlayerCatalog.defaultPlayer.id, disc: PlayerItem.ID = PlayerCatalog.defaultDisc.id) {
-        self.player = player
-        self.disc = disc
-    }
-
-    private enum CodingKeys: CodingKey { case player, disc }
-
-    init(from decoder: any Decoder) throws {
-        // Nothing in here is worth failing for. Fall back one field at a time.
-        let values = try? decoder.container(keyedBy: CodingKeys.self)
-        player = (try? values?.decode(String.self, forKey: .player)) ?? PlayerCatalog.defaultPlayer.id
-        disc = (try? values?.decode(String.self, forKey: .disc)) ?? PlayerCatalog.defaultDisc.id
-    }
-
     /// What to draw. An unknown ID keeps its place in the saved look and shows the standard item.
     var playerItem: PlayerItem { PlayerCatalog.item(player, .player) ?? PlayerCatalog.defaultPlayer }
     var discItem: PlayerItem { PlayerCatalog.item(disc, .disc) ?? PlayerCatalog.defaultDisc }
+}
+
+extension PlayerLook {
+    /// Nothing in here is worth failing for. Fall back one field at a time.
+    init(from decoder: any Decoder) throws {
+        let values = try? decoder.container(keyedBy: CodingKeys.self)
+        self.init(player: (try? values?.decode(String.self, forKey: .player)) ?? PlayerCatalog.defaultPlayer.id,
+                  disc: (try? values?.decode(String.self, forKey: .disc)) ?? PlayerCatalog.defaultDisc.id)
+    }
+
+    init(saved data: Data) { self = (try? JSONDecoder().decode(PlayerLook.self, from: data)) ?? PlayerLook() }
 }
 
 /// One thing on the shelf. The ID is permanent and also names the item's file.

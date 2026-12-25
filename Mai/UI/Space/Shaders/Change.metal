@@ -292,18 +292,14 @@ float4 back(Quad in, constant Frame &f, Moment m, texture2d<float> a, texture2d<
 
 /// The aura turns last. Light runs along the body, from the feet to the fingertips: it draws the old one in to the
 /// skin, and behind it the new one opens. On landing it runs down and out through the feet.
-float4 aura(Quad in, constant Frame &f, int kind, float x, Moment m, texture2d<float> a, texture2d<float> b, texture2d<float> noise, texture2d<float> outline) {
+float4 aura(Quad in, constant Frame &f, int kind, float x, texture2d<float> a, texture2d<float> b, texture2d<float> noise, texture2d<float> outline) {
     float3 o = nearest(in.uv, outline); float2 scale = float2(1 / f.view.x, -1);
     float d = max(0.0, o.x), breath = 1;
     // It holds its breath too, close to the skin, and lets it out on the beat.
     if (kind == PASSAGE) breath = 1 - 0.18 * ease(x / 0.16) + 1.6 * ease((x - 0.12) / 0.22) * (1 - ease((x - BEAT) / 0.12));
-    float t = 0;   // 0 still the old one, 1 all new
-    {
-        float up = (in.p.y - min(f.feet.y, f.feet.w) + 0.03) / max(0.2, f.dancer.z) + 0.10 * (noise.sample(smooth_repeat, in.p * 1.3 + 0.2, level(0)).r - 0.5);
-        float run = kind == PASSAGE ? (x - 0.46) / 0.40 : kind == LIFT_OFF ? (x - 0.08) / 0.50 : (x - 0.25) / 0.50;
-        t = saturate((mix(-0.35, 1.7, ease(run)) - (kind == LANDING ? 1.35 - up : up)) / 0.4 + 0.5);
-    }
-    float before = 0, after = 0; float4 c = 0;
+    float up = (in.p.y - min(f.feet.y, f.feet.w) + 0.03) / max(0.2, f.dancer.z) + 0.10 * (noise.sample(smooth_repeat, in.p * 1.3 + 0.2, level(0)).r - 0.5);
+    float run = kind == PASSAGE ? (x - 0.46) / 0.40 : kind == LIFT_OFF ? (x - 0.08) / 0.50 : (x - 0.25) / 0.50;
+    float t = saturate((mix(-0.35, 1.7, ease(run)) - (kind == LANDING ? 1.35 - up : up)) / 0.4 + 0.5);   // 0 still the old one, 1 all new
     auto look = [&](texture2d<float> world, float k) {
         if (o.x <= 0 || o.x > 8 || abs(k - 1) < 0.004) return world.sample(clear, in.uv, level(0));
         float2 uv = in.uv + o.yz * (k - 1) * scale;
@@ -312,11 +308,11 @@ float4 aura(Quad in, constant Frame &f, int kind, float x, Moment m, texture2d<f
         return world.sample(clear, uv, level(0)) * free;
     };
     float turned = o.x < 0 ? smoothstep(0.25, 0.75, t) : smoothstep(0.42, 0.58, t);
-    before = 1 - turned; after = turned;
+    float before = 1 - turned, after = turned;
     float4 old = 0, new_ = 0;
     if (before > 0 && kind != LIFT_OFF) old = look(a, mix(breath, 6.0, pow(saturate(t * 2), 3.0)));
     if (after > 0 && kind != LANDING) new_ = look(b, 1 + 5 * pow(saturate(2 - t * 2), 3.0));
-    c = old * before + new_ * after;
+    float4 c = old * before + new_ * after;
     // The runner itself.
     float lit = exp(-pow((t - 0.5) * 4.5, 2.0)) * step(0.001, t) * step(t, 0.999) * f.dancer.w;
     if (lit > 0.01) {
@@ -326,7 +322,7 @@ float4 aura(Quad in, constant Frame &f, int kind, float x, Moment m, texture2d<f
     return c;
 }
 
-float4 front(Quad in, constant Frame &f, int kind, float x, Moment m, texture2d<float> a, texture2d<float> b, texture2d<float> noise, texture2d<float> outline) {
+float4 front(Quad in, constant Frame &f, int kind, float x, Moment m, texture2d<float> a, texture2d<float> b, texture2d<float> outline) {
     float2 q = in.p - m.centre, scale = float2(1 / f.view.x, -1), middle = 0.5 + m.centre * scale;
     float j = grain(in.position.xy); int n = f.view.w > 0.6 ? 12 : 5;
     float feather = 0.02 + 0.05 * m.speed, s = m.shows == NEW ? -9 : m.shows == OLD ? 9 : door(in.p, m, f, outline, 4).x, inside = smoothstep(feather, -feather, s);
@@ -359,6 +355,6 @@ fragment float4 change(space::Quad in [[stage_in]], constant space::Frame &f [[b
     float x = saturate(how.x);
     flight::Moment m = how.w > 0.5 ? flight::still(kind, x, f) : kind == flight::LIFT_OFF ? flight::lift(x, f) : kind == flight::LANDING ? flight::land(x, f) : flight::passage(x, f);
     if (how.y < 0.5) return flight::back(in, f, m, a, b, noise, outline);
-    if (how.y < 1.5) return flight::aura(in, f, kind, x, m, a, b, noise, outline);
-    return flight::front(in, f, kind, x, m, a, b, noise, outline);
+    if (how.y < 1.5) return flight::aura(in, f, kind, x, a, b, noise, outline);
+    return flight::front(in, f, kind, x, m, a, b, outline);
 }

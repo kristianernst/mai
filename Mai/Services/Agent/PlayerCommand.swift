@@ -202,7 +202,8 @@ enum PlayerCommand: Equatable {
 
     // MARK: - Phrases
 
-    private static let span = "((?:[\\p{L}\\d]+ ){0,6}(?:seconds?|secs?|sekund(?:er)?|minutes?|mins?|minut(?:ter)?|hours?|timer?|kvarter|hour and a half))"
+    private static let unit = "(?:seconds?|secs?|sekund(?:er)?|minutes?|mins?|minut(?:ter)?|hours?|timer?|kvarter|hour and a half)"
+    private static let span = "((?:[\\p{L}\\d]+ ){0,6}\(unit))"
     private static let it = "(?:it|this|that|the (?:song|music|sound|volume|track))"
     private static let bit = "(?: a (?:bit|little|lot|notch|tad)| lidt| meget)?"
 
@@ -222,10 +223,10 @@ enum PlayerCommand: Equatable {
     private static let skipOnly = Phrase("skip(?: (?:it|this|that))?(?: (?:one|song))?|next(?: (?:one|song))?")
     private static let stopOnly = Phrase("stop|pause|wait")
     /// As few words as will do, for a time with more to come after it.
-    private static let shortSpan = "((?:[\\p{L}\\d]+ ){0,6}?(?:seconds?|secs?|sekund(?:er)?|minutes?|mins?|minut(?:ter)?|hours?|timer?|kvarter|hour and a half))"
+    private static let shortSpan = "((?:[\\p{L}\\d]+ ){0,6}?\(unit))"
     private static let kitchen = "(?:(?:egg|kitchen|pasta|tea|pizza|rice|oven|cooking|køkken|æg|te|ris) ?)?"
     /// “A timer for the eggs, 6 minutes”: what it's for may stand in front of the time.
-    private static let kitchenTimer = Phrase("(?:(?:set|start|give me|put on|sæt|start|stil|giv mig) )?(?:(?:a|an|the|my|et|en) )?\(kitchen)(?:timer|æggeur|minutur|countdown|nedtælling) ((?:[\\p{L}\\d]+ ){1,9}(?:seconds?|secs?|sekund(?:er)?|minutes?|mins?|minut(?:ter)?|hours?|timer?|kvarter|hour and a half))"
+    private static let kitchenTimer = Phrase("(?:(?:set|start|give me|put on|sæt|start|stil|giv mig) )?(?:(?:a|an|the|my|et|en) )?\(kitchen)(?:timer|æggeur|minutur|countdown|nedtælling) ((?:[\\p{L}\\d]+ ){1,9}\(unit))"
         + "|(?:(?:set|start|give me|sæt) )?(?:(?:a|an|en|et) )?\(span) (?:timer|countdown|æggeur)(?: (?:for|til) .+)?|(?:remind me|tell me|let me know|say something|ping me|sig til|sig noget|giv mig besked)(?: .+?)? (?:in|after|om|efter) \(span)")
     private static func lastSeconds(in text: String) -> Double? {
         let words = text.split(separator: " ")

@@ -147,6 +147,11 @@ struct SpaceTint: Equatable, Sendable {
         return SIMD3(simd_dot(lms, SIMD3(4.0767416621, -3.3077115913, 0.2309699292)), simd_dot(lms, SIMD3(-1.2684380046, 2.6097574011, -0.3413193965)), simd_dot(lms, SIMD3(-0.0041960863, -0.7034186147, 1.7076147010)))
     }
 
+    /// Two linear colours that meet without turning grey on the way, as `blend` in Space.h.
+    static func blend(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ t: Float) -> SIMD3<Float> {
+        t <= 0 ? a : t >= 1 ? b : simd_max(raw(simd_mix(lab(a), lab(b), SIMD3(repeating: t))), .zero)
+    }
+
     /// Too much colour for its light turns paler, never darker.
     static func linear(_ lab: SIMD3<Float>) -> SIMD3<Float> {
         func fits(_ c: SIMD3<Float>) -> Bool { c.min() >= -0.0005 && c.max() <= 1.001 }

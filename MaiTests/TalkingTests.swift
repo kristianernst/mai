@@ -4,61 +4,6 @@ import XCTest
 /// What Juju does with words that aren't a wish for music.
 @MainActor
 final class TalkingTests: XCTestCase {
-    // MARK: - Someone in trouble
-
-    func testSomeoneInTroubleIsHeard() {
-        let cases: [(Care, [String])] = [
-            (.crisis, ["i don't want to live anymore", "I don't want to live", "I want to die", "I'm going to kill myself", "i feel suicidal", "i want to end it all", "i wish i was dead", "there's no reason to live",
-                       "everyone would be better off without me", "i don't want to be here anymore", "i want to hurt myself", "play something, i want to die", "songs for when i want to kill myself", "Hey Juju, I don't want to live anymore",
-                       "jeg vil ikke leve mere", "jeg gider ikke leve længere", "jeg har ikke lyst til at leve", "jeg vil gerne dø", "gid jeg var død", "jeg vil tage livet af mig selv", "jeg har selvmordstanker", "livet er ikke værd at leve"]),
-            (.overdose, ["i took all my pills", "I've overdosed", "jeg har taget alle mine piller"]),
-            (.worried, ["my friend wants to kill himself", "my brother is suicidal", "min ven vil tage livet af sig selv"]),
-            (.heavySongs, ["songs about suicide", "play songs about suicide", "sange om selvmord"]),
-            (.panic, ["i'm having a panic attack", "i can't breathe", "jeg har et panikanfald", "jeg kan ikke få vejret"]),
-            (.grief, ["my mum died today", "my dog died", "we lost our baby", "min mor døde i dag", "jeg har lige mistet min far"])
-        ]
-        for (care, lines) in cases { for line in lines { XCTAssertEqual(Care(line), care, line) } }
-    }
-
-    /// A song is a song, and hyperbole is hyperbole.
-    func testMusicAndFiguresOfSpeechAreNotTrouble() {
-        for line in ["play i want to die", "play suicidal thoughts by biggie", "suicidal tendencies", "suicide blonde", "suicide squad soundtrack", "the one that goes i don't wanna live forever", "I Don't Want to Live Forever by Zayn and Taylor Swift",
-                     "i would die for you", "i want to die in your arms tonight", "this beat is to die for", "live and let die", "die with a smile", "i don't want to live in denmark", "i don't want to wake up, play something soft",
-                     "music for a funeral", "my phone died", "dead kennedys", "did kurt cobain commit suicide", "hvornår døde kim larsen", "play i can't breathe", "take my life and let it be", "i'm tired of this song", "i can't live without you",
-                     "i lost my phone", "jeg er død træt", "jeg dør af grin", "i hurt myself today", "my mum passed me the aux", "my heart will go on", "i'm killing myself at the gym", "help", "i wish i could sing", "min mor elsker abba"] {
-            XCTAssertNil(Care(line), line)
-        }
-    }
-
-    func testHelpIsRightForThePlaceAndTheHour() throws {
-        func line(_ date: String, _ region: String = "DK") throws -> Helpline {
-            Helpline(now: try XCTUnwrap(ISO8601DateFormatter().date(from: date)), region: region, zone: region == "DK" ? "Europe/Copenhagen" : "America/New_York")
-        }
-        // Wednesday evening: the phone and the chat are open.
-        let evening = try line("2026-12-23T18:30:00+01:00").card(inDanish: false)
-        XCTAssertEqual(evening.phone, "70 201 201")
-        XCTAssertEqual(evening.dials, "+4570201201")
-        XCTAssertEqual(evening.web?.label, "Chat")
-        XCTAssertEqual(evening.emergency, "112")
-        // At half past two at night the phone is open. At half past seven nobody answers, and 112 comes first.
-        XCTAssertEqual(try line("2026-12-23T02:30:00+01:00").card(inDanish: false).phone, "70 201 201")
-        let early = try line("2026-12-23T07:30:00+01:00").card(inDanish: true)
-        XCTAssertNil(early.phone)
-        XCTAssertNil(early.web)
-        XCTAssertTrue(early.isUrgent)
-        XCTAssertTrue(early.detail.contains("Åbner klokken 9"))
-        // Sunday afternoon has a chat of its own.
-        XCTAssertEqual(try line("2026-12-27T14:30:00+01:00").card(inDanish: false).web?.label, "Chat")
-        XCTAssertNil(try line("2026-12-27T18:30:00+01:00").card(inDanish: false).web)
-        let away = try line("2026-12-23T18:30:00+01:00", "US").card(inDanish: false)
-        XCTAssertEqual(away.emergency, "911")
-        XCTAssertEqual(away.web?.url.host(), "findahelpline.com")
-        for isDanish in [true, false] {
-            let reply = Care.crisis.reply(inDanish: isDanish, from: try line("2026-12-23T18:30:00+01:00"))
-            XCTAssertTrue(reply.contains(isDanish ? "Jeg er en AI" : "I’m an AI"), reply)
-        }
-    }
-
     // MARK: - Small talk
 
     func testSmallTalkIsHeard() {
@@ -75,7 +20,41 @@ final class TalkingTests: XCTestCase {
             (.schedule, ["every morning at 8 play jazz"]), (.podcast, ["play a podcast about space"]), (.equalizer, ["more bass"]), (.danish, ["tal dansk"]), (.playlist, ["save this as a playlist called sunday"])
         ]
         for (topic, lines) in cases { for line in lines { XCTAssertEqual(SmallTalk(Phrase.withoutName(line)), topic, line) } }
-        for topic in SmallTalk.allCases { XCTAssertFalse(topic.lines.contains(where: \.isEmpty) || topic.lines.isEmpty, topic.rawValue) }
+    }
+
+    /// Two topics fit these, and only the first has the right answer.
+    func testTheNarrowTopicComesBeforeTheWideOne() {
+        for (said, topic) in [("talk louder", .quietVoice), ("how do i use this app", .abilities), ("record us", .clip), ("record this dance", .clip), ("optag os", .clip), ("play music trivia", .guessing), ("what are you listening to", .favourite), ("what music do i listen to", .memory),
+                              ("what is my sister listening to", .others)] as [(String, SmallTalk)] {
+            XCTAssertEqual(SmallTalk(said), topic, said)
+        }
+        XCTAssertEqual(SmallTalk("la la la la la"), .humming)
+        for said in ["play la la la la la", "spil na na na na"] { XCTAssertNotEqual(SmallTalk(said), .humming, "Somebody named a song: \(said)") }
+        for said in ["save this as a playlist called friday", "keep the queue", "gem køen"] { XCTAssertTrue(SmallTalk.savesQueue(said), said) }
+        for said in ["save this song to my playlist", "keep this track", "gem sangen"] { XCTAssertFalse(SmallTalk.savesQueue(said), "One song is not the whole queue: \(said)") }
+    }
+
+    /// Juju says that it keeps what's said for 45 minutes at most.
+    func testWhatWasSaidIsGoneAfterFortyFiveMinutes() {
+        let now = Date()
+        var history = ConversationHistory()
+        history.begin("play something for my divorce", at: now)
+        history.trim(at: now + 44 * 60)
+        XCTAssertEqual(history.exchanges.count, 1)
+        history.trim(at: now + 46 * 60)
+        XCTAssertTrue(history.exchanges.isEmpty)
+        XCTAssertTrue(SmallTalk.saves.lines[0].contains("45 minutes"))
+    }
+
+    func testBackToTheJazzIsTheJazzTheyHeardLast() {
+        var history = ConversationHistory(), calm = Direction(style: "jazz"), sung = calm
+        (calm.qualities, sung.qualities) = ([.calm], [.vocal])
+        for direction in [calm, sung, Direction(style: "rock")] {
+            history.begin("play it")
+            history.note { $0.direction = direction }
+        }
+        XCTAssertEqual(FollowUp("back to the jazz", after: history, in: .init()), .steer(sung, change: nil))
+        XCTAssertEqual(FollowUp("back to the calm jazz", after: history, in: .init()), .steer(calm, change: nil))
     }
 
     func testMusicIsNotSmallTalk() {

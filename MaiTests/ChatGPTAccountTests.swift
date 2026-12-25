@@ -112,6 +112,23 @@ final class ChatGPTSignInTests: XCTestCase {
         XCTAssertEqual(secrets.load(for: "record"), "")
     }
 
+    /// The page can be answered by whoever is signed in to the browser.
+    func testGivingPermissionAgainNeverSwapsThePerson() async throws {
+        let openAI = FakeOpenAI.start(), secrets = InMemorySecretStore()
+        let account = ChatGPTAccount.fake(openAI, secrets: secrets)
+        await account.signIn()
+        let before = secrets.load(for: "record")
+        openAI.claims = ["sub": "user-2", "name": "Somebody Else"]
+        await account.signIn()
+        XCTAssertEqual(account.name, "Robin Example")
+        XCTAssertEqual(secrets.load(for: "record"), before)
+        await account.signIn(fresh: true)
+        XCTAssertEqual(account.name, "Robin Example", "Signing in as somebody else starts with signing out")
+        await account.signOut()
+        await account.signIn(fresh: true)
+        XCTAssertEqual(account.name, "Somebody Else")
+    }
+
     func testTurningItDownOrClosingThePageConnectsNothing() async {
         let openAI = FakeOpenAI.start(), account = ChatGPTAccount.fake(openAI)
         openAI.pageAnswer = ["error": "access_denied"]
@@ -313,6 +330,26 @@ final class ChatGPTAskingTests: XCTestCase {
         XCTAssertEqual(openAI.seen("/token").count, renewals + 1)
         XCTAssertTrue(openAI.seen("/token").dropFirst().allSatisfy { $0.fields["scope"] == nil && $0.fields["client_id"]?.hasPrefix("oaiapp_") == true })
         XCTAssertTrue(secrets.load(for: "record").contains("refresh-\(openAI.seen("/token").count)"))
+    }
+
+    /// The new token arrives just after they signed out. It's no use to anybody, and has to end at OpenAI too.
+    func testSigningOutDuringARenewalLeavesNothingBehind() async throws {
+        let openAI = FakeOpenAI.start([.says("Too late.")]), secrets = InMemorySecretStore()
+        openAI.lifetime = 60
+        let account = ChatGPTAccount.fake(openAI, secrets: secrets)
+        await account.signIn()
+        let tokens = openAI.seen("/token").count
+        openAI.delay = 0.4
+        let question = Task { try await self.ask(account) }
+        for _ in 0..<100 where openAI.seen("/token").count == tokens { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(openAI.seen("/token").count, tokens + 1, "The renewal is on its way")
+        await account.signOut()
+        let answer = try? await question.value
+        XCTAssertNil(answer)
+        XCTAssertEqual(account.stage, .signedOut)
+        XCTAssertEqual(secrets.load(for: "record"), "")
+        XCTAssertTrue(openAI.seen("/revoke").contains { $0.fields["token"] == "refresh-\(tokens + 1)" }, "\(openAI.seen("/revoke").map(\.fields))")
+        XCTAssertTrue(openAI.seen("/responses").isEmpty)
     }
 
     func testARefusedTokenIsRenewedAndTheQuestionAskedAgain() async throws {

@@ -83,7 +83,6 @@ struct MainStageView: View {
 
     /// What someone asked for by voice opens the same way as with a finger.
     private func show(_ wish: StageWish) {
-        if case .page(let place) = wish { profile = place; return }
         profile = nil
         switch wish {
         case .dance: dances = true
@@ -91,7 +90,7 @@ struct MainStageView: View {
         case .lyrics(let isOpen): withAnimation(motion) { panel = isOpen ? .lyrics : nil }
         case .speakers: picksSpeaker = true
         case .share(let song): shared = song
-        case .page: break
+        case .page(let place): profile = place
         }
     }
 
@@ -138,13 +137,11 @@ struct MainStageView: View {
             .environment(\.colorScheme, immersive ? .dark : scheme)
             .preferredColorScheme(immersive ? .dark : nil)
             .ignoresSafeArea(.container, edges: .horizontal)
-            #if compiler(>=6.4)
             .toolbar {
                 if #available(iOS 27.1, *), sidebar, !conversing {
                     menus.native
                 }
             }
-            #endif
         }
         .background { AmbientAtmosphereView(vibe: orchestrator.vibe, state: orchestrator.state) }
         .background {
@@ -208,8 +205,7 @@ struct MainStageView: View {
                 masthead(layout).padding(.horizontal, inset)
             } else if sidebar && separatePanel && hasSong && !conversing {
                 Text((panel ?? .queue).title)
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
+                    .heading(.title2)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .padding(.horizontal, inset)
                     .transition(title)
@@ -231,11 +227,12 @@ struct MainStageView: View {
                     .padding(.horizontal, recordVisible(layout) ? max(0, rail - 12) : 0)
                     .padding(balance)
                 if conversing && size.height > 300 {
-                    ConversationView(orchestrator: orchestrator, isRoomy: false)
+                    words(isRoomy: false)
                         .padding(.horizontal, inset)
                         .padding(balance)
                         .padding(.bottom, 14)
                         .transition(exit)
+                        .layoutPriority(1)
                 }
             } else if showDetails && (separatePanel || !layout.split) {
                 // The queue and lyrics wait off stage and keep their place.
@@ -296,24 +293,42 @@ struct MainStageView: View {
             SteeringBar(orchestrator: orchestrator, draft: $session.requestDraft,
                         suggestionLimit: size.height < 210 ? 0 : (size.height < 410 ? 1 : 2),
                         onType: typeRequest)
+                .anchorPreference(key: BarBounds.self, value: .bounds) { $0 }
                 .frame(maxWidth: 470)
                 .padding(.horizontal, inset)
                 .padding(balance)
                 .padding(.top, short || conversing ? 6 : 20)
+                // Whoever needs help sees the number to call. The words make room for it.
+                .layoutPriority(conversing ? 2 : 0)
         }
         .padding(.top, short ? 4 : 12)
         // With buttons beside it, the composer stands on the same line as they do.
         .padding(.bottom, orchestrator.isListeningKeyboardMode ? 6 : sidebar ? StageToolbar.margin - floor : short ? 6 : 16)
         // Words float over the pane. Inside the stack they would push the
         // controls around as each line arrives.
-        .overlay {
-            if conversing && layout.split && size.height > 200 {
-                ConversationView(orchestrator: orchestrator, isRoomy: !layout.stacked && size.height > 320)
-                    .frame(maxWidth: 470)
-                    .padding(.horizontal, inset)
-                    .padding(.bottom, 76)
-                    .transition(exit)
+        .overlayPreferenceValue(BarBounds.self) { bar in
+            if conversing && layout.split && size.height > 200, let bar {
+                GeometryReader { geo in
+                    let room = geo[bar].minY - 12
+                    if room > 40 {
+                        WordsPlace(room: room) {
+                            words(isRoomy: !layout.stacked && size.height > 320)
+                                .frame(maxWidth: 470)
+                                .padding(.horizontal, inset)
+                        }
+                    }
+                }
+                .transition(exit)
             }
+        }
+    }
+
+    /// Words that don't fit scroll, instead of lying over what's below them.
+    private func words(isRoomy: Bool) -> some View {
+        let words = ConversationView(orchestrator: orchestrator, isRoomy: isRoomy)
+        return ViewThatFits(in: .vertical) {
+            words
+            ScrollView { words }
         }
     }
 
@@ -403,6 +418,8 @@ struct MainStageView: View {
     private func companion(covered: Bool) -> some View {
         GeometryReader { geo in
             let side = max(0, min(geo.size.width * 1.05, geo.size.height * 1.11, 448))
+            // Large words can leave next to nothing. Better no Juju than a dot of it.
+            let covered = covered || side < 72
             MaiCompanionView(
                 state: orchestrator.state,
                 vibe: orchestrator.vibe,
@@ -433,6 +450,7 @@ struct MainStageView: View {
             }
             .onDisappear { orchestrator.audioDirector.watchSound(.companion, isOn: false) }
             .frame(width: side, height: side)
+            .opacity(side < 72 ? 0 : 1)
             .frame(width: geo.size.width, height: geo.size.height)
         }
     }
@@ -450,8 +468,7 @@ struct MainStageView: View {
                     .glassEffect(.regular.interactive(), in: .circle)
                     if showingDetail {
                         Text((panel ?? .queue).title)
-                            .font(.system(.headline, design: .rounded, weight: .bold))
-                            .accessibilityAddTraits(.isHeader)
+                            .heading(.headline)
                     }
                 }
                 .transition(title)
@@ -466,8 +483,7 @@ struct MainStageView: View {
             Spacer(minLength: 0)
             if layout.stacked && (sidebar || layout.fitsLowerSidebar) && hasSong && !conversing {
                 Text((panel ?? .queue).title)
-                    .font(.system(.headline, design: .rounded, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
+                    .heading(.headline)
                     .frame(width: layout.primary.width / 2 - margin(layout.primary) - 18, alignment: .leading)
             } else if holdsProfile && !conversing {
                 roundProfile
@@ -521,6 +537,33 @@ struct MainStageView: View {
             UpNextView(orchestrator: orchestrator) {
                 panel = nil
             }
+        }
+    }
+}
+
+/// Where the text field is, with the helpline or the songs above it.
+private struct BarBounds: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+/// Puts the words in the middle of the pane, and higher up when something taller than the text field is below.
+struct WordsPlace: Layout {
+    /// From the top of the pane to where the words have to end.
+    let room: CGFloat
+
+    static func top(of words: CGFloat, in pane: CGFloat, room: CGFloat) -> CGFloat {
+        // 76 is the text field with its margin.
+        max(0, min((pane - 76 - words) / 2, room - words))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let offer = ProposedViewSize(width: bounds.width, height: room)
+        for words in subviews {
+            let y = Self.top(of: words.sizeThatFits(offer).height, in: bounds.height, room: room)
+            words.place(at: CGPoint(x: bounds.midX, y: bounds.minY + y), anchor: .top, proposal: offer)
         }
     }
 }

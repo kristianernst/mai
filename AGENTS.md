@@ -16,6 +16,7 @@ Nothing is done until a run says so. One command does it, with a short answer an
 | `./verify ask --file research/dj/requests/queue.txt` | The same for a list of requests |
 | `./verify screens` | Pictures of the real screens. Look at them |
 | `./verify phone` | A Release build for a real phone |
+| `./verify size` | Whether the code grows: its lines by folder, without blank lines and comments |
 
 It has its own simulators, so several agents can run it at once, also from copies of the project. The logs are in `build/verify`. To drive the app by hand, use the [verify-mai skill](.agents/skills/verify-mai/SKILL.md).
 
@@ -48,7 +49,8 @@ Add a row when somebody has to correct the same thing twice, and enforce it with
 
 ## Judgement
 
-- Small, readable code with short plain comments that say why. Take away more than you add. No dead ends, no switches nobody uses.
+- Small, readable code with short plain comments that say why. Take away more than you add. No dead ends, no switches nobody uses. As at tinygrad, a refactor is a clear win or it doesn't happen, and saving line breaks isn't one.
+- Every test means something: it catches a mistake somebody would care about, and you've seen it fail. How long it is doesn't matter.
 - Words in the app are plain and true. An animation has to be perfect or it stays out.
 - Changes in this folder aren't committed, and others work here at the same time. Never stash, reset or delete what you didn't make. Commit only when asked.
 - Never print what's in `bridge/.env`. Leave port 8765, the tunnel and the owner's phone alone.

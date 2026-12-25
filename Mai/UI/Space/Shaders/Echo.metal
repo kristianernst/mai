@@ -11,25 +11,20 @@
 
 namespace space {
 
-constexpr sampler echo_edge(coord::normalized, address::clamp_to_edge, filter::linear);
-
 // MARK: - Taking a copy
 
-/// One slice of `past`. Same arguments as `cutout` in Stage.metal, but alpha rises softly across the outline (0.5 is the outline itself),
-/// so one look later gives a line of light, its glow and what's inside.
+/// One slice of `past`: colour times matte, linear. Alpha rises softly across the outline (0.5 is the outline itself), so one look later gives a line of light, its glow and what's inside.
 fragment float4 echo_cutout(Quad in [[stage_in]], constant Frame &f [[buffer(0)]], constant float4 &how [[buffer(1)]], texture2d<float> room [[texture(0)]], texture2d<float> matte [[texture(1)]]) {
-    float2 at = in.uv - 0.5;
-    if (how.z > f.view.x) at.x *= f.view.x / how.z; else at.y *= how.z / f.view.x;
-    at += 0.5;
-    float who = smoothstep(0.30, 0.78, matte.sample(echo_edge, at).r), near = who, wide = 0;
+    float2 at = in_room(in.uv, f.view.x, how.z);
+    float who = smoothstep(0.30, 0.78, matte.sample(edge, at).r), near = who, wide = 0;
     float2 height = float2(1 / how.z, 1) * (how.z > f.view.x ? 1.0 : how.z / f.view.x);
-    for (int i = 0; i < 8; i++) { float a = i * 0.7854; near += smoothstep(0.30, 0.78, matte.sample(echo_edge, at + float2(cos(a), sin(a)) * 0.009 * height).r); }
+    for (int i = 0; i < 8; i++) { float a = i * 0.7854; near += smoothstep(0.30, 0.78, matte.sample(edge, at + float2(cos(a), sin(a)) * 0.009 * height).r); }
     float all = 0, spin = dither(in.position.xy) * 6.2832;  // every pixel turns the pattern, so its steps never line up into rings
     for (int i = 0; i < 64; i++) {
         float a = i * 2.39996 + spin, k = (i + 0.5) / 64, weight = 1 - k * k;
-        wide += weight * smoothstep(0.30, 0.78, matte.sample(echo_edge, at + float2(cos(a), sin(a)) * 0.032 * sqrt(k) * height).r); all += weight;
+        wide += weight * smoothstep(0.30, 0.78, matte.sample(edge, at + float2(cos(a), sin(a)) * 0.032 * sqrt(k) * height).r); all += weight;
     }
-    float3 c = room.sample(echo_edge, at).rgb;
+    float3 c = room.sample(edge, at).rgb;
     c = mix(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c));
     return float4(c * who, 0.25 * near / 9 + 0.75 * wide / all);
 }
@@ -91,7 +86,7 @@ inline void add(thread Pile &pile, Copy c, float2 p, thread const Owner &whose, 
     float inside = smoothstep(0.0, 0.05, min(rim.x, rim.y)) * within(whose.strip, q.x);
     if (inside <= 0) return;
     // What's here, and what's ahead of here.
-    auto look = [&](float far) { return past.sample(echo_edge, uv + ahead * far, c.slice, level(0)).a; };
+    auto look = [&](float far) { return past.sample(edge, uv + ahead * far, c.slice, level(0)).a; };
     float at = look(0), soon = look(0.020), then = look(0.045), last = look(0.085), here = smoothstep(0.16, 0.66, at), most = max(max(here, soon), max(then, last));
     if (most < 0.02) return;
 
@@ -107,7 +102,7 @@ inline void add(thread Pile &pile, Copy c, float2 p, thread const Owner &whose, 
     float stays = smoothstep(c.dust * 1.3 - 0.4, c.dust * 1.3, n.r);
     // The hue runs on from the front to the shreds behind.
     float3 light = hue_at(hues, c.age * 1.35 + 2.8 * (1 - saturate(dense * 1.25)) + 0.3 * n.r - 0.1) * body * stays;
-    if (c.picture > 0.01) light += c.picture * here * hue_at(hues, c.age * 1.2 + 0.8) * past.sample(echo_edge, uv, c.slice, level(0)).g * 0.22;
+    if (c.picture > 0.01) light += c.picture * here * hue_at(hues, c.age * 1.2 + 0.8) * past.sample(edge, uv, c.slice, level(0)).g * 0.22;
     if (c.dust > 0.02) {
         // Sparks come loose and rise.
         float4 grain = noise.sample(smooth_repeat, p * 0.85 + float2(c.slice * 0.29, -f.time.x * 0.022), level(0));

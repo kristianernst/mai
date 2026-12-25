@@ -35,6 +35,26 @@ struct BodyPose: Equatable, Sendable {
     }
 }
 
+/// One arm that's all in the picture, in torsos.
+struct BodyArm: Sendable {
+    /// -1 or 1 in the picture.
+    let side: Float
+    let shoulder, elbow, wrist: SIMD2<Float>
+
+    init?(_ body: BodyPose, side: Float, torso: Float) {
+        let (s, e, w): (BodyPose.Joint, BodyPose.Joint, BodyPose.Joint) = side < 0 ? (.leftShoulder, .leftElbow, .leftWrist) : (.rightShoulder, .rightElbow, .rightWrist)
+        guard body.sees(s), body.sees(e), body.sees(w) else { return nil }
+        self.side = side
+        (shoulder, elbow, wrist) = (body.point(s) / torso, body.point(e) / torso, body.point(w) / torso)
+    }
+
+    /// Straight out to the side, with the hand no further than `height` from the shoulder's. `way` is -1 for somebody
+    /// with their back to the camera, whose arms are swapped.
+    func isOut(within height: Float, way: Float = 1) -> Bool {
+        (elbow.x - shoulder.x) * side * way > 0.33 && (wrist.x - elbow.x) * side * way > 0.30 && abs(wrist.y - shoulder.y) < height
+    }
+}
+
 /// Everybody in one frame of the camera. Nothing of the picture itself is kept.
 struct MotionSample: Sendable {
     /// When the light reached the camera, on the clock of `CACurrentMediaTime`.

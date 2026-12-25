@@ -44,6 +44,126 @@ final class TasteMemoryAndPaletteTests: XCTestCase {
         XCTAssertNil(taste.artistLoveAffinities["just played"])
     }
 
+    /// Whoever skips through a queue has started many songs and chosen none.
+    func testASongThatOnlyStartedTeachesNothing() async {
+        let store = TasteMemoryStore(inMemory: true)
+        for i in 0..<12 { store.recordPlayStart(track: .fixture(id: "\(i)", title: "Piano \(i)", artist: "Same Artist"), wasRequested: true) }
+        let taste = store.snapshot(recentFromProvider: [], likedFromProvider: []), model = await store.fittedModel()
+        XCTAssertTrue(taste.artistLoveAffinities.isEmpty && taste.artistSkipPenalties.isEmpty)
+        XCTAssertTrue(model.isNeutral)
+        XCTAssertEqual(model.updateCount, 0)
+        XCTAssertEqual(taste.recentPlayedTrackDates.count, 12, "They were heard, so they don't come again right away")
+    }
+
+    func testAHeartIsForOneRecordingByOneArtist() {
+        let store = TasteMemoryStore(inMemory: true)
+        store.recordSignal(track: .fixture(id: "hello", title: "Hello", artist: "Adele"), kind: .loved)
+        XCTAssertTrue(store.isLoved(.fixture(id: "upload", title: "Hello ", artist: "Adele")), "Another upload of it")
+        for other in [Track.fixture(id: "lionel", title: "Hello", artist: "Lionel Richie"), .fixture(id: "live", title: "Hello (Live)", artist: "Adele"),
+                      .fixture(id: "easy", title: "Easy on Me", artist: "Adele")] {
+            XCTAssertFalse(store.isLoved(other), other.summaryLine)
+            store.removeHeart(other)
+        }
+        XCTAssertEqual(store.lovedSongs().map(\.id), ["hello"], "Taking away another heart leaves this one")
+    }
+
+    func testAHeartTakenBackTeachesNothing() async {
+        let store = TasteMemoryStore(inMemory: true), song = Track.fixture(id: "a", title: "Drift", artist: "Night Arcade")
+        store.recordPlayStart(track: song, wasDiscovery: true)
+        store.recordSignal(track: song, kind: .loved)
+        let loved = await store.fittedModel()
+        XCTAssertGreaterThan(loved.adjustment(for: CandidateTrack(track: song, source: .core)), 0)
+        store.removeHeart(song)
+        let taste = store.snapshot(recentFromProvider: [], likedFromProvider: []), model = await store.fittedModel()
+        XCTAssertTrue(model.isNeutral)
+        XCTAssertTrue(taste.artistLoveAffinities.isEmpty && taste.recentlyLoved.isEmpty)
+        XCTAssertEqual(taste.explorationTemperature, 0.30, accuracy: 0.001, "Not more adventurous than before either")
+    }
+
+    func testForgettingAnArtistLeavesNoTraceOfThem() async {
+        let store = TasteMemoryStore(inMemory: true)
+        for (i, kind) in [ListeningSignalKind.loved, .completed, .earlySkip].enumerated() {
+            for artist in ["Coldplay", "Sade"] {
+                let song = Track.fixture(id: "\(artist)\(i)", title: "Song \(i)", artist: artist)
+                store.recordPlayStart(track: song, wasRequested: true)
+                store.recordSignal(track: song, kind: kind)
+            }
+        }
+        _ = store.forget(artist: "Coldplay")
+        let taste = store.snapshot(recentFromProvider: [], likedFromProvider: []), model = await store.fittedModel()
+        XCTAssertEqual(Set(taste.recentPlayedTrackDates.keys), ["Sade0", "Sade1", "Sade2"])
+        XCTAssertEqual([taste.recentlyLoved, taste.recentlyCompleted, taste.recentlySkipped], [["Song 0 — Sade"], ["Song 1 — Sade"], ["Song 2 — Sade"]])
+        XCTAssertEqual(model.updateCount, 3)
+    }
+
+    /// Holds the learning up in the middle.
+    private final class Gate: SongKnowledge, @unchecked Sendable {
+        let reached = XCTestExpectation(description: "It's learning"), open = DispatchSemaphore(value: 0)
+        func facts(for track: Track) -> SongFacts? {
+            reached.fulfill()
+            _ = open.wait(timeout: .now() + 5)
+            return nil
+        }
+    }
+
+    func testDeletingTheHistoryDeletesWhatWasLearned() async throws {
+        let store = TasteMemoryStore(inMemory: true), song = Track.fixture(id: "a", title: "Drift", artist: "Night Arcade")
+        store.recordSignal(track: song, kind: .loved)
+        var model = await store.fittedModel()
+        XCTAssertFalse(model.isNeutral)
+        try store.forgetPlays()
+        model = await store.fittedModel()
+        XCTAssertTrue(model.isNeutral)
+
+        // And when it's deleted while the model is still learning.
+        let gate = Gate()
+        store.knowledge = gate
+        store.recordSignal(track: song, kind: .loved)
+        let learning = Task { await store.fittedModel() }
+        await fulfillment(of: [gate.reached], timeout: 5)
+        try store.forgetPlays()
+        gate.open.signal()
+        model = await learning.value
+        XCTAssertTrue(model.isNeutral)
+    }
+
+    func testUnblockingAlsoEndsTonightsBlock() throws {
+        let store = TasteMemoryStore(inMemory: true)
+        store.addPreference("Nickelback", isBan: true)
+        store.leaveOut("nickelback", until: Date() + 3600)
+        try store.removeBan("Nickelback")
+        XCTAssertEqual(store.bannedArtists(), [])
+    }
+
+    /// Started twice within seconds, once with headphones: nobody knows which play was which.
+    func testAMomentIsNeverGuessed() {
+        let store = TasteMemoryStore(inMemory: true), now = Date(), song = Track.fixture(id: "a")
+        let play = RecallPlay(id: UUID(), track: song, startedAt: now, session: UUID(), position: 0, requested: true, heard: 200, end: .completed)
+        store.recordPlayStart(track: song, moment: TasteMoment(.headphones), at: now)
+        XCTAssertEqual(store.moments(of: [play]), [play.id: TasteMoment(.headphones)])
+        store.recordPlayStart(track: song, moment: TasteMoment(.speaker), at: now + 10)
+        XCTAssertEqual(store.moments(of: [play]), [:])
+    }
+
+    func testAPrivateSessionTeachesNothing() async {
+        for (name, silence) in [("private", { (store: TasteMemoryStore) in store.isPrivate = true }), ("history off", { $0.keepsPlays = false })] {
+            let store = TasteMemoryStore(inMemory: true)
+            silence(store)
+            for (i, kind) in [ListeningSignalKind.earlySkip, .earlySkip, .completed, .loved].enumerated() {
+                let song = Track.fixture(id: "\(i)", title: "Song \(i)", artist: "Artist \(i)")
+                store.recordPlayStart(track: song, wasDiscovery: true, wasRequested: true)
+                store.recordSignal(track: song, kind: kind, wasDiscovery: true)
+            }
+            let taste = store.snapshot(recentFromProvider: [], likedFromProvider: []), model = await store.fittedModel()
+            XCTAssertTrue(taste.recentPlayedTrackDates.isEmpty && taste.artistSkipPenalties.isEmpty && taste.artistLoveAffinities.isEmpty, name)
+            XCTAssertTrue(taste.recentlySkipped.isEmpty && taste.recentlyLoved.isEmpty && taste.recentlyCompleted.isEmpty, name)
+            XCTAssertEqual(taste.explorationTemperature, 0.30, name)
+            XCTAssertFalse(taste.isStagnating, name)
+            XCTAssertTrue(model.isNeutral, name)
+            XCTAssertEqual(store.lovedSongs().map(\.id), ["3"], "A heart is given on purpose, so it stays. \(name)")
+        }
+    }
+
     func testCorrectionsStayUntilTheyAreTakenBack() async throws {
         let store = TasteMemoryStore(inMemory: true)
         store.correct(.genre("soul"), .wrong)
@@ -57,11 +177,11 @@ final class TasteMemoryAndPaletteTests: XCTestCase {
         XCTAssertTrue(store.corrections.isEmpty)
     }
 
-    func testTasteMemoryRecordsBansNotesSignalsAndPrunesOver200() {
+    func testTasteMemoryRecordsBansNotesSignalsAndPrunesOver200() throws {
         let store = TasteMemoryStore(inMemory: true)
-        store.addPreference("Warm analog synths", isBan: false)
+        store.addPreference("Warm analog synths")
         store.addPreference("Nickelback", isBan: true)
-        store.addPreference("   ", isBan: false) // ignored
+        store.addPreference("   ")
 
         for i in 0..<215 {
             store.recordSignal(
@@ -70,6 +190,7 @@ final class TasteMemoryAndPaletteTests: XCTestCase {
             )
         }
 
+        XCTAssertEqual(try store.container.mainContext.fetchCount(FetchDescriptor<ListeningSignalRecord>()), 200)
         let snap = store.snapshot(recentFromProvider: [], likedFromProvider: [])
         XCTAssertEqual(snap.preferenceNotes, ["Warm analog synths"])
         XCTAssertEqual(snap.bannedArtists, ["Nickelback"])
@@ -77,55 +198,35 @@ final class TasteMemoryAndPaletteTests: XCTestCase {
         XCTAssertEqual(snap.recentlySkipped.count, 10)
         XCTAssertEqual(snap.recentlyCompleted.count, 10)
 
-        XCTAssertNoThrow(try store.resetAll())
+        try store.resetAll()
         let empty = store.snapshot(recentFromProvider: [], likedFromProvider: [])
         XCTAssertTrue(empty.preferenceNotes.isEmpty)
         XCTAssertTrue(empty.bannedArtists.isEmpty)
         XCTAssertTrue(empty.recentlyLoved.isEmpty)
     }
 
-    func testArtworkPaletteExtractorReadsDominantHueAndIgnoresGrayscale() {
-        let blueRenderer = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64))
-        let oceanBlue = blueRenderer.image { ctx in
-            UIColor(hue: 0.58, saturation: 0.72, brightness: 0.85, alpha: 1).setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+    /// Side by side, each as wide as its share.
+    private static func cover(_ colours: [(UIColor, CGFloat)]) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { context in
+            var x = 0.0
+            for (colour, share) in colours {
+                colour.setFill()
+                context.fill(CGRect(x: x, y: 0, width: 64 * share, height: 64))
+                x += 64 * share
+            }
         }
-        let palette = ArtworkPaletteExtractor.extractPalette(from: oceanBlue)
-        XCTAssertNotNil(palette)
-        XCTAssertEqual(palette!.primaryHue, 0.58, accuracy: 0.05)
-
-        let grayRenderer = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64))
-        let pureGray = grayRenderer.image { ctx in
-            UIColor(white: 0.5, alpha: 1).setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
-        }
-        XCTAssertNil(ArtworkPaletteExtractor.extractPalette(from: pureGray))
     }
 
-    func testArtworkPaletteHistogramDoesNotInventPurpleFromBlueAndGoldCover() {
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64))
-        let splitCover = renderer.image { ctx in
-            UIColor(hue: 0.58, saturation: 0.72, brightness: 0.85, alpha: 1).setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 28, height: 64))
-            UIColor(hue: 0.11, saturation: 0.85, brightness: 0.90, alpha: 1).setFill()
-            ctx.fill(CGRect(x: 28, y: 0, width: 36, height: 64))
-        }
-        let palette = ArtworkPaletteExtractor.extractPalette(from: splitCover)
-        XCTAssertNotNil(palette)
-        // Must pick dominant warm gold (~0.11), NOT a blended purple midpoint (~0.75..0.85)
-        XCTAssertEqual(palette!.primaryHue, 0.11, accuracy: 0.05)
+    func testAPaletteIsTheDominantHueAndNothingForGrey() throws {
+        let blue = UIColor(hue: 0.58, saturation: 0.72, brightness: 0.85, alpha: 1), gold = UIColor(hue: 0.11, saturation: 0.85, brightness: 0.90, alpha: 1)
+        XCTAssertEqual(try XCTUnwrap(ArtworkPaletteExtractor.extractPalette(from: Self.cover([(blue, 1)]))).primaryHue, 0.58, accuracy: 0.05)
+        let both = try XCTUnwrap(ArtworkPaletteExtractor.extractPalette(from: Self.cover([(blue, 0.4375), (gold, 0.5625)])))
+        XCTAssertEqual(both.primaryHue, 0.11, accuracy: 0.05, "Not the purple between them")
+        XCTAssertNil(ArtworkPaletteExtractor.extractPalette(from: Self.cover([(UIColor(white: 0.5, alpha: 1), 1)])))
     }
 
     nonisolated func testArtworkCacheCoalescesConcurrentDownloadsIntoSingleHTTPRequest() async {
-        let pngData: Data = await MainActor.run {
-            let renderer = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16))
-            let img = renderer.image { ctx in
-                UIColor.systemBlue.setFill()
-                ctx.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
-            }
-            return img.pngData()!
-        }
-
+        let pngData = await MainActor.run { Self.cover([(.systemBlue, 1)]).pngData()! }
         let lock = NSLock()
         nonisolated(unsafe) var fetchCount = 0
         MockURLProtocol.handler = { req in

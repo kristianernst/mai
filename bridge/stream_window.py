@@ -8,10 +8,7 @@ import re
 import httpx
 from fastapi.responses import StreamingResponse
 
-if __package__:
-    from . import mp4_header
-else:
-    import mp4_header
+import mp4_header
 
 # A short song can trigger dozens of overlapping open-ended probes followed by
 # gap reads. Keep those bytes in transit only. Long media and seeks far ahead

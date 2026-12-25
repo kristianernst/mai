@@ -72,15 +72,20 @@ final class DanceReaderTests: XCTestCase {
         XCTAssertLessThan(jumps.last ?? 1, 0.11)
     }
 
+    /// Read the way a dance is, with the network, which must not see more in it than the quick reader does.
     func testOrdinaryDancingSetsOffNothing() {
         var minutes = 0.0, alarms = [DanceMove: Int]()
         for seed in 1...4 {
             for (height, distance) in [(Float(1.72), Float(2.6)), (1.1, 2.4), (1.95, 3.6)] {
                 let dancer = dancer((.stand, 6), (.nod, 10), (.walk, 14), (.groove, 12), (.sitDown, 1.2), (.standUp, 1.2), (.party, 12), (.nod, 3.8), (.squat, 1.6), (.nod, 3), height: height, distance: distance)
-                let run = run(dancer, seed: UInt64(seed * 31))
+                var group = DanceGroup(), noise = SteadyNoise(UInt64(seed * 31)), cues = [DanceCue]()
+                for i in 0..<Int(dancer.length * 30) {
+                    let time = Double(i) / 30
+                    cues += group.read(MotionSample(time: time, bodies: dancer.pose(at: time, noise: &noise).map { [$0] } ?? [])).flatMap(\.cues)
+                }
                 minutes += dancer.length / 60
                 // Sitting down is getting low, and Mai may answer it.
-                for cue in run.cues where cue.move != .squat || !((42...43.6).contains(cue.time) || (60.2...61).contains(cue.time)) { alarms[cue.move, default: 0] += 1 }
+                for cue in cues where cue.move != .squat || !((42...43.6).contains(cue.time) || (60.2...61).contains(cue.time)) { alarms[cue.move, default: 0] += 1 }
             }
         }
         let total = alarms.values.reduce(0, +)
@@ -96,6 +101,23 @@ final class DanceReaderTests: XCTestCase {
         let run = run(dancer)
         XCTAssertTrue(run.cues.isEmpty, "\(run.cues.map(\.move))")
         XCTAssertLessThan(run.log.dropFirst(60).map(\.energy).max()!, 0.15)
+    }
+
+    /// Eight centimetres off the floor, or five for a child, without any wind-up. Juju's answer is smaller, too.
+    func testASmallHopIsAJumpToo() {
+        for (height, distance) in [(Float(1.72), Float(2.6)), (1.15, 2.2)] {
+            let still = dancer((.stand, 4), height: height, distance: distance)
+            var reader = DancerReader(), noise = SteadyNoise(3), found = [DanceCue]()
+            for i in 0..<120 {
+                let time = Double(i) / 30, hop = 0.0465 * height, u = min(1, max(0, Float(time - 2) / (2 * (2 * hop / 9.81).squareRoot())))
+                var pose = still.pose(at: time, noise: &noise)!
+                for joint in BodyPose.Joint.allCases { pose[joint].y += 4 * u * (1 - u) * hop * 0.5 / tan(still.view / 2) / distance }
+                found += reader.read(MotionSample(time: time, bodies: [pose]))
+            }
+            XCTAssertEqual(found.map(\.move), [.jump], "\(height) m")
+            XCTAssertLessThan((found.first?.time ?? 99) - 2, 0.15)
+            XCTAssertLessThan(found.first?.strength ?? 1, 0.95)
+        }
     }
 
     func testSlowerLooksStillFindJumps() {

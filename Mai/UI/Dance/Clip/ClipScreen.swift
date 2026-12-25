@@ -11,33 +11,29 @@ struct DanceFinish: View {
     let again: () -> Void
     let close: () -> Void
     @State private var studio: ClipStudio
-    @State private var kind: ClipStudio.Kind? = .clip
     @State private var isPlaying = UIAccessibility.isVideoAutoplayEnabled
     @State private var isHere = false
-    @State private var isSharing = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
 
-    init(clip: DanceTake, layout: StageLayout, silence: String? = nil, hush: @escaping (Bool) -> Void, again: @escaping () -> Void, close: @escaping () -> Void) {
+    init(clip: URL, layout: StageLayout, silence: String? = nil, hush: @escaping (Bool) -> Void, again: @escaping () -> Void, close: @escaping () -> Void) {
         (self.layout, self.silence, self.hush, self.again, self.close) = (layout, silence, hush, again, close)
         _studio = State(initialValue: ClipStudio(clip))
     }
-
-    /// A film without notes. It plays and can be shared the way it is.
-    init(clip: URL, layout: StageLayout, silence: String? = nil, hush: @escaping (Bool) -> Void, again: @escaping () -> Void, close: @escaping () -> Void) {
-        self.init(clip: DanceTake(film: clip, size: .zero), layout: layout, silence: silence, hush: hush, again: again, close: close)
-    }
-
-    private var shown: ClipStudio.Kind { kind ?? .clip }
 
     var body: some View {
         let isWide = layout.split && !layout.stacked
         let stack = isWide ? AnyLayout(HStackLayout(spacing: layout.gap)) : AnyLayout(VStackLayout(spacing: layout.gap))
         stack {
             VStack(spacing: 12) {
-                bar
+                RoundAction(symbol: "xmark", label: "Close", action: close)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityHint("Deletes everything you haven’t saved")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
                 reel
             }
             .frame(width: isWide ? layout.primary.width : nil, height: layout.stacked ? layout.primary.height : nil)
@@ -47,15 +43,15 @@ struct DanceFinish: View {
                 .offset(y: isHere || reduceMotion ? 0 : 16)
         }
         .foregroundStyle(.white)
-        .background { glow }
+        .background(.black)
         .environment(\.colorScheme, .dark)
         .task(id: phase == .active) { if phase == .active { await studio.open() } }
-        .onChange(of: studio.players[.clip] != nil, initial: true) { _, isReady in
+        .onChange(of: studio.player != nil, initial: true) { _, isReady in
             guard isReady, !isHere else { return }
             withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .spring(duration: 0.55, bounce: 0.12)) { isHere = true }
         }
-        .onChange(of: running, initial: true) { _, running in
-            for (kind, player) in studio.players { if kind == running { player.play() } else { player.pause() } }
+        .onChange(of: isPlaying && phase == .active && studio.player != nil, initial: true) { _, isRunning in
+            if isRunning { studio.player?.play() } else { studio.player?.pause() }
         }
         .onChange(of: studio.isLoud) { _, isLoud in hush(isLoud) }
         .onDisappear { studio.close(); hush(false) }
@@ -67,53 +63,26 @@ struct DanceFinish: View {
         } message: {
             Text(studio.problem == .notAllowed ? "Allow it in Settings, or share the video and save it from there." : "Is there room left on your iPhone? You can also try to share it.")
         }
-        .sensoryFeedback(.success, trigger: studio.saved) { $1.count > $0.count }
-        .sensoryFeedback(.selection, trigger: kind)
-    }
-
-    /// Which one moves right now. Watches for new players as well.
-    private var running: ClipStudio.Kind? { isPlaying && phase == .active && studio.players[shown] != nil ? shown : nil }
-
-    // MARK: - Pictures
-
-    private var bar: some View {
-        ZStack {
-            if studio.kinds.count > 1 {
-                Picker("Format", selection: Binding { shown } set: { new in withAnimation(reduceMotion ? nil : MaiTaste.Motion.stage) { kind = new } }) {
-                    ForEach(studio.kinds) { Text($0.name).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 216)
-            }
-            RoundAction(symbol: "xmark", label: "Close", action: close)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityHint("Deletes everything you haven’t saved")
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
+        .sensoryFeedback(.success, trigger: studio.isSaved) { $1 }
     }
 
     private var reel: some View {
         GeometryReader { geo in
             let size = studio.size, high = min(geo.size.height, (geo.size.width - 40) * size.height / size.width), wide = high * size.width / size.height
             ScrollView(.horizontal) {
-                HStack(spacing: 14) {
-                    ForEach(studio.kinds) { kind in
-                        page(kind)
-                            .frame(width: wide, height: high)
-                            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                            .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.1)) }
-                            .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] page, phase in
-                                page.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94).opacity(phase.isIdentity ? 1 : 0.45)
-                            }
-                    }
+                HStack {
+                    page
+                        .frame(width: wide, height: high)
+                        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                        .overlay { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.1)) }
+                        .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] page, phase in
+                            page.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94).opacity(phase.isIdentity ? 1 : 0.45)
+                        }
                 }
                 .scrollTargetLayout()
             }
             .contentMargins(.horizontal, max(0, (geo.size.width - wide) / 2), for: .scrollContent)
             .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-            .scrollPosition(id: $kind)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
             .frame(height: high)
@@ -123,13 +92,10 @@ struct DanceFinish: View {
         .opacity(isHere ? 1 : 0)
     }
 
-    @ViewBuilder
-    private func page(_ kind: ClipStudio.Kind) -> some View {
+    private var page: some View {
         ZStack {
             Color.white.opacity(0.06)
-            if kind == .card, let card = studio.card {
-                Image(uiImage: card).resizable().transition(.opacity)
-            } else if let player = studio.players[kind] {
+            if let player = studio.player {
                 ClipPlayer(player: player)
                     .overlay {
                         if !isPlaying {
@@ -143,42 +109,16 @@ struct DanceFinish: View {
                     .onTapGesture { withAnimation(.easeOut(duration: 0.15)) { isPlaying.toggle() } }
                     .overlay(alignment: .bottomTrailing) { if !studio.isSilent { speaker.padding(14) } }
                     .transition(.opacity)
-            } else if studio.missing.contains(kind) {
-                Text(kind == .loop ? "Dance a little longer for a loop." : "This one didn’t work out.")
-                    .font(.system(.headline, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.7))
-                    .multilineTextAlignment(.center)
-                    .padding(28)
             } else {
                 ProgressView().tint(.white)
             }
         }
-        .animation(.easeOut(duration: 0.3), value: studio.files[kind])
+        .animation(.easeOut(duration: 0.3), value: studio.player != nil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(describe(kind))
-        .accessibilityAddTraits(kind == .card ? .isImage : [.isImage, .startsMediaSession])
-        .accessibilityAction(named: isPlaying ? "Pause" : "Play") { if kind != .card { isPlaying.toggle() } }
+        .accessibilityLabel("Your video, you and Juju dancing")
+        .accessibilityAddTraits([.isImage, .startsMediaSession])
+        .accessibilityAction(named: isPlaying ? "Pause" : "Play") { isPlaying.toggle() }
         .accessibilityAction(named: studio.isLoud ? "Sound off" : "Sound on") { if !studio.isSilent { studio.isLoud.toggle() } }
-        .accessibilityHidden(kind != shown)
-    }
-
-    private func describe(_ kind: ClipStudio.Kind) -> Text {
-        if studio.missing.contains(kind) { return Text(kind == .loop ? "No loop. Dance a little longer for one." : "This one didn’t work out") }
-        switch kind {
-        case .clip: return Text("Your video, you and Juju dancing")
-        case .loop: return Text("Your loop, it goes round without an end")
-        case .card: return Text("Your card, a poster of the best moment")
-        }
-    }
-
-    /// The light of the world they danced in spills onto the wall behind the clip.
-    private var glow: some View {
-        ZStack {
-            Color.black
-            EllipticalGradient(colors: [studio.light.opacity(0.34), studio.light.opacity(0.1), .clear], center: UnitPoint(x: 0.5, y: 0.42), startRadiusFraction: 0, endRadiusFraction: 0.62)
-                .opacity(isHere ? 1 : 0)
-        }
-        .ignoresSafeArea()
     }
 
     // MARK: - What to do with it
@@ -186,10 +126,9 @@ struct DanceFinish: View {
     private var controls: some View {
         VStack(spacing: 12) {
             hint
-            let isSaved = studio.saved.contains(shown)
-            Button { Task { await studio.save(shown) } } label: {
+            Button { Task { await studio.save() } } label: {
                 ZStack {
-                    Label(isSaved ? "Saved to Photos" : shown == .card ? "Save picture" : "Save video", systemImage: isSaved ? "checkmark" : "square.and.arrow.down")
+                    Label(studio.isSaved ? "Saved to Photos" : "Save video", systemImage: studio.isSaved ? "checkmark" : "square.and.arrow.down")
                         .contentTransition(.symbolEffect(.replace))
                         .opacity(studio.isSaving ? 0 : 1)
                     if studio.isSaving { ProgressView().tint(.black) }
@@ -197,22 +136,14 @@ struct DanceFinish: View {
                 .font(.system(.headline, design: .rounded))
                 .foregroundStyle(.black)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(.white.opacity(isSaved ? 0.7 : 1), in: Capsule())
+                .background(.white.opacity(studio.isSaved ? 0.7 : 1), in: Capsule())
             }
             .buttonStyle(PressStyle(depth: 0.97))
-            .disabled(isSaved || studio.isSaving || studio.missing.contains(shown))
+            .disabled(studio.isSaved || studio.isSaving)
             .accessibilityValue(studio.isSaving ? "Saving" : "")
             let row = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
             row {
-                Button(action: share) {
-                    ZStack {
-                        Label("Share", systemImage: "square.and.arrow.up").opacity(isSharing ? 0 : 1)
-                        if isSharing { ProgressView().tint(.white) }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 34)
-                }
-                .disabled(studio.missing.contains(shown))
-                .accessibilityValue(isSharing ? "Getting it ready" : "")
+                Button { ClipShare.show(studio.film) } label: { Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 34) }
                 Button(action: again) { Label("Dance again", systemImage: "figure.dance").frame(maxWidth: .infinity, minHeight: 34) }
             }
             .buttonStyle(.glass)
@@ -229,22 +160,13 @@ struct DanceFinish: View {
 
     private var hint: some View {
         VStack(spacing: 2) {
-            if shown != .card {
-                if let hint = studio.hints[shown] {
-                    Text("It’s silent. Add “\(hint.song)”\(hint.from.map { " from \($0)" } ?? "") where you post it.").foregroundStyle(.white)
-                } else if studio.kinds.count > 1 {
-                    Text("It’s silent. Add a song where you post it.").foregroundStyle(.white)
-                } else {
-                    Text(studio.isSilent ? silence ?? "It has no sound. Juju needs the microphone for that, in Settings." : "Your whole dance, with the sound in the room.").foregroundStyle(.white)
-                }
-            }
+            Text(studio.isSilent ? silence ?? "It has no sound. Juju needs the microphone for that, in Settings." : "Your whole dance, with the sound in the room.").foregroundStyle(.white)
             Text("Nothing is kept unless you save it.").foregroundStyle(.white.opacity(0.66))
         }
         .font(.footnote)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
-        .animation(.easeOut(duration: 0.2), value: shown)
         .accessibilityElement(children: .combine)
     }
 
@@ -260,20 +182,9 @@ struct DanceFinish: View {
         .glassEffect(.regular.interactive(), in: .circle)
         .accessibilityLabel(studio.isLoud ? "Sound off" : "Sound on")
     }
-
-    private func share() {
-        guard !isSharing else { return }
-        isSharing = true
-        let kind = shown
-        Task {
-            defer { isSharing = false }
-            guard let file = await studio.file(kind), isHere else { return }
-            ClipShare.show(file)
-        }
-    }
 }
 
-/// The system's sheet, with the file itself, so every app that takes videos or pictures is in it.
+/// The system's sheet, with the file itself, so every app that takes videos is in it.
 @MainActor
 private enum ClipShare {
     static func show(_ file: URL) {

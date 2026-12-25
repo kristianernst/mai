@@ -83,19 +83,6 @@ final class SpaceScoreTests: XCTestCase {
         }
     }
 
-    func testTheDropFallsInAStraightLineOverEightBeats() {
-        for bpm in [90.0, 128, 174] {
-            var score = SpaceScore(), at: Double?
-            let song = PaperSong.club(bpm)
-            play(song, into: &score) { time, score in
-                if at == nil, score.drop > 0 { at = time; XCTAssertEqual(score.drop, 1) }
-                guard let at, time - at < 9 * 60 / bpm else { return }
-                XCTAssertEqual(Double(score.drop), max(0, 1 - (time - at) * bpm / 60 / 8), accuracy: 0.002, "\(bpm)")
-            }
-            XCTAssertNotNil(at)
-        }
-    }
-
     func testHoldsItsBreathBeforeTheDropAndLetsGoSoftly() {
         var score = SpaceScore(), before: Float = 0, later: Float = 1, step: Float = 0, was: Float = 0
         let song = PaperSong.club(120, stop: 2), drop = song.drops[0]
@@ -121,6 +108,38 @@ final class SpaceScoreTests: XCTestCase {
         play(piano, into: &quiet, nature: 0.2)
         XCTAssertLessThan(quiet.energy, 0.3)
         XCTAssertLessThan(quiet.sound.w, 0.6)
+    }
+
+    func testAQuietRecordingMovesAsMuchRightAfterALoudOne() {
+        /// How far the bass swings in the first four seconds.
+        func swing(after before: PaperSong?) -> Float {
+            var score = SpaceScore(), low: Float = 1, high: Float = 0
+            let quiet = PaperSong(bpm: 120, parts: [.init(bars: 4, kick: 0.9, bass: 0.3, mid: 0.4, hat: 0.4)], gain: 0.3)
+            if let before { play(before, into: &score) }
+            play(quiet, into: &score, from: before?.length ?? 0) { time, score in if (1..<4).contains(time) { (low, high) = (min(low, score.sound.x), max(high, score.sound.x)) } }
+            return high - low
+        }
+        let alone = swing(after: nil), later = swing(after: PaperSong(bpm: 128, parts: [.init(bars: 16, kick: 1, bass: 0.7, mid: 0.8, hat: 0.8)]))
+        XCTAssertGreaterThan(alone, 0.15)
+        XCTAssertGreaterThan(later, alone * 0.8)
+    }
+
+    /// The same meter, but the phone knows that one of them is a lullaby.
+    func testWhatIsKnownAboutASongCounts() {
+        func energy(_ nature: Float) -> Float { var score = SpaceScore(); play(.club(120), into: &score, nature: nature); return score.energy }
+        XCTAssertGreaterThan(energy(0.9), energy(0.1) + 0.25)
+    }
+
+    func testTheLightOfADropGoesOutDuringAPause() {
+        var score = SpaceScore()
+        let song = PaperSong.club(120), stop = song.drops[0] + 1
+        var noise = SteadyNoise(5)
+        for i in 0..<Int((stop + 4) * 60) {
+            let time = Double(i) / 60, isPlaying = time < stop
+            score.hear(isPlaying ? song.levels(at: time, noise: &noise) : nil, beats: min(time, stop) * 2, tempo: 2, dance: 0, at: time, isPlaying: isPlaying)
+            if (stop - 0.1..<stop).contains(time) { XCTAssertGreaterThan(score.drop, 0.5) }
+        }
+        XCTAssertEqual(score.drop, 0)
     }
 
     func testRisesAtOnceAndFallsSlowly() {
@@ -176,6 +195,7 @@ final class SpaceScoreTests: XCTestCase {
                 let time = Double(i) / 60, isPlaying = !(300..<560).contains(i)
                 score.hear(nil, beats: time * tempo, tempo: tempo, dance: 0, at: time, isPlaying: isPlaying)
                 speeds.append((score.beats - was) * 60 / tempo)
+                if i == 559 { XCTAssertLessThan(score.sound.max(), 0.02) }
                 was = score.beats
             }
             XCTAssertEqual(speeds[299], 1, accuracy: 0.001)
@@ -204,28 +224,20 @@ final class SpaceScoreTests: XCTestCase {
         for (a, b) in zip(curve, curve.dropFirst()) { XCTAssertGreaterThanOrEqual(b.1, a.1 - 0.0001) }
     }
 
-    func testCountsTheBeatsSinceTheLastDrop() {
-        var score = SpaceScore(), at: Double?
-        let song = PaperSong.club(120), drop = song.drops[0], later = song.drops[1]
-        play(song, into: &score) { time, score in
-            if at == nil { if score.drop > 0 { at = time } else { XCTAssertEqual(score.sinceDrop, 999) } }
-            guard let at, time < later - 0.1 else { return }
-            XCTAssertEqual(Double(score.sinceDrop), (time - at) * 2, accuracy: 0.01)
-            if score.drop > 0 { XCTAssertEqual(score.sinceDrop, (1 - score.drop) * 8, accuracy: 0.001) }
+    func testCountsTheBeatsSinceTheLastDropAndFallsInAStraightLine() {
+        for bpm in [90.0, 120, 174] {
+            var score = SpaceScore(), at: Double?
+            let song = PaperSong.club(bpm), drop = song.drops[0], later = song.drops[1], tempo = bpm / 60
+            play(song, into: &score) { time, score in
+                if at == nil { if score.drop > 0 { at = time; XCTAssertEqual(score.drop, 1) } else { XCTAssertEqual(score.sinceDrop, 999) } }
+                guard let at, time < later - 0.1 else { return }
+                let beats = (time - at) * tempo
+                XCTAssertEqual(Double(score.sinceDrop), beats, accuracy: 0.016, "\(bpm)")
+                XCTAssertEqual(Double(score.drop), max(0, 1 - beats / 8), accuracy: 0.002, "\(bpm)")
+            }
+            XCTAssertEqual(at ?? 0, drop, accuracy: 0.06)
+            XCTAssertLessThan(score.sinceDrop, Float((song.length - later) * tempo + 0.2))
         }
-        XCTAssertEqual(at ?? 0, drop, accuracy: 0.06)
-        XCTAssertLessThan(score.sinceDrop, Float((song.length - later) * 2 + 0.2))
-    }
-
-    func testKeepsTheBeatThroughAPause() {
-        var score = SpaceScore()
-        for i in 0..<1800 {
-            let time = Double(i) / 60, isPlaying = !(300..<700).contains(i)
-            score.hear(nil, beats: time * 1.9, tempo: 1.9, dance: 0, at: time, isPlaying: isPlaying)
-            if i == 699 { XCTAssertLessThan(score.sound.max(), 0.02) }
-        }
-        let off = score.beats - 1799.0 / 60 * 1.9
-        XCTAssertEqual(off, off.rounded(), accuracy: 0.01)
     }
 
     func testMovesWithTheBeatWhenNobodyCanHearTheSong() {

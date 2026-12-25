@@ -164,6 +164,7 @@ final class SpaceDancerTests: XCTestCase {
             XCTAssertEqual(frame.hands[1].y, (body[.rightWrist].y - 0.5) * k, accuracy: 0.004)
             // The fingers, a little further on than the wrist.
             let fingers = body.point(.leftWrist) + (body.point(.leftWrist) - body.point(.leftElbow)) * 0.28
+            XCTAssertEqual(frame.trail[0].x, (fingers.x - 0.375) * k, accuracy: 0.004, "the left hand writes the first trail")
             XCTAssertEqual(frame.trail[0].y, (fingers.y - 0.5) * k, accuracy: 0.004)
             XCTAssertEqual(frame.trail[0].z, 0)
             XCTAssertLessThan(frame.hands[0].x, frame.hands[1].x)
@@ -195,7 +196,7 @@ final class SpaceDancerTests: XCTestCase {
         for i in 0..<Int(seconds * 60) {
             let now = Double(i) / 60, index = Int((now - 0.07) * 30)
             while seen < index { seen += 1; let t = Double(seen) / 30; (dancer.time, dancer.place) = (t, tracker.see(MotionSample(time: t, bodies: person.pose(at: t, noise: &noise).map { [$0] } ?? []))) }
-            all.append(eye.look(at: seen < 0 ? nil : dancer, view: 0.5, time: now))
+            all.append(eye.look(at: seen < 0 ? nil : dancer.pose, view: 0.5, time: now))
         }
         return all
     }
@@ -217,10 +218,23 @@ final class SpaceDancerTests: XCTestCase {
             let now = Double(i) / 60
             dancer.time = Double(i / 2) / 30
             (dancer.place.presence, dancer.place.middle, dancer.place.head) = (1, SIMD2(now < 2 ? 0.375 : 0.6, 0.5), SIMD2(now < 2 ? 0.375 : 0.6, 0.8))
-            all.append(eye.look(at: dancer, view: 0.6, time: now).x - 0.020 * Float(sin(now * 0.31)))
+            all.append(eye.look(at: dancer.pose, view: 0.6, time: now).x - 0.020 * Float(sin(now * 0.31)))
         }
         XCTAssertGreaterThan(all[(3 * 60)...].max()!, 0.05)
         XCTAssertLessThan(abs(all.last!), 0.006)
+    }
+
+    /// Juju dances with one of them and then with the other. The stars must not swing across for that.
+    func testTheEyeFollowsEverybodyAndNotWhoseTurnItIs() {
+        var eye = SpaceEye(), left = SpaceDancer.Place(), right = SpaceDancer.Place(), all = [Float]()
+        (left.presence, left.middle.x, left.head.x) = (1, 0.2, 0.2)
+        (right.presence, right.middle.x, right.head.x) = (1, 0.55, 0.55)
+        for i in 0..<600 {
+            let time = Double(i) / 60, pose = SpaceDancer.Pose(place: i < 300 ? left : right, aspect: 0.75, time: Double(i / 2) / 30, bodies: [], others: [i < 300 ? right : left])
+            let x = eye.look(at: pose, view: 0.6, time: time).x - 0.020 * Float(sin(time * 0.31))
+            if i > 240 { all.append(x) }
+        }
+        XCTAssertLessThan(all.max()! - all.min()!, 0.004)
     }
 
     // MARK: - The feed

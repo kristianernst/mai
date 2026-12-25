@@ -14,7 +14,7 @@ struct SetPlan: Equatable, Sendable {
             let bare = words.replacing(#/(?i)^(?:something|songs?|music|noget) (?:by|from|af|med) | (?:songs?|music|sange|musik)$/#, with: "")
             // Somebody calls themselves Calm. It's still a mood.
             guard Direction.understand("music " + bare) == nil else { return words }
-            return Crate.entry(for: bare)?.name ?? (NamedMusic.isArtist(bare) || SongLibrary.shared.isTitle(bare) ? bare.split(separator: " ").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ") : words)
+            return Crate.entry(for: bare)?.name ?? (NamedMusic.isArtist(bare) || SongLibrary.shared.isTitle(bare) ? bare.split(separator: " ").map(\.sentenceStart).joined(separator: " ") : words)
         }
     }
     let parts: [Part]
@@ -63,9 +63,8 @@ struct SetPlan: Equatable, Sendable {
     static func counted(_ utterance: String) -> (artist: String, count: Int)? {
         let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " .!?").union(.newlines))
         guard let match = text.wholeMatch(of: /(?i)(?:(?:please|can you|could you|kan du|play|put on|give me|i want|spil|sæt|giv mig|queue)(?: me)? )*(one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2}|a couple of|a few|en|et|to|tre|fire|fem|seks|syv|otte|ni|ti|et par) (?:\p{L}+ )?(?:songs?|tracks?|tunes?|hits|numbers|sange?|numre|nummer) (?:by|from|of|with|af|med|fra) (.+?)(?:,? (?:please|tak))?/) else { return nil }
-        let word = String(match.output.1).lowercased(), name = String(match.output.2)
-        let few = ["a couple of": 2, "a few": 3, "et par": 2, "en": 1, "et": 1, "to": 2, "tre": 3, "fire": 4, "fem": 5, "seks": 6, "syv": 7, "otte": 8, "ni": 9, "ti": 10]
-        guard let count = few[word] ?? PlayerCommand.number(word), (1...20).contains(count), CatalogueEar.shared.knows(artist: name) || SongLibrary.shared.knows(artist: name) || Crate.entry(for: name) != nil else { return nil }
+        let name = String(match.output.2)
+        guard let count = PlayerCommand.number(match.output.1.lowercased()), (1...20).contains(count), CatalogueEar.shared.knows(artist: name) || SongLibrary.shared.knows(artist: name) || Crate.entry(for: name) != nil else { return nil }
         return (Crate.entry(for: name)?.name ?? name, count)
     }
 
@@ -79,13 +78,13 @@ struct SetPlan: Equatable, Sendable {
 
     /// “Sad first, then happy.”
     var line: String {
-        let names = parts.map(\.name)
-        if let every, names.count == 2 { return "\(names[0].prefix(1).uppercased() + names[0].dropFirst()), and every \(every == 2 ? "other" : every == 3 ? "third" : "\(every)th") one is \(names[1])." }
+        let names = parts.map(\.name), first = names.first?.sentenceStart ?? ""
+        if let every, names.count == 2 { return "\(first), and every \(every == 2 ? "other" : every == 3 ? "third" : "\(every)th") one is \(names[1])." }
         switch names.count {
         case 0: return ""
         case 1: return DJLine.topic(names[0])
-        case 2: return "\(names[0].prefix(1).uppercased() + names[0].dropFirst()) first, then \(names[1])."
-        default: return "\(names[0].prefix(1).uppercased() + names[0].dropFirst()) first, then \(names[1..<(names.count - 1)].joined(separator: ", ")), and \(names[names.count - 1]) to finish."
+        case 2: return "\(first) first, then \(names[1])."
+        default: return "\(first) first, then \(names[1..<(names.count - 1)].joined(separator: ", ")), and \(names[names.count - 1]) to finish."
         }
     }
 
@@ -133,10 +132,9 @@ struct SetPlan: Equatable, Sendable {
     }
 
     private static func piece(_ text: String) -> (words: String, count: Int, isNumbered: Bool) {
-        let numbers = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "a couple of": 2, "a few": 3, "et par": 2, "et": 1, "to": 2, "tre": 3, "fire": 4, "fem": 5, "seks": 6]
         var words = text.trimmingCharacters(in: CharacterSet(charactersIn: " ,.").union(.newlines)), count: Int?
         if let match = words.prefixMatch(of: /(?i)(one|two|three|four|five|six|a couple of|a few|et par|et|to|tre|fire|fem|seks|\d{1,2}) (?=\S)/) {
-            count = numbers[match.output.1.lowercased()] ?? Int(match.output.1)
+            count = PlayerCommand.number(match.output.1.lowercased())
             words.removeSubrange(match.range)
         }
         words = words.replacing(#/(?i)^(?:(?:some|something|a bit of|a little|songs?|music|noget|nogle|lidt|sange|musik|surprise me with|surprise us with|play|spil) )*(?:(?:by|from|af|med) )?/#, with: "").replacing(#/(?i) (?:ones?|please|tak)$/#, with: "")
@@ -226,4 +224,9 @@ struct SetPlan: Equatable, Sendable {
         @Guide(description: "How many songs, 1 to 8", .range(1...8))
         var count: Int
     }
+}
+
+extension StringProtocol {
+    /// The rest keeps its spelling.
+    var sentenceStart: String { prefix(1).uppercased() + dropFirst() }
 }

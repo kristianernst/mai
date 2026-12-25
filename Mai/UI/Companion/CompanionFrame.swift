@@ -28,25 +28,20 @@ extension CompanionFrame {
     /// Copies the numbers out. A view that only held the motion object would look
     /// unchanged to SwiftUI, which would then skip drawing it.
     @MainActor
-    init(_ m: CompanionMotion, tint: Color, isDark: Bool, pose: CompanionMotion.Pose? = nil, turn: Double = 0) {
+    init(_ m: CompanionMotion, isDark: Bool, pose: CompanionMotion.Pose, turn: Double = 0) {
         self.init()
         (time, beat) = (m.time, m.beat)
         (eyes, dots, bars, hearts) = (Float(m.eyes.value), Float(m.dots.value), Float(m.bars.value), Float(m.hearts.value))
         (openness, tilt, lean, rise) = (Float(m.openness.value), Float(m.tilt.value), Float(m.lean.value), Float(m.rise.value))
         (level, press, attention) = (Float(m.level.value), Float(m.press.value), Float(m.attention.value))
         (blink, shake) = (Float(m.blink), Float(m.shake))
-        isPlaying = pose?.state == .playing
-        energy = Float(pose?.energy ?? 0.5)
-        isListening = pose?.state == .listening
-        isSpeaking = pose?.state == .speaking
-        isPaused = pose?.state == .paused
-        isUneasy = pose?.isUneasy ?? false
+        (isPlaying, isListening, isSpeaking, isPaused) = (pose.state == .playing, pose.state == .listening, pose.state == .speaking, pose.state == .paused)
+        (energy, isUneasy) = (Float(pose.energy), pose.isUneasy)
         (trick, trickStep) = (Float(m.trick), m.trickStep)
         self.isDark = isDark
         self.turn = Float(turn)
-        // Keep the record colour even when love or worry changes the tint.
-        let c = (pose?.tint ?? tint).resolve(in: EnvironmentValues())
-        self.tint = SIMD3(c.red, c.green, c.blue)
+        let c = pose.tint.resolve(in: EnvironmentValues())
+        tint = SIMD3(c.red, c.green, c.blue)
     }
 }
 

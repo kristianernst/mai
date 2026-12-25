@@ -61,8 +61,7 @@ struct CompanionPortrait: View {
         let state: AgentState = orchestrator.state == .speaking ? .speaking : .playing
         let pose = CompanionMotion.Pose(state: state, isPressed: isPressed, isLoving: isLoving, energy: 0.6, tint: tint)
         if reduceMotion { motion.place(pose) } else { motion.advance(to: date, pose: pose, sound: orchestrator.voice.level) }
-        return CompanionBody(look: look, motion: motion, side: side, tint: tint, isDark: scheme == .dark,
-                             pose: pose, turn: reduceMotion ? 0 : turn)
+        return CompanionBody(look: look, motion: motion, side: side, isDark: scheme == .dark, pose: pose, turn: reduceMotion ? 0 : turn)
     }
 }
 
@@ -80,7 +79,7 @@ private struct PushedDisc: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 60, paused: !isTurning)) { tick in
-            CollectibleDisc(id: shown ?? id, label: label, tint: tint, angle: spin.turn(to: tick.date))
+            CollectibleDisc(id: shown ?? id, label: label, tint: tint, angle: spin.turn(to: tick.date)) {}
         }
         .frame(width: side, height: side)
         .shadow(color: .black.opacity(0.18), radius: side * 0.05, y: side * 0.03)
@@ -122,10 +121,6 @@ private struct PushedDisc: View {
             return angle
         }
     }
-}
-
-extension CompanionLook {
-    init(saved data: Data) { self = (try? JSONDecoder().decode(CompanionLook.self, from: data)) ?? CompanionLook() }
 }
 
 extension CompanionLook.Character {

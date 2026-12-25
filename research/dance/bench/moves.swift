@@ -64,7 +64,7 @@ final class Offscreen {
         let isSolo = name == "solo"
         let pose = CompanionMotion.Pose(state: .playing, isLoving: isSolo && t < 0.2, energy: 0.6, tint: Color(hue: 0.58, saturation: 0.5, brightness: 0.94))
         motion.advance(to: Date(timeIntervalSinceReferenceDate: t), pose: pose, sound: 0)
-        var frame = CompanionFrame(motion, tint: motion.tint, isDark: false, pose: pose)
+        var frame = CompanionFrame(motion, isDark: false, pose: pose)
         frame.genre = .pop
         frame.turn = turn
         if !isSolo { frame.partner = partner(name, at: t - lead, beats: t * tempo, tempo: Float(tempo)) }

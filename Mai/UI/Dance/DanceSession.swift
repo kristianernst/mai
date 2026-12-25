@@ -244,10 +244,6 @@ final class DanceSession {
 
     func show(_ frame: DanceFrame) { if floor.frame != frame { floor.frame = frame } }
 
-    func shoot(_ scene: CompanionScene) {
-        film?.show(DanceFilm.Shot(scene: scene, spot: floor.standing))
-    }
-
     private func describe(_ reply: DancePartner.Reply) {
         #if DEBUG
         danced = danced ?? now()

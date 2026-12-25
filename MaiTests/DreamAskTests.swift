@@ -51,7 +51,7 @@ final class DreamAskTests: XCTestCase {
         XCTAssertNil(try dream(asks, days: 0))
         var book = DreamBook()
         try book.forget(.style("rap"), privacy: privacy)
-        let note = DreamNote(id: 1, topic: .style("rap"), words: "No rap", rule: .avoid, at: now)
+        let note = DreamNote(topic: .style("rap"), rule: .avoid, at: now)
         let old = [0, 1, 2, 14, 15, -1].map { ask($0, .style("hip hop")) }
         let cases = try [
             dream(asks, book: book), dream(asks, notes: [note]), dream(asks, banned: ["rap"]),
@@ -85,7 +85,7 @@ final class DreamAskTests: XCTestCase {
         let result = try XCTUnwrap(dream([], plays))
         XCTAssertEqual(result.memories.map(\.topic), [.style("deep house")])
         XCTAssertTrue(try XCTUnwrap(dream([], plays, notes: [
-            DreamNote(id: 1, topic: .style("house"), words: "Avoid", rule: .avoid, at: now)
+            DreamNote(topic: .style("house"), rule: .avoid, at: now)
         ])).memories.isEmpty)
     }
 

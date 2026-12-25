@@ -76,7 +76,7 @@ inline float push(constant Frame &f) {
 }
 
 /// The throw at the drop: from rest, fastest after a tenth of a second, a little too far, and back.
-inline float thrown(constant Frame &f) { float s = (1 - f.mood.z) * 8 / max(0.5, f.beat.w); return 1 - exp(-7.2 * s) * (cos(9 * s) + 0.8 * sin(9 * s)); }
+inline float thrown(constant Frame &f) { float s = since_drop(f); return 1 - exp(-7.2 * s) * (cos(9 * s) + 0.8 * sin(9 * s)); }
 
 /// Every four bars it turns over to its other side and lands on the one. 0 … 1, and it's still while the song holds its breath.
 inline float turning(constant Frame &f) { float x = pow(saturate((fmod(f.beat.y, 16.0) - 14.4) / 1.6), 1.5); return x * x * x * (x * (x * 6 - 15) + 10) * (1 - f.mood.w); }
@@ -86,7 +86,7 @@ inline float head_calm(float2 p, float2 scale, float inner, float outer, constan
     float hr0 = max(0.025, f.heads[0].z);
     float calm = (f.heads[0].w >= 0.05 || f.dancer.w >= 0.05) ? smoothstep(inner, outer, length((p - f.heads[0].xy) / (hr0 * scale))) : 1.0;
     if (f.people.x > 1.5) {
-        int nh = clamp(int(f.people.x + 0.5), 1, 4);
+        int nh = dancers(f);
         for (int i = 1; i < nh; i++) {
             if (f.heads[i].w < 0.05) continue;
             float hr = max(0.025, f.heads[i].z);
@@ -145,7 +145,7 @@ inline float3 print(float2 q, float id, float px, constant Frame &f) {
 }
 
 /// The light that grooves throw: gold where they run across the light, breaking into rainbow colour at both sides, and
-/// turning fans of pure colour that spin with the record and jump back with the scratch. Unrolled for zero dynamic-loop overhead.
+/// turning fans of pure colour that spin with the record and jump back with the scratch.
 inline float4 fans(float2 o, float d, Disc k, float2 p, float jag, thread const Inks &ink, constant Frame &f, bool hi) {
     float3 n = k.n, u = normalize(float3(-n.y, n.x, 1e-5)), v = cross(n, u), along = -o.y * u + o.x * v, h = normalize(KEY + normalize(float3(-p, FOCAL)));
     float flat_ = length(h - n * dot(h, n)), a = dot(along, h) / max(0.05, flat_) + jag, there = smoothstep(0.04, 0.34, flat_);
@@ -344,7 +344,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
     // Tight calm pocket directly behind each face so the upper-left record still shines as a strong directional key light!
     float headCalm = head_calm(p, float2(1.35, 1.55), 0.55, 1.50, f);
 
-    // The big record — scalar local struct (no dynamic-indexed Disc array, zero stack spill!).
+    // The big record. A struct of its own, because an array of discs would not fit into registers.
     float base = smoothstep(0.40, 0.68, energy) * (1 - wound), close = drop > 0 ? mix(base, 1.0, thrown(f) * smoothstep(1.0, 0.75, u)) : base, lands = 0.048 * drop * drop * saturate(close);
     float lean = mix(0.80 + 0.10 * sin(t * 34 * LAP) + 0.10 * wound, 0.66 + 0.05 * sin(t * 27 * LAP), close) - 0.13 * dip, side = mix(1.15 + 0.35 * sin(t * 21 * LAP), 1.50, close);
     float four = fmod(f.beat.y, 16.0); lean += 0.09 * exp(-four * 2.6) * sin(four * 7.0) * energy;
@@ -484,7 +484,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     int nHands = hands(f);
     bool hi = f.view.w > 0.60;
 
-    // Tight coarse AABB per hand — rejects >95% of pixels before touching inks/grid/segments!
+    // Most pixels are nowhere near a hand.
     int hitMask = 0;
     bool crowd = nHands > 2;
     if (f.view.w > 0.45) {
@@ -569,37 +569,24 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
         }
     }
 
-    // Real spray-can graffiti hand trails: single texture sample (.a grain + .r puff), tight bbox, dense core + wide overspray + one paint drip.
+    // Hands spray paint: a dense core, wide overspray and one drip.
     if (hitMask != 0) {
         for (int i = 0; i < nHands; i++) {
             if ((hitMask & (1 << i)) == 0) continue;
             constant float4 *tr = f.trail + i * 16;
             float bestFar = 1.0; float2 bestZW = float2(1.6, 0.0);
             float4 a = tr[0];
-            if (crowd) {
-                // Party mode (2-4 people): 2 crisp segments (0->4->8) keep 8-hand party mode clean and under 0.120 ms!
-                for (int j = 4; j <= 8; j += 4) {
-                    float4 b = tr[j]; if (b.z < 0) break;
-                    if (max(a.w, b.w) > 0.16) {
-                        float2 v = b.xy - a.xy, o = p - a.xy;
-                        float t = saturate(dot(o, v) / max(1e-7, dot(v, v))); o -= v * t;
-                        float far = dot(o, o);
-                        if (far < bestFar) { bestFar = far; bestZW = mix(a.zw, b.zw, t); }
-                    }
-                    a = b;
+            // Seven pieces of its way for one dancer, two for a crowd, or eight hands would cost too much.
+            int piece = crowd ? 4 : 2, last = crowd ? 8 : 14; float slow = crowd ? 0.16 : 0.14;
+            for (int j = piece; j <= last; j += piece) {
+                float4 b = tr[j]; if (b.z < 0) break;
+                if (max(a.w, b.w) > slow) {
+                    float2 v = b.xy - a.xy, o = p - a.xy;
+                    float t = saturate(dot(o, v) / max(1e-7, dot(v, v))); o -= v * t;
+                    float far = dot(o, o);
+                    if (far < bestFar) { bestFar = far; bestZW = mix(a.zw, b.zw, t); }
                 }
-            } else {
-                // Solo: 7 smooth segments (0->2->4->6->8->10->12->14), low speed floor so continuous strokes never pinch.
-                for (int j = 2; j <= 14; j += 2) {
-                    float4 b = tr[j]; if (b.z < 0) break;
-                    if (max(a.w, b.w) > 0.14) {
-                        float2 v = b.xy - a.xy, o = p - a.xy;
-                        float t = saturate(dot(o, v) / max(1e-7, dot(v, v))); o -= v * t;
-                        float far = dot(o, o);
-                        if (far < bestFar) { bestFar = far; bestZW = mix(a.zw, b.zw, t); }
-                    }
-                    a = b;
-                }
+                a = b;
             }
             // One real paint drip hanging down from a recent point along the stroke (solo mode, tiny bbox).
             float drip = 0, dripAge = 0.25, dripRim = 0;

@@ -59,7 +59,7 @@ struct Forgotten {
     var hearts: [(track: Track, at: Date)] = []
     var patterns: [TastePattern] = []
     var away: [String: Date] = [:]
-    var history: [RecallPlay] = []
+    var history: [RecallPlay] = [], heartsInHistory: [RecallHeart] = []
     var asks: [RecallAsk] = []
     /// The dreams from before, when one of them was about it.
     var dreams: DreamBook?
@@ -72,11 +72,12 @@ struct Forgotten {
         patterns += other.patterns
         away.merge(other.away) { $1 }
         history += other.history
+        heartsInHistory += other.heartsInHistory
         asks += other.asks
         dreams = other.dreams ?? dreams
     }
 
-    var isEmpty: Bool { notes.isEmpty && plays.isEmpty && signals.isEmpty && hearts.isEmpty && patterns.isEmpty && away.isEmpty && history.isEmpty && asks.isEmpty }
+    var isEmpty: Bool { notes.isEmpty && plays.isEmpty && signals.isEmpty && hearts.isEmpty && patterns.isEmpty && away.isEmpty && history.isEmpty && heartsInHistory.isEmpty && asks.isEmpty }
     /// Who isn't blocked any more.
     var allowed: [String] { notes.filter(\.isBan).map { TasteNote($0).line } + away.keys.sorted() }
 }

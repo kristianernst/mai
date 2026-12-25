@@ -84,11 +84,10 @@ inline float3 silver(constant Frame &f) { float3 c = f.colours[1].rgb; return mi
 inline float3 inky(constant Frame &f) { return mix(float3(0.0035, 0.0210, 0.1060), f.colours[1].rgb * 0.27, 0.30); }
 inline float power(constant Frame &f) { return (0.80 + 0.22 * f.sound.x + 0.15 * f.mood.x) * (1 - 0.45 * f.mood.w) + 0.6 * f.mood.z * f.mood.z; }
 /// Light travels. At the drop it leaves the lamp and needs about a third of a second for one height of the view.
-inline float arrives(float2 p, constant Frame &f) { return f.mood.z > 0 ? smoothstep(0.0, 0.16, (1 - f.mood.z) * 8 / max(0.5, f.beat.w) - 0.36 * length(p - float2(-f.view.x * 0.285, 0.1))) : 1; }
+inline float arrives(float2 p, constant Frame &f) { return f.mood.z > 0 ? smoothstep(0.0, 0.16, since_drop(f) - 0.36 * length(p - float2(-f.view.x * 0.285, 0.1))) : 1; }
 /// How much of the city is awake: a few windows in a quiet song, all of them when it opens.
 inline float awake(constant Frame &f) { return saturate(0.13 + 0.78 * f.mood.x + 0.10 * f.sound.w) * (1 - 0.40 * f.mood.w); }
 
-inline float4 look(float2 p, texture2d<float> noise) { return noise.sample(smooth_repeat, p, level(0)); }
 
 // MARK: - The rainbow
 
@@ -97,7 +96,7 @@ struct Bow { float on, climb, r; float2 middle; };
 inline Bow bow(constant Frame &f) {
     Bow b; float stays = 0.36 * smoothstep(0.66, 0.90, f.mood.x), a = (1 - f.mood.z) * 8; b.on = stays; b.climb = 1;
     if (f.mood.z > 0) { b.climb = smoothstep(1.1, 3.0, a); b.on = smoothstep(1.0, 1.8, a) * mix(1.0, stays, smoothstep(5.5, 8.0, a)); }
-    b.r = clamp(f.view.x * 0.5 - 0.016, 0.24, 0.30); float x = f.head.x; int all = clamp(int(f.people.x + 0.5), 1, 4); for (int i = 1; i < all; i++) x += f.heads[i].x;
+    b.r = clamp(f.view.x * 0.5 - 0.016, 0.24, 0.30); float x = f.head.x; int all = dancers(f); for (int i = 1; i < all; i++) x += f.heads[i].x;
     b.middle = float2((all > 1 ? x / all : f.dancer.x) * 0.4 - f.eye.x * 0.1, 0.012); return b;
 }
 /// rgb its light, a how much of the sky it leaves. Real ones are brighter inside, darker outside, and have a second one, faint and the other way round.
@@ -176,7 +175,6 @@ inline float2 sheet(float2 p, Fall r, float depth, float2 cell, float share, flo
 // MARK: - Everybody who dances, as one soft shape each
 
 struct Person { float2 head, neck, hip, hands[2], elbows[2], feet[2]; float r, tall, there; };
-inline int crowd(constant Frame &f) { return clamp(int(f.people.x + 0.5), 1, 4); }
 
 /// Only head, hands and feet are known here, so this is a figure, not a portrait. For drops and for the water.
 inline Person person(int i, constant Frame &f) {
@@ -220,7 +218,7 @@ inline float3 scene(float2 p, float blur, constant Frame &f, float3 cool, float3
     c = mix(c + city(float2(p.x, up), 0, f.view.w > 0.55 ? 3 : 2, min(blur, 0.005) + 0.001, 1.08, open, turned, f).rgb * 4.5, c * 0.40 + warm * exp(-l.x * l.x * 500) * exp(-abs(up) * 1.5), wet);
     float d = length(l), lb = max(0.009, blur * 0.7); c += (warm * 2 + float3(2.0, 1.5, 0.9)) * smoothstep(0.031 + lb, max(0.0, 0.031 - lb), d) * (0.009 / lb) + warm * 0.6 * exp(-d * 13);
     Bow b = bow(f); if (b.on > 0.004) c += arch(p, b, f).rgb * 0.8 * (1 - wet);
-    for (int i = 0; i < crowd(f); i++) {
+    for (int i = 0; i < dancers(f); i++) {
         float4 h = i == 0 ? f.head : f.heads[i], s = i == 0 ? f.feet : f.steps[i];
         if ((i == 0 ? f.dancer.w : h.w) < 0.02 || abs(p.x - h.x) > 0.36 || p.y > h.y + 0.28 || p.y < min(s.y, s.w) - 0.08) continue;
         Person o = person(i, f);
@@ -331,7 +329,7 @@ inline float3 water(float2 p, Fall r, constant Frame &f, texture2d<float> noise,
     // … the rings, which take the colour of what they cross …
     c += (cool * (0.12 + 0.08 * f.mood.x) + warm * exp(-bent * bent * 26) * 0.5 + roads * 1.6 + hue(at.x * 0.13 + 0.5, f) * 0.12 * open) * ring.z * (0.6 + 0.8 * saturate(ring.y * 2 + 0.3)) * smoothstep(0.0, 0.05, below);
     // … and whoever dances on it.
-    for (int i = 0; i < crowd(f); i++) {
+    for (int i = 0; i < dancers(f); i++) {
         float4 h = i == 0 ? f.head : f.heads[i], s = i == 0 ? f.feet : f.steps[i];
         float there = i == 0 ? f.dancer.w : h.w; if (there < 0.02 || abs(p.x - h.x) > 0.34) continue;
         float line = min(s.y, s.w) - 0.032, down = line - p.y;
@@ -517,7 +515,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
             if (d2 < 0.018) { float w = 1 - d2 / 0.018; wave = max(wave, w * w * w * smoothstep(0.15, 1.2, h.w)); if (wave > 0.85) break; }
         }
     }
-    int me = 0, all = crowd(f);
+    int me = 0, all = dancers(f);
     if (all > 1) { float best = abs(edge.x - f.head.x); for (int i = 1; i < all; i++) if (f.heads[i].w > 0.05) { float dx = abs(edge.x - f.heads[i].x); if (dx < best) { best = dx; me = i; } } }
     // Hues flow along the body: gold and amber towards the lamp, all the blues on the other side, silver on top. With the rainbow come its colours.
     float4 nval = look(edge * 0.55 + float2(0.02 * f.time.x, 0.1 - 0.03 * f.time.x), noise);
@@ -557,7 +555,7 @@ float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     int side = p.x < 0 ? 0 : 1; bool fine = f.view.w > 0.55;
     Fall r = falling(f); float3 cool = silver(f), warm = amber(f) * power(f); float4 c = 0;
     // A few that hang right before the lens. Those of one side share a depth and a speed, so none ever meets another.
-    int each = fine ? 3 : 2, all = crowd(f);
+    int each = fine ? 3 : 2, all = dancers(f);
     float depth = side == 0 ? 0.50 : 0.625, right = side == 0 ? -1 : 1, many = 125 / depth, way = r.y / depth / 1.28 + (side == 0 ? 0.13 : 0.31);
     float run = min(0.009 * abs(r.v) / depth, 0.13); float2 lseen = lamp_seen(f);
     for (int i = 0; i < each; i++) {

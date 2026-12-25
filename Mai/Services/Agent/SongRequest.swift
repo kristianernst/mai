@@ -30,10 +30,12 @@ struct SongRequest: Equatable {
         guard !title.isEmpty, !artist.isEmpty, NamedMusic.latest(in: text) == nil,
               !["album", "the album", "hits", "top songs", "the best", "a mix", "a playlist", "a live set", "music", "songs", "some songs", "something", "anything", "a song", "a track", "some music", "more", "tracks", "the latest", "new music",
                "noget", "musik", "sange", "nogle sange", "en sang", "et nummer", "alt", "mere", "en", "et", "det nye", "det nyeste", "det bedste", "albummet"].contains(topic),
-              !["the album ", "an album ", "albummet ", "a mix ", "the best of ", "songs like ", "something ", "more like ", "some ", "anything ", "new releases ", "music like "].contains(where: topic.hasPrefix),
               !["me", "you", "myself", "my side"].contains(artist.lowercased()),
-              ![" and then ", " then ", " followed by ", " similar to "].contains(where: words.lowercased().contains),
-              !artist.lowercased().contains(" but "), !artist.lowercased().contains(" men ")
+              // “Something in the Way by Nirvana”, “Missing by Everything But the Girl”: a song people know may have any word in it.
+              !artist.contains(",") && NamedMusic.isWellKnown(Track(named: title, by: artist)) ||
+              !["the album ", "an album ", "albummet ", "a mix ", "the best of ", "songs like ", "something ", "more like ", "some ", "anything ", "new releases ", "music like "].contains(where: topic.hasPrefix)
+              && ![" and then ", " then ", " followed by ", " similar to "].contains(where: words.lowercased().contains)
+              && !artist.lowercased().contains(" but ") && !artist.lowercased().contains(" men ")
         else { return nil }
         self.title = title
         self.artist = artist
@@ -62,7 +64,7 @@ struct SongRequest: Equatable {
     func closest(in tracks: [Track]) -> Track? {
         let wanted = SongTitle(title)
         let candidates = tracks.compactMap { track -> (track: Track, title: SongTitle, isPlain: Bool)? in
-            guard !LocalHeuristicAgent.isHardUnofficialVariant(track), !LocalHeuristicAgent.isLongFormOrMixSpam(track) else { return nil }
+            guard track.isOfficial else { return nil }
             let found = SongTitle(track.title), isPlain = wanted.acceptsEdition(of: found)
             return isPlain || wanted.acceptsStudioCut(of: found) ? (track, found, isPlain) : nil
         }
@@ -142,17 +144,9 @@ enum HeartCommand: Equatable {
 
     init?(_ utterance: String) {
         let text = Direction.plain(utterance).joined(separator: " ")
-        if Self.removingBefore.matches(text) {
-            self = .removeBefore
-        } else if Self.removing.matches(text) {
-            self = .remove
-        } else if Self.disliking.matches(text) {
-            self = .dislike
-        } else if Self.loving.matches(text) {
-            self = .love
-        } else {
-            return nil
-        }
+        let ways: [(Phrase, HeartCommand)] = [(Self.removingBefore, .removeBefore), (Self.removing, .remove), (Self.disliking, .dislike), (Self.loving, .love)]
+        guard let command = ways.first(where: { $0.0.matches(text) })?.1 else { return nil }
+        self = command
     }
 }
 

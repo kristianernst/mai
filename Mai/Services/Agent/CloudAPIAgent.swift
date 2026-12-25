@@ -270,14 +270,9 @@ final class CloudAPIAgent: SetPlanner {
             input += reply.items
             let searches = calls.map { Self.lookup($0, seen: pile) }
             // Search in parallel. Give songs their numbers in request order.
-            let results = await withTaskGroup(of: (Int, [Track]).self) { group in
-                for (index, search) in searches.enumerated() {
-                    guard let search else { continue }
-                    group.addTask { (index, await tools.find(search).filter(\.provider.service.terms.models)) }
-                }
-                var found = [[Track]](repeating: [], count: calls.count)
-                for await (index, songs) in group { found[index] = songs }
-                return found
+            let results = await searches.concurrently { search in
+                guard let search else { return [Track]() }
+                return await tools.find(search).filter(\.provider.service.terms.models)
             }
             for (index, call) in calls.enumerated() {
                 let songs = results[index]
@@ -308,8 +303,7 @@ final class CloudAPIAgent: SetPlanner {
             if source == .freshRelease { fresh.append(song) }
             else { candidates.append(CandidateTrack(track: song, source: source, tasteProximity: 0.74)) }
         }
-        let related = Set(candidates.map(\.track.primaryArtistNormalized).filter { !$0.isEmpty })
-        candidates += DJPromptHelpers.scoreFreshReleases(fresh, context: context, reason: reason, relatedArtists: related)
+        candidates += DJPromptHelpers.scoreFreshReleases(fresh, context: context, reason: reason, relatedArtists: relatedArtistNames(from: candidates))
         let ranked = DJCandidateRanker.rankAndMix(candidates: candidates, context: context, reason: reason, targetCount: context.songCount)
         return DJPlan(tracks: ranked.tracks, spokenIntro: intro, mood: mood ?? .serene, updatedDirection: direction, discoveryTrackIDs: ranked.discoveryTrackIDs)
     }
@@ -345,17 +339,8 @@ final class CloudAPIAgent: SetPlanner {
     }
 
     private func parsePlanJSON(from raw: String) -> CloudPlanJSON? {
-        let cleaned: String
-        if let start = raw.firstIndex(of: "{"), let end = raw.lastIndex(of: "}") {
-            cleaned = String(raw[start...end])
-        } else {
-            cleaned = raw
-        }
-        if let data = cleaned.data(using: .utf8),
-           let decoded = try? JSONDecoder().decode(CloudPlanJSON.self, from: data) {
-            return decoded
-        }
-        return nil
+        guard let start = raw.firstIndex(of: "{"), let end = raw.lastIndex(of: "}"), start < end else { return nil }
+        return try? JSONDecoder().decode(CloudPlanJSON.self, from: Data(raw[start...end].utf8))
     }
 
     /// Only what sounds right out loud: no links, no markdown and never a lecture.

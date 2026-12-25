@@ -7,22 +7,23 @@ enum MaiTaste {
         static let timecode = Font.system(.caption, design: .monospaced, weight: .medium)
     }
 
-    enum Radii {
-        static let sleeve: CGFloat = 18
-        static let miniSleeve: CGFloat = 11
-    }
-
     enum Motion {
         static let morph = Animation.spring(duration: 0.36, bounce: 0.09)
         /// Mai and the record trading places.
         static let stage = Animation.spring(duration: 0.52, bounce: 0.14)
         static let words = Animation.spring(duration: 0.38, bounce: 0)
         static let press = Animation.spring(duration: 0.28, bounce: 0.3)
-        static let lyricScroll = Animation.spring(duration: 0.52, bounce: 0.14)
     }
 
     static func ink(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? Color(white: 0.96) : Color(red: 0.065, green: 0.093, blue: 0.16)
+    }
+}
+
+extension View {
+    /// What a part of the screen is called, for the eye and for VoiceOver.
+    func heading(_ size: Font.TextStyle) -> some View {
+        font(.system(size, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
     }
 }
 

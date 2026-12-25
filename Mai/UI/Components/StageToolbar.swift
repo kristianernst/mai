@@ -2,9 +2,7 @@ import SwiftUI
 
 extension EnvironmentValues {
     var hasStageSidebar: Bool {
-        #if compiler(>=6.4)
         if #available(iOS 27.1, *) { return toolbarVerticalEdge != nil }
-        #endif
         return false
     }
 }
@@ -21,7 +19,6 @@ struct StageToolbar {
     /// From the lowest button in the system's vertical bar to the edge of the screen.
     static let margin: CGFloat = 24
 
-    #if compiler(>=6.4)
     /// Profile stays at the top. What's used while music plays sits at the bottom, next to
     /// “Ask anything”, where the thumb already is.
     @available(iOS 27.1, *)
@@ -42,7 +39,6 @@ struct StageToolbar {
                 .axisBehavior(.verticalPreferred)
         }
     }
-    #endif
 
     var lowerSidebar: some View {
         VStack(spacing: 12) {
@@ -65,10 +61,7 @@ struct StageToolbar {
     }
 
     private var visualizerButton: some View {
-        Button("Visualizer", systemImage: "waveform.path") { panel = nil }
-            .tint(panel == nil ? .accentColor : .primary)
-            .foregroundStyle(panel == nil ? Color.accentColor : .primary)
-            .accessibilityAddTraits(panel == nil ? .isSelected : [])
+        button("Visualizer", symbol: "waveform.path", isOn: panel == nil) { panel = nil }
     }
 
     private var danceButton: some View {
@@ -76,13 +69,16 @@ struct StageToolbar {
     }
 
     private func panelButton(_ item: PlayerPanel) -> some View {
-        let active = layout.activePanel(panel) == item
-        return Button(item.title, systemImage: item == .queue ? "list.bullet" : "quote.bubble") {
+        button(item.title, symbol: item == .queue ? "list.bullet" : "quote.bubble", isOn: layout.activePanel(panel) == item) {
             panel = layout.selecting(item, from: panel)
         }
-        .tint(active ? .accentColor : .primary)
-        .foregroundStyle(active ? Color.accentColor : .primary)
-        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func button(_ title: String, symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: symbol, action: action)
+            .tint(isOn ? .accentColor : .primary)
+            .foregroundStyle(isOn ? Color.accentColor : .primary)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private struct SidebarIcon: LabelStyle {

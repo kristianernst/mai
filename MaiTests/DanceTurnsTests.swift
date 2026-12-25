@@ -56,8 +56,9 @@ final class DanceTurnsTests: XCTestCase {
     func testFreestyleOnlyWhileDancing() {
         for gentle in [false, true] {
             var moves = Set<DancePartner.Freestyle>()
-            _ = dance([(.stand, 4), (.groove, 22), (.away, 8)], gentle: gentle) { time, floor in
-                if time < 4 || time > 28 || gentle { XCTAssertNil(floor.partner.freestyle) }
+            _ = dance([(.stand, 4), (.groove, 22), (.stand, 4)], gentle: gentle) { time, floor in
+                // It ends with the dance, not seconds later.
+                if time < 4 || time > 27.2 || gentle { XCTAssertNil(floor.partner.freestyle, "\(time)") }
                 if let move = floor.partner.freestyle { moves.insert(move) }
             }
             if !gentle { XCTAssertGreaterThanOrEqual(moves.count, 4) }
@@ -165,12 +166,10 @@ final class DanceTurnsTests: XCTestCase {
         XCTAssertTrue(dance([(.stand, 3), (.wave, 3), (.stand, 2)]).contains { $0.reply == .wave })
     }
 
-    // MARK: - Real-world propeller & moonwalk
+    // MARK: - Propeller and moonwalk
 
     private func customPose(
         rootX: Float = 0.375,
-        rootY: Float = 0.50,
-        torso: Float = 0.14,
         facing: Float = 1.0,
         leftWrist: SIMD2<Float> = SIMD2(-0.18, -0.78),
         rightWrist: SIMD2<Float> = SIMD2(0.18, -0.78),
@@ -180,7 +179,7 @@ final class DanceTurnsTests: XCTestCase {
         dropRightAnkle: Bool = false
     ) -> BodyPose {
         var pose = BodyPose()
-        let root = SIMD2(rootX, rootY)
+        let torso: Float = 0.14, root = SIMD2<Float>(rootX, 0.50)
         let neck = root + SIMD2(0, torso)
         let head = neck + SIMD2(0, 0.38 * torso)
         let shoulderHalf = 0.36 * torso * facing
@@ -192,7 +191,7 @@ final class DanceTurnsTests: XCTestCase {
         let rElbow = (rShoulder + rWrist) * 0.5 + SIMD2(0.12 * torso, -0.08 * torso)
         let lHip = root + SIMD2(-0.18 * torso * facing, 0)
         let rHip = root + SIMD2(0.18 * torso * facing, 0)
-        let floorY = rootY - 1.50 * torso
+        let floorY = root.y - 1.50 * torso
         let lAnkle = SIMD2(rootX + leftAnkleOffset.x * torso, floorY + leftAnkleOffset.y * torso)
         let rAnkle = SIMD2(rootX + rightAnkleOffset.x * torso, floorY + rightAnkleOffset.y * torso)
         let lKnee = (lHip + lAnkle) * 0.5
@@ -227,53 +226,20 @@ final class DanceTurnsTests: XCTestCase {
         return cues
     }
 
-    func testTwoArmPropellerTriggersHelicopter() {
-        for bird in [false, true] {
-            let cues = runCustom(seconds: 7.5, fps: 30, bird: bird) { _, time in
+    /// Both arms rolling in front of the chest, or the right one alone while the left one rests.
+    func testAPropellerInFrontOfTheChestTriggersTheHelicopter() {
+        // `near` is how close together the hands are, `low` how far below the shoulders.
+        for (hasBothArms, turns, near, low, fps, bird) in [(true, Float(1.4), Float(0.06), Float(0.18), 30.0, false), (true, 1.4, 0.06, 0.18, 30, true), (true, 1.25, 0.05, 0.15, 15, false),
+                                                           (false, 1.3, 0, 0, 30, false), (false, 1.3, 0, 0, 30, true)] {
+            let cues = runCustom(seconds: 8, fps: fps, bird: bird) { _, time in
                 guard time >= 3.0 else { return customPose() }
-                let t = Float(time - 3.0)
-                let angle = 2 * Float.pi * 1.4 * t
-                // Both arms rolling in front of chest / shoulders like a propeller.
-                let left = SIMD2(0.06 + 0.24 * cos(angle), -0.18 + 0.22 * sin(angle))
-                let right = SIMD2(-0.06 + 0.24 * cos(angle + .pi), -0.18 + 0.22 * sin(angle + .pi))
-                return customPose(leftWrist: left, rightWrist: right)
+                let angle = 2 * Float.pi * turns * Float(time - 3.0)
+                guard hasBothArms else { return customPose(rightWrist: SIMD2(0.28 + 0.30 * cos(angle), -0.08 + 0.28 * sin(angle))) }
+                return customPose(leftWrist: SIMD2(near + 0.24 * cos(angle), -low + 0.22 * sin(angle)), rightWrist: SIMD2(-near + 0.24 * cos(angle + .pi), -low + 0.22 * sin(angle + .pi)))
             }
-            let expected: CompanionStep = bird ? .hummingbird : .helicopter
-            let follow = cues.first { $0.reply == .follow(expected) && $0.time >= 3.0 }
-            XCTAssertNotNil(follow, "bird=\(bird) cues=\(cues)")
-            XCTAssertLessThan((follow?.time ?? 99) - 3.0, 1.5, "bird=\(bird) cues=\(cues)")
+            let follow = cues.first { $0.reply == .follow(bird ? .hummingbird : .helicopter) && $0.time >= 3.0 }
+            XCTAssertLessThan((follow?.time ?? 99) - 3.0, fps == 15 ? 1.8 : 1.5, "both arms \(hasBothArms), \(fps) fps, chirp \(bird): \(cues)")
         }
-    }
-
-    func testOneArmChestHeightPropellerTriggersHelicopter() {
-        for bird in [false, true] {
-            let cues = runCustom(seconds: 7.5, fps: 30, bird: bird) { _, time in
-                guard time >= 3.0 else { return customPose() }
-                let t = Float(time - 3.0)
-                let angle = 2 * Float.pi * 1.3 * t
-                // Right arm spinning in front of shoulder/chest while left arm rests down.
-                let right = SIMD2(0.28 + 0.30 * cos(angle), -0.08 + 0.28 * sin(angle))
-                return customPose(rightWrist: right)
-            }
-            let expected: CompanionStep = bird ? .hummingbird : .helicopter
-            let follow = cues.first { $0.reply == .follow(expected) && $0.time >= 3.0 }
-            XCTAssertNotNil(follow, "bird=\(bird) cues=\(cues)")
-            XCTAssertLessThan((follow?.time ?? 99) - 3.0, 1.5, "bird=\(bird) cues=\(cues)")
-        }
-    }
-
-    func testDoubleArmPropellerWorksAt15FPS() {
-        let cues = runCustom(seconds: 8.0, fps: 15) { _, time in
-            guard time >= 3.0 else { return customPose() }
-            let t = Float(time - 3.0)
-            let angle = 2 * Float.pi * 1.25 * t
-            let left = SIMD2(0.05 + 0.24 * cos(angle), -0.15 + 0.22 * sin(angle))
-            let right = SIMD2(-0.05 + 0.24 * cos(angle + .pi), -0.15 + 0.22 * sin(angle + .pi))
-            return customPose(leftWrist: left, rightWrist: right)
-        }
-        let follow = cues.first { $0.reply == .follow(.helicopter) && $0.time >= 3.0 }
-        XCTAssertNotNil(follow, "15fps cues=\(cues)")
-        XCTAssertLessThan((follow?.time ?? 99) - 3.0, 1.8, "15fps cues=\(cues)")
     }
 
     func testSidewaysHeelPoppingMoonwalkWithAnkleDropoutsTriggersMoonwalk() {
@@ -305,7 +271,6 @@ final class DanceTurnsTests: XCTestCase {
                 )
             }
             let follow = cues.first { $0.reply == .follow(.moonwalk) && $0.time >= 3.0 }
-            XCTAssertNotNil(follow, "fps=\(fps) moonwalk cues=\(cues)")
             XCTAssertLessThan((follow?.time ?? 99) - 3.0, 1.5, "fps=\(fps) moonwalk cues=\(cues)")
             XCTAssertFalse(cues.contains { $0.reply == .follow(.waltz) }, "fps=\(fps) openTurn stole moonwalk: \(cues)")
             XCTAssertFalse(cues.contains { $0.reply == .jump }, "fps=\(fps) jump stole moonwalk: \(cues)")

@@ -1,30 +1,21 @@
 #!/bin/zsh
-# Brings the kit and every world into the app: Mai/UI/Space/Shaders, and SpaceWorlds.swift from their first lines.
-# A file that doesn't compile stays out, with a word about why. The app keeps the last good one.
-#   ship.sh [folder of an app, this project if there's none]
+# Compiles every shader for the iPhone, and writes SpaceWorlds.swift from the first lines of the worlds. Nothing is written if one doesn't compile.
 set -uo pipefail
-here=${0:a:h}; from=$here:h; app=${1:-$from:h:h}; to=$app/Mai/UI/Space/Shaders
+from=${0:a:h:h}; space=$from:h:h/Mai/UI/Space; files=($space/Shaders/*.metal)
 work=$(mktemp -d /tmp/ship.XXXXXX); trap 'rm -rf $work' EXIT
-mkdir -p $to
-cp $from/kit/Space.h $work/
-files=($from/kit/*.metal(N) $from/worlds/*.metal(N))
-for f in $files; do cp $f $work/; done
 
-check() { xcrun -sdk iphoneos metal -c -target air64-apple-ios26.0 -I $work $1 -o ${1:r}.air > ${1:r}.log 2>&1 || rm -f ${1:r}.air }
-n=0; for f in $files; do check $work/${f:t} & (( ++n % 6 )) || wait; done; wait
+check() { xcrun -sdk iphoneos metal -c -target air64-apple-ios26.0 $1 -o $work/${1:t:r}.air > $work/${1:t:r}.log 2>&1 }
+n=0; for f in $files; do check $f & (( ++n % 6 )) || wait; done; wait
 
-good=()
+bad=0
 for f in $files; do
-  name=${f:t:r}
-  if [[ -e $work/$name.air ]]; then good+=($name); else print -u2 "left out: ${f:t}"; grep -m3 'error:' $work/$name.log | sed "s|$work/||" >&2; fi
+  name=${f:t:r}; [[ -e $work/$name.air ]] || { bad=1; print -u2 "doesn't compile: ${f:t}"; grep -m3 'error:' $work/$name.log | sed "s|$space/Shaders/||" >&2; }
 done
+(( bad )) && exit 1
 # Two worlds with a function of the same name would only show up here.
-xcrun -sdk iphoneos metal -target air64-apple-ios26.0 $work/${^good}.air -o $work/all.metallib || { print -u2 "they don't link together, nothing copied"; exit 1; }
+xcrun -sdk iphoneos metal -target air64-apple-ios26.0 $work/*.air -o $work/all.metallib || { print -u2 "they don't link together"; exit 1; }
 
-cmp -s $work/Space.h $to/Space.h || cp $work/Space.h $to/
-for name in $good; do cmp -s $work/$name.metal $to/$name.metal || { cp $work/$name.metal $to/ && print "shipped $name"; }; done
-
-python3 - $from/WORLDS.md $app/Mai/UI/Space/SpaceWorlds.swift $to/*.metal <<'P'
+python3 - $from/WORLDS.md $space/SpaceWorlds.swift $files <<'P'
 import re, sys, pathlib
 table, out, *files = sys.argv[1:]
 order = re.findall(r'^\| `(\w+)`', open(table).read(), re.M)

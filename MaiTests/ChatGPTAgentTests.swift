@@ -8,9 +8,9 @@ extension FakeOpenAI.Reply {
     }
 }
 
-private func makeTools(_ songs: [Track] = [], searched: @escaping @Sendable (String) -> Void = { _ in }, noted: @escaping @Sendable (String) -> Void = { _ in },
-                       forgot: @escaping @Sendable (String) -> Int = { _ in 0 }, find: (@Sendable (MusicTool) -> [Track])? = nil) -> DJTools {
-    DJTools(searchCatalog: { query, _ in searched(query); return songs }, fetchRelated: { _, _ in songs }, saveTasteNote: { note, _ in noted(note) }, forget: { forgot($0) },
+private func makeTools(_ songs: [Track] = [], searched: @escaping @Sendable (String) -> Void = { _ in },
+                       find: (@Sendable (MusicTool) -> [Track])? = nil) -> DJTools {
+    DJTools(searchCatalog: { query, _ in searched(query); return songs }, fetchRelated: { _, _ in songs },
             find: { tool in
                 if let find { return find(tool) }
                 if case .search(let words) = tool { searched(words) }
@@ -83,7 +83,7 @@ final class ChatGPTAgentTests: XCTestCase {
 
     func testNothingOfSpotifysReachesTheModel() async throws {
         let (openAI, _, agent) = await signedIn([
-            .calls([("search_catalog", #"{"query":"soul"}"#), ("put_songs", #"{"songs":["1"],"place":"now"}"#)]),
+            .calls([("search_catalog", #"{"query":"soul"}"#), ("put_songs", #"{"songs":["A Title by Somebody"],"place":"now"}"#)]),
             .perform(.play, "slow seventies soul"), .says("Done.")
         ], spotify: true)
         let steps = try await ask(agent, "something my dad danced to", scene: "Listener: play something sad", source: .spotify,
@@ -149,6 +149,33 @@ final class ChatGPTAgentTests: XCTestCase {
         XCTAssertFalse(try sent(openAI, 1).contains("Hidden"))
     }
 
+    /// Numbers belong to one request. Whatever “1” was the last time, it's nothing now.
+    func testANumberFromTheLastRequestIsNoSongAnyMore() async throws {
+        let (openAI, _, agent) = await signedIn([
+            .calls([("search_catalog", #"{"query":"navy songs"}"#)]), .says("Nothing for him."),
+            .calls([("put_songs", #"{"songs":["1"],"place":"now"}"#)]), .says("Done.")
+        ])
+        let tools = makeTools([.fixture(id: "old", title: "Old Song", artist: "Old Artist")])
+        _ = try await ask(agent, "something for my dad", tools: tools)
+        let steps = try await ask(agent, "play the first one", tools: tools)
+        XCTAssertEqual(steps, [])
+        XCTAssertEqual(openAI.seen("/responses").last?.body?["input"]?.list.last?["output"], "That call needs other arguments.")
+        XCTAssertFalse(try sent(openAI, 3).contains("Old Song"))
+    }
+
+    /// A model that forgets where a song goes is asked again. It never lands somewhere.
+    func testAPlaceHasToBeWhole() async throws {
+        let (openAI, _, agent) = await signedIn([
+            .calls([("put_songs", #"{"songs":["Hurt by Johnny Cash"],"place":"before"}"#), ("put_songs", #"{"songs":["Hurt by Johnny Cash"],"place":"before","position":0}"#),
+                    ("put_songs", #"{"songs":["Hurt by Johnny Cash"],"place":"somewhere"}"#), ("put_songs", #"{"songs":[],"place":"end"}"#),
+                    ("put_songs", #"{"songs":["Hurt by Johnny Cash"],"place":"before","position":2}"#)]), .says("Done.")
+        ])
+        let steps = try await ask(agent, "put Hurt before the second one")
+        XCTAssertEqual(steps, [.put([.named(title: "Hurt", artist: "Johnny Cash")], .before(2))])
+        let outputs = try XCTUnwrap(openAI.seen("/responses").last?.body?["input"]?.list).compactMap { $0["output"]?.text }
+        XCTAssertEqual(outputs, Array(repeating: "That call needs other arguments.", count: 4) + ["Done."])
+    }
+
     func testMemoryChangesCanOnlyReachTheDraft() async throws {
         let (openAI, _, agent) = await signedIn([
             .perform(.forget, "techno"), .perform(.remember, "likes soul"),
@@ -156,7 +183,7 @@ final class ChatGPTAgentTests: XCTestCase {
                     ("forget", #"{"about":"rock"}"#), ("perform", #"{"action":"deleteAccount","value":""}"#)]),
             .says("It’s all saved.")
         ])
-        let tools = makeTools(noted: { _ in XCTFail("A request cannot write directly") }, forgot: { _ in XCTFail("A request cannot delete directly"); return 0 })
+        let tools = makeTools()
         let steps = try await ask(agent, "forget techno, remember I like soul", tools: tools)
         XCTAssertEqual(steps, [.action(.forget, "techno"), .action(.remember, "likes soul")])
         let outputs = try XCTUnwrap(openAI.seen("/responses").last?.body?["input"]?.list).compactMap { $0["output"]?.text }
@@ -181,6 +208,14 @@ final class ChatGPTAgentTests: XCTestCase {
         let messages = try XCTUnwrap(server.seen("/responses").dropFirst().first?.body?["input"]?.list)
         let outputs = messages.compactMap { $0["output"]?.text }
         XCTAssertEqual(outputs, Array(repeating: "That call needs other arguments.", count: 3) + ["Nothing found. Try other words."])
+    }
+
+    /// “I paused it”, says the model, and its call was refused.
+    func testAModelWhoseCallWasRefusedCannotSayItIsDone() async throws {
+        let (_, account, agent) = await signedIn([.calls([("perform", #"{"action":"pause","value":42}"#)]), .says("I paused it.")])
+        let steps = try await ask(agent, "pause")
+        XCTAssertEqual(steps, [])
+        XCTAssertNil(account.answer)
     }
 
     func testStartingAPrivateSessionEndsTheTurnBeforeAnotherCallOrUpload() async throws {
@@ -251,7 +286,7 @@ final class ChatGPTAgentTests: XCTestCase {
             .says(#"{"songs":[2],"spoken_line":"Here.","mood":"golden"}"#), .perform(.pause), .says("Paused."), .refuses(500, "")
         ])
         let agent = CloudAPIAgent(apiKeyProvider: { " sk-test " }, terms: { MusicService.youtubeMusic.terms }, responses: OpenAIResponses(session: openAI.session))
-        let tools = makeTools(songs, noted: { _ in XCTFail() }, forgot: { _ in XCTFail(); return 0 })
+        let tools = makeTools(songs)
         let plan = try await agent.planNextSet(reason: .autonomous, context: context(), tools: tools)
         XCTAssertTrue(plan.tracks.contains { $0.id == "s2" })
         XCTAssertEqual(plan.mood, .golden)
@@ -279,6 +314,37 @@ final class ChatGPTAgentTests: XCTestCase {
         }
     }
 
+    /// Without a listener who waits, a model could search all night.
+    func testAMixIsPlannedWithinTheSameLimit() async throws {
+        let lots = FakeOpenAI.Reply.calls(Array(repeating: ("search_catalog", #"{"query":"jazz"}"#), count: 16))
+        let openAI = FakeOpenAI.start([lots, lots, .says(#"{"songs":[1]}"#)]), queries = Box()
+        let agent = CloudAPIAgent(apiKeyProvider: { "sk-test" }, terms: { MusicService.youtubeMusic.terms }, responses: OpenAIResponses(session: openAI.session))
+        do {
+            _ = try await agent.planNextSet(reason: .refill, context: context(), tools: makeTools(searched: { queries.add($0) }))
+            XCTFail("It has to give up")
+        } catch { XCTAssertEqual(error as? ChatGPTProblem, .unexpected) }
+        XCTAssertEqual(queries.all.count, 16)
+    }
+
+    /// The mix is for this service. What was liked, skipped or played on another one isn't told.
+    func testAMixTellsOnlyWhatEachSongsOwnServiceAllows() async throws {
+        let openAI = FakeOpenAI.start([.calls([("search_catalog", #"{"query":"soul"}"#)]), .says(#"{"songs":[]}"#)])
+        let agent = CloudAPIAgent(apiKeyProvider: { "sk-test" }, terms: { MusicService.youtubeMusic.terms }, responses: OpenAIResponses(session: openAI.session))
+        func apple(_ title: String) -> Track { .fixture(id: title, title: title, provider: .appleMusic) }
+        var scene = context()
+        scene.provider = .youtubeMusic
+        scene.taste.likedTracks.append(apple("Apple Liked"))
+        scene.taste.recentTracks.append(apple("Apple Recent"))
+        scene.currentTrack = apple("Apple Current")
+        let hidden = Track.fixture(id: "h", title: "Spotify Result", provider: .spotify)
+        _ = try await agent.planNextSet(reason: .earlySkip(apple("Apple Skipped")), context: scene, tools: makeTools([hidden, .fixture(id: "v", title: "Visible Result")]))
+        let first = try sent(openAI), second = try sent(openAI, 1)
+        XCTAssertTrue(first.contains("Secret Liked") && first.contains("Secret Recent"), "What may be shared is")
+        for title in ["Apple Liked", "Apple Recent", "Apple Current", "Apple Skipped"] { XCTAssertFalse(second.contains(title), title) }
+        XCTAssertTrue(second.contains("Visible Result"))
+        XCTAssertFalse(second.contains("Spotify Result"))
+    }
+
     func testChangingServicesCannotOpenAnOldListeningContext() async throws {
         let openAI = FakeOpenAI.start([.says(#"{"songs":[]}"#)])
         let agent = CloudAPIAgent(apiKeyProvider: { "sk-test" }, terms: { MusicService.youtubeMusic.terms }, responses: OpenAIResponses(session: openAI.session))
@@ -290,11 +356,21 @@ final class ChatGPTAgentTests: XCTestCase {
             XCTFail("No planning for a service whose catalogue is hidden")
         } catch { XCTAssertTrue(error is CancellationError) }
         XCTAssertEqual(openAI.seen("/responses").count, 1)
+        openAI.answer([.says("Hello.")])
+        _ = try await ask(agent, "something slow", source: .spotify)
+        XCTAssertFalse(try sent(openAI, 1).contains("search_catalog"), "Nor may it look around there when somebody asks")
+    }
+
+    func testAPlanThatIsNoJSONIsNoPlan() async throws {
+        let openAI = FakeOpenAI.start([.says("} nothing fits {")])
+        let agent = CloudAPIAgent(apiKeyProvider: { "sk-test" }, terms: { MusicService.youtubeMusic.terms }, responses: OpenAIResponses(session: openAI.session))
+        let plan = try await agent.planNextSet(reason: .autonomous, context: context(), tools: makeTools())
+        XCTAssertTrue(plan.tracks.isEmpty)
     }
 
     func testWithoutAKeyOrAPlanNothingIsSent() async {
         let openAI = FakeOpenAI.start([.says("Hello.")])
-        let agent = CloudAPIAgent(apiKeyProvider: { "" }, responses: OpenAIResponses(session: openAI.session))
+        let agent = CloudAPIAgent(apiKeyProvider: { " " }, responses: OpenAIResponses(session: openAI.session))
         do { _ = try await agent.planNextSet(reason: .autonomous, context: context(), tools: makeTools()); XCTFail() } catch {}
         do { _ = try await ask(agent, "why?"); XCTFail() } catch {}
         XCTAssertTrue(openAI.seen("/responses").isEmpty)

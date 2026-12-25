@@ -72,7 +72,7 @@ struct LyricsStageView: View {
             .onChange(of: active, initial: true) { previous, current in
                 guard let current, !browsing else { return }
                 let animate = !reduceMotion && previous != current
-                withAnimation(animate ? MaiTaste.Motion.lyricScroll : nil) {
+                withAnimation(animate ? MaiTaste.Motion.stage : nil) {
                     proxy.scrollTo(current, anchor: anchor)
                 }
             }

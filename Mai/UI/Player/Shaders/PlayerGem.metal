@@ -83,8 +83,7 @@ inline Stone through(float3 p, float3 d, constant Piece &piece, constant Frame &
                 float3 before = piece.d.y > 0 ? old.sample(smooth, float2(u.x, -u.y) * 0.5 + 0.5, level(0.6)).rgb : f.tint.rgb;
                 float3 paper = mix(mix(before, cover, piece.d.x), float3(0.82), smoothstep(0.085, 0.070, r) * 0.9);
                 float3 w = (piece.model * float4(u * labelR, labelZ, 1)).xyz;
-                float3 light = f.sky.rgb * armAmbient(f, w);
-                for (int k = 0; k < 4; k++) light += f.lights[k].color.rgb * matte(f.lights[k], w, turn[2]) * (k < 3 ? armShade(f, w, f.lights[k]) : 1.0) * discShade(f, w, f.lights[k], piece.model[3].xyz);
+                float3 light = f.sky.rgb * armAmbient(f, w) + lamplight(f, w, turn[2], piece.model[3].xyz);
                 return { sum + left * paper * light * 0.94, true };
             }
         }

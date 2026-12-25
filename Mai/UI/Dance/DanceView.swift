@@ -20,9 +20,9 @@ struct DanceView: View {
 
     var body: some View {
         GeometryReader { geo in
-            if let session {
+            if let session, let space, let picker {
                 let layout = StageLayout(geo) { false }
-                scene(session, layout, geo)
+                scene(session, space, picker, layout, geo)
                     .animation(reduceMotion ? .easeInOut(duration: 0.2) : MaiTaste.Motion.stage, value: session.step)
                     .background {
                         GeometryReader { full in
@@ -38,7 +38,7 @@ struct DanceView: View {
         .statusBarHidden(session?.step == .dancing)
         .task {
             guard session == nil else { return }
-            let look = (try? JSONDecoder().decode(CompanionLook.self, from: savedLook)) ?? CompanionLook()
+            let look = CompanionLook(saved: savedLook)
             let new = DanceSession(source: Self.source, isGentle: reduceMotion, isBird: look.character == .chirp, permission: Self.permission)
             let director = SpaceDirector(isCalm: reduceMotion), picker = SpacePicker(DirectedSpace(director) { [orchestrator] in orchestrator.currentTrack })
             picker.isPatient = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
@@ -90,7 +90,7 @@ struct DanceView: View {
     }
 
     @ViewBuilder
-    private func scene(_ session: DanceSession, _ layout: StageLayout, _ geo: GeometryProxy) -> some View {
+    private func scene(_ session: DanceSession, _ space: SpaceDirector, _ picker: SpacePicker, _ layout: StageLayout, _ geo: GeometryProxy) -> some View {
         switch session.step {
         case .intro:
             DanceIntro(orchestrator: orchestrator, layout: layout) { Task { await session.begin() } } close: { session.leave() }
@@ -104,7 +104,7 @@ struct DanceView: View {
                 .padding(balance)
                 .transition(.opacity)
         case .finding, .counting, .dancing, .developing, .over:
-            stage(session, layout, geo).transition(.opacity)
+            stage(session, space, picker, layout, geo).transition(.opacity)
         }
     }
 
@@ -126,21 +126,23 @@ struct DanceView: View {
 
     /// Half-folded on a table, the upper half is the mirror and the lower half a dance floor.
     /// It's one stage in every posture, so folding the phone doesn't interrupt anybody.
-    private func stage(_ session: DanceSession, _ layout: StageLayout, _ geo: GeometryProxy) -> some View {
+    private func stage(_ session: DanceSession, _ space: SpaceDirector, _ picker: SpacePicker, _ layout: StageLayout, _ geo: GeometryProxy) -> some View {
         let safe = geo.safeAreaInsets, width = geo.size.width + safe.leading + safe.trailing
         let isTabletop = layout.mode == .tabletop
         let hinge = safe.leading + layout.primary.width
         let fold = layout.mode == .book ? hinge ... hinge + layout.gap : nil
+        // Nobody has seen their room turn into space yet, and it's about to.
+        let isNew = !knowsSpace && picker.choice?.isRoom != true
         let margins = EdgeInsets(top: safe.top, leading: safe.leading, bottom: isTabletop ? 0 : safe.bottom, trailing: safe.trailing)
         return VStack(spacing: layout.gap) {
             DanceStage(session: session, orchestrator: orchestrator, safe: margins,
                        fold: fold.map { $0.lowerBound / width ... $0.upperBound / width }, space: space)
-                .overlay { names(session, margins, fold) }
-                .overlay(alignment: .bottom) { if !isTabletop { choices(session, below: safe.bottom + 6, beside: fold) } }
+                .overlay { names(session, picker, margins, fold) }
+                .overlay(alignment: .bottom) { if !isTabletop { choices(session, picker, below: safe.bottom + 6, beside: fold) } }
                 .frame(height: isTabletop ? safe.top + layout.primary.height : nil)
                 .clipped()
                 .overlay(alignment: .topTrailing) {
-                    if let picker, session.step == .dancing {
+                    if session.step == .dancing {
                         SpaceButton(picker: picker)
                             .frame(maxWidth: !isTabletop && session.isFilming && width < 430 ? 124 : nil, alignment: .trailing)
                             .padding(.top, margins.top + 8)
@@ -157,57 +159,48 @@ struct DanceView: View {
                     }
                 }
             if isTabletop {
-                Group {
-                    if let picker { SpaceGround(session: session, picker: picker, hue: orchestrator.vibe.primaryHue) }
-                    else { DanceLight(session: session, hue: orchestrator.vibe.primaryHue) }
-                }
-                .overlay { DanceControls(session: session, isNew: isNew).padding(.horizontal, 24) }
-                .overlay(alignment: .bottom) { choices(session, below: safe.bottom + 14, beside: nil) }
+                SpaceGround(session: session, picker: picker, hue: orchestrator.vibe.primaryHue)
+                    .overlay { DanceControls(session: session, isNew: isNew).padding(.horizontal, 24) }
+                    .overlay(alignment: .bottom) { choices(session, picker, below: safe.bottom + 14, beside: nil) }
             }
         }
         .contentShape(Rectangle())
-        .gesture(swipe(width), isEnabled: session.step == .dancing && picker != nil)
-        .onTapGesture { if session.step == .dancing { picker?.peek() } }
-        .onChange(of: isSwiping) { _, isOn in if !isOn { picker?.release(speed: 0) } }
+        .gesture(swipe(picker, width), isEnabled: session.step == .dancing)
+        .onTapGesture { if session.step == .dancing { picker.peek() } }
+        .onChange(of: isSwiping) { _, isOn in if !isOn { picker.release(speed: 0) } }
         .ignoresSafeArea()
     }
 
     // MARK: - Choosing a world
 
-    /// Nobody has seen their room turn into space yet, and it's about to.
-    private var isNew: Bool { !knowsSpace && picker != nil && picker?.choice?.isRoom != true }
-
     /// One world for a bit more than half of the screen, wherever the finger is.
-    private func swipe(_ width: CGFloat) -> some Gesture {
+    private func swipe(_ picker: SpacePicker, _ width: CGFloat) -> some Gesture {
         let world = min(width, 520) * SpaceChoices.reach, slack: CGFloat = 14
         func way(_ x: CGFloat) -> Double { -(x > 0 ? max(0, x - slack) : min(0, x + slack)) / world }
         return DragGesture(minimumDistance: slack)
             .updating($isSwiping) { _, isOn, _ in isOn = true }
             .onChanged { drag in
-                guard let picker, !picker.isRolling else { return }
+                guard !picker.isRolling else { return }
                 if !picker.flight.isHeld {
                     guard abs(drag.translation.width) >= abs(drag.translation.height) else { return }
                     picker.grab()
                 }
                 picker.drag(to: way(drag.translation.width))
             }
-            .onEnded { picker?.release(speed: -$0.velocity.width / world) }
+            .onEnded { picker.release(speed: -$0.velocity.width / world) }
     }
 
     /// This is also what keeps the picker going, once for every frame.
-    @ViewBuilder
-    private func names(_ session: DanceSession, _ safe: EdgeInsets, _ fold: ClosedRange<CGFloat>?) -> some View {
-        if let picker {
-            GeometryReader { geo in
-                TimelineView(.animation(minimumInterval: session.pace, paused: phase != .active || !session.step.usesCamera)) { _ in
-                    let now = CACurrentMediaTime()
-                    let floor = session.floor, dancer = floor.dancer, isHere = session.step == .dancing && dancer.isHere
-                    let _ = picker.tick(at: now, body: isHere ? floor.body : nil, twist: dancer.twist, isLeading: floor.lead != nil, dancerID: floor.dancerID)
-                    // Most of the time there's none.
-                    if !picker.signs.all.isEmpty {
-                        let face = isHere ? face(of: dancer, session, geo.size) : nil
-                        SpaceNames(picker: picker, time: now, room: sky(geo.size, safe, fold, face), face: face)
-                    }
+    private func names(_ session: DanceSession, _ picker: SpacePicker, _ safe: EdgeInsets, _ fold: ClosedRange<CGFloat>?) -> some View {
+        GeometryReader { geo in
+            TimelineView(.animation(minimumInterval: session.pace, paused: phase != .active || !session.step.usesCamera)) { _ in
+                let now = CACurrentMediaTime()
+                let floor = session.floor, dancer = floor.dancer, isHere = session.step == .dancing && dancer.isHere
+                let _ = picker.tick(at: now, body: isHere ? floor.body : nil, twist: dancer.twist, isLeading: floor.lead != nil, dancerID: floor.dancerID)
+                // Most of the time there's none.
+                if !picker.signs.all.isEmpty {
+                    let face = isHere ? face(of: dancer, session, geo.size) : nil
+                    SpaceNames(picker: picker, time: now, room: sky(geo.size, safe, fold, face), face: face)
                 }
             }
         }
@@ -228,8 +221,8 @@ struct DanceView: View {
     }
 
     @ViewBuilder
-    private func choices(_ session: DanceSession, below: CGFloat, beside fold: ClosedRange<CGFloat>?) -> some View {
-        if let picker, session.step == .dancing {
+    private func choices(_ session: DanceSession, _ picker: SpacePicker, below: CGFloat, beside fold: ClosedRange<CGFloat>?) -> some View {
+        if session.step == .dancing {
             let floor = session.floor
             SpaceChoices(picker: picker, side: floor.spot.x > (floor.frame.left + floor.frame.right) / 2 ? .leading : .trailing)
                 // With a fold down the middle, the whole row is on one side of it.
@@ -254,7 +247,7 @@ extension DanceSession.Step {
 private struct DanceControls: View {
     @Bindable var session: DanceSession
     /// It's about to be the first time.
-    var isNew = false
+    let isNew: Bool
 
     var body: some View {
         VStack(spacing: 18) {

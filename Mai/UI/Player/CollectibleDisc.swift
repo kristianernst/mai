@@ -12,44 +12,26 @@ import simd
 /// Until the disc is ready `placeholder` stands in, and the disc then fades in over it.
 /// `PlayerLibrary.shared.preload(id)` ahead of time makes that a matter of one frame.
 struct CollectibleDisc<Placeholder: View>: View {
-    private let id: PlayerItem.ID
-    private let label: UIImage?
-    private let tint: Color
-    private let angle: Double
-    private let isLocked: Bool
-    private let placeholder: Placeholder
+    /// A disc from `PlayerCatalog.discs`. An unknown one shows the black record.
+    let id: PlayerItem.ID
+    /// The song's cover, printed on the label. Without one the label is plain `tint`.
+    let label: UIImage?
+    let tint: Color
+    /// Degrees, clockwise. It may wrap round at 360.
+    let angle: Double
+    @ViewBuilder let placeholder: Placeholder
     @State private var isShown = false
-
-    /// - Parameters:
-    ///   - id: A disc from `PlayerCatalog.discs`. An unknown one shows the black record.
-    ///   - label: The song's cover, printed on the label. Without one the label is plain `tint`.
-    ///   - angle: Degrees, clockwise. It may wrap round at 360.
-    ///   - isLocked: Shows an uncoloured cast. Turning it off plays the colour in.
-    init(id: PlayerItem.ID, label: UIImage?, tint: Color, angle: Double, isLocked: Bool = false, @ViewBuilder placeholder: () -> Placeholder) {
-        self.id = id
-        self.label = label
-        self.tint = tint
-        self.angle = angle
-        self.isLocked = isLocked
-        self.placeholder = placeholder()
-    }
 
     var body: some View {
         let item = PlayerCatalog.item(id, .disc) ?? PlayerCatalog.defaultDisc
         ZStack {
             if !isShown { placeholder }
-            DiscSurface(item: item, label: label, tint: tint, angle: angle, isLocked: isLocked) { isShown = true }
+            DiscSurface(item: item, label: label, tint: tint, angle: angle) { isShown = true }
         }
         // Said here and not by the surface, so whoever places the disc can hide it.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isLocked ? "Locked. \(item.looks)" : item.looks)
+        .accessibilityLabel(item.looks)
         .accessibilityAddTraits(.isImage)
-    }
-}
-
-extension CollectibleDisc where Placeholder == EmptyView {
-    init(id: PlayerItem.ID, label: UIImage?, tint: Color, angle: Double, isLocked: Bool = false) {
-        self.init(id: id, label: label, tint: tint, angle: angle, isLocked: isLocked) { EmptyView() }
     }
 }
 
@@ -60,7 +42,6 @@ private struct DiscSurface: UIViewRepresentable {
     let label: UIImage?
     let tint: Color
     let angle: Double
-    let isLocked: Bool
     let onShown: @MainActor () -> Void
 
     func makeUIView(context: Context) -> DiscView { DiscView(onShown: onShown) }
@@ -68,7 +49,7 @@ private struct DiscSurface: UIViewRepresentable {
     func updateUIView(_ view: DiscView, context: Context) {
         let color = tint.resolve(in: context.environment)
         view.show(item, label: label, tint: SIMD3(color.linearRed, color.linearGreen, color.linearBlue), angle: angle,
-                  isLocked: isLocked, isDark: context.environment.colorScheme == .dark)
+                  isDark: context.environment.colorScheme == .dark)
     }
 
     static func dismantleUIView(_ view: DiscView, coordinator: ()) { view.close() }
@@ -103,7 +84,6 @@ final class DiscView: UIView {
     private var isPrinting = false
     private var tint = SIMD3<Float>(repeating: 0.5)
     private var angle = 0.0, turned = 0.0, lastAngle: Double?
-    private var isLocked = false, reveal = 1.0
     private var night = 0.0, isDark = false
     private var isPlaced = false, waited = 0.0
 
@@ -124,11 +104,7 @@ final class DiscView: UIView {
 
     // MARK: What to show
 
-    func show(_ item: PlayerItem, label: UIImage?, tint: SIMD3<Float>, angle: Double, isLocked: Bool, isDark: Bool) {
-        #if PLAYER_LAB
-        let began = CACurrentMediaTime()
-        defer { PlayerProbe.shared.compose(CACurrentMediaTime() - began) }
-        #endif
+    func show(_ item: PlayerItem, label: UIImage?, tint: SIMD3<Float>, angle: Double, isDark: Bool) {
         if let lastAngle {
             // The shortest way from the last angle, so wrapping at 360 is not a jump.
             let step = (angle - lastAngle).remainder(dividingBy: 360)
@@ -138,10 +114,6 @@ final class DiscView: UIView {
         self.angle = angle
         self.tint = tint
         self.isDark = isDark
-        if isLocked != self.isLocked || !isPlaced {
-            if !isPlaced || isLocked { reveal = isLocked ? 0 : 1 }
-            self.isLocked = isLocked
-        }
         if !isPlaced { night = isDark ? 1 : 0 }
         isPlaced = true
         if item != wanted { want(item) }
@@ -184,7 +156,7 @@ final class DiscView: UIView {
     // MARK: Fades
 
     private var isFading: Bool {
-        isPrinting || print.value < 1 || swap.value < 1 || (reveal < 1 && !isLocked) || night != (isDark ? 1 : 0) || (now != nil && feed == nil)
+        isPrinting || print.value < 1 || swap.value < 1 || night != (isDark ? 1 : 0) || (now != nil && feed == nil)
     }
 
     /// Fades run on their own link, because Mai stops asking for frames when the music stops.
@@ -216,7 +188,6 @@ final class DiscView: UIView {
         print.step(seconds / 0.28)
         swap.step(seconds / 0.18)
         if swap.value >= 1, let gone = before { PlayerLibrary.shared.renderer?.drain(gone.key); before = nil }
-        if !isLocked { reveal = min(1, reveal + seconds / (UIAccessibility.isReduceMotionEnabled ? 0.3 : 1.7)) }
         let target = isDark ? 1.0 : 0
         night += max(-seconds / 0.35, min(seconds / 0.35, target - night))
         post()
@@ -293,7 +264,6 @@ final class DiscView: UIView {
         disc.oldCover = oldCover
         disc.coverMix = print.eased
         disc.song = PlayerScene.seed(standing.item.id)
-        disc.reveal = Float(reveal)
         disc.groove = 0.62      // The garden, raked all the way.
         disc.sound = SIMD4(0, 0, 100, 100)
         if standing.item.id == "deep-end" { Self.float(&disc) }

@@ -122,7 +122,7 @@ final class DanceStepsTests: XCTestCase {
                     frame.bands = SIMD3(repeating: part < 30 ? 0.42 : part < 34 ? 0.14 : 0.9)
                     let before = score.figure
                     score.advance(frame, bird: bird, active: true, free: true, dt: 1 / 30, snap: i == 0)
-                    if case .step(let step) = score.figure { busy += 1; if before == nil { all.append(step) } }
+                    if let step = score.figure { busy += 1; if before == nil { all.append(step) } }
                 }
                 let name = "\(genre), chirp \(bird): \(all)"
                 XCTAssertFalse(zip(all, all.dropFirst()).contains { $0 == $1 }, name)
@@ -138,7 +138,9 @@ final class DanceStepsTests: XCTestCase {
     func testMovesKeepTheirPaceInSlowAndFastSongs() {
         for step in CompanionStep.allCases {
             for tempo: Float in stride(from: 1.2, through: 3, by: 0.05) {
-                let share = Double(step.beats(at: tempo) / tempo) / step.seconds
+                var player = StepPlayer(step, beats: 0, tempo: tempo, side: 1, isLed: false), time = 0.0
+                while !player.isOver, time < 30 { time += 1.0 / 60; player.advance(to: time * Double(tempo), tempo: tempo, pace: nil) }
+                let share = time / step.seconds
                 XCTAssertTrue((0.70...1.42).contains(share), "\(step) at \(tempo * 60) BPM takes \(share)")
             }
         }
@@ -209,14 +211,16 @@ final class DanceStepsTests: XCTestCase {
 
     func testTheHelicopterStaysUpForAsLongAsYouCircle() {
         for (character, step) in [(CompanionLook.Character.stereo, CompanionStep.helicopter), (.chirp, .hummingbird)] {
+            var moments = Set<Int>()
             let all = scenes({ partner, time in
                 partner.energy = 0.4
                 partner.lead = time < 10 ? 1.2 : nil
                 if time >= 1 { partner.cue = .init(id: 1, reply: .follow(step)) }
-            }, character: character, seconds: 14)
+            }, character: character, seconds: 14) { if let moment = $0, moment.kind == .helicopter { moments.insert(moment.id) } }
             XCTAssertGreaterThan(all[180..<600].map(\.ground.y).min()!, 0.12, "\(character)")
             // Back on the floor within two seconds.
             XCTAssertLessThan(all[(12 * 60)...].map(\.ground.y).max()!, 0.03, "\(character)")
+            XCTAssertEqual(moments.count, 1, "\(character), one flight for the effects")
         }
     }
 
@@ -236,16 +240,21 @@ final class DanceStepsTests: XCTestCase {
 
     func testNoEmblemOrAuraShowsUpInADance() {
         var rig = CompanionRig(), frame = CompanionFrame()
-        frame.isPlaying = true
-        frame.partner = DancePartner()
-        for i in 0..<1200 {
-            frame.time = Double(i) / 60
-            // A new genre every second, each of them picked by hand.
-            frame.genre = CompanionGenre.allCases[(i / 60) % CompanionGenre.allCases.count]
-            let scene = rig.step(frame, look: CompanionLook())
-            XCTAssertEqual(scene.emblem.y, 0)
-            XCTAssertEqual(scene.aura.x, 0)
+        (frame.isPlaying, frame.themeSelected) = (true, true)
+        func highest(_ partner: DancePartner?) -> Float {
+            frame.partner = partner
+            // A new genre every three seconds, each of them picked by hand.
+            return (0..<1800).map { _ in
+                frame.time += 1.0 / 60
+                frame.genre = CompanionGenre.allCases[Int(frame.time / 3) % CompanionGenre.allCases.count]
+                let scene = rig.step(frame, look: CompanionLook())
+                return max(scene.emblem.y, scene.aura.x)
+            }.max()!
         }
+        XCTAssertGreaterThan(highest(nil), 0.9, "On the main stage they do")
+        // The one that was just there goes first.
+        _ = highest(DancePartner())
+        XCTAssertEqual(highest(DancePartner()), 0)
     }
 
     func testReduceMotionKeepsBothFeetDown() {
@@ -310,22 +319,6 @@ final class DanceStepsTests: XCTestCase {
         }
     }
 
-    func testAHelicopterThatKeepsGoingIsOneMoment() {
-        for (character, step) in [(CompanionLook.Character.stereo, CompanionStep.helicopter), (.chirp, .hummingbird)] {
-            var rig = CompanionRig(), partner = DancePartner(), ids = Set<Int>()
-            for i in 0..<(12 * 60) {
-                var frame = CompanionFrame()
-                (frame.time, frame.isPlaying) = (Double(i) / 60, true)
-                (partner.beats, partner.tempo, partner.lead) = (frame.time * 2, 2, i < 540 ? 1.3 : nil)
-                if i > 60 { partner.cue = .init(id: 1, reply: .follow(step)) }
-                frame.partner = partner
-                _ = rig.step(frame, look: CompanionLook(character: character))
-                if let moment = rig.moment, moment.kind == .helicopter { ids.insert(moment.id) }
-            }
-            XCTAssertEqual(ids.count, 1, "\(character)")
-        }
-    }
-
     func testAnswersTellTheEffectsToo() {
         let expected: [(DancePartner.Reply, DanceMoment.Kind)] = [(.jump, .land), (.spin, .spin), (.clap, .clap), (.wave, .wave), (.low, .drop), (.cheer, .cheer), (.hop, .takeOff)]
         for (reply, kind) in expected {
@@ -359,6 +352,24 @@ final class DanceStepsTests: XCTestCase {
                 }
                 XCTAssertGreaterThan(closest, 1, "\(reply) \(side)")
                 print("DANCE trunk and eyes, \(reply) \(side): \(closest)")
+            }
+        }
+    }
+
+    /// A mirror again: the trunk waves on the side they waved on, and Juju leans and looks where they are.
+    func testJujusBodyGoesToTheirSide() {
+        for side: Float in [-1, 1] {
+            var waved = [Float]()
+            act(.wave, .stereo, side: side, seconds: 2) { scene, _ in if scene.trunk.z > 0.6 { waved.append((scene.transform * SIMD4(scene.trunk.x, scene.trunk.y, 0, 0)).x) } }
+            XCTAssertGreaterThan(waved.reduce(0, +) / Float(max(1, waved.count)) * side, 0.4, "the trunk")
+            for character in CompanionLook.Character.allCases {
+                let turned = scenes({ partner, time in if time >= 1 { partner.cue = .init(id: 1, reply: .spin, side: side) } }, character: character, seconds: 1.2).last!.transform.columns.2.x
+                XCTAssertGreaterThan(turned * side, 0.3, "\(character) spins that way")
+                let still = scenes({ _, _ in }, character: character, seconds: 3).last!
+                let leaning = scenes({ partner, _ in partner.sway = 0.8 * side }, character: character, seconds: 3).last!
+                XCTAssertGreaterThan((leaning.transform.columns.3.x - still.transform.columns.3.x) * side, 0.03, "\(character) leans")
+                let looking = scenes({ partner, _ in partner.gaze.x = side }, character: character, seconds: 3).last!
+                XCTAssertGreaterThan((looking.face.z - still.face.z) * side, 0.02, "\(character) looks")
             }
         }
     }

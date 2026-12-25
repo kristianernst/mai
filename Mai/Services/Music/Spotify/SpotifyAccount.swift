@@ -124,11 +124,7 @@ final class SpotifyAccount: MusicAccount {
         return stage == .signedIn && (!devices.isEmpty || onScreen && problem == nil)
     }
 
-    func connect() async -> Bool { await signIn() }
-    func leave() { signOut() }
-
-    /// True once the account can be used.
-    func signIn() async -> Bool {
+    func connect() async -> Bool {
         guard stage != .signingIn else { return false }
         problem = nil
         stage = .signingIn
@@ -186,18 +182,13 @@ final class SpotifyAccount: MusicAccount {
         let found = Self.problem(from: error)
         problem = found
         if found == .signedOut {
-            auth.disconnect()
-            forget()
+            leave()
             problem = .signedOut
         }
     }
 
-    func signOut() {
+    func leave() {
         auth.disconnect()
-        forget()
-    }
-
-    private func forget() {
         stage = .signedOut
         profile = nil
         devices = []

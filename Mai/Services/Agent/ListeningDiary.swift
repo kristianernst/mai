@@ -183,12 +183,16 @@ final class ListeningDiary {
         return await ask { try await $0.dreamRows() } ?? nil
     }
 
-    /// Everything by one artist goes. Returns it, for a change of mind.
-    func forget(artist name: String) async -> [RecallPlay] {
+    /// Everything by one artist goes. A heart is written down with the song's number only, so the songs that
+    /// ever had one are needed, too. Returns it, for a change of mind.
+    func forget(artist name: String, hearted songs: [Track]) async -> (plays: [RecallPlay], hearts: [RecallHeart]) {
         let theirs = await plays().filter { TasteNote.isBy(name, $0.track.artist) }
         for play in theirs { await delete(play) }
-        return theirs
+        let hearts = await ask { try await $0.forget(heartsOf: songs + theirs.map(\.track)) } ?? []
+        onChange?(true)
+        return (theirs, hearts)
     }
+    func restore(_ hearts: [RecallHeart]) async { if !hearts.isEmpty { await ask { try await $0.restore(hearts) }; onChange?(true) } }
     func forget(_ provider: MusicProviderKind) async { await ask { try await $0.forget(provider: provider) }; onChange?(true) }
     func delete(day: Date) async { await ask { try await $0.delete(day: day) }; onChange?(true) }
 

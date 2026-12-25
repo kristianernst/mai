@@ -35,6 +35,7 @@ struct Frame {
 };
 
 constexpr sampler smooth_repeat(coord::normalized, address::repeat, filter::linear, mip_filter::linear);
+constexpr sampler edge(coord::normalized, address::clamp_to_edge, filter::linear);
 
 // MARK: - Chance and noise
 
@@ -51,20 +52,16 @@ inline float noise2(float2 p) {
     float2 i = floor(p), f = fract(p); f = f * f * (3 - 2 * f);
     return mix(mix(hash21(i), hash21(i + float2(1, 0)), f.x), mix(hash21(i + float2(0, 1)), hash21(i + 1), f.x), f.y);
 }
-inline float noise3(float3 p) {
-    float3 i = floor(p), f = fract(p); f = f * f * (3 - 2 * f);
-    float4 a = mix(float4(hash31(i), hash31(i + float3(0, 1, 0)), hash31(i + float3(0, 0, 1)), hash31(i + float3(0, 1, 1))),
-                   float4(hash31(i + float3(1, 0, 0)), hash31(i + float3(1, 1, 0)), hash31(i + float3(1, 0, 1)), hash31(i + 1)), f.x);
-    float2 b = mix(a.xz, a.yw, f.y);
-    return mix(b.x, b.y, f.z);
-}
+inline float sq(float x) { return x * x; }
 inline float2x2 turn(float a) { float s = sin(a), c = cos(a); return float2x2(c, s, -s, c); }
 
-/// Clouds. The texture holds four different tiling noises (r soft, g ridged, b cells, a fine), so an octave costs one look.
+/// The texture holds four different tiling noises: r soft, g ridged, b cells, a fine.
+inline float4 look(float2 p, texture2d<float> noise) { return noise.sample(smooth_repeat, p, level(0)); }
+/// Clouds. An octave costs one look.
 inline float cloud(float2 p, texture2d<float> noise, int octaves) {
     float sum = 0, amount = 0.5, all = 0;
     for (int i = 0; i < octaves; i++) {
-        sum += amount * noise.sample(smooth_repeat, p, level(0)).r;
+        sum += amount * look(p, noise).r;
         all += amount; amount *= 0.5; p = turn(0.7) * p * 2.03 + 0.17;
     }
     return sum / all;
@@ -84,12 +81,6 @@ inline float3 from_lab(float3 c) {
 }
 /// Two colours that meet without turning grey on the way.
 inline float3 blend(float3 a, float3 b, float t) { return max(0.0, from_lab(mix(to_lab(a), to_lab(b), t))); }
-/// The five colours of the world as one ramp, from its deep to its spark.
-inline float3 ramp(constant Frame &f, float t) {
-    t = saturate(t) * 4; int i = min(3, int(t));
-    return blend(f.colours[i].rgb, f.colours[i + 1].rgb, smoothstep(0.0, 1.0, t - i));
-}
-
 /// The world's five colours and the hues between and beside them, all the way round. x runs in a circle, whole numbers are the same place.
 /// It never goes grey: where two opposite colours meet, the hue takes the short way round the wheel and stays strong.
 ///     c += shades(f, 0.3 + 0.2 * noise + 0.05 * f.beat.y) * light;
@@ -136,12 +127,17 @@ inline float facing(float d, float2 edge, float2 p, float2 sun, constant Frame &
     return max(turned, 0.85 * exp(-dot(to, to) * 45));  // right behind the body it shines on both sides
 }
 
-/// How many hands there are: 2 for one person, 8 for four.
-inline int hands(constant Frame &f) { return 2 * clamp(int(f.people.x + 0.5), 1, 4); }
+/// How many people there are, 1 to 4, also while nobody is in the picture.
+inline int dancers(constant Frame &f) { return clamp(int(f.people.x + 0.5), 1, 4); }
+/// How many hands they have.
+inline int hands(constant Frame &f) { return 2 * dancers(f); }
+
+/// Seconds since the drop. Only means something while f.mood.z is above 0.
+inline float since_drop(constant Frame &f) { return (1 - f.mood.z) * 8 / max(0.5, f.beat.w); }
 
 /// The person closest to a place, 0…3. 0 is the one Juju dances with. Gives everybody a hue of their own: shades(f, x + 0.13 * whose(p, f))
 inline int whose(float2 p, constant Frame &f) {
-    int best = 0, all = clamp(int(f.people.x + 0.5), 1, 4); if (all == 1) return 0;
+    int best = 0, all = dancers(f); if (all == 1) return 0;
     float least = 1e9;
     for (int i = 0; i < all; i++) {
         if (f.heads[i].w < 0.05) continue;
@@ -199,18 +195,6 @@ inline float3 ink(float2 p, constant Frame &f, int hand) {
     return float3(light, age, spark * wide * fast * smoothstep(0.03, 0.25, age) * smoothstep(0.0, 0.4, left));
 }
 
-/// How high a hand has been lately, 0…1, with the weight of something big. from and to are heights in the view. For curtains, skies and
-/// everything else that's larger than a hand and hangs on it, so it neither jumps nor shivers:
-///     float lift = lately(f, 0, -0.1, 0.3);
-inline float lately(constant Frame &f, int hand, float from, float to) {
-    float sum = 0, all = 0.05;
-    for (int i = 0; i < 16; i++) {
-        float4 a = f.trail[clamp(hand, 0, 7) * 16 + i]; if (a.z < 0) continue;
-        float w = sin(M_PI_F * saturate(a.z / 1.6)); w *= w; all += w; sum += w * smoothstep(from, to, a.y);
-    }
-    return sum / all;
-}
-
 /// Stars on a grid, like the real sky: a hundred faint ones for every bright one, in clusters with empty places between them.
 /// x light, y a number of its own for its colour (starlight(y) makes it cold or warm). share is how many cells have one, on average.
 inline float2 stars(float2 p, float cells, float share, float px, float t) {
@@ -261,21 +245,18 @@ inline float2 glint(float2 p, float cells, float share, float turn, constant Fra
     fragment float4 NAME##_aura(space::Quad in [[stage_in]], constant space::Frame &f [[buffer(0)]], texture2d<float> noise [[texture(0)]], texture2d<float> outline [[texture(1)]]) { \
         float3 o = space::nearest(in.uv, outline); return o.x > 0.6 ? float4(0) : space::NAME::aura(o.x, in.p - space::steady(in.uv, o, f, outline), in.p, f, noise); }
 
-/// For a world whose front knows the dancers, so that light runs over arms and snow lies on shoulders. One more line at the end of the file, below
-/// SPACE_WORLD(NAME), and one more function in space::NAME. d and edge are what the aura gets, d is 9 far away from everybody:
-///   float4 front(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> noise)
-/// The plain front stays, for a stage that doesn't know this one. If it's the same but for the light on the bodies, let it call the other with d = 9.
-#define SPACE_FRONT_ON(NAME) \
-    fragment float4 NAME##_front_on(space::Quad in [[stage_in]], constant space::Frame &f [[buffer(0)]], texture2d<float> noise [[texture(0)]], texture2d<float> outline [[texture(1)]]) { \
-        float3 o = space::nearest(in.uv, outline); bool far = o.x > 0.6; \
-        return space::NAME::front(far ? 9.0 : o.x, far ? float2(99) : in.p - space::steady(in.uv, o, f, outline), in.p, f, noise); }
-
 struct Quad { float4 position [[position]]; float2 uv; float2 p; };
+
+/// From the view to the camera's picture, which fills it and may lose its sides.
+inline float2 in_room(float2 uv, float view, float room) {
+    float2 q = uv - 0.5;
+    if (room > view) q.x *= view / room; else q.y *= room / view;
+    return q + 0.5;
+}
 
 /// The distance from the outline of the person, and the way back to it.
 inline float3 nearest(float2 uv, texture2d<float> outline) {
-    constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear);
-    return outline.sample(s, uv).xyz;
+    return outline.sample(edge, uv).xyz;
 }
 
 /// The way back to the outline, looking the same in the neighbourhood, so nothing that follows the edge flickers or breaks into dots.

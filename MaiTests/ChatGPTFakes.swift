@@ -33,6 +33,8 @@ final class FakeOpenAI: @unchecked Sendable {
     var lifetime = 3600
     var renewal: (Int, String)?
     var revocation = 200
+    /// How long a token takes to arrive.
+    var delay = 0.0
     var models: [(String, String)] = [("gpt-6.2-sol", "list"), ("gpt-hidden-terra", "hide"), ("gpt-6-luna", "list"), ("gpt-6.1-terra", "list")]
 
     static func start(_ replies: [Reply] = []) -> FakeOpenAI {
@@ -41,7 +43,7 @@ final class FakeOpenAI: @unchecked Sendable {
             (fake.requests, fake.replies, fake.page, fake.refresh, fake.count) = ([], replies, [:], "", 0)
             fake.scope = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct"
             (fake.pageAnswer, fake.claims, fake.signsWithAnotherKey, fake.algorithm, fake.lifetime) = (nil, [:], false, "RS256", 3600)
-            (fake.renewal, fake.revocation) = (nil, 200)
+            (fake.renewal, fake.revocation, fake.delay) = (nil, 200, 0)
             fake.models = [("gpt-6.2-sol", "list"), ("gpt-hidden-terra", "hide"), ("gpt-6-luna", "list"), ("gpt-6.1-terra", "list")]
         }
         return fake
@@ -185,6 +187,7 @@ final class FakeOpenAI: @unchecked Sendable {
                 stream.close()
             }
             let (status, data) = FakeOpenAI.shared.respond(to: request, body: body)
+            if FakeOpenAI.shared.delay > 0, request.url!.path().hasSuffix("/token") { Thread.sleep(forTimeInterval: FakeOpenAI.shared.delay) }
             client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["x-request-id": "req_1"])!, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: data)
             client?.urlProtocolDidFinishLoading(self)

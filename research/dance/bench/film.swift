@@ -95,7 +95,7 @@ for i in 0..<Int(min(to, dancer.length) * 60) {
     if a.count > 9 { let b = now * dancer.beat, x = Float(exp(-(b - b.rounded(.down)) * 6)); bands = SIMD3(0.25 + 0.6 * x, 0.4 + 0.2 * x, 0.35) }
     floor.advance(to: now, levels: bands)
     motion.advance(to: Date(timeIntervalSinceReferenceDate: now), pose: pose, sound: 0)
-    var frame = CompanionFrame(motion, tint: motion.tint, isDark: false, pose: pose)
+    var frame = CompanionFrame(motion, isDark: false, pose: pose)
     frame.genre = genre
     frame.partner = floor.partner
     let scene = rig.step(frame, look: look)

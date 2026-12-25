@@ -13,6 +13,7 @@ final class DanceFloorTests: XCTestCase {
     func testStandingStillEarnsAnInvitationNowAndThen() {
         let cues = dance([(.groove, 4), (.stand, 26)]).filter { $0.reply == .invite }
         XCTAssertTrue((2...4).contains(cues.count), "\(cues)")
+        guard cues.count > 1 else { return }
         XCTAssertGreaterThan(cues[0].time, 6)
         XCTAssertGreaterThan(cues[1].time - cues[0].time, 6)
     }
@@ -40,6 +41,42 @@ final class DanceFloorTests: XCTestCase {
         XCTAssertFalse(cues.contains { [.hop, .dizzy].contains($0.reply) || $0.reply.step != nil })
         // It still bows back.
         XCTAssertTrue(dance([(.stand, 1), (.nod, 3), (.bow, 3)], gentle: true).contains { $0.reply == .follow(.bow) })
+    }
+
+    // MARK: - Left and right
+
+    /// The first answer to somebody, and which side it goes to. Mirrored, they do the same with the other arm.
+    private func answer(to act: ScriptedDancer.Act, isMirrored: Bool, _ reply: DancePartner.Reply) -> Float? {
+        var floor = DanceFloor(), noise = SteadyNoise(5)
+        floor.isOn = true
+        let troupe = ScriptedTroupe(members: [.init(dancer: ScriptedDancer(parts: [.init(act: .stand, seconds: 1), .init(act: .nod, seconds: 2), .init(act: act, seconds: 4)]), isMirrored: isMirrored)])
+        for i in 0..<210 {
+            let time = Double(i) / 30
+            floor.see(MotionSample(time: time, bodies: troupe.bodies(at: time, noise: &noise)))
+            floor.advance(to: time, levels: nil)
+            if let cue = floor.partner.cue, cue.reply == reply { return cue.side }
+        }
+        return nil
+    }
+
+    /// Juju is a mirror. What they do with the arm on the right of the picture, it does on the right.
+    func testJujuAnswersOnTheirSide() {
+        for (act, reply) in [(ScriptedDancer.Act.wave, DancePartner.Reply.wave), (.lasso, .follow(.helicopter)), (.scratch, .follow(.scratch)), (.sprinkler, .follow(.sprinkler))] {
+            XCTAssertEqual(answer(to: act, isMirrored: false, reply), 1, "\(act) with the right arm")
+            XCTAssertEqual(answer(to: act, isMirrored: true, reply), -1, "\(act) with the left arm")
+        }
+    }
+
+    func testJujuSwaysTheirWayAndLooksAtThem() {
+        var together: Float = 0, looks = 0, frames = 0
+        _ = dance([(.stand, 1), (.groove, 10)]) { time, floor in
+            guard time > 2 else { return }
+            together += floor.partner.sway * (floor.dancer.centre - 0.375)
+            frames += 1
+            if floor.partner.gaze.x * (floor.dancer.head.x - floor.standing.x) > 0, floor.partner.gaze.y > 0 { looks += 1 }
+        }
+        XCTAssertGreaterThan(together / Float(frames), 0.001, "To the same side, not the other one")
+        XCTAssertGreaterThan(Double(looks) / Double(frames), 0.98, "Up to their face, whichever side they're on")
     }
 
     // MARK: - A place in the picture
@@ -134,6 +171,18 @@ final class DanceFloorTests: XCTestCase {
 
     func testMaiStaysOffTheFold() {
         let fold: ClosedRange<Float> = 0.48...0.52
+        // Wherever somebody stands, on both sides of them.
+        for view: Float in [0.75, 1.3] {
+            let frame = DanceFrame(picture: 0.75, view: view, fold: fold), line = frame.fold!
+            for across in stride(from: Float(0.1), through: 0.9, by: 0.05) {
+                for side: Float in [-1, 1] {
+                    var dancer = Dancer(head: SIMD2(frame.left + across * frame.width, 0.75), headSize: 0.06)
+                    (dancer.centre, dancer.floor, dancer.width, dancer.seesFeet) = (dancer.head.x, 0.2, 0.15, true)
+                    let spot = DanceSpot.beside(dancer, in: frame, side: side), half = spot.size * DanceSpot.breadth / 2
+                    XCTAssertTrue(spot.x + half <= line.lowerBound + 0.001 || spot.x - half >= line.upperBound - 0.001, "\(across), side \(side): \(spot)")
+                }
+            }
+        }
         _ = dance([(.stand, 2), (.groove, 5), (.walk, 14)], view: 1.3, fold: fold) { time, floor in
             guard time > 0.8, let line = floor.frame.fold, floor.standing == floor.spot else { return }
             let half = floor.spot.size * 0.56

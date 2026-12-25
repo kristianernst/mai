@@ -47,7 +47,7 @@ struct BridgeLink: Identifiable {
 @MainActor
 @Observable
 final class AppSettings {
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     private let useKeychain: Bool
 
     // MARK: - Music Source
@@ -79,7 +79,7 @@ final class AppSettings {
                 if !ytmBridgeToken.isEmpty { ytmBridgeToken = "" }
                 if useKeychain, let pending = keychainTasks.removeValue(forKey: "ytm_bridge_token") {
                     pending.cancel()
-                    KeychainStore.delete(for: "ytm_bridge_token")
+                    KeychainStore().delete(for: "ytm_bridge_token")
                 }
             }
             defaults.set(ytmBridgeURL, forKey: "mai.ytmBridgeURL")
@@ -127,14 +127,14 @@ final class AppSettings {
         self.spotifyClientID = defaults.string(forKey: "mai.spotifyClientID") ?? ""
         self.spotifyDeviceID = defaults.string(forKey: "mai.spotifyDeviceID") ?? ""
         self.ytmBridgeURL = defaults.string(forKey: "mai.ytmBridgeURL") ?? "http://127.0.0.1:8765"
-        self.ytmBridgeToken = useKeychain ? KeychainStore.load(for: "ytm_bridge_token") : ""
+        self.ytmBridgeToken = useKeychain ? KeychainStore().load(for: "ytm_bridge_token") : ""
         #else
         self.spotifyClientID = ""
         self.spotifyDeviceID = ""
         self.ytmBridgeURL = ""
         self.ytmBridgeToken = ""
         #endif
-        self.cloudAPIKey = useKeychain ? KeychainStore.load(for: "llm_api_key") : ""
+        self.cloudAPIKey = useKeychain ? KeychainStore().load(for: "llm_api_key") : ""
         self.sharesMemory = defaults.bool(forKey: "mai.sharesMemory")
         self.talksBetweenSongs = defaults.object(forKey: "mai.talksBetweenSongs") as? Bool ?? true
         self.djVoice = defaults.string(forKey: "mai.djVoice").flatMap(DJVoice.init) ?? .juniper
@@ -148,7 +148,7 @@ final class AppSettings {
             defer { ticket.end() }
             try? await Task.sleep(for: .milliseconds(280))
             guard !Task.isCancelled else { return }
-            KeychainStore.save(value, for: key)
+            KeychainStore().save(value, for: key)
         }
     }
 }

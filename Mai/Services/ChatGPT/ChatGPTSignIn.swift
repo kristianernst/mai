@@ -79,26 +79,22 @@ struct ChatGPTSignIn: Sendable {
 
     // MARK: - Checking who it is
 
-    func identity(in token: String, client: String, nonce: String, now: Date = Date()) async throws -> Identity {
-        let keys = try await get(directory().jwks_uri)
-        return try Self.identity(in: token, keys: keys["keys"]?.list ?? [], issuer: servers.issuer, client: client, nonce: nonce, now: now)
-    }
-
-    static func identity(in token: String, keys: [JSON], issuer: String, client: String, nonce: String, now: Date) throws -> Identity {
+    func identity(in token: String, client: String, nonce: String) async throws -> Identity {
+        let keys = try JSONDecoder().decode(JSON.self, from: await get(directory().jwks_uri))["keys"]?.list ?? []
         let parts = token.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         guard parts.count == 3, let header = Data(base64URL: parts[0]).flatMap({ try? JSONDecoder().decode(JSON.self, from: $0) }),
               let claims = Data(base64URL: parts[1]).flatMap({ try? JSONDecoder().decode(JSON.self, from: $0) }),
               let signature = Data(base64URL: parts[2]),
               header["alg"]?.text == "RS256", let kid = header["kid"]?.text,
-              let key = keys.first(where: { $0["kid"]?.text == kid && $0["kty"]?.text == "RSA" }).flatMap(publicKey),
+              let key = keys.first(where: { $0["kid"]?.text == kid && $0["kty"]?.text == "RSA" }).flatMap(Self.publicKey),
               SecKeyVerifySignature(key, .rsaSignatureMessagePKCS1v15SHA256, Data("\(parts[0]).\(parts[1])".utf8) as CFData, signature as CFData, nil)
         else { throw ChatGPTProblem.unexpected }
 
         let audience = claims["aud"]?.text.map { [$0] } ?? claims["aud"]?.list.compactMap(\.text) ?? []
         let expiry = claims["exp"]?.int ?? 0
-        guard claims["iss"]?.text == issuer, audience.contains(client),
+        guard claims["iss"]?.text == servers.issuer, audience.contains(client),
               audience.count == 1 || claims["azp"]?.text == client,
-              Double(expiry) > now.timeIntervalSince1970 - 60, claims["nonce"]?.text == nonce,
+              Double(expiry) > Date().timeIntervalSince1970 - 60, claims["nonce"]?.text == nonce,
               let subject = claims["sub"]?.text, !subject.isEmpty else { throw ChatGPTProblem.unexpected }
         return Identity(subject: subject, name: claims["name"]?.text ?? "", email: claims["email"]?.text ?? "")
     }
@@ -121,9 +117,7 @@ struct ChatGPTSignIn: Sendable {
     private struct Directory: Decodable { let issuer, jwks_uri, revocation_endpoint: String }
 
     private func directory() async throws -> Directory {
-        let (data, response) = try await session.data(from: URL(string: servers.issuer + "/.well-known/openid-configuration")!)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw OpenAIFailure(status: (response as? HTTPURLResponse)?.statusCode) }
-        let directory = try JSONDecoder().decode(Directory.self, from: data)
+        let directory = try JSONDecoder().decode(Directory.self, from: await get(servers.issuer + "/.well-known/openid-configuration"))
         // It may only point back at OpenAI itself.
         guard directory.issuer == servers.issuer, [directory.jwks_uri, directory.revocation_endpoint].allSatisfy({ $0.hasPrefix(servers.issuer + "/") })
         else { throw ChatGPTProblem.unexpected }
@@ -134,10 +128,10 @@ struct ChatGPTSignIn: Sendable {
         try JSONDecoder().decode(Tokens.self, from: await post(servers.issuer + "/api/accounts/oauth/token", fields))
     }
 
-    private func get(_ address: String) async throws -> JSON {
+    private func get(_ address: String) async throws -> Data {
         let (data, response) = try await session.data(from: URL(string: address)!)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw OpenAIFailure(status: (response as? HTTPURLResponse)?.statusCode) }
-        return try JSONDecoder().decode(JSON.self, from: data)
+        return data
     }
 
     private func post(_ address: String, _ fields: [String: String]) async throws -> Data {

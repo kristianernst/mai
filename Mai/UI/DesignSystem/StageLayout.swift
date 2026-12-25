@@ -31,11 +31,9 @@ struct StageLayout {
 
     init(_ geometry: GeometryProxy, canRender: () -> Bool) {
         var division: CGRect?
-        #if compiler(>=6.4)
         if #available(iOS 27.1, *) {
             division = geometry.reservedRegions(kind: .division).first(where: \.isActive)?.frame
         }
-        #endif
         self.init(size: geometry.size, division: division, canRender: canRender)
     }
 
@@ -79,14 +77,12 @@ struct StageLayout {
     /// Only reclaim a side inset when the system reports that the corner is
     /// occupied and the entire lower part of the display is available.
     func coverInsets(in full: GeometryProxy, safe: EdgeInsets) -> EdgeInsets {
-        #if compiler(>=6.4)
         if #available(iOS 27.1, *), mode == .single, safe.leading + safe.trailing > 0 {
             let regions = full.reservedRegions(kind: .occlusion).filter(\.isActive)
             if !regions.isEmpty, regions.allSatisfy({ $0.frame.maxY <= full.size.height * 0.33 }) {
                 return EdgeInsets(top: 0, leading: -safe.leading, bottom: 0, trailing: -safe.trailing)
             }
         }
-        #endif
         return EdgeInsets()
     }
 }

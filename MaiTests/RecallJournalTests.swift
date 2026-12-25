@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import Synchronization
 import XCTest
 @testable import Mai
 
@@ -27,9 +28,10 @@ final class RecallJournalTests: XCTestCase {
         context.insert(PlayedTrackRecord(track:song,playedAt:now.addingTimeInterval(10),wasDiscovery:false))
         try context.save()
         let imported = try RecallImport.read(from:memory,now:now)
+        XCTAssertEqual(imported.plays.map(\.track),[song])
         try await store.importOnce(imported)
         try await store.importOnce(RecallImport.read(from:memory,now:now))
-        let plays = try await store.plays(), hearts = try await store.hearts()
+        let plays = try await store.plays(), hearts = try await store.readHearts()
         XCTAssertEqual(plays.map(\.track),[song])
         XCTAssertNil(plays.first?.session)
         XCTAssertNil(plays.first?.end)
@@ -100,30 +102,88 @@ final class RecallJournalTests: XCTestCase {
         try await store.delete(day:now)
         let remaining = try await store.plays()
         XCTAssertEqual(remaining.count,2)
-        try await store.delete(track:songs[0])
-        let saved = try await store.plays(), hearts = try await store.hearts()
+        try await store.delete(play:remaining[1].id)
+        let saved = try await store.plays(), hearts = try await store.readHearts()
         XCTAssertEqual(saved.map(\.track),[songs[2]])
-        XCTAssertEqual(hearts.map(\.song),[songs[2].id])
+        XCTAssertEqual(hearts.map(\.song),[songs[2].id,songs[0].id])
         try await store.forget(provider:.youtubeMusic)
         let final = try await store.exportText()
         XCTAssertFalse(final.contains(songs[2].title))
     }
-    func testCorrectionAndExpiredSelection() async throws {
+
+    func testASkippedSongIsFoundAgain() async throws {
         let now = date
         let store = try ListeningJournal(inMemory: true, now: { now })
         let id = UUID(), track = song("Sample")
         try await store.start(track, id:id, session:UUID(), position:0, requested:false, at:now.addingTimeInterval(-86400))
         try await store.update(id, heard:11, end:.skipped)
+        try await store.start(song("Played to the end"), id:UUID(), session:UUID(), position:0, requested:false, at:now.addingTimeInterval(-80000))
         let intent = try XCTUnwrap(RecallIntent.parse("what song did I skip yesterday?", now:now))
         let shown = try await store.answer(intent, provider:.youtubeMusic, knowledge:CrateKnowledge())
-        XCTAssertEqual(shown.matches.first?.track,track)
-        try await store.correct(play:id, heard:210, end:.completed, requested:true)
+        XCTAssertEqual(shown.matches.map(\.track),[track])
+    }
+
+    /// The app can stay open for weeks. Keeping history longer from now on brings nothing back.
+    func testALongerWindowBringsNoExpiredPlaysBack() async throws {
+        let clock = Mutex(date), store = try ListeningJournal(inMemory:true, now:{ clock.withLock { $0 } })
+        try await store.start(song("Old"), id:UUID(), session:UUID(), position:0, requested:false)
+        clock.withLock { $0 += 15 * 86400 }
+        try await store.setRetention(.days365)
         let plays = try await store.plays()
-        XCTAssertEqual(plays.first?.heard,210)
-        XCTAssertEqual(plays.first?.end,.completed)
-        XCTAssertEqual(plays.first?.requested,true)
-        let stale = try await store.answer(.play(nil),shown:shown,provider:.youtubeMusic,knowledge:CrateKnowledge())
-        XCTAssertEqual(stale.action,.show)
-        XCTAssertTrue(stale.matches.isEmpty)
+        XCTAssertTrue(plays.isEmpty)
+    }
+
+    /// An older app may have written down what this one may not use.
+    func testSpotifysOldPlaysAreNeverRead() async throws {
+        let now = date, file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at:file) }
+        let store = try ListeningJournal(file:file, now:{ now })
+        for (name, source) in [("Allowed", MusicProviderKind.youtubeMusic), ("Restricted", .spotify)] {
+            let track = String(decoding:try JSONEncoder().encode(song(name, source:source)), as:UTF8.self), at = JournalDatabase.Value.date(now.addingTimeInterval(-60))
+            let database = try JournalDatabase(inMemory:false, file:file)
+            try database.run("INSERT INTO plays VALUES (?,?,?,?,?,NULL,NULL,NULL,NULL,NULL)", [.text(UUID().uuidString), .text(source.rawValue), .text(name), .text(track), at])
+            try database.run("INSERT INTO hearts VALUES (?,?,?,?,1,1)", [.text(UUID().uuidString), .text(source.rawValue), .text(name), at])
+        }
+        let plays = try await store.plays(), dream = try await store.dreamRows(), export = try await store.exportText(), apples = try await store.exportText(from:[.appleMusic])
+        XCTAssertEqual(plays.map(\.track.id), ["Allowed"])
+        XCTAssertEqual(dream?.plays.map(\.track.id), ["Allowed"])
+        XCTAssertEqual(dream?.hearts.map(\.song), ["Allowed"])
+        XCTAssertFalse(export.contains("Restricted"))
+        XCTAssertFalse(apples.contains("Allowed"), "Songs and hearts of another service")
+    }
+
+    /// What somebody asked for is as private as what they heard.
+    func testWhatTheyAskedForGoesWithTheRest() async throws {
+        let now = date, file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at:file) }
+        let store = try ListeningJournal(file:file, now:{ now })
+        func ask(_ style: String, ago: Double) -> RecallAsk { RecallAsk(id:UUID(), at:now.addingTimeInterval(-ago * 86400), topic:.style(style)) }
+        func left() async throws -> [String] { try await store.asks().map(\.topic.name) }
+        for (style, ago) in [("jazz", 0.0), ("soul", 1), ("techno", 2), ("polka", 20)] { try await store.note(ask(style, ago:ago)) }
+        var topics = try await left()
+        XCTAssertEqual(topics, ["jazz", "soul", "techno"], "Only fourteen days are kept")
+        await store.setPrivate(true)
+        try await store.note(ask("secret", ago:0))
+        await store.setPrivate(false)
+        try await store.delete(day:now.addingTimeInterval(-86400))
+        topics = try await left()
+        XCTAssertEqual(topics, ["jazz", "techno"])
+        _ = try await store.forget(asks:.style("techno"))
+        topics = try await left()
+        XCTAssertEqual(topics, ["jazz"])
+
+        let later = try ListeningJournal(file:file, now:{ now.addingTimeInterval(14 * 86400) })
+        let expired = try await later.asks()
+        XCTAssertTrue(expired.isEmpty)
+        XCTAssertNil(try Data(contentsOf:file).range(of:Data("jazz".utf8)), "It's still in the file")
+    }
+
+    /// Whoever deletes something before the old plays came over doesn't want them back.
+    func testDeletingADayKeepsTheOldPlaysOut() async throws {
+        let now = date, store = try ListeningJournal(inMemory:true, now:{ now })
+        try await store.delete(day:now)
+        try await store.importOnce(RecallImport(plays:[RecallPlay(id:UUID(), track:song("Old"), startedAt:now.addingTimeInterval(-3600), session:nil, position:nil, requested:nil, heard:nil, end:nil)]))
+        let plays = try await store.plays()
+        XCTAssertTrue(plays.isEmpty)
     }
 }

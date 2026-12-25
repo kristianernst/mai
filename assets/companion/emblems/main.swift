@@ -104,7 +104,7 @@ final class Actor {
         for _ in 0..<Int((seconds * 120).rounded()) {
             date += 1.0 / 120
             motion.advance(to: date, pose: pose, sound: 0)
-            var f = CompanionFrame(motion, tint: motion.tint, isDark: dark, pose: pose)
+            var f = CompanionFrame(motion, isDark: dark, pose: pose)
             f.genre = genre
             scene = rig.step(f, look: look)
         }

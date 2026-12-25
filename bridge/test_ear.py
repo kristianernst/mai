@@ -21,7 +21,7 @@ def test_lofi_featured_before_uploads(guest):
                 {"title": "Unrelated beats", "playlistId": "RDCLzzzz"}]
     guest.search.side_effect = results
     guest.get_playlist.return_value = {"tracks": [
-        song("Short", duration_seconds=49), song("Short"), song("Upload", videoType="MUSIC_VIDEO_TYPE_UGC"),
+        song("Short", duration_seconds=49), song("Short"), song("Upload", videoType="MUSIC_VIDEO_TYPE_UGC"), song("Talk", videoType="MUSIC_VIDEO_TYPE_PODCAST_EPISODE"),
         song("Too short", duration_seconds=44), song("Over", duration_seconds=721), song("Unavailable", isAvailable=False)
     ]}
     rows = server._playlist_tracks("lofi beats", 15)
@@ -53,6 +53,12 @@ def test_featured_error_and_malformed_community_list(guest):
 def test_no_credit_for_generic_beats(guest):
     guest.search.return_value = [{"title": "Party Beats", "playlistId": "RDCLxxxx"}]
     assert server._playlist_tracks("lo-fi beats", 10) == []
+    guest.get_playlist.assert_not_called()
+
+
+def test_blue_is_not_the_blues(guest):
+    guest.search.return_value = [{"title": "Blues", "playlistId": "RDCLxxxx"}]
+    assert server._playlist_tracks("blue", 10) == []
     guest.get_playlist.assert_not_called()
 
 

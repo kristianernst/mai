@@ -3,6 +3,14 @@
 
 namespace space {
 
+inline float noise3(float3 p) {
+    float3 i = floor(p), f = fract(p); f = f * f * (3 - 2 * f);
+    float4 a = mix(float4(hash31(i), hash31(i + float3(0, 1, 0)), hash31(i + float3(0, 0, 1)), hash31(i + float3(0, 1, 1))),
+                   float4(hash31(i + float3(1, 0, 0)), hash31(i + float3(1, 1, 0)), hash31(i + float3(1, 0, 1)), hash31(i + 1)), f.x);
+    float2 b = mix(a.xz, a.yw, f.y);
+    return mix(b.x, b.y, f.z);
+}
+
 /// The mean linear light of every cell of the finished picture.
 kernel void check_page(texture2d<float> page [[texture(0)]], device half4 *cells [[buffer(0)]], constant uint4 &shape [[buffer(1)]], uint2 id [[thread_position_in_grid]]) {
     float3 sum = 0;
@@ -39,9 +47,7 @@ kernel void check_codes(texture2d<float> layer [[texture(0)]], device float *out
 }
 /// What the camera sees, with nothing done to it.
 fragment float4 check_room(Quad in [[stage_in]], constant Frame &f [[buffer(0)]], texture2d<float> room [[texture(0)]]) {
-    constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::linear);
-    float2 q = in.uv - 0.5; if (0.75 > f.view.x) q.x *= f.view.x / 0.75; else q.y *= 0.75 / f.view.x;
-    return float4(room.sample(s, q + 0.5).rgb, 1);
+    return float4(room.sample(edge, in_room(in.uv, f.view.x, 0.75)).rgb, 1);
 }
 /// How large a Frame is, to notice when the check's own copy is out of date.
 kernel void check_size(device uint *out [[buffer(0)]], uint id [[thread_position_in_grid]]) { out[id] = sizeof(Frame); }

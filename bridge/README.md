@@ -42,7 +42,6 @@ Each of these needs the token when one is set. They answer with songs, best firs
 | `/artist?q=dua lipa&new=song` | The latest single. `album` gives the latest album, and `any` gives the single followed by the album, unless the album is older |
 | `/related/{id}` | Songs that go with a song |
 | `/explore/new` | New releases |
-
 | `/topic?q=james bond themes` | Songs from public playlists named after exactly that |
 | `/about/{id}?title=…&artist=…` | Who sang, wrote and produced a song, and the first lines about its artist |
 

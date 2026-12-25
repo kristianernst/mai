@@ -34,7 +34,7 @@ inline float ticks(float beats, float speed) {
 inline Pose pose(constant Frame &f) {
     Pose o;
     float drop = f.mood.z, turnaround = f.beat.z * 2 * M_PI_F, bars = f.beat.y * 0.25;
-    o.since = drop > 0 ? (1 - drop) * 8 / max(0.5, f.beat.w) : 99;                       // seconds since the drop
+    o.since = drop > 0 ? since_drop(f) : 99;                       // seconds since the drop
     // Let the held breath lift smoothly instead of snapping the whole screen in one frame.
     o.hush = f.mood.w * (drop > 0 ? smoothstep(0.22, 0.0, o.since) : 1.0);
     // Upright after ~100 ms, swings ~3.5 degrees past and settles within ~300 ms.
@@ -51,7 +51,7 @@ inline Pose pose(constant Frame &f) {
     return o;
 }
 
-/// Zero-register, zero-Oklab hue helpers that still follow the Director's cover-tinted f.colours.
+/// Hues that follow the cover of the song, without the cost of Oklab.
 inline float3 col_cyan(constant Frame &f)   { return mix(f.colours[2].rgb, float3(0.10, 0.96, 0.90), 0.36); }
 inline float3 col_ice(constant Frame &f)    { return f.colours[2].rgb; }
 inline float3 col_violet(constant Frame &f) { return f.colours[1].rgb; }
@@ -68,7 +68,7 @@ inline float3 gilded_fast(constant Frame &f, float3 own, float much) {
     if (much <= 0.001) return own;
     return mix(mix(own, col_gold(f), smoothstep(0.35, 0.75, much)), float3(1), 2.3 * much * (1 - much));
 }
-/// Fast prismatic spectrum without Oklab cost (-1 rose .. +1 violet through gold, green, cyan).
+/// The colours of a prism, from -1 rose through gold, green and cyan to 1 violet.
 inline float3 prism_rgb(float x, float white) {
     float t = smoothstep(-0.95, 0.95, x);
     float3 rgb = 0.52 + 0.48 * cos(6.28318 * (t * 0.82 + float3(0.02, 0.33, 0.65)));
@@ -82,7 +82,7 @@ inline float2 seen(float3 at, constant Frame &f) { return (transpose(turn(f.eye.
 inline float2 middle(int who, constant Frame &f) { return who == 0 ? f.dancer.xy : mix(f.heads[who].xy, (f.steps[who].xy + f.steps[who].zw) * 0.5, 0.42); }
 inline float tall(int who, constant Frame &f) { return max(0.2, who == 0 ? f.dancer.z : f.heads[who].y - min(f.steps[who].y, f.steps[who].w) + 0.08); }
 
-/// Where a hand holds its wing, and how far it's up, 0…1. Zero loop when hand is already raised; smooth ~600 ms fade when lowered.
+/// Where a hand holds its wing, and how far it's up, 0…1. It fades over 600 ms when the hand comes down.
 struct Hold { float2 at; float up; };
 inline Hold hold(int h, constant Frame &f) {
     int who = h / 2; float size = tall(who, f), head = who == 0 ? f.head.y : f.heads[who].y, low = head - 0.03 * size, high = head + 0.10 * size;
@@ -218,7 +218,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
             float thick = pow(saturate(gas * 1.75 - 0.52), 2.0), far_out = saturate(length(p - float2(0, 0.30)) * 1.5);
             c += thick * behind * 0.08 * (0.6 + 0.7 * energy) * mix(col_ice(f), mix(col_violet(f), col_cyan(f), warp), smoothstep(0.15, 0.8, far_out + warp - 0.5));
         } else {
-            // Fast low-quality starfield & single-sample nebula for hot phones (~65% GPU budget).
+            // Fewer stars and one look at the gas for a hot phone.
             float2 sq = (far + 3.1) * 28.0, si = floor(sq), sf = fract(sq) - 0.5;
             float3 sh = hash23(si + 17.0);
             if (sh.z > 0.78) {
@@ -307,7 +307,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
     }
     c += lines * (1 - 0.75 * hush);
 
-    // The wings (star -> hand -> planet) and shoulder field lines. Spatially culled so 1–4 people stay fast.
+    // The wings (star -> hand -> planet) and shoulder field lines.
     float2 sun = seen(STAR, f);
     int all = hands(f);
     float still = (0.16 + 0.34 * energy + 0.09 * thump) * (0.35 + 0.65 * loud);
@@ -390,7 +390,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
             if (dot(to, to) < 0.025) c += (side < 0 ? col_cyan(f) : col_ice(f)) * light * (still + burst) * 0.0005 / (dot(to, to) + 0.0006);
         }
 
-        // Hand-to-hand magnetic arc between two dancers (zero extra hold() calls).
+        // Hand-to-hand magnetic arc between two dancers.
         if (all > 2 && all <= 4 && fine && p0_up > 0.05 && p1_up > 0.05 && p.y > -0.02 && p.y < 0.36) {
             float d_ht = length(p0_at - p1_at);
             float best = p0_up * p1_up * smoothstep(0.75, 0.42, d_ht) * (1.1 - d_ht);
@@ -567,12 +567,12 @@ float4 current(float d, float2 edge, float2 p, float free, constant Frame &f) {
 /// Lines that hang between the star and us (fast analytic arcs), plus multi-person hand ink trails.
 float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     float3 c = 0; bool fine = f.view.w > 0.65;
-    float bang = f.mood.z, since = bang > 0 ? (1 - bang) * 8 / max(0.5, f.beat.w) : 99;
+    float bang = f.mood.z, since = bang > 0 ? since_drop(f) : 99;
     float hush = f.mood.w * (bang > 0 ? smoothstep(0.22, 0.0, since) : 1.0);
     float energy = f.mood.x, loud = f.sound.w, bars = f.beat.y * 0.25;
     float drop_rise = bang > 0 ? smoothstep(0.0, 0.065, since) : 0;
 
-    // Fast sweeping foreground field arcs (skipped at quality 0.4 so hot phones save ~35%).
+    // Arcs of the field in front. A hot phone leaves them out.
     if (fine) {
         float body_clear = smoothstep(0.05, 0.13, abs(p.x - f.dancer.x));
         float2 top = seen(STAR, f);
@@ -598,7 +598,7 @@ float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
         }
     }
 
-    // Multi-person hand light with ultra-fast AABB + tight ribbon culling so 1–4 people stay well under 0.08 ms.
+    // The light of everybody's hands.
     int all = hands(f);
     for (int h = 0; h < all; h++) {
         if (all > 4 && dot(c, float3(1.0)) > 0.12) break;

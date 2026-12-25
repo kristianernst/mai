@@ -182,20 +182,15 @@ struct SpaceReach: Sendable {
     /// Long enough to mean it.
     static let patience = 0.42
 
-    private struct Arm { var side: Float, shoulder, elbow, wrist: SIMD2<Float> }
-
     mutating func advance(_ body: BodyPose?, twist: Float, isLeading: Bool, time: Double) -> Event? {
         guard time > last else { return nil }
         last = time
         guard let body, let torso = body.torso, torso > 0, body.sees(.neck, .root) else { return time - seen > 0.4 ? drop() : nil }
-        func arm(_ side: Float, _ s: BodyPose.Joint, _ e: BodyPose.Joint, _ w: BodyPose.Joint) -> Arm? {
-            body.sees(s, e, w) ? Arm(side: side, shoulder: body.point(s) / torso, elbow: body.point(e) / torso, wrist: body.point(w) / torso) : nil
-        }
-        let arms = [arm(-1, .leftShoulder, .leftElbow, .leftWrist), arm(1, .rightShoulder, .rightElbow, .rightWrist)].compactMap { $0 }
+        let arms = [-1, 1].compactMap { BodyArm(body, side: $0, torso: torso) }
         let middle = body.point(.neck).x / torso
         if let side { return sweep(arms.first { $0.side == side }, middle, time) }
 
-        guard twist < 0.4, !isLeading, let out = arms.first(where: Self.isOut), arms.allSatisfy({ $0.side == out.side || Self.isResting($0) }) else {
+        guard twist < 0.4, !isLeading, let out = arms.first(where: { $0.isOut(within: 0.34) }), arms.allSatisfy({ $0.side == out.side || Self.isResting($0) }) else {
             // One bad picture, or a swing of the other arm, isn't the end of it.
             if let still, time - still.seen > 0.14 { self.still = nil }
             return nil
@@ -212,7 +207,7 @@ struct SpaceReach: Sendable {
         return .took
     }
 
-    private mutating func sweep(_ arm: Arm?, _ middle: Float, _ time: Double) -> Event? {
+    private mutating func sweep(_ arm: BodyArm?, _ middle: Float, _ time: Double) -> Event? {
         guard let arm else { return time - seen > 0.35 ? drop() : nil }
         seen = time
         let height = arm.wrist.y - arm.shoulder.y, x = (arm.wrist.x - middle) * arm.side
@@ -237,12 +232,8 @@ struct SpaceReach: Sendable {
         return .letGo(pace: 0)
     }
 
-    /// Straight out to the side, at the height of the shoulder.
-    private static func isOut(_ arm: Arm) -> Bool {
-        (arm.elbow.x - arm.shoulder.x) * arm.side > 0.33 && (arm.wrist.x - arm.elbow.x) * arm.side > 0.30 && abs(arm.wrist.y - arm.shoulder.y) < 0.34
-    }
     /// Hanging, or bent the way it is while somebody dances on.
-    private static func isResting(_ arm: Arm) -> Bool { arm.wrist.y < arm.shoulder.y - 0.12 && (arm.wrist.x - arm.shoulder.x) * arm.side < 0.75 }
+    private static func isResting(_ arm: BodyArm) -> Bool { arm.wrist.y < arm.shoulder.y - 0.12 && (arm.wrist.x - arm.shoulder.x) * arm.side < 0.75 }
 }
 
 // MARK: - Names
@@ -364,7 +355,7 @@ final class SpacePicker {
     /// Somebody has the phone in their hand. On a table it would only rattle.
     @ObservationIgnored private var isFelt = false
 
-    /// Only their own button leads into the room, so whoever is there wants to be. The name is new, because a swipe used to do it too.
+    /// Only their own button leads into the room, so whoever is there wants to be. Not `mai.space.home`, which a swipe could set by accident.
     static let home = "mai.space.room", taught = "mai.space.taught"
     private var lessons: Int { 2 - defaults.integer(forKey: Self.taught) }
 
@@ -972,16 +963,7 @@ struct SpaceButton: View {
         .environment(\.colorScheme, .dark)
     }
 
-    private var current: SpaceStop {
-        if let choice = picker.choice { return choice }
-        if picker.stops.indices.contains(picker.landed), !picker.stops[picker.landed].isRoom {
-            return picker.stops[picker.landed]
-        }
-        if picker.stops.indices.contains(picker.suggested) {
-            return picker.stops[picker.suggested]
-        }
-        return picker.stops.first ?? .room
-    }
+    private var current: SpaceStop { picker.choice ?? picker.stops[picker.landed == 0 ? picker.suggested : picker.landed] }
 }
 
 /// Everything somebody can touch: the wheel, their own room, and the way back to the song.
@@ -1111,7 +1093,7 @@ struct SpaceGround: View {
     @AppStorage("mai.companion") private var savedLook = Data()
 
     var body: some View {
-        let look = (try? JSONDecoder().decode(CompanionLook.self, from: savedLook)) ?? CompanionLook(), rgb = look.pads.rgb(SIMD3(0.4, 0.6, 1))
+        let look = CompanionLook(saved: savedLook), rgb = look.pads.rgb(SIMD3(0.4, 0.6, 1))
         let home = Light(hue, Color(red: Double(rgb.x), green: Double(rgb.y), blue: Double(rgb.z)))
         TimelineView(.animation(minimumInterval: session.pace, paused: phase != .active)) { _ in
             // Read here, so the canvas has something new to draw in every frame.
@@ -1208,7 +1190,8 @@ final class DirectedSpace: SpaceScenery {
     var place: (from: SpaceStop, to: SpaceStop, through: Double) {
         sort()
         let here = stop(director.world)
-        guard let flight = director.flight else { let at = director.isHome ? .room : here; return (at, at, 0) }
+        // What's on screen. `isHome` is already the other way round before the first picture of a lift-off.
+        guard let flight = director.flight else { let at = director.veil < 0.5 ? .room : here; return (at, at, 0) }
         return switch flight.kind {
         case .liftOff: (.room, here, Double(flight.through))
         case .landing: (here, .room, Double(flight.through))

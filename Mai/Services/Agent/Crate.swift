@@ -545,7 +545,6 @@ enum Crate {
                      origins: Set(tags.filter { $0.first?.isUppercase == true }))
     }
 
-    /// What an artist is known for, if they are in the crate.
     static let stringQuartets = entries.filter {
         $0.styles.first == "chamber music" && SongTitle.fold($0.name).contains("quartet")
     }.map(\.name)
@@ -565,6 +564,7 @@ enum Crate {
     }
 
     static func entry(for artist: String) -> Entry? { byArtist[SongTitle.fold(artist)] }
+    /// What an artist is known for, if they are in the crate.
     static func styles(of artist: String) -> [String]? { entry(for: artist)?.styles }
     private static let byArtist = Dictionary(entries.map { (SongTitle.fold($0.name), $0) }) { first, _ in first }
 }

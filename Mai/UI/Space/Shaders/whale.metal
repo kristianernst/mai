@@ -18,11 +18,10 @@ namespace space { namespace whale {
 constant float NOSE = 0.42;     // where the snout is
 constant float EYE = 1.25;      // from the lens to the dancer, in heights of the view
 
-inline float sq(float x) { return x * x; }
 inline half sqh(half x) { return x * x; }
 
 /// Cross-sections from the snout to the tail: height above the spine, depth below it, half the width.
-/// Degree-5 polynomial in s = sqrt(u) matching the 13 humpback ribs within 0.005, with zero dynamic array indexing.
+/// A polynomial in sqrt(u) that meets the 13 ribs of a humpback within 0.005.
 inline float3 ribs(float u) {
     float s = sqrt(max(0.0, u));
     float3 r = float3(2.76705, 2.08402, 3.53723);
@@ -45,7 +44,7 @@ inline float3 ribs_slope(float u) {
 /// How high the line of the mouth is. It turns down before the eye.
 inline float mouth(float u) { float k = clamp(u - 0.125, 0.0, 0.105); return 0.003 - 7.5 * k * k; }
 
-/// Compact whale pose (half precision for unit vectors & small scalars) so both whales stay inside uniform registers.
+/// How a whale swims. In half precision where it can be, so that two of them fit into registers.
 struct Whale {
     float3 eye; float size;
     half3 x, y;
@@ -90,8 +89,10 @@ inline float blade(float2 q, float2 r, float beyond) {
     return abs(beyond) < 1e-5 ? d : length(float2(max(d, 0.0), beyond));
 }
 
-/// Distance-only SDF for the raymarch loop (zero Spot struct registers kept live across steps).
-inline float dist(float3 p, thread const Whale &w, bool3 reach, bool fineFin) {
+struct Spot { float3 q; float u; float3 r; int part; float2 on; half side; bool soft; half seam; };
+
+/// How far p is from the skin. With `marks` it also fills `s` with where on the skin that is. The steps of a ray leave it out, so nothing of it is kept alive between them.
+template <bool marks> inline float map(float3 p, thread const Whale &w, thread Spot &s, bool3 reach, bool fineFin) {
     float u = NOSE - p.x, c = clamp(u, 0.0, 0.962), m = c - NOSE;
     float3 q = float3(p.x, p.y - spine(c, w), p.z - float(w.turn) * m * m), r = ribs(c) + 0.0015;
     if (c < 0.24) r.z *= 1 - 0.13 * smoothstep(-0.006, 0.006, q.y - mouth(c)) * smoothstep(0.20, 0.08, c);
@@ -103,6 +104,7 @@ inline float dist(float3 p, thread const Whale &w, bool3 reach, bool fineFin) {
         float bd = (length(q.yz / br) - 1.0) * min(br.x, br.y);
         d = abs(u - c) < 1e-5 ? bd : length(float2(max(bd, 0.0), u - c));
     }
+    if (marks) s = { q, c, r, 0, 0, 1.0h, false, 1.0h };
     if (reach.x) {
         bool other = q.z < 0; float3 way_ = arm(other ? w.lift2 : w.lift), v = float3(q.x, q.y, abs(q.z)) - float3(NOSE - 0.285, -0.052, 0.078);
         float along = clamp(dot(v, way_), 0.0, 0.30);
@@ -113,6 +115,10 @@ inline float dist(float3 p, thread const Whale &w, bool3 reach, bool fineFin) {
             float wide = 0.034 * (0.80 + 0.62 * k - 0.92 * k2) * sqrt(max(0.0, 1.01 - k2 * k2 * k2)) + 0.0015;
             if (fineFin && ahead > 0 && d < 0.035) wide *= 1 + (0.055 * sin(k * 37 + 1) + 0.040 * sin(k * 61 + 2.4)) * smoothstep(0.10, 0.35, k);
             float e = blade(float2(ahead, through), float2(wide, 0.0120 * (1 - 0.72 * k) + 0.0012), (a - k) * 0.345) * 0.88;
+            if (marks) {
+                if (e < d) { s.part = 1; s.on = float2(k, ahead / wide); s.side = half(through >= 0 ? 1.0 : -1.0); }
+                s.soft = abs(e - d) < 0.024; s.seam = half(smoothstep(0.0, 0.045, abs(e - d)));
+            }
             d = join(d, e, 0.024);
         }
     }
@@ -125,66 +131,21 @@ inline float dist(float3 p, thread const Whale &w, bool3 reach, bool fineFin) {
             if (fineFin && d < 0.025) trail += (0.0022 * sin(k * 31 + 0.6)) * k * (1 - k) * 4;
             float dy = z.y + float(w.flex) * k * k;
             float e = blade(float2(z.x - (lead + trail) * 0.5, dy), float2((trail - lead) * 0.5 + 0.0015, 0.0125 * (1 - 0.82 * k) + 0.0012), max(0.0, z.z - 0.185)) * 0.86;
+            if (marks) {
+                if (e < d) { s.part = 2; s.on = float2(k, (z.x - lead) / max(1e-3, trail - lead)); s.side = half(dy >= 0 ? 1.0 : -1.0); }
+                s.soft = s.soft || abs(e - d) < 0.022; s.seam = min(s.seam, half(smoothstep(0.0, 0.050, abs(e - d))));
+            }
             d = join(d, e, 0.022);
         }
     }
     if (reach.z && length(float3(u - 0.665, q.y - 0.075, q.z)) - 0.092 < d) {
         float h = (q.y - r.x + 0.014) / 0.046, k = saturate(h);
         float e = blade(float2(u - mix(0.638, 0.700, k * (0.55 + 0.45 * k)), q.z), float2(0.052 * (1 - k) * (1 - 0.25 * k) + 0.004, 0.011 * (1 - 0.8 * k) + 0.001), (h - k) * 0.046) * 0.75;
+        if (marks) {
+            if (e < d) { s.part = 3; s.side = half(q.z >= 0 ? 1.0 : -1.0); }
+            s.soft = s.soft || abs(e - d) < 0.030;
+        }
         d = join(d, e, 0.030);
-    }
-    return d;
-}
-
-struct Spot { float3 q; float u; float3 r; int part; float2 on; half side; bool soft; half seam; };
-
-/// Unified whale SDF using exact blade() for clean chin/snout convergence and tight per-part spatial rejects.
-inline float map(float3 p, thread const Whale &w, thread Spot &s, bool3 reach, bool fineFin) {
-    float u = NOSE - p.x, c = clamp(u, 0.0, 0.962), m = c - NOSE;
-    float3 q = float3(p.x, p.y - spine(c, w), p.z - float(w.turn) * m * m), r = ribs(c) + 0.0015;
-    if (c < 0.24) r.z *= 1 - 0.13 * smoothstep(-0.006, 0.006, q.y - mouth(c)) * smoothstep(0.20, 0.08, c);
-    float2 br = float2(q.y > 0 ? r.x : r.y, r.z);
-    float d;
-    if (c < 0.16) {
-        d = blade(q.yz, br, u - c) * mix(0.75, 0.98, smoothstep(0.0, 0.12, c));
-    } else {
-        float bd = (length(q.yz / br) - 1.0) * min(br.x, br.y);
-        d = abs(u - c) < 1e-5 ? bd : length(float2(max(bd, 0.0), u - c));
-    }
-    s = { q, c, r, 0, 0, 1.0h, false, 1.0h };
-
-    if (reach.x) {
-        bool other = q.z < 0; float3 way_ = arm(other ? w.lift2 : w.lift), v = float3(q.x, q.y, abs(q.z)) - float3(NOSE - 0.285, -0.052, 0.078);
-        float along = clamp(dot(v, way_), 0.0, 0.30);
-        float3 perp = v - way_ * along;
-        if (dot(perp, perp) < sq(max(0.0, d + 0.118))) {
-            float3 chord = float3(other ? w.chord2 : w.chord);
-            float a = dot(v, way_) / 0.345, k = saturate(a), k2 = k * k, ahead = dot(v, chord) + 0.100 * k2 - 0.030 * k, through = dot(v, cross(way_, chord)) + (float(w.droop) + 0.02) * k2;
-            float wide = 0.034 * (0.80 + 0.62 * k - 0.92 * k2) * sqrt(max(0.0, 1.01 - k2 * k2 * k2)) + 0.0015;
-            if (fineFin && ahead > 0 && d < 0.035) wide *= 1 + (0.055 * sin(k * 37 + 1) + 0.040 * sin(k * 61 + 2.4)) * smoothstep(0.10, 0.35, k);
-            float e = blade(float2(ahead, through), float2(wide, 0.0120 * (1 - 0.72 * k) + 0.0012), (a - k) * 0.345) * 0.88;
-            if (e < d) { s.part = 1; s.on = float2(k, ahead / wide); s.side = half(through >= 0 ? 1.0 : -1.0); }
-            s.soft = abs(e - d) < 0.024; s.seam = half(smoothstep(0.0, 0.045, abs(e - d))); d = join(d, e, 0.024);
-        }
-    }
-    if (reach.y && p.x < -0.36) {
-        float2 t = float2(p.x - (NOSE - 0.955), p.y - float(w.tail.z)); float3 z = float3(-(t.x * float(w.tail.x) + t.y * float(w.tail.y)), t.y * float(w.tail.x) - t.x * float(w.tail.y), abs(q.z));
-        if (abs(z.y) - 0.075 < d && length(z - float3(0.055, 0, 0)) - 0.247 < d) {
-            float k = min(1.0, z.z / 0.185), k2 = k * k, lead = -0.050 + 0.070 * k + 0.098 * k2;
-            float notch = k < 0.45 ? 0.026 * exp(-k * 13) : 0.0;
-            float trail = 0.056 + 0.150 * k - 0.050 * k2 - 0.038 * k2 * k - notch;
-            if (fineFin && d < 0.025) trail += (0.0022 * sin(k * 31 + 0.6)) * k * (1 - k) * 4;
-            float dy = z.y + float(w.flex) * k * k;
-            float e = blade(float2(z.x - (lead + trail) * 0.5, dy), float2((trail - lead) * 0.5 + 0.0015, 0.0125 * (1 - 0.82 * k) + 0.0012), max(0.0, z.z - 0.185)) * 0.86;
-            if (e < d) { s.part = 2; s.on = float2(k, (z.x - lead) / max(1e-3, trail - lead)); s.side = half(dy >= 0 ? 1.0 : -1.0); }
-            s.soft = s.soft || abs(e - d) < 0.022; s.seam = min(s.seam, half(smoothstep(0.0, 0.050, abs(e - d)))); d = join(d, e, 0.022);
-        }
-    }
-    if (reach.z && length(float3(u - 0.665, q.y - 0.075, q.z)) - 0.092 < d) {
-        float h = (q.y - r.x + 0.014) / 0.046, k = saturate(h);
-        float e = blade(float2(u - mix(0.638, 0.700, k * (0.55 + 0.45 * k)), q.z), float2(0.052 * (1 - k) * (1 - 0.25 * k) + 0.004, 0.011 * (1 - 0.8 * k) + 0.001), (h - k) * 0.046) * 0.75;
-        if (e < d) { s.part = 3; s.side = half(q.z >= 0 ? 1.0 : -1.0); }
-        s.soft = s.soft || abs(e - d) < 0.030; d = join(d, e, 0.030);
     }
     return d;
 }
@@ -193,7 +154,7 @@ struct Hit { float3 p; float t, cover; Spot s; };
 
 inline float2 box(float3 o, float3 over, float3 low, float3 high) { float3 l = (low - o) * over, h = (high - o) * over, a = min(l, h), b = max(l, h); return float2(max(max(a.x, a.y), max(a.z, 0.02)), min(b.x, min(b.y, b.z))); }
 
-/// Tight per-part ray intervals: left/right arms are separate boxes with dynamic pose-fitted Y bounds, so belly rays start right at the belly.
+/// Where a ray meets the whale. Body, arms and tail have boxes of their own, so it starts close to the skin.
 inline bool meet(float3 d, thread const Whale &w, float foot, int steps, bool fineFin, thread Hit &h) {
     float3 o = w.eye, over = 1 / select(d, float3(1e-5), abs(d) < 1e-5);
     float bend = abs(float(w.arch)) * 0.06, swing = float(w.power) * 0.35 + bend, side = abs(float(w.turn));
@@ -218,7 +179,7 @@ inline bool meet(float3 d, thread const Whale &w, float foot, int steps, bool fi
     bool3 hitReach = bool3(armT.x < armT.y, flukeT.x < flukeT.y, backT.x < backT.y);
     float x = t.x, best = 1e6, prev = 1e6; h.t = x;
     for (int i = 0; i < steps && x < t.y; i++) {
-        float near = dist(o + d * x, w, hitReach, fineFin); float k = near / (foot * x);
+        float near = map<false>(o + d * x, w, h.s, hitReach, fineFin); float k = near / (foot * x);
         if (k < best) { best = k; h.t = x; }
         if (k < 0.90) break;
         float mul = near > prev ? 1.45 : (near > 0.035 ? 1.15 : 1.05);
@@ -229,11 +190,11 @@ inline bool meet(float3 d, thread const Whale &w, float foot, int steps, bool fi
     h.cover = smoothstep(1.55, 0.90, best); if (h.cover <= 0) return false;
     if (best < 0.90) h.t += best * foot * h.t;
     h.p = o + d * h.t;
-    map(h.p, w, h.s, hitReach, fineFin);
+    map<true>(h.p, w, h.s, hitReach, fineFin);
     return true;
 }
 
-/// 100% analytic surface normals: skips body rib/spine gradient completely on non-seam fin pixels.
+/// Which way the skin faces. On a fin, away from its seam, the body has no say in it.
 inline float3 normal(thread const Whale &w, thread const Spot &at) {
     float3 nb = float3(0, 1, 0);
     if (at.part == 0 || at.soft) {
@@ -264,7 +225,6 @@ inline float3 normal(thread const Whale &w, thread const Spot &at) {
 // MARK: - Water and light
 
 inline float2 lamp(constant Frame &f) { return float2(-0.30 + 0.02 * sin(f.time.x * 0.07), 0.66); }
-inline float4 look(float2 p, texture2d<float> noise) { return noise.sample(smooth_repeat, p, level(0)); }
 
 /// 0 turquoise   0.22 blue   0.5 violet   0.75 rose   0.95 coral
 struct Hues { half3 first, b, c, d, e; };
@@ -286,7 +246,7 @@ inline half3 living(Hues h, float u) {
 inline half3 spark(Hues h, float y) { return tone(h, y < 0.87 ? y * y * 0.62 : 0.80 + 0.16 * (y - 0.87) / 0.13); }
 inline float key(constant Frame &f) { float x = f.beat.y / 32, n = floor(x); return 0.06 * sin((n + smoothstep(0.82, 1.0, x - n)) * 1.5708) + 0.05 * smoothstep(0.4, 0.95, f.mood.x); }
 
-inline float since(constant Frame &f) { return f.mood.z > 0 ? (1 - f.mood.z) * 8 / max(0.5, f.beat.w) : 99; }
+inline float since(constant Frame &f) { return f.mood.z > 0 ? since_drop(f) : 99; }
 inline float day(float y, constant Frame &f) {
     float risen = smoothstep(0.0, 0.35, since(f) * 1.35 - (y + 0.5)), q = smoothstep(0.0, 0.25, f.sound.w);
     return (0.70 + 0.14 * q + 0.34 * smoothstep(0.4, 0.95, f.mood.x) * risen) * (1 - 0.72 * f.mood.w) + 0.75 * f.mood.z * f.mood.z * risen;
@@ -311,17 +271,13 @@ inline float shafts(float2 p, float scale, float move, bool fineDetail, constant
     return k * exp(-down * 1.9) * smoothstep(0.0, 0.25, down) * smoothstep(1.45, 0.75, abs(a));
 }
 
-inline float2 motes_dot(float2 q, float cells, float share, float size) {
+/// Plankton on a grid. x light, y a number of its own. soft is 0 for a point and 1 for a disc out of focus.
+inline float2 motes(float2 q, float cells, float share, float size, float soft = 0) {
     float2 g = q * cells, i = floor(g); float3 h = hash23(i + 9.0 + cells); float m = h.z / max(share, 1e-4); if (m > 1.0) return 0;
     float2 o = (g - i - 0.5 - (h.xy - 0.5) * 0.62) / cells; float r = size * (0.62 + 0.045 / (m + 0.06)), k2 = dot(o, o) / (r * r);
-    if (k2 > 7.5) return 0;
-    return float2(exp(-k2) * 0.045 / (m + 0.035) * smoothstep(1.0, 0.7, m), fract(h.x * 13.7 + h.y * 5.1));
-}
-inline float2 motes_soft(float2 q, float cells, float share, float size, float soft) {
-    float2 g = q * cells, i = floor(g); float3 h = hash23(i + 9.0 + cells); float m = h.z / max(share, 1e-4); if (m > 1.0) return 0;
-    float2 o = (g - i - 0.5 - (h.xy - 0.5) * 0.62) / cells; float r = size * (0.62 + 0.045 / (m + 0.06)), k2 = dot(o, o) / (r * r);
-    if (k2 > 3.2) return 0;
-    float k = sqrt(k2), light = mix(exp(-k2), smoothstep(1.25, 0.70, k) * (0.7 + 0.3 * smoothstep(0.4, 1.0, k)), soft);
+    if (k2 > (soft > 0 ? 3.2 : 7.5)) return 0;
+    float light = exp(-k2);
+    if (soft > 0) { float k = sqrt(k2); light = mix(light, smoothstep(1.25, 0.70, k) * (0.7 + 0.3 * smoothstep(0.4, 1.0, k)), soft); }
     return float2(light * 0.045 / (m + 0.035) * smoothstep(1.0, 0.7, m), fract(h.x * 13.7 + h.y * 5.1));
 }
 
@@ -337,6 +293,9 @@ inline bool place_on(float2 p, thread const Whale &w, int steps, bool fineFin, c
     at = { h.s, half3(normal(w, h.s)), half3(ray), half3(wx.y, wy.y, z.y), half3(sun * axes), float3(0, 0, EYE) + d * h.t * w.size, grain, w.stroke, w.seed, w.belly };
     return true;
 }
+
+/// Light that runs from the head to the tail with every stroke.
+inline float running(float u, float stroke) { float x = u * 1.25 - fract(stroke / 6.2831853 * 2) * 1.9 + 0.25; return exp(-x * x * 22); }
 
 half3 skin(thread const Place &w, float bright, Hues hue, float shift, constant Frame &f, texture2d<float> noise) {
     bool full = f.view.w > 0.55;
@@ -404,7 +363,7 @@ half3 skin(thread const Place &w, float bright, Hues hue, float shift, constant 
     float quiet_ = smoothstep(0.0, 0.25, f.sound.w), dark = 1 - 0.70 * smoothstep(0.15, 0.75, sun), live = (0.46 + 0.25 * f.mood.x) * (1 - 0.6 * f.mood.w);
     half3 own = 0;
     if (full && !isDrop) {
-        float beat = s.u * 1.25 - fract(w.stroke / 6.2831853 * 2) * 1.9 + 0.25, wave = exp(-beat * beat * 22) * quiet_;
+        float wave = running(s.u, w.stroke) * quiet_;
         float where_ = body ? smoothstep(0.20, 0.42, off) * smoothstep(0.98, 0.72, off) * smoothstep(0.23, 0.36, s.u) : 0.32;
         if (where_ > 0.005) {
             float2 z = on * float2(1, 2.94);
@@ -418,20 +377,20 @@ half3 skin(thread const Place &w, float bright, Hues hue, float shift, constant 
         if (pale < 0.85) {
             float2 inside = on + ray.xy * 0.025;
             float milky = exp(-sq((off - 0.62 + 0.10 * sin(s.u * 7 + float(w.seed) * 9)) * 4.2)), many = 0.10 + 0.50 * milky * float(rough.r), size = max(grain * 0.85, 0.0011);
-            float2 a = motes_dot(inside, 64, many, size), b = motes_dot(float2x2(0.6967, 0.7174, -0.7174, 0.6967) * inside + 0.7, 27, 0.30 + 0.3 * milky, size * 1.2);
+            float2 a = motes(inside, 64, many, size), b = motes(float2x2(0.6967, 0.7174, -0.7174, 0.6967) * inside + 0.7, 27, 0.30 + 0.3 * milky, size * 1.2);
             half3 sc = (a.x > 0 ? mix(spark(hue, a.y), half3(1.0h), 0.45h) * half(a.x) : half3(0)) + (b.x > 0 ? mix(spark(hue, b.y), half3(1.0h), 0.35h) * half(b.x * 1.5) : half3(0));
             c += sc * half((1 - 0.75 * pale) * (0.4 + 0.6 * dark) * (0.95 + 1.6 * wave));
         }
     }
     if ((full || !isDrop) && body && s.u > 0.24 && s.u < 0.95 && off > (isDrop ? 0.38 : 0.28) && off < 0.78) {
-        float beat = s.u * 1.25 - fract(w.stroke / 6.2831853 * 2) * 1.9 + 0.25, wave = exp(-beat * beat * 22) * quiet_;
+        float wave = running(s.u, w.stroke) * quiet_;
         float bow = 0.47 + 0.055 * sin(s.u * 7.0 + 0.6) - 0.10 * smoothstep(0.6, 1.0, s.u), row = (off - bow) / 0.115, i = clamp(round(row), 0.0, 1.0), cells = i > 0.5 ? 47 : 34, x = s.u * cells + i * 0.4, n0 = floor(x); float3 q = hash23(float2(n0, i + 8));
         float2 o = float2((x - n0 - 0.5 - (q.x - 0.5) * 0.6) / cells, (row - i) * 0.115 * 3.14 * s.r.z + (q.y - 0.5) * 0.013); float strong = q.z * q.z * q.z, size = max(grain * 0.9, 0.0011 + 0.0030 * strong), e = length(o) / size;
         if (e < 6.0) own += (q.y > 0.84 ? tone(hue, 0.94) : tone(hue, 0.01 + shift + 0.36 * s.u + 0.10 * i)) * half((exp(-e * e) * 1.7 + exp(-e * 0.55) * 0.13) * (0.16 + 1.25 * strong) * smoothstep(0.2, 0.3, fract(q.x * 7.1 + q.y)) * (live * 0.9 + 2.6 * wave) * smoothstep(0.24, 0.32, s.u) * smoothstep(0.95, 0.85, s.u));
     } else if (s.part == 1) {
         own += tone(hue, 0.02 + shift + 0.30 * s.on.x) * half((smoothstep(0.45, 1.0, s.on.y) + 0.25 * smoothstep(-0.2, -1.0, s.on.y)) * (live * 0.34 + 0.9 * quiet_ * exp(-sq((s.on.x - fract(w.stroke / 6.2831853 * 2) * 1.6 + 0.2) * 3.2))));
     } else if (s.part == 2) {
-        float beat = s.u * 1.25 - fract(w.stroke / 6.2831853 * 2) * 1.9 + 0.25, wave = exp(-beat * beat * 22) * quiet_;
+        float wave = running(s.u, w.stroke) * quiet_;
         own += tone(hue, 0.30 - 0.28 * s.on.x) * half(smoothstep(0.55, 1.0, s.on.y) * (live * 0.30 + 0.9 * wave));
     }
     if (s.part == 1) c *= half(mix(0.30, 1.0, smoothstep(0.02, 0.20, s.on.x)));
@@ -632,7 +591,7 @@ inline Lantern hero_lantern(float quiet_, constant Frame &f) {
 // MARK: - Behind the dancer
 
 float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
-    // Keep pure functions of uniform Frame f unconditional at top so Metal hoists them into the per-draw preamble.
+    // What only depends on f comes first and without a condition, so Metal works it out once for the whole picture.
     Hues hue = hues(f); float shift = key(f);
     float quiet_ = smoothstep(0.0, 0.25, f.sound.w);
     float squeeze = smoothstep(0.0, 0.24, f.beat.x) * exp(-max(0.0, f.beat.x - 0.14) * 3.0) * 1.15 * quiet_;
@@ -665,10 +624,10 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
                 float4 mist2 = full ? look(float2x2(0.8776, 0.4794, -0.4794, 0.8776) * q * 1.6 + (mist.rg - 0.5) * 0.35, noise) : mist.grba;
                 cloud = smoothstep(0.40, 0.95, mist.r * 0.62 + mist2.r * 0.42); float drift = 0.5 * mist2.r + 0.5 * mist.b;
                 space += tone(hue, 0.02 + shift + 0.50 * drift * drift) * half(cloud * cloud * (0.175 + 0.065 * f.mood.x) * (0.25 + 0.75 * below) * (0.45 + 0.55 * bright));
-                float2 s1 = motes_dot(q, 118, 0.05 + 0.55 * cloud + 0.10 * mist2.r, grain * 0.95);
+                float2 s1 = motes(q, 118, 0.05 + 0.55 * cloud + 0.10 * mist2.r, grain * 0.95);
                 half3 stars_ = s1.x > 0 ? mix(spark(hue, s1.y), half3(1.0h), 0.35h) * half(s1.x) : half3(0);
                 if (full && f.mood.z < 0.35) {
-                    float2 s2 = motes_dot(float2x2(0.6216, 0.7833, -0.7833, 0.6216) * q + 3, 33, 0.08 + 0.45 * mist.r * mist.r, grain * 1.2);
+                    float2 s2 = motes(float2x2(0.6216, 0.7833, -0.7833, 0.6216) * q + 3, 33, 0.08 + 0.45 * mist.r * mist.r, grain * 1.2);
                     if (s2.x > 0) stars_ += mix(spark(hue, s2.y), half3(1.0h), 0.15h) * half(s2.x * 1.8 * (1.0 - (0.35 * quiet_) * (0.5 - 0.5 * sin(t * (1 + s2.y * 2) + s2.y * 60))));
                 }
                 space += stars_ * half((0.10 + 0.90 * below) * (0.95 + 0.4 * f.mood.w));
@@ -704,7 +663,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
     if (shade > 0) c *= half(1 - 0.30 * shade);
     if (near > 0.005) c += mix(mix(sky, white, 0.25h), tone(hue, 0.24 + shift - 0.20 * saturate(fan)), 0.55h) * half(near * bright * (0.40 + 0.20 * swell(fan + 0.2, f)));
 
-    // Clustered plankton in front of the whales (skipped on the glowing drop whale belly and at q0.4 drop where front wake carries the foreground).
+    // Plankton in front of the whales, but not over a glowing belly, and not at the drop on a hot phone.
     if ((!opaqueClose && (full || f.mood.z <= 0.12)) || (full && f.mood.z <= 0.12)) {
         float seen_ = 0.30 + 2.2 * (near + 0.6 * rays) + 0.15 * below; half3 dust = 0;
         float2 aside = 0;
@@ -715,12 +674,12 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
         }
         float sway = 0.015 * sin(tz * 0.22 + t * 0.03 + p.y * 3.0);
         float2 m3 = layer(p - aside * 1.2, 1.4, f) + float2(sway, 0.0110 * tz);
-        float2 d3 = motes_soft(float2x2(-0.1288, 0.9917, -0.9917, -0.1288) * m3, 8.5, 0.32, grain * 3.2, 0.8);
+        float2 d3 = motes(float2x2(-0.1288, 0.9917, -0.9917, -0.1288) * m3, 8.5, 0.32, grain * 3.2, 0.8);
         if (d3.x > 0) dust += mix(spark(hue, d3.y), white, 0.15h) * half(d3.x * 0.42);
         if (full) {
             float2 m1 = layer(p - aside * 0.8, 3.2, f) + float2(sway * 0.8, -0.0055 * tz);
             float crowd = 0.16 + 1.65 * sq(0.5 + 0.5 * sin(m1.x * 5.8 + sin(m1.y * 4.7 + 0.9)));
-            float2 d1 = motes_dot(m1, 30, 0.44 * crowd, grain * 1.55);
+            float2 d1 = motes(m1, 30, 0.44 * crowd, grain * 1.55);
             if (d1.x > 0) dust += mix(spark(hue, d1.y), white, 0.14h) * half(d1.x * (0.72 + 0.36 * quiet_ * sin(t * (0.7 + 1.3 * d1.y) + d1.y * 90)) * 1.25);
         }
         c += dust * half(seen_ * (0.65 + 0.35 * bright));
@@ -735,12 +694,6 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
 
 // MARK: - Around the dancer
 
-inline bool near_chord(float2 p, float2 a, float2 b, float pad) {
-    float2 v = b - a, o = p - a; float vv = dot(v, v);
-    o -= v * saturate(dot(o, v) / max(1e-9, vv));
-    return dot(o, o) < pad + 0.050 * vv;
-}
-
 float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> noise) {
     Hues hue = hues(f); float shift = key(f);
     if (d < -0.02) return 0;
@@ -750,7 +703,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     bool crowd = nh > 2;
     bool bigCrowd = f.people.x > 2.5;
 
-    // Pre-test CPU-computed hand reach boxes into a bitmask so empty water exits immediately and curl is sampled once outside the loop.
+    // Which hands are near enough to matter, one bit for each. Empty water ends here.
     uint mask = 0;
     float reachPad = bigCrowd ? 0.062 : 0.082;
     for (int i = 0; i < nh; i++) {
@@ -818,7 +771,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
         lit = facing(d, edge, p, lamp(f), f);
         patch = look(mix(edge, p, 0.65) * 1.5 + float2(tz * 0.024, -tz * 0.038), noise).r;
         float dance = (0.22 + 0.85 * f.mood.y + 0.5 * f.mood.z) * (0.45 + 0.55 * quiet_);
-        int all = clamp(int(f.people.x + 0.5), 1, 4);
+        int all = dancers(f);
         for (int i = 0; i < all; i++) {
             float hr = max(0.01, f.heads[i].z); float2 hv = (p - f.heads[i].xy) / hr; float h2 = dot(hv, hv);
             if (h2 < 6.25) face *= mix(1.0, smoothstep(1.05, 2.5, sqrt(h2)), f.heads[i].w);
@@ -839,10 +792,10 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
         float2 g = qp + float2(0.004 * sin(t * 0.7 + p.y * 30), -tz * 0.010);
         half3 mc = 0;
         if (!bigCrowd) {
-            float2 a = motes_dot(g, 84, 0.75, grain * 1.25);
+            float2 a = motes(g, 84, 0.75, grain * 1.25);
             if (a.x > 0) mc += mix(lightly, spark(hue, a.y), 0.6h) * half(a.x * 1.6);
         }
-        float2 b = motes_dot(float2x2(0.7648, 0.6442, -0.6442, 0.7648) * g + 0.5, 41, 0.60, grain * 1.55);
+        float2 b = motes(float2x2(0.7648, 0.6442, -0.6442, 0.7648) * g + 0.5, 41, 0.60, grain * 1.55);
         if (b.x > 0) {
             float wink = 0.70 + 0.30 * quiet_ * sin(t * 5 + b.y * 40);
             mc += mix(lightly, spark(hue, b.y), 0.7h) * half(b.x * wink * 2.4);
@@ -860,7 +813,7 @@ float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     float a = 1 - f.mood.z;
     bool hasWake = f.mood.z > 0 && a > 0.05;
     float2 q = p + f.eye.xy * 2.2 + float2(0.03 * sin(tz * 0.16 + p.y * 2), 0.012 * tz);
-    float2 m = motes_soft(q, 3.1, 0.55, 0.0075, 1.0);
+    float2 m = motes(q, 3.1, 0.55, 0.0075, 1.0);
     if (m.x <= 0 && !hasWake) return 0;
     Hues hue = hues(f);
     if (m.x > 0) c += spark(hue, m.y) * half(min(m.x, 1.0) * 0.075 * (0.4 + 0.6 * day(p.y, f)));
@@ -882,7 +835,7 @@ float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     }
     if (c.r + c.g + c.b < 1e-4h) return 0;
     float2 them = (p - f.juju.xy) / max(0.05, f.juju.z * 0.72); if (f.juju.w > 0) c *= half(smoothstep(0.80, 1.20, length(them)));
-    int all = clamp(int(f.people.x + 0.5), 1, 4);
+    int all = dancers(f);
     for (int i = 0; i < all; i++) {
         float2 up = f.heads[i].xy, feet = (f.steps[i].xy + f.steps[i].zw) * 0.5, us = (p - (up + feet) * 0.5) / float2(0.13, 0.62 * max(0.3, up.y - feet.y));
         c *= half(mix(1.0, smoothstep(0.75, 1.25, length(us)), f.heads[i].w));

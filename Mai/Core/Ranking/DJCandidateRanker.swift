@@ -25,54 +25,27 @@ enum DJCandidateRanker {
         let candidate: CandidateTrack
         let artist: String
         let cues: TasteCues
-        let bucket: SlotBucket
         let baseScore: Double
-        var selectionScore: Double
         let originalIndex: Int
+        /// Known once the song is picked.
+        var selectionScore = 0.0
 
-        init(candidate: CandidateTrack, artist: String, cues: TasteCues, baseScore: Double, originalIndex: Int) {
-            self.candidate = candidate
-            self.artist = artist
-            self.cues = cues
-            self.bucket = SlotBucket.from(candidate)
-            self.baseScore = baseScore
-            self.selectionScore = baseScore
-            self.originalIndex = originalIndex
-        }
+        var bucket: SlotBucket { .from(candidate) }
     }
 
     private struct BucketQuotas: Sendable {
-        var core: Int
-        var discovery: Int
-        var fresh: Int
+        private var left: [SlotBucket: Int]
 
-        subscript(_ bucket: SlotBucket) -> Int {
-            get {
-                switch bucket {
-                case .core: core
-                case .discovery: discovery
-                case .fresh: fresh
-                }
-            }
-            set {
-                switch bucket {
-                case .core: core = newValue
-                case .discovery: discovery = newValue
-                case .fresh: fresh = newValue
-                }
-            }
+        init(core: Int, discovery: Int, fresh: Int) {
+            left = [.core: core, .discovery: discovery, .fresh: fresh]
         }
 
+        subscript(_ bucket: SlotBucket) -> Int { left[bucket, default: 0] }
+
         mutating func consume(bucket: SlotBucket) {
-            if self[bucket] > 0 {
-                self[bucket] -= 1
-            } else if core > 0 {
-                core -= 1
-            } else if discovery >= fresh && discovery > 0 {
-                discovery -= 1
-            } else if fresh > 0 {
-                fresh -= 1
-            }
+            let explore: SlotBucket = self[.discovery] >= self[.fresh] ? .discovery : .fresh
+            guard let paying = [bucket, .core, explore].first(where: { self[$0] > 0 }) else { return }
+            left[paying, default: 0] -= 1
         }
     }
 
@@ -133,8 +106,6 @@ enum DJCandidateRanker {
         targetCount: Int = 8,
         pinDirectRequestFirst: Bool = false,
         now: Date = Date(),
-        knowledge: (any SongKnowledge)? = nil,
-        firstMix: Bool = false,
         playlistIDs: Set<String> = [],
         seedArtists: [String] = [],
         exhausted: Bool = false,
@@ -143,9 +114,9 @@ enum DJCandidateRanker {
         guard targetCount > 0, !candidates.isEmpty else {
             return RankedSetResult(tracks: [], discoveryTrackIDs: [])
         }
-        let knowledge = knowledge ?? context.knowledge, firstMix = firstMix || context.isFirstMix
+        let knowledge = context.knowledge, firstMix = context.isFirstMix
 
-        // MARK: Stage 1 — Hard Filtering & Deduplication
+        // MARK: 1. Leave out
 
         let limits = context.direction?.limits
         let recent = limits?.active == true && reason == .refill ? Set(context.recentQueueHistory.map(\.normalizedDedupKey)) : []
@@ -215,7 +186,7 @@ enum DJCandidateRanker {
             return request.choose(freshCandidates.map(\.candidate), in: context, afterSkip: skipped, count: targetCount, exhausted: exhausted)
         }
 
-        // MARK: Stage 2 — Heavy Ranker (Multi-Action Expected Value Score)
+        // MARK: 2. Score
 
         let fit: DirectionFit?
         if knowledge != nil, !pinDirectRequestFirst {
@@ -264,10 +235,9 @@ enum DJCandidateRanker {
         let scoredFresh = scorePool(freshCandidates, indexOffset: 0)
         let scoredReserve = scorePool(reserveCandidates, indexOffset: freshCandidates.count)
 
-        // MARK: Stage 3 — Iterative AuthorDiversityScorer + Floor-Aware Slot Allocation + Arc Sequencing
+        // MARK: 3. Pick and put in order
 
-        // Exclude below-floor off-taste exploration tracks whenever ANY qualifying candidate exists;
-        // only relax below floor as an absolute last resort when total qualifying candidates == 0.
+        // Songs far from their taste only play when there is nothing else.
         let qualifyingFresh = scoredFresh.filter(isQualifying)
         let qualifyingReserve = scoredReserve.filter(isQualifying)
         let hasAnyQualifying = !qualifyingFresh.isEmpty || !qualifyingReserve.isEmpty
@@ -275,7 +245,7 @@ enum DJCandidateRanker {
         var remainingFresh = hasAnyQualifying ? qualifyingFresh : scoredFresh
         let usableReserve = hasAnyQualifying ? qualifyingReserve : scoredReserve
         let effectiveTarget = min(targetCount, remainingFresh.count + usableReserve.count)
-        // Soft-cooldown reserve pool is only consulted when qualifying fresh candidates are fewer than targetCount.
+        // Songs from the last hours only fill what's missing.
         var remainingReserve = remainingFresh.count < effectiveTarget ? usableReserve : []
 
         var quotas = computeQuotas(
@@ -286,7 +256,7 @@ enum DJCandidateRanker {
         )
 
         if context.taste.localModel.tiredOfDiscovery, reason != .discoverFresh {
-            let explore = min(quotas.discovery + quotas.fresh, (effectiveTarget + 3) / 4)
+            let explore = min(quotas[.discovery] + quotas[.fresh], (effectiveTarget + 3) / 4)
             quotas = BucketQuotas(core: effectiveTarget - explore, discovery: (explore + 1) / 2, fresh: explore / 2)
         }
 
@@ -328,30 +298,9 @@ enum DJCandidateRanker {
         }
         let picksNeeded = effectiveTarget - opening.count
         for _ in 0..<picksNeeded {
-            let pick: ScoredCandidate?
-            if !remainingFresh.isEmpty {
-                pick = pickNext(
-                    from: &remainingFresh,
-                    quotas: &quotas,
-                    artistCounts: &artistCounts,
-                    enforceFloor: hasAnyQualifying
-                )
-            } else if !remainingReserve.isEmpty {
-                pick = pickNext(
-                    from: &remainingReserve,
-                    quotas: &quotas,
-                    artistCounts: &artistCounts,
-                    enforceFloor: hasAnyQualifying
-                )
-            } else {
-                pick = nil
-            }
-
-            if let pick {
-                selectedPool.append(pick)
-            } else {
-                break
-            }
+            guard let pick = pickNext(from: &remainingFresh, quotas: &quotas, artistCounts: &artistCounts)
+                ?? pickNext(from: &remainingReserve, quotas: &quotas, artistCounts: &artistCounts) else { break }
+            selectedPool.append(pick)
         }
 
         let sequenced = opening.dropLast() + sequenceArc(
@@ -372,7 +321,7 @@ enum DJCandidateRanker {
         return RankedSetResult(tracks: tracks, discoveryTrackIDs: discoveryIDs.intersection(tracks.map(\.id)))
     }
 
-    // MARK: - Stage 1 Helpers
+    // MARK: - Leaving Out
 
     private static func deduplicate(_ candidates: [CandidateTrack]) -> [(CandidateTrack, String)] {
         var result: [(CandidateTrack, String)] = []
@@ -404,57 +353,22 @@ enum DJCandidateRanker {
         existing: CandidateTrack,
         incoming: CandidateTrack
     ) -> CandidateTrack {
-        let maxProximity = max(existing.tasteProximity, incoming.tasteProximity)
-
-        // Direct requests always take precedence over non-direct duplicates.
-        if existing.isDirectRequest != incoming.isDirectRequest {
-            let winner = existing.isDirectRequest ? existing : incoming
-            return CandidateTrack(
-                track: winner.track,
-                source: winner.source,
-                tasteProximity: maxProximity,
-                isDirectRequest: true
-            )
+        let winner = if existing.isDirectRequest != incoming.isDirectRequest {
+            existing.isDirectRequest ? existing : incoming
+        } else if (existing.source == .core) != (incoming.source == .core) {
+            existing.source == .core ? existing : incoming
+        } else {
+            preferredCandidate(existing, incoming)
         }
-
-        if existing.isDirectRequest && incoming.isDirectRequest {
-            let winner = preferredCandidate(existing, incoming, prioritizeCore: true)
-            return CandidateTrack(
-                track: winner.track,
-                source: winner.source,
-                tasteProximity: maxProximity,
-                isDirectRequest: true
-            )
-        }
-
-        // Prioritize `.core` over out-of-network duplicates while keeping highest `tasteProximity`.
-        if (existing.source == .core) != (incoming.source == .core) {
-            let coreWinner = existing.source == .core ? existing : incoming
-            return CandidateTrack(
-                track: coreWinner.track,
-                source: .core,
-                tasteProximity: maxProximity,
-                isDirectRequest: false
-            )
-        }
-
-        let winner = preferredCandidate(existing, incoming, prioritizeCore: false)
         return CandidateTrack(
             track: winner.track,
             source: winner.source,
-            tasteProximity: maxProximity,
-            isDirectRequest: false
+            tasteProximity: max(existing.tasteProximity, incoming.tasteProximity),
+            isDirectRequest: winner.isDirectRequest
         )
     }
 
-    private static func preferredCandidate(
-        _ existing: CandidateTrack,
-        _ incoming: CandidateTrack,
-        prioritizeCore: Bool
-    ) -> CandidateTrack {
-        if prioritizeCore && (existing.source == .core) != (incoming.source == .core) {
-            return existing.source == .core ? existing : incoming
-        }
+    private static func preferredCandidate(_ existing: CandidateTrack, _ incoming: CandidateTrack) -> CandidateTrack {
         if incoming.tasteProximity > existing.tasteProximity + 1e-9 {
             return incoming
         }
@@ -465,10 +379,7 @@ enum DJCandidateRanker {
             return sourceTiePriority(incoming.source) > sourceTiePriority(existing.source) ? incoming : existing
         }
         // Prefer cleaner audio title over parenthetical video variants (e.g. "Instant Crush" over "(Official Video)").
-        if incoming.track.title.count < existing.track.title.count {
-            return incoming
-        }
-        return existing
+        return incoming.track.title.count < existing.track.title.count ? incoming : existing
     }
 
     private static func sourceTiePriority(_ source: CandidateSource) -> Int {
@@ -490,7 +401,7 @@ enum DJCandidateRanker {
         }
     }
 
-    // MARK: - Stage 2 Heavy Ranker Helpers
+    // MARK: - Scoring
 
     private static func scoreCandidate(
         _ candidate: CandidateTrack,
@@ -508,7 +419,7 @@ enum DJCandidateRanker {
         currentYear: Int,
         now: Date
     ) -> Double {
-        // 1. Taste Affinity
+        // 1. Taste
         let rawLove = max(0.0, context.taste.artistLoveAffinities[artist] ?? 0.0)
         let artistLoveComponent = min(1.5, rawLove) * 0.45
         let proximityComponent = candidate.tasteProximity * 0.55
@@ -530,7 +441,7 @@ enum DJCandidateRanker {
         let tasteAffinity = artistLoveComponent + proximityComponent + overlapBonus + directRequestBonus
             + (candidate.isDirectRequest ? 0 : directionBonus)
 
-        // 2. Personal Novelty vs Exposure Fatigue (Taste-Proximity Gated)
+        // 2. New to them, or played too much
         let clampedTemp = max(0.15, min(0.55, context.taste.explorationTemperature))
         var curiosityBoost = 0.70 + clampedTemp
         if case .discoverFresh = reason {
@@ -573,32 +484,23 @@ enum DJCandidateRanker {
             }
         }
 
-        // 3. Catalog Newness (Taste-Gated)
-        let catalogNewness: Double
-        let isRecentReleaseYear = (candidate.track.releaseYear ?? Int.min) >= (currentYear - 1)
-        if isRecentReleaseYear || candidate.source == .freshRelease {
-            var newnessRaw: Double
-            if let releaseYear = candidate.track.releaseYear {
-                if releaseYear >= currentYear {
-                    newnessRaw = 0.52
-                } else if releaseYear == currentYear - 1 {
-                    newnessRaw = 0.36
-                } else {
-                    newnessRaw = 0.20
-                }
-            } else {
-                newnessRaw = 0.42
+        // 3. Newly released
+        var catalogNewness = 0.0
+        let releaseYear = candidate.track.releaseYear
+        if (releaseYear ?? .min) >= currentYear - 1 || candidate.source == .freshRelease {
+            var newnessRaw = switch releaseYear {
+            case nil: 0.42
+            case let year? where year >= currentYear: 0.52
+            case currentYear - 1: 0.36
+            default: 0.20
             }
             if case .discoverFresh = reason {
                 newnessRaw += 0.25
             }
-            let tasteGate = 0.25 + 0.75 * candidate.tasteProximity
-            catalogNewness = newnessRaw * tasteGate
-        } else {
-            catalogNewness = 0.0
+            catalogNewness = newnessRaw * (0.25 + 0.75 * candidate.tasteProximity)
         }
 
-        // 4. Multimodal Relevancy & Stagnation / Early-Skip Pivot
+        // 4. The moment, and a change of course after skips
         var multimodalFit = 0.0
         if let duration = candidate.track.durationSeconds {
             switch context.multimodal.activity {
@@ -636,7 +538,7 @@ enum DJCandidateRanker {
             }
         }
 
-        // 5. Negative Feedback Demotion
+        // 5. Skipped artists
         let negativeFeedback: Double
         if candidate.isDirectRequest {
             negativeFeedback = 0.0
@@ -645,7 +547,7 @@ enum DJCandidateRanker {
             negativeFeedback = min(1.4, rawSkipPenalty * 0.65)
         }
 
-        // 6. On-Device Fine-Tuned Local Taste Model Adjustment
+        // 6. What the taste model learned
         let rawLocalAdjustment = candidate.track.provider.allowsLearning && !candidate.isDirectRequest
             ? context.taste.localModel.adjustment(for: candidate, cues: cues, moment: moment) : 0
         let localModelAdjustment: Double
@@ -713,7 +615,7 @@ enum DJCandidateRanker {
         item.bucket == .core || item.candidate.tasteProximity >= minReservedExplorationProximity
     }
 
-    // MARK: - Stage 3 Selection & Arc Sequencing Helpers
+    // MARK: - Picking and Ordering
 
     private static func computeQuotas(
         targetCount: Int,
@@ -721,13 +623,9 @@ enum DJCandidateRanker {
         isStagnating: Bool,
         reason: SetPlanReason
     ) -> BucketQuotas {
-        guard targetCount > 0 else {
-            return BucketQuotas(core: 0, discovery: 0, fresh: 0)
-        }
-
         if case .discoverFresh = reason {
             let core = Int((Double(targetCount) * 0.30).rounded())
-            let explore = max(0, targetCount - core)
+            let explore = targetCount - core
             let fresh = (explore + 1) / 2
             return BucketQuotas(core: core, discovery: explore - fresh, fresh: fresh)
         }
@@ -798,8 +696,7 @@ enum DJCandidateRanker {
     private static func pickNext(
         from pool: inout [ScoredCandidate],
         quotas: inout BucketQuotas,
-        artistCounts: inout [String: Int],
-        enforceFloor: Bool
+        artistCounts: inout [String: Int]
     ) -> ScoredCandidate? {
         guard !pool.isEmpty else { return nil }
 
@@ -809,28 +706,12 @@ enum DJCandidateRanker {
         }
         let eligibleIndices = underCapIndices.isEmpty ? Array(pool.indices) : underCapIndices
 
-        // 1. Prefer candidates belonging to a bucket with remaining quota (and meeting the exploration floor).
-        let quotaMatchedIndices = eligibleIndices.filter { idx in
-            let item = pool[idx]
-            guard quotas[item.bucket] > 0 else { return false }
-            return !enforceFloor || isQualifying(item)
-        }
-
-        // Discovery and new releases share the exploration budget. If one
-        // source runs dry, use the other before giving a slot back to core.
-        let searchIndices: [Int]
-        if !quotaMatchedIndices.isEmpty {
-            searchIndices = quotaMatchedIndices
-        } else if enforceFloor {
-            let qualifyingIndices = eligibleIndices.filter { isQualifying(pool[$0]) }
-            let explore = qualifyingIndices.filter { pool[$0].bucket != .core }
-            if quotas.discovery + quotas.fresh > 0, !explore.isEmpty {
-                searchIndices = explore
-            } else {
-                searchIndices = qualifyingIndices.isEmpty ? eligibleIndices : qualifyingIndices
-            }
-        } else {
-            searchIndices = eligibleIndices
+        var searchIndices = eligibleIndices.filter { quotas[pool[$0].bucket] > 0 }
+        if searchIndices.isEmpty {
+            // Discovery and new releases share the exploration budget. If one
+            // source runs dry, use the other before giving a slot back to core.
+            let explore = eligibleIndices.filter { pool[$0].bucket != .core }
+            searchIndices = explore.isEmpty ? eligibleIndices : explore
         }
 
         guard let bestIdx = bestCandidateIndex(in: pool, indices: searchIndices, artistCounts: artistCounts) else {
@@ -851,24 +732,13 @@ enum DJCandidateRanker {
         indices: [Int],
         artistCounts: [String: Int]
     ) -> Int? {
-        var bestIndex: Int?
-        var bestScore = -Double.infinity
-
+        var best: (index: Int, score: Double)?
         for idx in indices {
-            let item = pool[idx]
-            let score = effectiveScore(for: item, artistCounts: artistCounts)
-            guard let currentBestIdx = bestIndex else {
-                bestIndex = idx
-                bestScore = score
-                continue
-            }
-            if isBetter(lhsScore: score, lhsItem: item, rhsScore: bestScore, rhsItem: pool[currentBestIdx]) {
-                bestIndex = idx
-                bestScore = score
-            }
+            let score = effectiveScore(for: pool[idx], artistCounts: artistCounts)
+            if let best, !isBetter(lhsScore: score, lhsItem: pool[idx], rhsScore: best.score, rhsItem: pool[best.index]) { continue }
+            best = (idx, score)
         }
-
-        return bestIndex
+        return best?.index
     }
 
     private static func isBetter(
@@ -891,31 +761,18 @@ enum DJCandidateRanker {
         context: DJContext,
         reason: SetPlanReason
     ) -> [ScoredCandidate] {
-        var buckets: [SlotBucket: [ScoredCandidate]] = [.core: [], .discovery: [], .fresh: []]
         let sortedSelected = selected.sorted { lhs, rhs in
             if abs(lhs.selectionScore - rhs.selectionScore) > 1e-9 { return lhs.selectionScore > rhs.selectionScore }
             if abs(lhs.baseScore - rhs.baseScore) > 1e-9 { return lhs.baseScore > rhs.baseScore }
             return lhs.originalIndex < rhs.originalIndex
         }
-        for item in sortedSelected {
-            buckets[item.bucket, default: []].append(item)
-        }
+        var buckets = Dictionary(grouping: sortedSelected, by: \.bucket)
 
-        var sequenced: [ScoredCandidate] = []
-        let openingBucket: SlotBucket
-
-        if let pinnedFirst {
-            sequenced.append(pinnedFirst)
-            openingBucket = pinnedFirst.bucket
-        } else if let opener = popOpener(from: &buckets, context: context, reason: reason) {
-            sequenced.append(opener)
-            openingBucket = opener.bucket
-        } else {
-            return []
-        }
+        guard let opener = pinnedFirst ?? popOpener(from: &buckets, context: context, reason: reason) else { return [] }
+        var sequenced = [opener]
 
         let cycle = arcCycle(
-            openingBucket: openingBucket,
+            openingBucket: opener.bucket,
             remainingCore: buckets[.core, default: []].count,
             remainingExplore: buckets[.discovery, default: []].count + buckets[.fresh, default: []].count
         )
@@ -925,13 +782,11 @@ enum DJCandidateRanker {
 
         for _ in 0..<remainingTotal {
             let lastArtist = sequenced.last?.artist ?? ""
-            var picked: ScoredCandidate?
-
             for offset in 0..<cycle.count {
                 let candidateBucket = cycle[(cycleCursor + offset) % cycle.count]
                 guard let top = buckets[candidateBucket]?.first else { continue }
 
-                // Prevent below-floor filler from jumping ahead of higher-scoring tracks.
+                // Prevent below-floor filler from jumping ahead of higher-scoring tracks. The best one always passes.
                 if top.candidate.tasteProximity < minReservedExplorationProximity,
                    let higherBucket = bestNonEmptyBucket(
                        among: [.core, .discovery, .fresh].filter { $0 != candidateBucket },
@@ -943,19 +798,11 @@ enum DJCandidateRanker {
                     continue
                 }
 
-                if let popped = popNext(from: &buckets, bucket: candidateBucket, avoidingArtist: lastArtist) {
-                    picked = popped
-                    cycleCursor = (cycleCursor + offset + 1) % cycle.count
-                    break
-                }
+                guard let picked = popNext(from: &buckets, bucket: candidateBucket, avoidingArtist: lastArtist) else { continue }
+                sequenced.append(picked)
+                cycleCursor = (cycleCursor + offset + 1) % cycle.count
+                break
             }
-
-            if picked == nil, let fallbackBucket = bestNonEmptyBucket(among: [.core, .discovery, .fresh], in: buckets) {
-                picked = popNext(from: &buckets, bucket: fallbackBucket, avoidingArtist: lastArtist)
-            }
-
-            guard let picked else { break }
-            sequenced.append(picked)
         }
 
         return sequenced
@@ -966,46 +813,27 @@ enum DJCandidateRanker {
         context: DJContext,
         reason: SetPlanReason
     ) -> ScoredCandidate? {
-        let isPivoting = context.taste.isStagnating || isEarlySkip(reason)
-
-        if isPivoting {
-            // Pivot immediately on Slot 0 to the strongest qualifying discovery track
-            // (fresh releases require >= 0.70 taste proximity to lead a pivot).
-            if let bucket = bestNonEmptyBucket(among: [.discovery, .fresh], in: buckets, filter: { item in
-                item.bucket == .fresh
-                    ? item.candidate.tasteProximity >= minFreshPivotProximity
-                    : item.candidate.tasteProximity >= minReservedExplorationProximity
-            }) {
-                return buckets[bucket]?.removeFirst()
-            }
+        if context.taste.isStagnating || isEarlySkip(reason),
+           let bucket = bestNonEmptyBucket(among: [.discovery, .fresh], in: buckets, filter: {
+               $0.candidate.tasteProximity >= ($0.bucket == .fresh ? minFreshPivotProximity : minReservedExplorationProximity)
+           }) {
+            return buckets[bucket]?.removeFirst()
         }
 
-        if case .discoverFresh = reason {
-            if let bucket = bestNonEmptyBucket(among: [.fresh, .discovery], in: buckets, filter: {
-                $0.candidate.tasteProximity >= minReservedExplorationProximity
-            }) {
-                return buckets[bucket]?.removeFirst()
-            }
+        if case .discoverFresh = reason,
+           let bucket = bestNonEmptyBucket(among: [.fresh, .discovery], in: buckets, filter: {
+               $0.candidate.tasteProximity >= minReservedExplorationProximity
+           }) {
+            return buckets[bucket]?.removeFirst()
         }
 
         // Standard arc opens with Core unless an on-taste Fresh/Discovery track decisively outscores Core.
-        let topCore = buckets[.core]?.first
-        let bestNonCoreBucket = bestNonEmptyBucket(among: [.fresh, .discovery], in: buckets)
-        if let topCore,
-           let nonCoreBucket = bestNonCoreBucket,
-           let topNonCore = buckets[nonCoreBucket]?.first
-        {
-            if topNonCore.candidate.tasteProximity >= minReservedExplorationProximity
-                && topNonCore.selectionScore > topCore.selectionScore + 0.20
-            {
-                return buckets[nonCoreBucket]?.removeFirst()
-            }
-            return buckets[.core]?.removeFirst()
+        var bucket = SlotBucket.core
+        if let other = bestNonEmptyBucket(among: [.fresh, .discovery], in: buckets), let top = buckets[other]?.first,
+           top.selectionScore > (buckets[.core]?.first?.selectionScore ?? -.infinity) + 0.20 {
+            bucket = other
         }
-
-        if topCore != nil { return buckets[.core]?.removeFirst() }
-        if let nonCoreBucket = bestNonCoreBucket { return buckets[nonCoreBucket]?.removeFirst() }
-        return nil
+        return popNext(from: &buckets, bucket: bucket, avoidingArtist: "")
     }
 
     private static func arcCycle(

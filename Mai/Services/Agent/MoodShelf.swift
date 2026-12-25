@@ -194,10 +194,6 @@ struct MoodShelf: Sendable {
             }
         } else if let style, let sound = Self.sounds[style] {
             suggestion = sound
-        } else if style == "piano" && (soft || q.contains(.instrumental) || d.occasion != nil) {
-            suggestion = ("peaceful solo piano", ["Ólafur Arnalds", "Yiruma", "Ludovico Einaudi", "Joep Beving"])
-        } else if (style == "electronic" || style == "synth pop") && q.contains(.dark) {
-            suggestion = ("dark synthwave", ["Kavinsky", "Perturbator", "Gesaffelstein", "Lorn"])
         } else if style == nil {
             switch d.occasion {
             case "cooking": suggestion = ("feel good cooking funk", ["Jungle", "Parcels", "Stevie Wonder", "Bill Withers"])
@@ -334,13 +330,12 @@ extension MoodShelf {
 
     /// Suggested recordings have to earn their place like the rest. No trust
     /// in an outside source is inherited by a search result.
-    func plan(in context: DJContext, tools: DJTools, reason: SetPlanReason, line: String, queue: Bool,
-              suggestions: [Track] = []) async -> DJPlan {
+    func plan(in context: DJContext, tools: DJTools, reason: SetPlanReason, line: String, queue: Bool) async -> DJPlan {
         if let limits = context.direction?.limits, limits.active, limits != direction.limits {
             var request = direction
             request.limits = limits
             if let shelf = MoodShelf(request) {
-                return await shelf.plan(in: context, tools: tools, reason: reason, line: line, queue: queue, suggestions: suggestions)
+                return await shelf.plan(in: context, tools: tools, reason: reason, line: line, queue: queue)
             }
         }
         var scene = context
@@ -377,7 +372,7 @@ extension MoodShelf {
             waiting.append(Batch(index: -4, tracks: await pages.take(key + " #2")))
         }
         let local = familiar ? context.taste.likedTracks + context.taste.recentTracks + direction.limits.recent : []
-        if !suggestions.isEmpty || !local.isEmpty { waiting.append(Batch(index: -3, tracks: suggestions + local)) }
+        if !local.isEmpty { waiting.append(Batch(index: -3, tracks: local)) }
 
         // Review the actual admitted recordings, not raw hit counts. Keep one
         // deadline across all searches. Each source is issued at most once.
@@ -385,8 +380,7 @@ extension MoodShelf {
         var ranked = RankedSetResult(tracks: [], discoveryTrackIDs: [])
         let languages = language == nil ? nil : RecordingCheck.TitleLanguages()
         var failed = false
-        func review(exhausted: Bool) async {
-            let start = candidates.count
+        func review(exhausted: Bool) {
             for batch in waiting.sorted(by: { $0.index < $1.index }) {
                 guard let tracks = batch.tracks else { failed = true; continue }
                 for (position, track) in tracks.enumerated() {
@@ -398,12 +392,6 @@ extension MoodShelf {
                 }
             }
             waiting.removeAll(keepingCapacity: true)
-            if let ear = context.knowledge as? any SongEar, let style = styles.first {
-                let songs = candidates.dropFirst(start).map(\.track).filter { $0.provider.allowsLearning }
-                if !songs.isEmpty, !Task.isCancelled {
-                    await ear.learn(about: songs, for: style, within: .milliseconds(100))
-                }
-            }
             ranked = DJCandidateRanker.rankAndMix(candidates: candidates, context: scene, reason: reason,
                                                    targetCount: count, playlistIDs: playlists, seedArtists: seeds,
                                                    exhausted: exhausted, languages: languages)
@@ -450,7 +438,7 @@ extension MoodShelf {
                 && decade == nil && !styles.isEmpty
             if lookInside && !listPending { searchList(main, index: -1) }
             if opening && specificList && lookInside && secondary != main { searchList(secondary, index: -4) }
-            guard active > 0 else { await review(exhausted: true); return true }
+            guard active > 0 else { review(exhausted: true); return true }
 
             let ceiling = refill ? 1_350 : !titles.isEmpty ? 2_100 : 4_000
             group.addTask {
@@ -477,7 +465,7 @@ extension MoodShelf {
             while let event = await group.next(), !Task.isCancelled {
                 switch event {
                 case .deadline:
-                    await review(exhausted: true)
+                    review(exhausted: true)
                     return false
                 case .review:
                     pastReview = true
@@ -504,7 +492,7 @@ extension MoodShelf {
                     continue
                 }
                 let exhausted = active == 0 && expanded
-                if !waiting.isEmpty { await review(exhausted: exhausted) }
+                if !waiting.isEmpty { review(exhausted: exhausted) }
                 let leads = Set(ranked.tracks.map(\.leadKey)).count
                 if ranked.tracks.count >= count && leads >= variety { return active == 0 }
                 if startWhenReady && ranked.tracks.count >= min(count, 4) && leads >= min(variety, 3) {
@@ -528,7 +516,7 @@ extension MoodShelf {
                     }
                 }
                 if active == 0 {
-                    if !exhausted { await review(exhausted: true) }
+                    if !exhausted { review(exhausted: true) }
                     return true
                 }
             }
@@ -599,8 +587,8 @@ extension MoodShelf {
             let fresh = allowed.filter { !heard.contains(SongTitle.fold(seeds[$0])) }
             let proven = allowed.filter { heard.contains(SongTitle.fold(seeds[$0])) }
             if reason == .refill && !direction.limits.rules.contains(.distinctArtists) {
-                // A long directory of untried artists used to starve the
-                // performers who still had several good recordings left.
+                // A long directory of untried artists would starve the
+                // performers who still have several good recordings left.
                 let exposure = Dictionary(grouping: history, by: { $0 }).mapValues(\.count)
                 // Rotate within a band. Always choosing the least-played
                 // lead retries the same empty catalogue page indefinitely.

@@ -1,3 +1,4 @@
+import MediaPlayer
 import XCTest
 @testable import Mai
 
@@ -41,6 +42,9 @@ final class MusicLayerTests: XCTestCase {
         }
         XCTAssertEqual(MusicProviderKind.choices(on: newYear, isPersonal: true), [.appleMusic, .spotify, .youtubeMusic, .ambient])
         XCTAssertEqual(MusicProviderKind.choices(on: after, isPersonal: true), [.appleMusic, .youtubeMusic, .ambient])
+        let closing = try XCTUnwrap(DateComponents(calendar: Calendar(identifier: .gregorian), year: 2027, month: 1, day: 7).date)
+        XCTAssertFalse(MusicService.spotify.isOpen(on: closing), "The new terms count from that day on, not from the day after")
+        XCTAssertTrue(MusicService.spotify.isOpen(on: closing - 1))
     }
 
     func testTheLivePlayersAndAccountsMatchTheBuild() throws {
@@ -147,13 +151,16 @@ final class MusicLayerTests: XCTestCase {
     }
 
     private func names(_ tracks: [Track]?) -> String { (tracks ?? []).map { String($0.title.last ?? " ") }.joined() }
+    /// The song that's on, and what waits.
+    private func names(_ now: PlaybackSnapshot) -> String { names([now.currentTrack].compactMap(\.self)) + names(now.upcoming) }
+    private func names(_ app: MaiOrchestrator) -> String { names([app.currentTrack].compactMap(\.self) + app.upcomingQueue) }
 
     func testEveryPlayerKeepsItsQueueInOrder() async throws {
         for deck in decks() {
             let player = deck.provider, name = deck.kind.displayName, all = songs("ABCDEFG", deck.kind)
             try await player.playSet(tracks: Array(all[0...2]), from: 30)
             var now = try await player.currentPlayback()
-            XCTAssertEqual(names([now.currentTrack].compactMap(\.self)) + names(now.upcoming), "ABC", name)
+            XCTAssertEqual(names(now), "ABC", name)
             XCTAssertTrue(now.isPlaying, name)
             XCTAssertEqual(now.elapsedSeconds, 30, accuracy: 1, name)
 
@@ -171,7 +178,7 @@ final class MusicLayerTests: XCTestCase {
             player.takeOut(all[1])
             for _ in 0..<50 where names(try await player.currentPlayback().upcoming) != "E" { try await Task.sleep(for: .milliseconds(10)) }
             now = try await player.currentPlayback()
-            XCTAssertEqual(names([now.currentTrack].compactMap(\.self)) + names(now.upcoming), "DE", name)
+            XCTAssertEqual(names(now), "DE", name)
         }
     }
 
@@ -192,7 +199,7 @@ final class MusicLayerTests: XCTestCase {
             deck.pressNext()
             _ = try await isDone
             let now = try await player.currentPlayback()
-            XCTAssertEqual(names([now.currentTrack].compactMap(\.self)) + names(now.upcoming), "DEF", name)
+            XCTAssertEqual(names(now), "DEF", name)
             XCTAssertEqual(names(deck.reallyWaits()), "EF", "\(name): D plays already, so it doesn't wait any more")
             // A new set wins over a change that's still on its way.
             player.takeOut(all[4])
@@ -234,14 +241,43 @@ final class MusicLayerTests: XCTestCase {
             await change
             XCTAssertLessThan(Date.now.timeIntervalSince(start), 5, name)
             var now = try await player.currentPlayback()
-            XCTAssertEqual(names([now.currentTrack].compactMap(\.self)) + names(now.upcoming), "BC", name)
+            XCTAssertEqual(names(now), "BC", name)
             deck.pressPrevious()
             now = try await player.currentPlayback()
-            XCTAssertEqual(names([now.currentTrack].compactMap(\.self)) + names(now.upcoming), "ABC", "\(name): going back brings the old order back, too")
+            XCTAssertEqual(names(now), "ABC", "\(name): going back brings the old order back, too")
             deck.press(false)
             now = try await player.currentPlayback()
             XCTAssertFalse(now.isPlaying, name)
             XCTAssertFalse(now.hasEnded, name)
+        }
+    }
+
+    /// A song may be asked for twice. Where the player is decides which of them it's at.
+    func testTheSameSongTwiceDoesNotGoRoundInCircles() async throws {
+        for deck in decks() {
+            let player = deck.provider, name = deck.kind.displayName, all = songs("ABAC", deck.kind)
+            try await player.playSet(tracks: all)
+            _ = try await player.currentPlayback()
+            for expected in ["BAC", "AC", "C"] {
+                deck.pressNext()
+                let now = try await player.currentPlayback()
+                XCTAssertEqual(names(now), expected, name)
+            }
+        }
+    }
+
+    /// Juju orders the rest while it still believes in the song before.
+    func testASongThatHasBegunDoesNotWaitAgain() async throws {
+        for deck in decks() {
+            let player = deck.provider, name = deck.kind.displayName, all = songs("ABCDE", deck.kind)
+            try await player.playSet(tracks: Array(all[0...2]))
+            _ = try await player.currentPlayback()
+            deck.pressNext()
+            try await player.enqueue(track: all[3])
+            _ = try await player.lineUp([all[1], all[4]])
+            XCTAssertEqual(names(deck.reallyWaits()), "E", name)
+            let now = try await player.currentPlayback()
+            XCTAssertEqual(names(now), "BE", name)
         }
     }
 
@@ -313,10 +349,10 @@ final class MusicLayerTests: XCTestCase {
     func testJujuFollowsTheLockScreen() async throws {
         for deck in decks() {
             let all = songs("ABCDEF", deck.kind), app = await app(with: deck, playing: all), name = deck.kind.displayName
-            XCTAssertEqual(names([app.currentTrack].compactMap(\.self)) + names(app.upcomingQueue), "ABCDEF", name)
+            XCTAssertEqual(names(app), "ABCDEF", name)
             deck.pressNext()
             try await wait { app.currentTrack?.title == "Song B" }
-            XCTAssertEqual(names([app.currentTrack].compactMap(\.self)) + names(app.upcomingQueue), "BCDEF", name)
+            XCTAssertEqual(names(app), "BCDEF", name)
             deck.press(false)
             try await wait { app.state == .paused }
             XCTAssertEqual(app.state, .paused, name)
@@ -341,6 +377,50 @@ final class MusicLayerTests: XCTestCase {
         }
     }
 
+    /// From the button iOS shows all the way to the song.
+    func testEveryButtonOnTheLockScreenDoesWhatItShows() async throws {
+        for deck in decks() {
+            let name = deck.kind.displayName, app = try await LockScreen.catching { await app(with: deck, playing: songs("ABC", deck.kind)) }
+            for (button, isPlaying) in [(\MPRemoteCommandCenter.pauseCommand, false), (\.playCommand, true), (\.togglePlayPauseCommand, false), (\.togglePlayPauseCommand, true),
+                                        (\.pauseCommand, false), (\.pauseCommand, false), (\.playCommand, true), (\.playCommand, true)] {
+                LockScreen.press(button)
+                try await Task.sleep(for: .milliseconds(50))
+                await app.waitForCurrentAction()
+                XCTAssertEqual(app.state, isPlaying ? .playing : .paused, "\(name): \(button)")
+                XCTAssertEqual(deck.isPlaying(), isPlaying, "\(name): \(button)")
+            }
+            LockScreen.press(\.nextTrackCommand)
+            try await wait { app.currentTrack?.title == "Song B" }
+            XCTAssertEqual(names(app), "BC", name)
+            await app.waitForCurrentAction()
+            LockScreen.press(\.previousTrackCommand)
+            try await wait { app.currentTrack?.title == "Song A" }
+            XCTAssertEqual(app.currentTrack?.title, "Song A", "\(name): one press goes one song back")
+            await app.waitForCurrentAction()
+            LockScreen.drag(to: 90)
+            try await Task.sleep(for: .milliseconds(200))
+            let now = try await deck.provider.currentPlayback()
+            XCTAssertEqual(now.elapsedSeconds, 90, accuracy: 5, name)
+        }
+    }
+
+    func testSiriStartsTheMusicAndHeartsTheRightWayRound() async throws {
+        for deck in decks() {
+            let app = await app(with: deck, playing: songs("AB", deck.kind)), siri = SiriSession(mai: app), name = deck.kind.displayName
+            try await siri.playMix()
+            XCTAssertTrue(deck.isPlaying(), "\(name): “play my mix” is no reason to stop it")
+            app.send(.togglePlayPause)
+            await app.waitForCurrentAction()
+            XCTAssertFalse(deck.isPlaying(), name)
+            try await siri.playMix()
+            XCTAssertTrue(deck.isPlaying(), name)
+            XCTAssertEqual(try siri.setLoved(true).title, "Song A")
+            XCTAssertEqual(app.memory.lovedSongs().map(\.title), ["Song A"], name)
+            _ = try siri.setLoved(false)
+            XCTAssertEqual(app.memory.lovedSongs().map(\.title), [], name)
+        }
+    }
+
     /// Something only a model could answer.
     private let hard = "zorbulate the frandle for me"
 
@@ -352,7 +432,7 @@ final class MusicLayerTests: XCTestCase {
             deck.pressNext()
             try await wait { app.currentTrack?.title == "Song B" }
             XCTAssertEqual(app.state, .thinking, "\(name): the song changes, and Juju goes on thinking")
-            XCTAssertEqual(names([app.currentTrack].compactMap(\.self)) + names(app.upcomingQueue), "BCD", name)
+            XCTAssertEqual(names(app), "BCD", name)
             // A pause in the middle of it is one, whatever the answer is.
             deck.press(false)
             try await Task.sleep(for: .milliseconds(700))

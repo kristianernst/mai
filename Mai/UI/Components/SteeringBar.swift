@@ -114,11 +114,7 @@ struct SteeringBar: View {
         }
         .font(.system(.body, design: .rounded, weight: .medium))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .animation(reduceMotion ? nil : MaiTaste.Motion.morph, value: listening)
-        .animation(reduceMotion ? nil : MaiTaste.Motion.morph, value: typing)
-        .animation(reduceMotion ? nil : MaiTaste.Motion.morph, value: draft.isEmpty)
-        .animation(reduceMotion ? nil : MaiTaste.Motion.morph, value: isPrivate)
-        .animation(reduceMotion ? nil : MaiTaste.Motion.morph, value: orchestrator.conversation == nil)
+        .animation(reduceMotion ? nil : MaiTaste.Motion.morph, value: [listening, typing, draft.isEmpty, isPrivate, orchestrator.conversation == nil])
     }
 
     private var field: some View {

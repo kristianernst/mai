@@ -47,7 +47,7 @@ struct MaiCompanionView: View {
 
     var body: some View {
         let pose = pose
-        let look = (try? JSONDecoder().decode(CompanionLook.self, from: savedLook)) ?? CompanionLook()
+        let look = CompanionLook(saved: savedLook)
         GeometryReader { geo in
             let side = max(1, min(geo.size.width, geo.size.height))
             // Draw every frame the display offers while something is changing,
@@ -98,7 +98,7 @@ struct MaiCompanionView: View {
 
     private func figure(side: CGFloat, date: Date, pose: CompanionMotion.Pose, look: CompanionLook) -> some View {
         if reduceMotion { motion.place(pose) } else { motion.advance(to: date, pose: pose, sound: voice.level) }
-        return CompanionBody(look: look, motion: motion, side: side, tint: motion.tint, isDark: scheme == .dark, pose: pose)
+        return CompanionBody(look: look, motion: motion, side: side, isDark: scheme == .dark, pose: pose)
     }
 
     // One recognizer decides between a tap and a hold, so neither can also fire the other.

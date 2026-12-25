@@ -136,6 +136,22 @@ final class TimedSetTests: XCTestCase {
         XCTAssertEqual(TimedSet.fit(shelf(3), into: 4), [], "Nothing fits in four seconds, and nothing has to")
     }
 
+    /// Whoever asks for Wonderwall and fifteen minutes gets Wonderwall first, or no timed set at all.
+    func testTheSongTheyNamedOpens() {
+        var songs = shelf(20)
+        songs[0].durationSeconds = 1200
+        XCTAssertEqual(TimedSet.arrange(songs, toLast: 1800, opensWithFirst: true)?.first, songs[0])
+        XCTAssertNil(TimedSet.arrange(songs, toLast: 900, opensWithFirst: true), "It's too long, and nothing may take its place")
+        XCTAssertNotNil(TimedSet.arrange(songs, toLast: 900, opensWithFirst: false))
+    }
+
+    /// The pool starts with the best. Four seconds are no reason to take the worst one.
+    func testTheBestSongsWinOverAnExactEnd() {
+        let lengths = [200.0, 203] + [Double](repeating: 290, count: 10) + [199]
+        let pool = lengths.enumerated().map { Track.fixture(id: "\($0)", duration: $1) }
+        XCTAssertEqual(TimedSet.fit(pool, into: 400)?.map(\.id), ["0", "1"])
+    }
+
     // MARK: - The whole app
 
     func testASetEndsWhenAsked() async throws {
@@ -181,6 +197,16 @@ final class TimedSetTests: XCTestCase {
         await eventually("The queue is made to fit") { self.miss(app) < 14 }
         let sets = await service.sets
         XCTAssertEqual(sets.count, 1, "Nothing starts over")
+    }
+
+    /// What's left of the song that's on, not all of it.
+    func testASongThatIsHalfOverCountsHalf() async throws {
+        let (app, service, _) = await makeApp(shelf(24))
+        await say("play some jazz", to: app)
+        await service.go(to: try XCTUnwrap(app.currentTrack), at: 100)
+        await eventually("Juju looks how far it is") { app.elapsedSeconds >= 100 }
+        await say("keep playing for 25 minutes", to: app)
+        await eventually("It ends on time, off by \(miss(app))") { self.miss(app) < 14 }
     }
 
     func testNothingFoundLeavesNoTimerBehind() async {

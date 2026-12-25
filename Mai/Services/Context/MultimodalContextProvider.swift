@@ -3,76 +3,36 @@ import CoreMotion
 import Foundation
 import UIKit
 
-/// Isolated non-MainActor bridge for CoreMotion so `CMMotionActivityManager` callbacks
-/// never inherit `@MainActor` isolation on a background `OperationQueue`.
+/// CoreMotion calls back on a queue of its own, so none of this may belong to the main actor.
+/// Only its owner calls it, one call at a time.
 private final class MotionActivityBridge: @unchecked Sendable {
-    private let lock = NSLock()
-    private let queue: OperationQueue
+    private let queue = OperationQueue()
     private var manager: CMMotionActivityManager?
-    private var isRunning = false
-    private var monitoringGeneration: UInt64 = 0
-
-    init() {
-        let operationQueue = OperationQueue()
-        operationQueue.name = "com.mai.multimodal.motion"
-        operationQueue.maxConcurrentOperationCount = 1
-        operationQueue.qualityOfService = .utility
-        self.queue = operationQueue
-    }
 
     func start(onUpdate: @escaping @Sendable (MotionActivityKind) -> Void) {
-        // Only start CoreMotion when already authorized — never trigger an unexpected OS permission popup on Play.
+        // Playing a song must never bring up a permission sheet.
         guard CMMotionActivityManager.isActivityAvailable(),
-              CMMotionActivityManager.authorizationStatus() == .authorized else {
-            return
-        }
-
-        let started: (CMMotionActivityManager, UInt64)? = lock.withLock {
-            guard !isRunning else { return nil }
-            isRunning = true
-            monitoringGeneration &+= 1
-            let generation = monitoringGeneration
-            let resolved = manager ?? CMMotionActivityManager()
-            manager = resolved
-            return (resolved, generation)
-        }
-
-        guard let (managerToStart, sessionGeneration) = started else { return }
-
-        managerToStart.startActivityUpdates(to: queue) { [weak self] activity in
-            guard let self, let activity else { return }
-            let isCurrent = self.lock.withLock {
-                self.isRunning && self.monitoringGeneration == sessionGeneration
-            }
-            guard isCurrent else { return }
-            let kind = Self.classifyActivity(activity)
-            onUpdate(kind)
+              CMMotionActivityManager.authorizationStatus() == .authorized else { return }
+        queue.maxConcurrentOperationCount = 1
+        queue.qualityOfService = .utility
+        let manager = manager ?? CMMotionActivityManager()
+        self.manager = manager
+        manager.startActivityUpdates(to: queue) { activity in
+            guard let activity else { return }
+            onUpdate(MultimodalContextProvider.classifyMotion(
+                running: activity.running,
+                cycling: activity.cycling,
+                walking: activity.walking,
+                automotive: activity.automotive,
+                stationary: activity.stationary
+            ))
         }
     }
 
-    func stop() {
-        let managerToStop: CMMotionActivityManager? = lock.withLock {
-            monitoringGeneration &+= 1
-            guard isRunning else { return nil }
-            isRunning = false
-            return manager
-        }
-        managerToStop?.stopActivityUpdates()
-    }
-
-    private static func classifyActivity(_ activity: CMMotionActivity) -> MotionActivityKind {
-        MultimodalContextProvider.classifyMotion(
-            running: activity.running,
-            cycling: activity.cycling,
-            walking: activity.walking,
-            automotive: activity.automotive,
-            stationary: activity.stationary
-        )
-    }
+    func stop() { manager?.stopActivityUpdates() }
 }
 
-/// 100% on-device multimodal listening context collector (audio route, CoreMotion activity,
-/// calendar day/weekend, time of day, and screen ambient brightness).
+/// Where and when somebody listens: speakers, movement, day and time. It's all read on this device.
 @MainActor
 final class MultimodalContextProvider {
     private let motionBridge = MotionActivityBridge()
@@ -80,23 +40,18 @@ final class MultimodalContextProvider {
     private(set) var currentActivity: MotionActivityKind = .unknown
     private(set) var isMonitoring = false
 
-    init() {}
-
     deinit {
         motionBridge.stop()
     }
 
-    /// Starts CoreMotion updates when playback begins (no-op if already active, unavailable, or not authorized).
     func startMonitoring() {
         guard !isMonitoring else { return }
         isMonitoring = true
         monitoringGeneration &+= 1
-        let sessionGeneration = monitoringGeneration
-        beginMotionUpdates(expectedGeneration: sessionGeneration)
+        beginMotionUpdates(expectedGeneration: monitoringGeneration)
     }
 
-    /// Stops CoreMotion updates when playback pauses/stops so idle battery impact stays 0%
-    /// and clears stale activity so `.running`/`.walking` never lingers after pausing.
+    /// Costs no battery while nothing plays, and nobody is still running after a pause.
     func stopMonitoring() {
         currentActivity = .unknown
         guard isMonitoring else { return }
@@ -106,22 +61,12 @@ final class MultimodalContextProvider {
     }
 
     func currentSnapshot(now: Date = Date()) -> MultimodalContext {
-        let outputPorts = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
-        let audioRoute = Self.classifyRoute(portTypes: outputPorts)
-
         let calendar = Calendar.current
-        let isWeekend = calendar.isDateInWeekend(now)
-        let dayOfWeekLabel = Self.dayOfWeekLabel(for: now, calendar: calendar)
-        let timeOfDayLabel = DJContext.currentTimeOfDayLabel(date: now)
-        let ambientBrightness = currentAmbientBrightness()
-
         return MultimodalContext(
             activity: currentActivity,
-            audioRoute: audioRoute,
-            dayOfWeekLabel: dayOfWeekLabel,
-            timeOfDayLabel: timeOfDayLabel,
-            isWeekend: isWeekend,
-            ambientBrightness: ambientBrightness
+            audioRoute: Self.classifyRoute(portTypes: AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)),
+            timeOfDayLabel: DJContext.currentTimeOfDayLabel(date: now),
+            isWeekend: calendar.isDateInWeekend(now)
         )
     }
 
@@ -178,28 +123,9 @@ final class MultimodalContextProvider {
 
     nonisolated private func beginMotionUpdates(expectedGeneration: UInt64) {
         motionBridge.start { [weak self] kind in
-            guard self != nil else { return }
             Task { @MainActor [weak self] in
                 self?.handleMotionUpdate(kind, generation: expectedGeneration)
             }
         }
-    }
-
-    private func currentAmbientBrightness() -> Double {
-        let windowScenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let activeScene = windowScenes.first { $0.activationState == .foregroundActive } ?? windowScenes.first
-        guard let brightness = activeScene?.screen.brightness else {
-            return 0.5
-        }
-        return max(0.0, min(1.0, Double(brightness)))
-    }
-
-    private static func dayOfWeekLabel(for date: Date, calendar: Calendar) -> String {
-        let names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-        let index = calendar.component(.weekday, from: date) - 1
-        if names.indices.contains(index) {
-            return names[index]
-        }
-        return calendar.isDateInWeekend(date) ? "weekend" : "weekday"
     }
 }

@@ -24,12 +24,8 @@ enum SpokenHints {
         }
         for track in rest where track.provider.allowsLearning {
             add(track.playerTitle)
-            if result.count == 100 { break }
         }
-        for artist in familiar {
-            add(artist)
-            if result.count == 100 { break }
-        }
+        familiar.forEach(add)
         return result
     }
 }

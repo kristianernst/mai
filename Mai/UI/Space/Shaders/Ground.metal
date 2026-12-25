@@ -4,8 +4,6 @@
 
 namespace space { namespace underfoot {
 
-constexpr sampler edge(coord::normalized, address::clamp_to_edge, filter::linear);
-
 constant float LENS = 0.9;   // from the lens to the dancer, in heights of the view at the dancer
 constant float TALL = 0.2;   // how high the lens is over the floor, same unit
 
@@ -34,7 +32,6 @@ struct Paint { float3 up; float4 who; float lamp, touch; float2 glint; float3 li
 /// What steps do to the floor.
 struct Stir { float2 slope; float3 light; float ember; };
 
-inline float sq(float x) { return x * x; }
 inline float2 to_uv(float2 p, constant Frame &f) { return float2(p.x / f.view.x + 0.5, 0.5 - p.y); }
 /// All hues of the world on one smooth, closed curve through its five colours, all about equally bright. A cheap cousin of `shades()`, which
 /// is too slow to be asked several times a pixel. Every eight bars it moves on.
@@ -305,7 +302,7 @@ inline Skin glass(Spot s, Stir o, float4 boom, constant Frame &f, World w) {
     k.rough = 0.0020 + 0.0065 * wipe; k.blur = 0.022 + 0.055 * wipe; k.mirror = mix(0.09, 1.0, s.fresnel);
     return k;
 }
-inline float4 glass(Spot s, Feet k, Stir o, Skin skin, Paint a, Hues h, float4 boom, constant Frame &f, World w) {
+inline float4 glass(Spot s, Feet k, Stir o, Skin skin, Paint a, Hues h, float4 boom, constant Frame &f) {
     float3 c = f.colours[0].rgb * 0.008 + (a.up * (1 - a.who.a) + a.who.rgb * 1.7) * skin.mirror * a.touch + tone(h, 0.5) * a.lamp * 0.012;
     // A film as thin as oil on water, only at a flat angle, only where light falls on it.
     float flat = smoothstep(0.0, 0.05, s.below) * smoothstep(0.36, 0.10, s.below);
@@ -501,7 +498,7 @@ template <typename Steps> inline float4 draw(Quad in, constant Frame &f, World w
     }
     a.lights = drawn_out(s, skin.slope, w, f);
     if (isDust || (isWater && o.ember > 0.01 && f.view.w > 0.6)) a.glint = glitter(s, f, 0.52);
-    float4 c = isGlass ? glass(s, k, o, skin, a, h, boom, f, w) : isWater ? water(s, o, skin, a, h, f, w) : isDust ? dust(s, k, o, a, h, steps, f, w) : grid(s, k, o, skin, a, h, f);
+    float4 c = isGlass ? glass(s, k, o, skin, a, h, boom, f) : isWater ? water(s, o, skin, a, h, f, w) : isDust ? dust(s, k, o, a, h, steps, f, w) : grid(s, k, o, skin, a, h, f);
     c.rgb += embers(s, o.ember, h, f) * a.touch;
     // While the song holds its breath, the light draws in around the feet.
     c.rgb *= 1 - 0.6 * f.mood.w * smoothstep(0.15, 0.9, length((s.at - k.middle) * float2(1, 0.7)));

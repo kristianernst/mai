@@ -23,7 +23,7 @@ struct SongClue: Equatable {
         isQuestion = text.firstMatch(of: /(?i)^(?:(?:hey |ok(?:ay)? )?mai,? )?(?:please |can you |could you |kan du )*(?:play|put on|queue|spil|afspil|sæt|i want to hear|let me hear)\b/) == nil
 
         for pattern in Self.lyrics {
-            guard var line = Self.capture(pattern, in: text)?.first ?? nil else { continue }
+            guard var line = text.captures(pattern, trimming: " ,\"“”")?.first ?? nil else { continue }
             line = line.replacing(#/(?i)[,.]? (?:what(?:s| is|’s|'s)? (?:it|that|the song|this)(?: called| song)?(?: is it)?|what song is (?:it|that)|who is it|hvad hedder den|hvad er det)$/#, with: "")
             let plain = Direction.plain(line)
             // “A song that goes well with rain” isn't a quote, and neither is one word.
@@ -33,7 +33,7 @@ struct SongClue: Equatable {
             return
         }
         for (pattern, search) in Self.descriptions {
-            guard let parts = Self.capture(pattern, in: text), let subject = parts.last ?? nil else { continue }
+            guard let parts = text.captures(pattern, trimming: " ,\"“”"), let subject = parts.last ?? nil else { continue }
             let who = parts.count > 1 ? parts[0].map(Self.withoutAdjectives) : nil
             // “The song from last night” and “from the eighties” mean something else.
             guard Direction.understand(subject) == nil, Direction.understand("music from " + subject) == nil, !["order", "a row", "rækkefølge"].contains(subject.lowercased()),
@@ -93,14 +93,6 @@ struct SongClue: Equatable {
     /// “That old Kate Bush song” is about Kate Bush.
     private static func withoutAdjectives(_ text: String) -> String {
         text.split(separator: " ").drop { ["old", "new", "sad", "slow", "fast", "famous", "big", "great", "good", "main", "one", "gamle", "nye", "kendte"].contains($0.lowercased()) }.joined(separator: " ")
-    }
-
-    private static func capture(_ pattern: String, in text: String) -> [String?]? {
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
-              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
-        return (1..<match.numberOfRanges).map { group in
-            Range(match.range(at: group), in: text).map { String(text[$0]).trimmingCharacters(in: CharacterSet(charactersIn: " ,\"“”")) }
-        }
     }
 
     /// “The one from the video where they walk on treadmills”: that takes somebody who knows.
@@ -180,6 +172,20 @@ struct SongClue: Equatable {
     private static func unstretched(_ word: String) -> String { word.replacing(#/(.)\1{2,}/#) { "\($0.output.1)" } }
 }
 
+extension String {
+    /// What the groups of a pattern found, upper or lower case. Nil when it isn't in here.
+    func captures(_ pattern: String, trimming edge: String = " \"“”") -> [String?]? {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+              let match = regex.firstMatch(in: self, range: NSRange(startIndex..., in: self)) else { return nil }
+        return (1..<match.numberOfRanges).map { group in
+            Range(match.range(at: group), in: self).map { self[$0].trimmingCharacters(in: CharacterSet(charactersIn: edge)) }
+        }
+    }
+
+    /// Without the quotes and full stops around it.
+    var unquoted: String { trimmingCharacters(in: CharacterSet(charactersIn: " \"“”?!.").union(.newlines)) }
+}
+
 /// “Play Wonderwall”: a song, an artist or an album, with nothing else to go on.
 /// The catalogue decides which.
 enum NamedMusic {
@@ -205,7 +211,7 @@ enum NamedMusic {
 
     /// “Songs like Enjoy the Silence, but don't play it”: the song to go by.
     static func model(in utterance: String) -> String? {
-        let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”?!.").union(.newlines))
+        let text = utterance.unquoted
         guard let match = text.wholeMatch(of: /(?i)(?:(?:please|can you|kan du|play|put on|spil|find|give me|giv mig|queue|some|more|a few|noget|nogle|mere|i want|jeg vil have) )*(?:songs?|music|tracks?|something|stuff|sange?|musik|noget|numre)(?: (?:that|which|der|som))?(?: (?:sounds?|feels?|are|is|er|lyder|minder))?(?: (?:a bit|a lot|kind of|lidt|meget))? (?:like|similar to|in the style of|close to|som|om|i stil med|i samme stil som) (.{2,60}?)(?:,? (?:but|men|except|only|just) .+)?/) else { return nil }
         let name = String(match.1), words = Direction.plain(name)
         return (1...8).contains(words.count) && !words.allSatisfy(pointers.contains) && !["this", "that", "it", "the", "den", "det", "denne"].contains(name.lowercased()) ? name : nil
@@ -234,13 +240,20 @@ enum NamedMusic {
     /// Without “play” in front it has to be a song people know, or one that many have sung.
     static func isSung(_ name: String, in results: [Track]) -> (song: Track, isKnown: Bool)? {
         let base = SongTitle(name).base
-        let called = results.filter { !LocalHeuristicAgent.isHardUnofficialVariant($0) && !LocalHeuristicAgent.isLongFormOrMixSpam($0) && (SongRequest.likeness(SongTitle($0.title).base, base) >= 0.9 || SongTitle.shortName(of: $0.title).map { SongRequest.likeness($0, base) >= 0.9 } == true) }
+        let called = results.filter { $0.isOfficial && (SongRequest.likeness(SongTitle($0.title).base, base) >= 0.9 || SongTitle.shortName(of: $0.title).map { SongRequest.likeness($0, base) >= 0.9 } == true) }
         if let known = called.first(where: isWellKnown) { return (known, true) }
         // “Re-Sepp-Ten”: three words that are exactly a title are no coincidence.
         return Direction.plain(name).count >= 3 || Direction.plain(name).count == 2 && Set(called.map(\.leadArtist)).count >= 2 ? called.first.map { ($0, false) } : nil
     }
 
     private static let kinds = Set(Direction.styles.flatMap { $0.heard.split(separator: " ").map(String.init) } + ["heavy", "hard", "soft", "classic", "old", "school", "modern"])
+
+    /// “Play At Last”, “play Headlines by Drake”: exactly a song people know, so nothing in it is an order.
+    static func isKnownTitle(_ utterance: String) -> Bool {
+        if let song = SongRequest(utterance) { return isWellKnown(Track(named: song.title, by: song.artist)) }
+        let match = utterance.unquoted.wholeMatch(of: /(?i)(?:please |can you |could you |kan du )*(?:play|put on|spil|afspil|sæt) (.+)/)
+        return match.map { SongLibrary.shared.isTitle(String($0.1)) } == true
+    }
 
     /// “Rock with You” is a song. Nobody describes a mood with a “you” in it.
     static func isPersonal(_ title: String) -> Bool {
@@ -249,7 +262,7 @@ enum NamedMusic {
     }
 
     private static func title(in utterance: String) -> String? {
-        let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”?!.").union(.newlines))
+        let text = utterance.unquoted
         guard let match = text.wholeMatch(of: /(?i)(?:(?:hey |ok(?:ay)? )?mai,? )?(?:please |can you |could you |kan du )*(?:play|put on|listen to|spin|spil|afspil|sæt)(?: me| mig)? (.+?)(?: på)?(?:, (?:now|nu))?(?:,? (?:please|for me|tak|for mig))*/) else { return nil }
         var name = String(match.1).replacing(/(?i)^(?:the song called|the track called|the one called|a song called|a track called|sangen der hedder|en sang der hedder|den der hedder|the song|the track|sangen|nummeret)\s/, with: "").trimmingCharacters(in: CharacterSet(charactersIn: " \"“”"))
         name = Self.homophones[name.lowercased()] ?? name
@@ -275,7 +288,7 @@ enum NamedMusic {
     /// “The top 5 Queen songs”, “the best of ABBA”, “Queen's greatest hits”: somebody the
     /// app has heard of, so “the best wedding songs” stays a wish.
     static func favourites(in utterance: String) -> String? {
-        let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”?!.").union(.newlines))
+        let text = utterance.unquoted
         guard let match = text.wholeMatch(of: /(?i)(?:(?:please|can you|could you|kan du) )*(?:(?:play|put on|spil|sæt)(?: me| mig)? )?(?:(?:the |de )?(?:top|best|biggest|greatest|most famous|most popular|number one|bedste|største|mest kendte)(?: \w+)? (?:songs? |hits? |sange |numre )?(?:of |by |from |af |med |fra )?(.+?)(?: (?:songs?|hits?|tracks?|sange|numre))?|(?:the )?(?:hits|classics) (?:of|by|from|af|med|fra) (.+?)|(.+?)(?:['’]s|s['’]|s)? (?:greatest|biggest|best|top|bedste|største) (?:hits|songs|tracks|sange|numre|\d+|ten|five|three))(?:,? (?:please|now|tak|på))*/),
               let name = [match.1, match.2, match.3].compactMap(\.self).first.map(String.init) else { return nil }
         // “Top 5 Queen songs” puts the number before the name.
@@ -286,7 +299,7 @@ enum NamedMusic {
 
     /// “Some Daft Punk”, “something by Olsen Brothers”, “noget med Kim Larsen”
     static func performer(in utterance: String) -> String? {
-        let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”?!.").union(.newlines))
+        let text = utterance.unquoted
         let asked = text.wholeMatch(of: /(?i)(?:(?:hey |ok(?:ay)? )?mai,? )?(?:please |can you |could you |kan du )*(?:play|put on|listen to|spin|spil|afspil|sæt)(?: me| mig)? (?:(?:something|anything|some|songs|music|some songs|some music|tracks|noget|noget musik|nogle sange|sange|musik) (?:by|af|med)|(?:some|noget|nogle|a bit of|a little|lidt)(?: good| gode?)?) (.+?)(?: på)?(?:,? (?:please|now|for me|nu|tak|for mig))*/)?.output.1
         // Without a word about playing, it has to be somebody the app has heard of.
         let named = text.wholeMatch(of: /(?i)(?:(?:something|anything|some songs|some music|noget|noget musik|nogle sange) (?:by|af|med)|(?:some|noget|nogle|a bit of|a little|lidt)(?: good| gode?)?) (.+?)(?:,? (?:please|now|for me|nu|tak|for mig))*/)?.output.1
@@ -321,8 +334,6 @@ enum NamedMusic {
 
     enum Finding: Equatable { case song(Track), artist([Track]), album }
 
-    /// What the catalogue makes of a name: several songs by an artist of that
-    /// name, a song among the first hits, an album they're all on, or a lesser known song.
     /// “Happy (From "Despicable Me 2")” is Happy.
     private static func names(of track: Track) -> [String] {
         let plain = track.title.replacing(#/(?i)\s*[(\[](?:from|fra|theme from|feat|ft)\b.*$/#, with: "")
@@ -341,8 +352,10 @@ enum NamedMusic {
         }
     }
 
+    /// What the catalogue makes of a name: several songs by an artist of that
+    /// name, a song among the first hits, an album they're all on, or a lesser known song.
     static func find(_ name: String, in results: [Track]) -> Finding? {
-        let official = results.filter { !LocalHeuristicAgent.isHardUnofficialVariant($0) && !LocalHeuristicAgent.isLongFormOrMixSpam($0) }
+        let official = results.filter { $0.isOfficial }
         let byArtist = official.filter { $0.artist.components(separatedBy: ", ").contains { SongRequest.likeness($0, name) >= 0.88 } }
         if byArtist.count >= 2 { return .artist(byArtist) }
         // “ABBA Gold” is ABBA's, whatever a brass band calls its song.
@@ -358,13 +371,13 @@ enum NamedMusic {
             return SongRequest.likeness(wanted.base, title.base) >= 0.88
                 || SongTitle.shortName(of: track.title).map { SongRequest.likeness(wanted.base, $0) >= 0.88 } == true
         }
-        let isAlbum = official.count { isAlbum($0.album ?? "", by: $0.artist, named: name, artist: nil) } >= 1
+        let isAlbum = official.contains { isAlbum($0.album ?? "", by: $0.artist, named: name, artist: nil) }
         // “Bad” is Michael Jackson's before it's anybody else's.
         let called = official.filter(isCalledThat)
         if let known = called.first(where: isWellKnown) { return .song(known) }
         if let song = official.prefix(3).first(where: isCalledThat), !isAlbum || called.count > 1 { return .song(song) }
         if isAlbum { return .album }
-        // The service often knows what a misspelt title was meant to be.
+        /// The service often knows what a misspelt title was meant to be.
         /// “Bohemain rapsody” is misspelt. “Can't stop me” is another song than “don't stop me”.
         func isMisspelt(_ track: Track) -> Bool {
             let said = wanted.base.split(separator: " "), meant = SongTitle(track.title).base.split(separator: " ")
@@ -383,14 +396,10 @@ extension NamedMusic {
 
     /// “Play the album Rumours”, “spil albummet Midt om natten af Kim Larsen”, “play this whole album”
     static func album(in utterance: String) -> Album? {
-        let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”?!.").union(.newlines))
+        let text = utterance.unquoted
         let verb = #"^(?:(?:hey |ok(?:ay)? )?mai,? )?(?:please |can you |could you |kan du )*(?:play|put on|listen to|spil|afspil|sæt)(?: me| mig)?\s+"#
         let end = #"(?:\s+(?:by|af|med)\s+(.+?))?(?:,? (?:please|now|tak|på))*$"#
-        func parts(_ pattern: String) -> [String?]? {
-            guard let regex = try? NSRegularExpression(pattern: verb + pattern + end, options: .caseInsensitive),
-                  let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
-            return (1..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]).trimmingCharacters(in: CharacterSet(charactersIn: " \"“”")) } }
-        }
+        func parts(_ pattern: String) -> [String?]? { text.captures(verb + pattern + end) }
         if parts(#"(?:the )?(?:rest of )?(?:this|that|the|denne|resten af|hele|dette)(?: whole| entire| full| hele)?\s+(?:album|record|albummet|plade|pladen)(?: this is from| it(?:s|’s|'s) from)?"#) != nil
             || text.wholeMatch(of: /(?i)(?:no,? |nej,? )?(?:i (?:meant|mean|want|wanted) |jeg mente )?(?:the |hele )?(?:whole |full )?album(?:met)?,? (?:not|ikke) (?:the |just the |bare )?(?:song|single|sangen|nummeret)/) != nil {
             return Album(name: nil, artist: nil)
@@ -411,15 +420,13 @@ extension NamedMusic {
 
     /// “Play the new Taylor Swift”, “Adele's latest album”, “det nye nummer med The Minds of 99”
     static func latest(in utterance: String) -> Latest? {
-        let text = utterance.trimmingCharacters(in: CharacterSet(charactersIn: " \"“”?!.").union(.newlines))
+        let text = utterance.unquoted
         let verb = #"^(?:(?:hey |ok(?:ay)? )?mai,? )?(?:please |can you |could you |kan du |kan vi |can we |må vi )*(?:play|put on|listen to|hear|have|få|høre|spil|spille|afspil|sæt)(?: me| mig)?\s+(?:(?:something|noget|some songs|a song|en sang|nogle sange|lidt) (?:from|off|fra|af) )?"#
         let new = #"(?:brand new|newest|latest|new|nyeste|nye|seneste)"#, album = #"(?:album|record|lp|plade|albummet)"#
         let release = #"((?:album|record|lp|plade|song|single|track|tune|one|music|stuff|sang|nummer|musik))"#
         let end = #"(?:\s+(?:please|now|tak|på))*$"#
         func parts(_ pattern: String, needsVerb: Bool = true) -> [String?]? {
-            guard let regex = try? NSRegularExpression(pattern: (needsVerb ? verb : "^(?:" + verb.dropFirst() + ")?") + pattern + end, options: .caseInsensitive),
-                  let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
-            return (1..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]).trimmingCharacters(in: CharacterSet(charactersIn: " \"“”")) } }
+            text.captures((needsVerb ? verb : "^(?:" + verb.dropFirst() + ")?") + pattern + end)
         }
         let artist: String?, word: String?, isCertain: Bool
         if let found = parts(#"(?:the |that |this |den |det |some |something |anything |noget |hans |hendes |deres )?"# + new + "(?: " + release + #")? (?:by|from|af|med|fra) (.+?)"#, needsVerb: false) {

@@ -18,7 +18,6 @@ constant float TAU = 6.2831853, ROUND = 6.2831853 / 1024;                       
 
 inline float sway(constant Frame &f, float rounds, float start) { return sin(f.time.x * rounds * ROUND + start); }
 /// Seconds since the drop.
-inline float since_drop(constant Frame &f) { return (1 - f.mood.z) * 8 / max(0.5, f.beat.w); }
 /// A spring that every beat pushes, `late` seconds after it. Starts from rest, overshoots, settles. Remembers two beats.
 inline float spring(constant Frame &f, float late, float hertz, float damp) {
     float beat = 1 / max(0.5, f.beat.w), age = f.beat.x * beat - late, index = floor(f.beat.y) + 1024, sum = 0;
@@ -60,7 +59,7 @@ inline float passing(constant Frame &f, float late) {
 }
 /// Calm zone around every face so bright light behind or beside a head never spills haze over skin.
 inline float head_clear(float2 p, constant Frame &f, float inner, float outer, float floor_val) {
-    int n = clamp(int(f.people.x + 0.5), 1, 4);
+    int n = dancers(f);
     float keep = 1;
     for (int i = 0; i < n; i++) {
         float4 hd = f.heads[i];
@@ -496,7 +495,7 @@ float3 sky(float2 p, constant Frame &f, texture2d<float> noise, float3 lil) {
     return c;
 }
 /// Cotton candy on the horizon, lit from inside, in the mist: rows of round puffs, piled up, each a little nearer.
-float3 banks(float3 c, float2 p, constant Frame &f, float px, float3 lil) {
+float3 banks(float3 c, float2 p, constant Frame &f, float3 lil) {
     float base = f.veil.z - 0.085; if (p.y > base + 0.19) return c;
     float3 deep = f.colours[0].rgb, white = f.colours[4].rgb; int rows = f.view.w > 0.55 ? 4 : 2;
     for (int i = 0; i < rows; i++) {
@@ -528,7 +527,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
         c = sugared(c, layer(p, 14, f) - float2(0.29 * wide, 0.395 + 0.004 * sway(f, 43, 2) - 0.010 * spring(f, 0.10, 2.0, 4)) * (1 + push), f, noise, px);
         c = lollipop(c, layer(p, 9, f) - float2(-0.29 * wide, 0.315 + 0.005 * sway(f, 29, 0) - 0.008 * spring(f, -0.03, 2.0, 4)) * (1 + push), f, px);
         c = berry(c, layer(p, 6, f) - float2(0.36 * wide, 0.175 + 0.006 * sway(f, 37, 1) - 0.012 * spring(f, 0.04, 2.0, 4)) * (1 + 1.5 * push), f, px);
-        c = banks(c, p, f, px, lil);
+        c = banks(c, p, f, lil);
     }
     c = over(c, ground);
     c *= 1 - 0.34 * quiet(f);
@@ -595,7 +594,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
             c.rgb += mix(other * 0.45, near, side) * soft * soft * (0.04 + 0.13 * side) * (0.7 + 0.45 * f.mood.x) * (1 - c.a) * calm_h;
         }
     }
-    // Hand light: fast AABB + coarse-chord rejection before calling ink(p, f, h) so 4 people (8 hands) stays under budget.
+    // The light of hands. A few places of the trail say for most pixels that they are nowhere near it, so ink() is only asked close by.
     if (d > -0.012) {
         int nh = hands(f);
         bool use_ink = hi && nh <= 2;
@@ -631,7 +630,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
                 }
             }
         } else {
-            // Fast tapering sugar-soap ribbon for hot phones and 3-4 person crowds
+            // One simple ribbon, for a hot phone and for a crowd.
             constexpr float pad = 0.030, gate2 = 0.0009;
             for (int i = 0; i < nh; i++) {
                 constant float4 *at = f.trail + i * 16;

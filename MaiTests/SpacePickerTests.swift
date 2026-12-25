@@ -338,6 +338,32 @@ final class SpacePickerTests: XCTestCase {
         XCTAssertFalse(picker.isOpen, "Closes by itself when left alone")
     }
 
+    func testNothingTradesPlacesWhileSomebodyLooksAtTheWheel() {
+        let picker = picker()
+        picker.toggle()
+        // The name has gone, and the wheel is still there.
+        run(picker, 3.6)
+        XCTAssertTrue(picker.isOpen && picker.signs.all.isEmpty)
+        let before = picker.stops
+        scenery.play("velvet")
+        run(picker, 0.3)
+        XCTAssertEqual(picker.stops, before)
+        run(picker, 5)
+        XCTAssertEqual(picker.stops[1].id, "velvet", "Once nobody sees it")
+    }
+
+    func testVoiceOverGoesBothWaysAndHasAllTheTimeItNeeds() {
+        let picker = picker()
+        picker.isPatient = true
+        for (way, world) in [(1, 2), (1, 3), (-1, 2), (-1, 1), (-1, 16), (1, 1)] {
+            picker.go(to: picker.flight.neighbour(way))
+            run(picker, 2)
+            XCTAssertEqual(picker.landed, world)
+        }
+        run(picker, 30)
+        XCTAssertTrue(picker.isOpen)
+    }
+
     // MARK: - The room
 
     func testOnlyTheirButtonLeadsIntoTheRoomAndAnySwipeLeadsOut() {
@@ -469,7 +495,7 @@ final class SpacePickerTests: XCTestCase {
     }
 
     func testNothingInTheDanceTurnsThePage() {
-        for (n, act) in ScriptedDancer.Act.allCases.enumerated() where !["sweep", "sweepBack"].contains(act.rawValue) {
+        for (n, act) in ScriptedDancer.Act.allCases.enumerated() {
             for hasOneArm in [false, true] {
                 scenery.choose(nil)
                 let picker = picker()
@@ -479,7 +505,7 @@ final class SpacePickerTests: XCTestCase {
     }
 
     func testAnArmThatComesDownAgainChangesNothing() {
-        var reach = SpaceReach(), events = [SpaceReach.Event](), dancer = ScriptedDancer(parts: [.init(act: .stand, seconds: 4)]), noise = SteadyNoise(2)
+        var reach = SpaceReach(), leading = SpaceReach(), events = [SpaceReach.Event](), dancer = ScriptedDancer(parts: [.init(act: .stand, seconds: 4)]), noise = SteadyNoise(2)
         (dancer.jitter, dancer.dropouts) = (0, 0)
         for i in 0..<100 {
             let time = Double(i) / 30
@@ -488,6 +514,7 @@ final class SpacePickerTests: XCTestCase {
             let out = SIMD2<Float>(cos(angle), -sin(angle)) * torso
             pose[.rightElbow] = SIMD3(shoulder + out * 0.56, 0.8)
             pose[.rightWrist] = SIMD3(shoulder + out * 1.1, 0.8)
+            XCTAssertNil(leading.advance(pose, twist: 0, isLeading: true, time: time), "That arm belongs to the move they lead")
             if angle < 1.5, let event = reach.advance(pose, twist: 0, isLeading: false, time: time) { events.append(event) }
         }
         XCTAssertEqual(events, [.took, .letGo(pace: 0)])
@@ -508,6 +535,84 @@ final class SpacePickerTests: XCTestCase {
         run(picker, 4)
         swipe(picker, 0.4)
         XCTAssertFalse(picker.teaches, "They've just done it")
+    }
+}
+
+/// The picker with the real Director behind it, the way a dance has it.
+@MainActor
+final class DirectedSpaceTests: XCTestCase {
+    private var time = 100.0, song = "One", said = [String]()
+    private let suite = "DirectedSpaceTests-\(getpid())"
+
+    override func tearDown() async throws { UserDefaults().removePersistentDomain(forName: suite) }
+
+    private func track(_ title: String) -> Track { Track(id: title, uri: "", title: title, artist: "Somebody", album: nil, durationSeconds: 200, provider: .appleMusic) }
+
+    private func stage(inTheirRoom: Bool = false) throws -> (director: SpaceDirector, space: DirectedSpace, picker: SpacePicker) {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defaults.set(inTheirRoom, forKey: SpacePicker.home)
+        let director = SpaceDirector(look: { track in
+            var nature = SongNature()
+            nature.styles = [StyleBook.index(["One": "hard rock", "Two": "techno", "Three": "bebop"][track.title]!)!: 1]
+            return nature
+        }, cover: { (_: URL) in nil })
+        let space = DirectedSpace(director) { [unowned self] in track(song) }, picker = SpacePicker(space, defaults: defaults)
+        picker.announce = { [unowned self] in said.append($0) }
+        run(director, picker, 0.5)
+        return (director, space, picker)
+    }
+
+    private func run(_ director: SpaceDirector, _ picker: SpacePicker, _ seconds: Double, _ see: () -> Void = {}) {
+        for _ in 0..<Int(seconds * 60) {
+            time += 1.0 / 60
+            picker.tick(at: time)
+            director.hear(SpaceSong(track(song)), levels: SIMD3(0.5, 0.4, 0.4), beats: time * 2, tempo: 2, dance: 0.4, at: time)
+            see()
+        }
+    }
+
+    /// From zero until the end of the dance there's always a world, through three songs and whatever they choose.
+    func testAWorldStaysForTheWholeDance() throws {
+        let (director, space, picker) = try stage()
+        XCTAssertEqual(director.veil, 0, "Before zero it's their room")
+        space.isOn = true
+        var home = 1.0
+        run(director, picker, 3) { XCTAssertLessThanOrEqual(picker.flight.home, home + 0.001); home = picker.flight.home }
+        XCTAssertEqual(home, 0)
+        XCTAssertEqual(said, [picker.stops[1].name], "Named once, when they get there")
+        func dance(_ seconds: Double) { run(director, picker, seconds) { XCTAssertEqual(director.veil, 1, "\(song), \(time)") } }
+        for title in ["One", "Two", "Three"] {
+            song = title
+            dance(12)
+            XCTAssertEqual(director.world, director.suggested)
+            XCTAssertEqual(picker.stops[1].id, director.world.id, "The song's own is in front")
+            XCTAssertEqual(picker.stops[picker.landed].id, director.world.id)
+            picker.go(to: 4)
+            let chosen = picker.stops[4].id
+            dance(4)
+            XCTAssertEqual(director.world.id, chosen)
+            picker.followTheSong()
+            dance(6)
+            XCTAssertEqual(director.world, director.suggested)
+        }
+        // The dance is over, and the room comes back.
+        space.isOn = false
+        run(director, picker, 3) { XCTAssertGreaterThanOrEqual(picker.flight.home, home - 0.001); home = picker.flight.home }
+        XCTAssertEqual(home, 1)
+        XCTAssertEqual(director.veil, 0)
+    }
+
+    func testTheirRoomStaysUntilTheyLeaveIt() throws {
+        let (director, space, picker) = try stage(inTheirRoom: true)
+        space.isOn = true
+        run(director, picker, 6) { XCTAssertEqual(director.veil, 0) }
+        for isInSpace in [true, false, true] {
+            picker.goHome()
+            run(director, picker, 5)
+            XCTAssertEqual(director.veil, isInSpace ? 1 : 0)
+        }
+        XCTAssertEqual(director.world, director.suggested)
     }
 }
 

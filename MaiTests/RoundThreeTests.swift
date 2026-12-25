@@ -19,9 +19,6 @@ final class RoundThreeTests: XCTestCase {
             }
             return .init(value: 0, certainty: 0.9, isRecording: track.id == "safe")
         }
-        func learn(about tracks: [Track], for style: MusicStyle, within limit: Duration) async {
-            XCTAssertTrue(tracks.allSatisfy { $0.provider.allowsLearning })
-        }
     }
 
     private func context(_ direction: Direction, history: [Track] = [], rows: [String: SongFacts] = [:]) -> DJContext {
@@ -39,6 +36,23 @@ final class RoundThreeTests: XCTestCase {
         return DJCandidateRanker.rankAndMix(candidates: candidates, context: scene, reason: reason,
                                              playlistIDs: Set(choices.map(\.id))).tracks.map(\.id)
     }
+
+    /// A service that finds these songs and lists. Nobody may ask it for a radio.
+    private func tools(search: @escaping @Sendable (String) async throws -> [Track] = { _ in [] },
+                       lists: @escaping @Sendable (String) async throws -> [Track] = { _ in [] }) -> DJTools {
+        DJTools(searchCatalog: { query, _ in try await search(query) }, fetchRelated: { _, _ in XCTFail("No radio"); return [] },
+                searchPlaylists: { query, _ in try await lists(query) })
+    }
+
+    /// The same answer to every question, after this many milliseconds.
+    private func after(_ pause: Int, _ songs: [Track]) -> @Sendable (String) async throws -> [Track] {
+        { _ in
+            try await Task.sleep(for: .milliseconds(pause))
+            return songs
+        }
+    }
+
+    private let eight = (0..<8).map { Track.fixture(id: String($0), title: "Song \($0)", artist: "Band \($0)") }
 
     func testPerformanceContradictionsBeatAPlaylistAndAnArtistPriorAtEveryPosition() {
         let guest = Track.fixture(id: "guest", title: "A", artist: "Duo, Someone Else")
@@ -105,6 +119,13 @@ final class RoundThreeTests: XCTestCase {
         XCTAssertNil(shop.facts(for: .fixture(id: "s", title: "Somebody to Love", artist: "Queen", provider: .spotify)))
     }
 
+    /// Nobody knows when it was recorded, and 2011 is only when it came out again.
+    func testAnUnknownReissueIsNotFromTheYearItCameOut() throws {
+        let song = Track(id: "r", uri: "ytm:r", title: "Nobody Wrote This One (Remastered 2011)", artist: "Chet Baker",
+                         album: nil, durationSeconds: 200, provider: .youtubeMusic, releaseYear: 2011)
+        XCTAssertNil(try XCTUnwrap(RecordShop().facts(for: song)).year)
+    }
+
     func testAnInstrumentalArtistCannotHideALyricLanguage() {
         var direction = Direction(style: "jazz")
         direction.qualities = [.instrumental]
@@ -149,16 +170,10 @@ final class RoundThreeTests: XCTestCase {
         var direction = Direction(style: "jazz")
         direction.qualities = [.instrumental]
         let shelf = try XCTUnwrap(MoodShelf(direction))
-        let songs = (0..<8).map { Track.fixture(id: String($0), title: "Piece \($0)", artist: "Act \($0)") }
-        let query = shelf.query
-        let tools = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in XCTFail("No radio"); return [] },
-                            searchPlaylists: { text, _ in
-            if text == query { return [] }
-            try await Task.sleep(for: .milliseconds(2051))
-            return songs
-        }, saveTasteNote: { _, _ in })
+        let late = after(2051, eight)
+        let tools = tools(lists: { [query = shelf.query] in $0 == query ? [] : try await late($0) })
         let plan = await shelf.plan(in: context(direction), tools: tools, reason: .autonomous, line: "", queue: false)
-        XCTAssertEqual(Set(plan.tracks.map(\.id)), Set(songs.map(\.id)))
+        XCTAssertEqual(Set(plan.tracks.map(\.id)), Set(eight.map(\.id)))
     }
 
     func testLatePlaylistIsRecheckedWithCurrentBansOnRefill() async throws {
@@ -170,12 +185,9 @@ final class RoundThreeTests: XCTestCase {
         let shelf = try XCTUnwrap(MoodShelf(direction))
         let songs = [Track.fixture(id: "banned", title: "A", artist: "Banned"),
                      Track.fixture(id: "safe", title: "B", artist: "Players")]
-        let late = DJTools(searchCatalog: { artist, _ in
+        let late = tools(search: { artist in
             (0..<3).map { .fixture(id: artist + String($0), title: artist + String($0), artist: artist) }
-        }, fetchRelated: { _, _ in XCTFail("No radio"); return [] }, searchPlaylists: { _, _ in
-            try await Task.sleep(for: .milliseconds(2_051))
-            return songs
-        }, saveTasteNote: { _, _ in })
+        }, lists: after(2051, songs))
         let first = await shelf.plan(in: scene, tools: late, reason: .autonomous, line: "", queue: false)
         XCTAssertEqual(first.tracks.count, 8)
         XCTAssertFalse(first.tracks.contains { $0.id == "safe" })
@@ -183,16 +195,12 @@ final class RoundThreeTests: XCTestCase {
         scene.recentQueueHistory = first.tracks.reversed()
         scene.taste.bannedArtists = ["Banned"]
         try await Task.sleep(for: .milliseconds(2_200))
-        let empty = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in XCTFail("No radio"); return [] },
-                            searchPlaylists: { _, _ in [] }, saveTasteNote: { _, _ in })
-        let refill = await shelf.plan(in: scene, tools: empty, reason: .refill, line: "", queue: false)
+        let refill = await shelf.plan(in: scene, tools: tools(), reason: .refill, line: "", queue: false)
         XCTAssertEqual(refill.tracks.map(\.id), ["safe"])
         XCTAssertEqual(refill.spokenIntro, "")
         XCTAssertTrue(refill.isShort)
     }
-}
 
-extension RoundThreeTests {
     func testCountryOrLanguageButSungRequiresLanguage() throws {
         let local = Track.fixture(id: "local", title: "Dancing Queen", artist: "ABBA")
         let foreign = Track.fixture(id: "other", title: "A", artist: "Other")
@@ -209,38 +217,35 @@ extension RoundThreeTests {
         XCTAssertNil(sung.candidate(local, from: -1, position: 0, context: context(sung.direction, rows: rows)))
     }
 
-    func testFiveArtistOpeningWhilePlaylistsAreStillTravelling() async throws {
-        var direction = Direction(style: "rock")
-        direction.exclusions = [.live]
-        let shelf = try XCTUnwrap(MoodShelf(direction))
-        let tools = DJTools(searchCatalog: { artist, _ in
-            try await Task.sleep(for: .milliseconds(900))
-            return (0..<3).map { .fixture(id: artist + String($0), title: artist + String($0), artist: artist) }
-        }, fetchRelated: { _, _ in XCTFail("No radio"); return [] }, searchPlaylists: { _, _ in
-            try await Task.sleep(for: .milliseconds(2500))
-            return []
-        }, saveTasteNote: { _, _ in })
-        let start = ContinuousClock.now
-        let plan = await shelf.plan(in: context(direction), tools: tools, reason: .autonomous, line: "", queue: false)
-        XCTAssertLessThan(start.duration(to: .now), .milliseconds(1600))
-        XCTAssertEqual(plan.tracks.count, 8)
-        XCTAssertGreaterThanOrEqual(Set(plan.tracks.map(\.primaryArtistNormalized)).count, 5)
-        XCTAssertFalse(plan.isShort)
-        XCTAssertEqual(plan.spokenIntro, "")
+    func testFiveArtistsOpenWhilePlaylistsAreStillTravelling() async throws {
+        var rock = Direction(style: "rock"), jazz = Direction(style: "jazz")
+        rock.exclusions = [.live]
+        (jazz.era, jazz.qualities) = ("50s", [.instrumental])
+        // One artist of the fifties who can't be found doesn't cost a second wave.
+        for (direction, isOneMissing) in [(rock, false), (jazz, true)] {
+            let shelf = try XCTUnwrap(MoodShelf(direction)), missing = isOneMissing ? shelf.seeds.first : nil
+            let tools = tools(search: { artist in
+                try await Task.sleep(for: .milliseconds(900))
+                return artist == missing ? [] : (0..<3).map {
+                    Track(id: artist + String($0), uri: "", title: artist + String($0), artist: artist,
+                          album: nil, durationSeconds: 240, provider: .youtubeMusic, releaseYear: isOneMissing ? 1956 : nil)
+                }
+            }, lists: after(2500, []))
+            let start = ContinuousClock.now
+            let plan = await shelf.plan(in: context(direction), tools: tools, reason: .autonomous, line: "", queue: false)
+            XCTAssertLessThan(start.duration(to: .now), .milliseconds(1600), direction.text)
+            XCTAssertEqual(plan.tracks.count, 8, direction.text)
+            XCTAssertGreaterThanOrEqual(Set(plan.tracks.map(\.primaryArtistNormalized)).count, 5, direction.text)
+            XCTAssertFalse(plan.isShort, direction.text)
+            XCTAssertEqual(plan.spokenIntro, "", direction.text)
+        }
     }
 
     func testWaitForTheOnlySourceThatCanVouchForTheRecording() async throws {
         var direction = Direction(style: "metal")
         direction.exclusions = [.screaming]
         let shelf = try XCTUnwrap(MoodShelf(direction))
-        let choices = (0..<8).map { Track.fixture(id: String($0), title: "Song \($0)", artist: "Band \($0)") }
-        let tools = DJTools(searchCatalog: { _, _ in
-            try await Task.sleep(for: .milliseconds(900))
-            return []
-        }, fetchRelated: { _, _ in XCTFail("No radio"); return [] }, searchPlaylists: { _, _ in
-            try await Task.sleep(for: .milliseconds(2500))
-            return choices
-        }, saveTasteNote: { _, _ in })
+        let tools = tools(search: after(900, []), lists: after(2500, eight))
         let start = ContinuousClock.now
         let plan = await shelf.plan(in: context(direction), tools: tools, reason: .autonomous, line: "Intro", queue: false)
         XCTAssertLessThan(start.duration(to: .now), .seconds(4))
@@ -253,52 +258,39 @@ extension RoundThreeTests {
     func testExhaustionIsNotAnOutageAndNeverWritesSpeech() async throws {
         let direction = Direction(style: "jazz")
         let shelf = try XCTUnwrap(MoodShelf(direction))
-        func tools(_ wait: Bool, fails: Bool) -> DJTools {
-            DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in XCTFail("No radio"); return [] },
-                    searchPlaylists: { _, _ in
-                if wait { try await Task.sleep(for: .seconds(4)) }
-                if fails { throw URLError(.notConnectedToInternet) }
-                return []
-            }, saveTasteNote: { _, _ in })
-        }
         let start = ContinuousClock.now
-        let waiting = await shelf.plan(in: context(direction), tools: tools(true, fails: false), reason: .refill, line: "", queue: false)
+        let waiting = await shelf.plan(in: context(direction), tools: tools(lists: after(4000, [])), reason: .refill, line: "", queue: false)
         XCTAssertLessThan(start.duration(to: .now), .seconds(2))
         XCTAssertTrue(waiting.tracks.isEmpty)
         XCTAssertFalse(waiting.isShort)
         XCTAssertTrue(waiting.isLate)
         XCTAssertEqual(waiting.spokenIntro, "")
         for fails in [false, true] {
-            let plan = await shelf.plan(in: context(direction), tools: tools(false, fails: fails), reason: .refill, line: "", queue: false)
+            let tools = tools(lists: { _ in if fails { throw URLError(.notConnectedToInternet) } else { [] } })
+            let plan = await shelf.plan(in: context(direction), tools: tools, reason: .refill, line: "", queue: false)
             XCTAssertTrue(plan.tracks.isEmpty)
             XCTAssertEqual(plan.isShort, !fails)
             XCTAssertEqual(plan.isLate, fails)
             XCTAssertEqual(plan.spokenIntro, "")
         }
     }
-}
 
-extension RoundThreeTests {
     func testFastPlaylistDoesNotStealTheOpenerFromAnEquallySuitableFavourite() async throws {
         let direction = Direction(style: "jazz")
         let shelf = try XCTUnwrap(MoodShelf(direction))
         let favourite = try XCTUnwrap(shelf.seeds.dropFirst(5).first)
         var scene = context(direction)
         scene.taste.artistLoveAffinities = [favourite.lowercased(): 1.5]
-        let list = (0..<8).map { Track.fixture(id: String($0), title: "Song \($0)", artist: "Group \($0)") }
-        let tools = DJTools(searchCatalog: { artist, _ in
+        let tools = tools(search: { artist in
             guard artist == favourite else { return [] }
             try await Task.sleep(for: .milliseconds(100))
             return [.fixture(id: "mine", title: "Favourite song", artist: favourite)]
-        }, fetchRelated: { _, _ in XCTFail("No radio"); return [] }, searchPlaylists: { _, _ in list },
-        saveTasteNote: { _, _ in })
+        }, lists: { [eight] _ in eight })
         let plan = await shelf.plan(in: scene, tools: tools, reason: .autonomous, line: "", queue: false)
         XCTAssertEqual(plan.tracks.first?.id, "mine")
         XCTAssertEqual(plan.tracks.count, 8)
     }
-}
 
-extension RoundThreeTests {
     func testJapaneseLyricsRequireJapaneseEvenOnAPlaylist() throws {
         let local = Track.fixture(id: "j", title: "Daybreak", artist: "A")
         let foreign = Track.fixture(id: "e", title: "Sunrise", artist: "B")
@@ -316,33 +308,19 @@ extension RoundThreeTests {
     func testSessionRuleCanWaitForAUsefulLatePlaylist() async throws {
         var direction = Direction()
         direction.limits.rules = [.distinctArtists]
-        let list = (0..<8).map { Track.fixture(id: String($0), title: "Song \($0)", artist: "Group \($0)") }
-        let tools = DJTools(searchCatalog: { _, _ in
-            try await Task.sleep(for: .milliseconds(900))
-            return []
-        }, fetchRelated: { _, _ in XCTFail("No radio"); return [] }, searchPlaylists: { _, _ in
-            try await Task.sleep(for: .milliseconds(2500))
-            return list
-        }, saveTasteNote: { _, _ in })
+        let tools = tools(search: after(900, []), lists: after(2500, eight))
         let plan = await direction.limits.plan(in: context(direction), tools: tools, reason: .autonomous)
         XCTAssertEqual(plan.tracks.count, 8)
         XCTAssertFalse(plan.isShort)
         XCTAssertNil(plan.spokenIntro)
     }
-}
 
-extension RoundThreeTests {
     func testOneSongAtTheOpeningDeadlineDoesNotProveAShortage() async throws {
         var direction = Direction(style: "jazz")
         direction.exclusions = [.live]
         let shelf = try XCTUnwrap(MoodShelf(direction))
         let only = try XCTUnwrap(shelf.seeds.first)
-        let tools = DJTools(searchCatalog: { artist, _ in
-            artist == only ? [.fixture(id: "one", title: "Solitude", artist: only)] : []
-        }, fetchRelated: { _, _ in XCTFail("No radio"); return [] }, searchPlaylists: { _, _ in
-            try await Task.sleep(for: .seconds(6))
-            return []
-        }, saveTasteNote: { _, _ in })
+        let tools = tools(search: { $0 == only ? [.fixture(id: "one", title: "Solitude", artist: only)] : [] }, lists: after(6000, []))
         let start = ContinuousClock.now
         let plan = await shelf.plan(in: context(direction), tools: tools, reason: .autonomous, line: "", queue: false)
         XCTAssertLessThan(start.duration(to: .now), .seconds(5))
@@ -350,9 +328,7 @@ extension RoundThreeTests {
         XCTAssertFalse(plan.isShort)
         XCTAssertEqual(plan.spokenIntro, "")
     }
-}
 
-extension RoundThreeTests {
     func testCountryDirectoryContributesArtistsFromTheRequestedStyle() throws {
         let shelf = try XCTUnwrap(MoodShelf.request("Norwegian rock"))
         let style = try XCTUnwrap(shelf.styles.first)
@@ -360,31 +336,5 @@ extension RoundThreeTests {
         XCTAssertFalse(local.isEmpty)
         XCTAssertTrue(Set(local.prefix(5)).isSubset(of: shelf.seeds))
         XCTAssertTrue(ArtistHomes.origins(of: "ABBA").contains("Swedish"))
-    }
-}
-
-extension RoundThreeTests {
-    func testOneDatedArtistMissingDoesNotCostASecondWave() async throws {
-        var direction = Direction(style: "jazz")
-        direction.era = "50s"
-        direction.qualities = [.instrumental]
-        let shelf = try XCTUnwrap(MoodShelf(direction))
-        let missing = try XCTUnwrap(shelf.seeds.first)
-        let tools = DJTools(searchCatalog: { artist, _ in
-            try await Task.sleep(for: .milliseconds(900))
-            if artist == missing { return [] }
-            return (0..<3).map { n in
-                Track(id: artist + String(n), uri: "", title: artist + String(n), artist: artist,
-                      album: nil, durationSeconds: 240, provider: .youtubeMusic, releaseYear: 1956)
-            }
-        }, fetchRelated: { _, _ in XCTFail("No radio"); return [] }, searchPlaylists: { _, _ in
-            try await Task.sleep(for: .milliseconds(2500))
-            return []
-        }, saveTasteNote: { _, _ in })
-        let start = ContinuousClock.now
-        let plan = await shelf.plan(in: context(direction), tools: tools, reason: .autonomous, line: "", queue: false)
-        XCTAssertLessThan(start.duration(to: .now), .milliseconds(1600))
-        XCTAssertEqual(plan.tracks.count, 8)
-        XCTAssertGreaterThanOrEqual(Set(plan.tracks.map(\.primaryArtistNormalized)).count, 5)
     }
 }

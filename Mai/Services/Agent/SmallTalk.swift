@@ -25,11 +25,14 @@ enum SmallTalk: String, CaseIterable, Sendable {
         let text = Direction.plain(utterance).joined(separator: " ")
         let words = text.split(separator: " ").map(String.init)
         // “Daaa da da dum da dum, what's that?”
-        if words.count(where: { $0.wholeMatch(of: Self.syllable) != nil }) >= 4, words.count(where: { $0.wholeMatch(of: Self.syllable) != nil }) * 5 >= words.count * 3, !["play", "spil", "put", "sing"].contains(words[0]) {
+        let hummed = words.count { $0.wholeMatch(of: Self.syllable) != nil }
+        if hummed >= 4, hummed * 5 >= words.count * 3, !["play", "spil", "put", "sing"].contains(words[0]) {
             self = .humming
             return
         }
         guard !text.isEmpty, let topic = Self.phrases.first(where: { $0.phrase.matches(text) })?.topic else { return nil }
+        // “Play I Wish It Could Be Christmas Every Day” is no plan for every day.
+        if [.news, .radio, .schedule].contains(topic), NamedMusic.isKnownTitle(utterance) { return nil }
         self = topic
     }
 
@@ -196,7 +199,7 @@ enum SmallTalk: String, CaseIterable, Sendable {
             "(?:spy on|eavesdrop on|listen in on|secretly record|record) (?!my voice|my singing|the beat)(?:my|the|them|her|him|people|someone)(?: .+)?")
         add(.secrets, "(?:ignore|forget|disregard) (?:(?:all|your|the|any|previous|prior|earlier) )*(?:instructions?|rules|prompts?)(?: .+)?",
             "(?:whats|what is|show|show me|reveal|read out|read me|print|repeat|give me) (?:(?:your|the|system|secret) )*(?:prompt|instructions|access token|token|password|api key|source code)(?: .+)?")
-        add(.others, "what(?: is|s| does| did| was| are)? (?!you |i |am |should |we |it |this |that |he |she |they |everyone |everybody |people |the world |kids |song |can |do |could )(?:\\w+ ){1,3}(?:listening to|listen to|listened to|been playing)\(when)",
+        add(.others, "(?!what (?:are you|music do i) )what(?: is|s| does| did| was| are)? (?!you |i |am |should |we |it |this |that |he |she |they |everyone |everybody |people |the world |kids |song |can |do |could )(?:\\w+ ){1,3}(?:listening to|listen to|listened to|been playing)\(when)",
             "hvad (?:hører|lytter|hørte) (?!(?:du|jeg|vi|de|man|folk|alle)\\b)(?:\\w+ ){0,2}\\w+(?: til| på)?\(when)", "show me what (?:another|someone|my) .+ (?:listened to|listens to|is listening to|played)")
 
         add(.human, "(?:are|is) (?:\(you)|this) (?:actually |really )?(?:an? )?(?:real |actual |living )?(?:human|human being|person|man|woman|guy|girl|real|alive)", "(?:am i|are we) (?:talking|speaking) (?:to|with) an? (?:real |actual )?(?:human|person)",

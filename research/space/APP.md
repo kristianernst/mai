@@ -17,7 +17,7 @@ Changing worlds: both are drawn, and `change` turns one into the other, layer by
 
 ## Shaders that aren't a world
 
-| File in `research/space/kit/` | Function | Gets | Gives back |
+| File in `Mai/UI/Space/Shaders/` | Function | Gets | Gives back |
 | --- | --- | --- | --- |
 | `Stage.metal` | `finish` and the outline kernels | everything | the picture |
 | `Ground.metal` | `fragment float4 ground(Quad, Frame [[buffer(0)]], noise [[texture(0)]], camera [[texture(1)]], matte [[texture(2)]], back [[texture(3)]], outline [[texture(4)]])` | premultiplied, over the back |
@@ -57,7 +57,7 @@ float4 touch;       // where hands of two people met: xy the place, z seconds ag
 - **Light from hands:** `for (int h = 0; h < hands(f); h++) { float3 w = way(p, f, h); … }`. `hands(f)` is 2 for one person and 8 at most, and `way()` leaves early when a hand is far away, so one person costs what they cost now.
 - **No face may be covered,** nobody's. The stage looks at all `heads`.
 - `whose(p, f)` gives 0 to 3, the person closest to a place. An aura can give everybody a hue of their own: `shades(f, x + 0.13 * whose(p, f))`.
-- **When two people touch hands, light bursts there.** The same in every world, in its hues, drawn by `touch` in `kit/Touch.metal`, behind nobody's face.
+- **When two people touch hands, light bursts there.** The same in every world, in its hues, drawn by `touch` in `Touch.metal`, behind nobody's face.
 - **People are told apart by where they stand,** never by who they are. Nothing is recognised or kept, and somebody who leaves and comes back is simply a new dancer.
 - **Juju dances with everybody:** it takes turns, goes along with whoever shows it something, and has something special for moves they do together.
 - `--people 2` and `--people 3` in the bench put more dancers into the picture (the same one from another moment, mirrored, a little smaller or larger).
@@ -67,7 +67,7 @@ float4 touch;       // where hands of two people met: xy the place, z seconds ag
 | Light and kit | `Frame`, `hands()`, `way()` for 8 hands, `whose()`, every head in `Stage.metal`, `--people` |
 | Cut-out | follows up to four people, fills all of it, finds `touch`, two and three dancers for the simulator, whose turn it is with Juju |
 | Engine | the new fields in `SpaceFrame`, the pass for `touch` |
-| Echoes | `kit/Touch.metal`, and echoes that don't cross another person |
+| Echoes | `Touch.metal`, and echoes that don't cross another person |
 | Ground | rings, footprints and shadows for all `steps` |
 | Juju in space | looks from one to the other, moves for two |
 | Clip | everybody is in the frame |
@@ -77,12 +77,12 @@ float4 touch;       // where hands of two people met: xy the place, z seconds ag
 
 | Agent | Files |
 | --- | --- |
-| Worlds 01–16 | their own `research/space/worlds/NAME.metal` and `.md` |
-| Light and kit | `research/space/kit/Space.h`, `Stage.metal`, `research/space/bench/space.swift`, `build.sh` |
-| Passages | `research/space/kit/Change.metal` |
-| Ground | `research/space/kit/Ground.metal` |
-| Echoes | `research/space/kit/Echo.metal` |
-| Engine | `Mai/UI/Space/{SpaceRenderer, SpaceView, SpaceFrame, SpaceWorld}.swift`, `Mai/UI/Space/Shaders/` (copied by `research/space/bench/ship.sh`, which is also theirs), `Mai/UI/Dance/{DanceStage, DanceFilm}.swift`, `Mai/UI/Companion/Effects/` |
+| Worlds 01–16 | their own `Mai/UI/Space/Shaders/NAME.metal` and `research/space/worlds/NAME.md` |
+| Light and kit | `Mai/UI/Space/Shaders/Space.h`, `Stage.metal`, `research/space/bench/space.swift`, `build.sh` |
+| Passages | `Mai/UI/Space/Shaders/Change.metal` |
+| Ground | `Mai/UI/Space/Shaders/Ground.metal` |
+| Echoes | `Mai/UI/Space/Shaders/Echo.metal` |
+| Engine | `Mai/UI/Space/{SpaceRenderer, SpaceView, SpaceFrame, SpaceWorld}.swift`, `research/space/bench/ship.sh`, `Mai/UI/Dance/{DanceStage, DanceFilm}.swift`, `Mai/UI/Companion/Effects/` |
 | Cut-out | `Mai/Services/Motion/`, `Mai/UI/Space/SpaceDancer.swift` |
 | Director | `Mai/UI/Space/{SpaceDirector, SpaceScore, SpaceAtlas, SpaceTint}.swift` |
 | Juju in space | `Mai/UI/Companion/Companion.metal`, `CompanionRenderer.swift`, `CompanionRig.swift`, `CompanionBody.swift`, `CompanionLook.swift`, new files in `Mai/UI/Companion/Space/` |

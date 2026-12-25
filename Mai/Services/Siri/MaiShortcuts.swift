@@ -33,6 +33,11 @@ struct SiriSession {
         }
     }
 
+    func playSimilar() async throws {
+        guard mai.currentTrack != nil else { throw Failure.nothingPlaying }
+        try await run(.shortcut(.playSimilar, ""))
+    }
+
     func setLoved(_ loved: Bool) throws -> Track {
         guard let song = mai.currentTrack else { throw Failure.nothingPlaying }
         mai.send(loved ? .loveCurrentTrack : .unloveCurrentTrack)
@@ -119,8 +124,7 @@ struct MoreLikeThisIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard mai.currentTrack != nil else { throw SiriSession.Failure.nothingPlaying }
-        try await SiriSession(mai: mai).run(.shortcut(.playSimilar, ""))
+        try await SiriSession(mai: mai).playSimilar()
         return .result()
     }
 }

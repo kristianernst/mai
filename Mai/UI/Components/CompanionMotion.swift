@@ -40,16 +40,13 @@ final class CompanionMotion {
     private(set) var eyes = Spring(1), dots = Spring(0), bars = Spring(0), hearts = Spring(0)
     private(set) var openness = Spring(1), tilt = Spring(0), lean = Spring(0), rise = Spring(0)
     private(set) var level = Spring(0), press = Spring(0), attention = Spring(0)
-    private var red = Spring(1), green = Spring(1), blue = Spring(1)
 
     // Accumulated, not derived from the clock. A new tempo or mood then changes
     // the speed of the movement without jumping to another point in it.
-    private(set) var swirl = 0.0
     private(set) var beat = 0.0
     private(set) var time = 0.0
     private var unease = 1.0
     private var wasUneasy = false
-    static let trickLength = CompanionStep.somersault.seconds
     /// How far the trick has come, from 0 to 1.
     private(set) var trick = 1.0
     private(set) var trickStep = CompanionStep.somersault
@@ -57,9 +54,6 @@ final class CompanionMotion {
     private var last: Date?
     private var isPlaced = false
 
-    var tint: Color { Color(.sRGBLinear, red: red.value, green: green.value, blue: blue.value) }
-    var float: Double { sin(time * 1.4) }
-    var pulse: Double { sin(beat) }
     /// A small shake of the head when something goes wrong.
     var shake: Double { unease < 1 ? sin(unease * .pi * 6) * (1 - unease) : 0 }
 
@@ -91,12 +85,7 @@ final class CompanionMotion {
         // Rise with a syllable and fall a little slower, as a mouth does.
         let heard = target.isVocal ? Double(sound) : 0
         level.move(to: heard, response: heard > level.value ? 0.07 : 0.2, by: seconds)
-        red.move(to: target.tint.x, response: 0.7, by: seconds)
-        green.move(to: target.tint.y, response: 0.7, by: seconds)
-        blue.move(to: target.tint.z, response: 0.7, by: seconds)
 
-        swirl = (swirl + seconds * (0.32 + 0.9 * dots.value + 0.35 * attention.value + 0.5 * level.value))
-            .truncatingRemainder(dividingBy: 2 * .pi)
         beat = (beat + seconds * (3.4 + 2.4 * pose.energy)).truncatingRemainder(dividingBy: 2 * .pi)
         if pose.isUneasy, !wasUneasy { unease = 0 }
         wasUneasy = pose.isUneasy
@@ -112,7 +101,6 @@ final class CompanionMotion {
         hearts.snap(to: target.hearts); openness.snap(to: target.openness)
         tilt.snap(to: 0); lean.snap(to: 0); rise.snap(to: 0)
         attention.snap(to: target.attention); level.snap(to: target.bars * 0.4); press.snap(to: 0)
-        red.snap(to: target.tint.x); green.snap(to: target.tint.y); blue.snap(to: target.tint.z)
         isPlaced = true
     }
 
@@ -120,10 +108,8 @@ final class CompanionMotion {
         var eyes = 1.0, dots = 0.0, bars = 0.0, hearts = 0.0
         var openness = 1.0, tilt = 0.0, lean = 0.0, rise = 0.0, attention = 0.0
         var isVocal = false
-        var tint: SIMD3<Double>
 
         init(_ pose: Pose) {
-            var color = pose.tint
             switch pose.state {
             case .listening:
                 openness = 1.28; tilt = -8; lean = 0.03; attention = 1; isVocal = true
@@ -134,10 +120,8 @@ final class CompanionMotion {
             case .paused: openness = 0.62
             case .playing, .idle: break
             }
-            if pose.isLoving { eyes = 1; dots = 0; bars = 0; hearts = 1; tilt = 5; color = .pink }
-            if pose.isUneasy { eyes = 1; dots = 0; bars = 0; openness = 0.7; color = .orange }
-            let c = color.resolve(in: EnvironmentValues())
-            tint = [Double(c.linearRed), Double(c.linearGreen), Double(c.linearBlue)]
+            if pose.isLoving { eyes = 1; dots = 0; bars = 0; hearts = 1; tilt = 5 }
+            if pose.isUneasy { eyes = 1; dots = 0; bars = 0; openness = 0.7 }
         }
     }
 }

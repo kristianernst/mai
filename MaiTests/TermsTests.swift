@@ -140,7 +140,7 @@ final class TermsTests: XCTestCase {
             let seen = Seen()
             MockURLProtocol.handler = { request in
                 seen.add(request.url?.absoluteString ?? "")
-                return (HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!, Data())
+                return request.reply(404)
             }
             defer { MockURLProtocol.handler = nil }
             let (app, _, phone) = makeApp(source, openAI: FakeOpenAI.start(action(.identify, "hello from the other side")), talks: true)

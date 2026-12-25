@@ -44,12 +44,8 @@ final class CompanionRenderer: @unchecked Sendable {
         init(_ url: URL, device: any MTLDevice) throws {
             let bytes = try Data(contentsOf: url, options: .mappedIfSafe)
             guard bytes.count >= 16, bytes.starts(with: "MAI4".utf8) else { throw Failure.invalidModel }
-            func count(_ offset: Int) -> Int {
-                bytes.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: offset, as: UInt32.self))) }
-            }
-            let vertices = count(4)
-            indices = count(8)
-            roots = count(12)
+            let vertices = bytes.word(at: 4)
+            (indices, roots) = (bytes.word(at: 8), bytes.word(at: 12))
             firstRoot = 16 + 16 * vertices
             firstIndex = firstRoot + 16 * roots
             guard vertices > 0, vertices <= 65536, indices.isMultiple(of: 3), indices > 0,
@@ -154,19 +150,11 @@ final class CompanionRenderer: @unchecked Sendable {
         warmNap = try pipeline("pileVertex", "surfaceColour", blends: true, warmed: true)
         let trunk = TrunkShape(points: stereo.face, device: device, queue: queue, library: library) ?? .none
         effects = emblems.flatMap { try? EffectsRenderer(device: device, library: library, noise: $0.noise, trunk: trunk) }
-        let z = MTLDepthStencilDescriptor()
-        z.depthCompareFunction = .less
-        z.isDepthWriteEnabled = true
-        guard let depth = device.makeDepthStencilState(descriptor: z) else { throw Failure.metal }
-        self.depth = depth
         // Every fibre blends over the coat. A transparent tip must not occlude
         // its neighbours, but the body and solid accents still hide the far side.
-        z.isDepthWriteEnabled = false
-        guard let readDepth = device.makeDepthStencilState(descriptor: z) else { throw Failure.metal }
-        self.readDepth = readDepth
-        z.depthCompareFunction = .always
-        guard let noDepth = device.makeDepthStencilState(descriptor: z) else { throw Failure.metal }
-        self.noDepth = noDepth
+        guard let depth = device.makeDepthState(.less, writes: true), let readDepth = device.makeDepthState(.less, writes: false),
+              let noDepth = device.makeDepthState(.always, writes: false) else { throw Failure.metal }
+        (self.depth, self.readDepth, self.noDepth) = (depth, readDepth, noDepth)
     }
 
     /// Paint the aura at half size first. The coat then reads it as light.
@@ -182,10 +170,7 @@ final class CompanionRenderer: @unchecked Sendable {
             e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: Self.auras[index].glows * 30)
         }
         e.endEncoding()
-        guard let blur = commands.makeBlitCommandEncoder() else { return }
-        blur.generateMipmaps(for: field.back)
-        if Self.auras[index].inFront { blur.generateMipmaps(for: field.front) }
-        blur.endEncoding()
+        commands.makeMipmaps(of: Self.auras[index].inFront ? [field.back, field.front] : [field.back])
     }
 
     /// Without `aura`, a picture to paint in, the emblem stays hidden.
@@ -332,6 +317,26 @@ final class CompanionRenderer: @unchecked Sendable {
     }
 }
 
+private extension Data {
+    func word(at offset: Int) -> Int { withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: offset, as: UInt32.self))) } }
+}
+
+extension MTLDevice {
+    func makeDepthState(_ compare: MTLCompareFunction, writes: Bool) -> (any MTLDepthStencilState)? {
+        let d = MTLDepthStencilDescriptor()
+        (d.depthCompareFunction, d.isDepthWriteEnabled) = (compare, writes)
+        return makeDepthStencilState(descriptor: d)
+    }
+}
+
+extension MTLCommandBuffer {
+    func makeMipmaps(of textures: [any MTLTexture]) {
+        guard let blit = makeBlitCommandEncoder() else { return }
+        for texture in textures { blit.generateMipmaps(for: texture) }
+        blit.endEncoding()
+    }
+}
+
 /// Mirrors Warmth in Companion.h.
 private struct Warmth {
     var dye, power: SIMD4<Float>
@@ -380,16 +385,13 @@ private struct Emblems {
         let count = CompanionGenre.allCases.count - 1
         let header = 16 * (1 + count)
         guard data.count >= header, data.starts(with: "MIE2".utf8) else { throw CompanionRenderer.Failure.invalidModel }
-        func word(_ offset: Int) -> Int {
-            data.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: offset, as: UInt32.self))) }
-        }
-        let side = word(8), tile = word(12)
-        guard word(4) == count, side == 256, tile >= header, tile + side * side * 8 == data.count else {
+        let side = data.word(at: 8), tile = data.word(at: 12)
+        guard data.word(at: 4) == count, side == 256, tile >= header, tile + side * side * 8 == data.count else {
             throw CompanionRenderer.Failure.invalidModel
         }
         pieces = try (0..<count).map { i in
             let start = 16 * (i + 1)
-            let v = word(start), indices = word(start + 4), n = word(start + 8)
+            let v = data.word(at: start), indices = data.word(at: start + 4), n = data.word(at: start + 8)
             guard v >= header, v.isMultiple(of: 16), indices > v, indices.isMultiple(of: 16),
                   n > 0, n.isMultiple(of: 3), indices + 2 * n <= tile
             else { throw CompanionRenderer.Failure.invalidModel }
@@ -399,14 +401,12 @@ private struct Emblems {
         d.storageMode = .shared
         d.usage = .shaderRead
         let mesh = data.withUnsafeBytes { device.makeBuffer(bytes: $0.baseAddress!, length: tile, options: .storageModeShared) }
-        guard let mesh, let noise = device.makeTexture(descriptor: d), let commands = queue.makeCommandBuffer(),
-              let blur = commands.makeBlitCommandEncoder() else { throw CompanionRenderer.Failure.metal }
+        guard let mesh, let noise = device.makeTexture(descriptor: d), let commands = queue.makeCommandBuffer() else { throw CompanionRenderer.Failure.metal }
         data.withUnsafeBytes {
             noise.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0,
                           withBytes: $0.baseAddress! + tile, bytesPerRow: side * 8)
         }
-        blur.generateMipmaps(for: noise)
-        blur.endEncoding()
+        commands.makeMipmaps(of: [noise])
         commands.commit()
         (buffer, self.noise) = (mesh, noise)
     }

@@ -8,7 +8,7 @@ import simd
 final class SpaceRenderer: @unchecked Sendable {
     enum Failure: Error { case metal, missing(String) }
     typealias Brush = any MTLRenderPipelineState
-    private struct Brushes { let back, aura, front: Brush, frontNeedsOutline: Bool }
+    private struct Brushes { let back, aura, front: Brush }
 
     let device: any MTLDevice, queue: any MTLCommandQueue
     static let format = MTLPixelFormat.bgra8Unorm, light = MTLPixelFormat.rgba16Float
@@ -17,9 +17,7 @@ final class SpaceRenderer: @unchecked Sendable {
     /// The last step, for one kind of page.
     private struct Endings { let plain, finish, spot: Brush }
     private let ordinary, glowing: Endings
-    private let feed, matte, rough, lens, stamp, stretch, lay, cutout: Brush
-    /// Left out while their files don't exist.
-    private let ground, echo, change, touch, reveal: Brush?
+    private let feed, matte, rough, lens, stamp, stretch, lay, cutout, ground, echo, change, touch, reveal: Brush
     private let mend, seed, jump, end, refine, wide, lamp, bloomFirst, bloomDown, bloomUp: any MTLComputePipelineState
     private let noise: any MTLTexture
     /// Nothing to see, and nobody near.
@@ -67,12 +65,12 @@ final class SpaceRenderer: @unchecked Sendable {
         stamp = try brush("space::engine::stamp", Self.format, .over, vertex: "space::engine::stamp_place")
         stretch = try brush("space::engine::stretch", Self.light)
         lay = try brush("space::engine::stretch", Self.light, .over)
-        cutout = try (try? brush("space::echo_cutout", .rgba8Unorm_srgb)) ?? brush("space::cutout", .rgba8Unorm_srgb)
-        ground = try? brush("space::ground_live", Self.light)
-        echo = try? brush("space::echo", Self.light, .over)
-        change = try? brush("space::change", Self.light)
-        touch = try? brush("space::touch", Self.light, .over)
-        reveal = try? brush("space::reveal", Self.light)
+        cutout = try brush("space::echo_cutout", .rgba8Unorm_srgb)
+        ground = try brush("space::ground_live", Self.light)
+        echo = try brush("space::echo", Self.light, .over)
+        change = try brush("change", Self.light)
+        touch = try brush("space::touch", Self.light, .over)
+        reveal = try brush("space::reveal", Self.light)
         (mend, seed, jump, end, refine) = try (kernel("mend"), kernel("outline_seed"), kernel("outline_jump"), kernel("outline_end"), kernel("refine"))
         (wide, lamp) = try (kernel("light_wide"), kernel("light_lamp"))
         (bloomFirst, bloomDown, bloomUp) = try (kernel("bloom_first"), kernel("bloom_down"), kernel("bloom_up"))
@@ -100,8 +98,7 @@ final class SpaceRenderer: @unchecked Sendable {
                               _ blend: (MTLRenderPipelineColorAttachmentDescriptor) -> Void = { _ in }) throws -> Brush {
         let p = MTLRenderPipelineDescriptor()
         p.vertexFunction = library.makeFunction(name: vertex)
-        // Some files keep their functions outside the namespace.
-        p.fragmentFunction = library.makeFunction(name: name) ?? library.makeFunction(name: name.replacingOccurrences(of: "space::", with: ""))
+        p.fragmentFunction = library.makeFunction(name: name)
         guard p.fragmentFunction != nil else { throw Failure.missing(name) }
         p.colorAttachments[0].pixelFormat = format
         blend(p.colorAttachments[0])
@@ -132,9 +129,8 @@ final class SpaceRenderer: @unchecked Sendable {
     private func compile(_ world: SpaceWorld) {
         guard !has(world) else { return }
         func brush(_ part: String) -> Brush? { try? Self.brush(library, "\(world.id)_\(part)", Self.light) }
-        let frontOn = brush("front_on")
-        guard let back = brush("back"), let aura = brush("aura"), let front = frontOn ?? brush("front") else { return }
-        worlds.withLock { $0[world.id] = Brushes(back: back, aura: aura, front: front, frontNeedsOutline: frontOn != nil) }
+        guard let back = brush("back"), let aura = brush("aura"), let front = brush("front") else { return }
+        worlds.withLock { $0[world.id] = Brushes(back: back, aura: aura, front: front) }
     }
 
     // MARK: - From the camera
@@ -218,7 +214,7 @@ final class SpaceRenderer: @unchecked Sendable {
 
     /// One more copy of the dancer for the echoes.
     func keep(_ slice: Int, _ frame: SpaceFrame, on boards: SpaceBoards, _ c: any MTLCommandBuffer) {
-        guard echo != nil, let room = boards.room else { return }
+        guard let room = boards.room else { return }
         paint(c, boards.past, cutout, frame, [room, boards.mended], extra: SIMD4(Float(boards.width), Float(boards.height), boards.roomAspect, 0), slice: slice)
     }
 
@@ -245,8 +241,8 @@ final class SpaceRenderer: @unchecked Sendable {
             }
             layer(boards.backs[i], brushes[i].back, [noise])
             if !shot.isRough { layer(boards.auras[i], brushes[i].aura, [noise, near]) }
-            paint(c, boards.fronts[i], brushes[i].front, f, brushes[i].frontNeedsOutline ? [noise, near] : [noise])
-            if let ground, f.eye.w > 0, !shot.isRough {
+            paint(c, boards.fronts[i], brushes[i].front, f, [noise])
+            if f.eye.w > 0, !shot.isRough {
                 paint(c, boards.floor, ground, f, [noise, room, boards.mended, boards.backs[i], near, boards.auras[i], empty, boards.wide], share: share) { e in
                     e.setFragmentBytes(steps, length: 16 * steps.count, index: 1)
                 }
@@ -254,30 +250,28 @@ final class SpaceRenderer: @unchecked Sendable {
             }
         }
         boards.layers = (boards.backs[0], shot.isRough ? empty : boards.auras[0], boards.fronts[0])
-        if let change, shot.scenes.count > 1 || shot.flight != .passage {
+        if shot.scenes.count > 1 || shot.flight != .passage {
             let next = min(1, shot.scenes.count - 1)
             for (n, pair) in [boards.backs, boards.auras, boards.fronts].enumerated() where n != 1 || !shot.isRough {
                 paint(c, boards.mixed[n], change, last, [pair[0], pair[next], noise, near], extra: SIMD4(shot.through, Float(n), Float(shot.flight.rawValue), shot.isGentle ? 1 : 0))
             }
             boards.layers = (boards.mixed[0], shot.isRough ? empty : boards.mixed[1], boards.mixed[2])
         }
-        if let echo, shot.echoes > 0, ages.contains(where: { $0.w > 0 }) {
+        if shot.echoes > 0, ages.contains(where: { $0.w > 0 }) {
             paint(c, boards.layers.back, echo, last, [noise, near, boards.past], clears: false) { e in
                 e.setFragmentBytes(ages, length: 16 * ages.count, index: 1)
             }
         }
         // Two people have met hands. Held ones glow on.
-        if let touch, last.touch.z >= 0 { paint(c, boards.layers.front, touch, last, [noise, near], clears: false) }
+        if last.touch.z >= 0 { paint(c, boards.layers.front, touch, last, [noise, near], clears: false) }
         light(last, isRough: shot.isRough, at: time, on: boards, c)
-        if let reveal, !shot.isRough, last.veil.x > 0, last.veil.x < 1 {
+        boards.hasReveal = !shot.isRough && last.veil.x > 0 && last.veil.x < 1
+        if boards.hasReveal {
             var how = Finish()
             how.size = SIMD4(Float(boards.width), Float(boards.height), boards.roomAspect, 1)
             paint(c, boards.floor, reveal, last, [room, noise, boards.lamps[boards.lit]]) { e in
                 e.setFragmentBytes(&how, length: MemoryLayout<Finish>.stride, index: 1)
             }
-            boards.hasReveal = true
-        } else {
-            boards.hasReveal = false
         }
     }
 

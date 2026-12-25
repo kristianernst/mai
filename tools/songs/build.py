@@ -147,7 +147,10 @@ def main(args):
         return all(s.strip() and len(s) <= 150 and not re.search(r"[\x00-\x1f]", s) for s in p)
     with tempfile.TemporaryDirectory() as temp:
         binary = Path(temp) / "normalize"
-        subprocess.run(["swiftc", "-j", "1", "-O", "-swift-version", "6", args.normalizer,
+        # What follows is about the app's Track, which isn't here.
+        normalizer = Path(temp) / "SongTitle.swift"
+        normalizer.write_text(args.normalizer.read_text(encoding="utf-8").split("\nextension Track {")[0], encoding="utf-8")
+        subprocess.run(["swiftc", "-j", "1", "-O", "-swift-version", "6", normalizer,
                         HERE / "main.swift", "-o", binary], check=True)
         keys = normalize(filter(valid, pairs), binary)
     candidates = collections.defaultdict(list)

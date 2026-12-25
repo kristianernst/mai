@@ -234,17 +234,6 @@ final class ChatGPTRoutingTests: XCTestCase {
         XCTAssertTrue(server.seen("/responses").isEmpty)
     }
 
-    func testQuestionsNeverPromptForAppleMusic() async {
-        let access = AppleAccess()
-        let (app, server, shelf, _) = await makeApp([.says("Paris.")], source: .appleMusic, apple: access.account())
-        await say("What’s the capital of France?", to: app)
-        let starts = await shelf.starts
-        XCTAssertTrue(starts.isEmpty)
-        XCTAssertNil(app.bridgeRecovery)
-        XCTAssertEqual(access.prompts, 0)
-        XCTAssertEqual(server.seen("/responses").count, 1)
-    }
-
     func testAppleMusicCannotResumeADismissedOrReplacedRequest() async {
         for dismiss in [true, false] {
             let access = AppleAccess()
@@ -364,13 +353,15 @@ final class ChatGPTRoutingTests: XCTestCase {
 
     func testAnInterruptedCloudTurnHandsTheSameRequestToThePhoneWithoutApplyingItsDraft() async {
         let limit = FakeOpenAI.Reply.refuses(429, #"{"error":{"code":"subscription_sharing_usage_limit_exceeded"}}"#)
-        let (app, server, _, _) = await makeApp([.perform(.likeSong), limit])
-        await startSong(app)
-        await say("pause", to: app)
-        XCTAssertEqual(inputs(server).count, 2)
-        XCTAssertTrue(inputs(server).allSatisfy { $0.hasSuffix("pause") })
-        XCTAssertFalse(app.isCurrentTrackLoved)
-        XCTAssertEqual(app.state, .paused)
+        for (name, end) in [("a limit", limit), ("the connection", .breaks(nil)), ("half an answer", .breaks(#"{"type":"response.output_item.done","item":{"type":"message","content":[{"type":"output_text","text":"Do"}]}}"#))] {
+            let (app, server, _, _) = await makeApp([.perform(.likeSong), end])
+            await startSong(app)
+            await say("pause", to: app)
+            XCTAssertEqual(inputs(server).count, 2, name)
+            XCTAssertTrue(inputs(server).allSatisfy { $0.hasSuffix("pause") }, name)
+            XCTAssertFalse(app.isCurrentTrackLoved, name)
+            XCTAssertEqual(app.state, .paused, name)
+        }
     }
 
     func testAKeyAloneAlsoLetsTheModelDecide() async {
@@ -513,7 +504,7 @@ final class ChatGPTRoutingTests: XCTestCase {
     }
 
     func testTheModelCanAskForCreditsAndThePhoneReportsTheFacts() async {
-        let (app, server, shelf, voice) = await makeApp([.perform(.about, "writer"), .says("I wrote it."), .says("I don’t know.")])
+        let (app, server, shelf, voice) = await makeApp([.perform(.about, "writer"), .says("I wrote it."), .says("I don’t know."), .perform(.about, "producer"), .says("Me.")])
         app.settings.talksBetweenSongs = true
         await shelf.set(SongCredits(writers: ["Trent Reznor"]))
         await startSong(app)
@@ -523,6 +514,10 @@ final class ChatGPTRoutingTests: XCTestCase {
         await say("Who produced this?", to: app)
         XCTAssertTrue(inputs(server).last?.hasSuffix("Who produced this?") == true)
         XCTAssertEqual(app.history.exchanges.filter { $0.said == "Who produced this?" }.count, 1)
+        await shelf.set(SongCredits(writers: ["Trent Reznor"], producers: ["Rick Rubin"]))
+        await startSong(app)
+        await say("And who produced it?", to: app)
+        XCTAssertEqual(voice.lines.last, "Rick Rubin produced it.")
     }
 
     func testWithSpotifyOnlyTheListenersWordsTravel() async {
@@ -591,10 +586,13 @@ final class ChatGPTRoutingTests: XCTestCase {
 
     func testAQuestionNeedsNoMusicAtAll() async {
         let access = AppleAccess()
-        let (app, server, _, voice) = await makeApp([.says("Paris.")], source: .appleMusic, apple: access.account())
+        let (app, server, shelf, voice) = await makeApp([.says("Paris.")], source: .appleMusic, apple: access.account())
         await say("What’s the capital of France?", to: app)
+        let starts = await shelf.starts
+        XCTAssertTrue(starts.isEmpty)
         XCTAssertEqual(access.prompts, 0)
         XCTAssertNil(app.bridgeRecovery)
+        XCTAssertEqual(inputs(server).count, 1)
         XCTAssertTrue(inputs(server).first?.hasSuffix("What’s the capital of France?") == true)
         XCTAssertEqual(voice.lines, ["Paris."])
         XCTAssertEqual(app.state, .idle)

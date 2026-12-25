@@ -15,8 +15,7 @@ struct AppleMusicView: View {
         Group {
             if play != nil {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(MusicService.appleMusic.name).font(.system(.title3, design: .rounded, weight: .bold))
-                        .accessibilityAddTraits(.isHeader)
+                    Text(MusicService.appleMusic.name).heading(.title3)
                     if status.isReady { connected } else { invitation(status) }
                 }
             } else {

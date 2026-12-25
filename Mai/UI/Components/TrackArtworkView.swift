@@ -1,22 +1,15 @@
 import SwiftUI
 
-/// Renders album artwork from any music service via the shared `ArtworkCache`
-/// (zero flicker when switching surfaces), with a clean procedural sleeve derived from
-/// the current vibe palette when artwork is loading or unavailable.
+/// A song's cover, or a sleeve in the colours of the vibe while there is none.
 struct TrackArtworkView: View {
     let track: Track?
     let vibe: VibePalette
-    var cornerRadius: CGFloat = MaiTaste.Radii.sleeve
+    let cornerRadius: CGFloat
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var loadedImage: UIImage?
 
-    private var displayedImage: UIImage? {
-        if let url = track?.artworkURL, let cached = ArtworkCache.shared.cachedImage(for: url) {
-            return cached
-        }
-        return loadedImage
-    }
+    private var cached: UIImage? { track?.artworkURL.flatMap(ArtworkCache.shared.cachedImage(for:)) }
 
     var body: some View {
         // Barely rounded where nothing of a cover may be cropped.
@@ -26,7 +19,7 @@ struct TrackArtworkView: View {
         // stack it would push itself out over the title.
         proceduralSleeve
         .overlay {
-            if let uiImage = displayedImage {
+            if let uiImage = cached ?? loadedImage {
                 Image(uiImage: uiImage)
                     .resizable()
                     .scaledToFill()
@@ -52,15 +45,8 @@ struct TrackArtworkView: View {
                 )
         )
         .task(id: track?.artworkURL) {
-            guard let url = track?.artworkURL else {
-                loadedImage = nil
-                return
-            }
-            if let cached = ArtworkCache.shared.cachedImage(for: url) {
-                loadedImage = cached
-                return
-            }
-            loadedImage = nil
+            loadedImage = cached
+            guard loadedImage == nil, let url = track?.artworkURL else { return }
             let fetched = await ArtworkCache.shared.image(for: url)
             if !Task.isCancelled {
                 withAnimation(.easeInOut(duration: 0.28)) {

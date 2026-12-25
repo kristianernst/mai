@@ -1,5 +1,11 @@
 import SwiftUI
 
+extension CareCard {
+    /// What the two buttons open. With the country code, so the helpline answers from abroad, too.
+    var call: URL? { dials.flatMap { URL(string: "tel:\($0)") } }
+    var callEmergency: URL? { URL(string: "tel:\(emergency)") }
+}
+
 /// Someone to talk to, one tap away. It stays until it's put away, because the
 /// words above it disappear.
 struct CareCardView: View {
@@ -12,7 +18,7 @@ struct CareCardView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(card.title).font(.system(.headline, design: .rounded, weight: .bold)).accessibilityAddTraits(.isHeader)
+                    Text(card.title).heading(.headline)
                     Text(card.detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -33,8 +39,8 @@ struct CareCardView: View {
     @ViewBuilder
     private var buttons: some View {
         if card.isUrgent { emergency(isMain: true) }
-        if let phone = card.phone, let dials = card.dials {
-            button("\(card.isDanish ? "Ring" : "Call") \(phone)", symbol: "phone.fill", isMain: !card.isUrgent) { open("tel:\(dials)") }
+        if let phone = card.phone, let call = card.call {
+            button("\(card.isDanish ? "Ring" : "Call") \(phone)", symbol: "phone.fill", isMain: !card.isUrgent) { openURL(call) }
         }
         if let web = card.web {
             button(web.label, symbol: card.phone == nil ? "globe" : "bubble.left.fill", isMain: card.phone == nil && !card.isUrgent) { openURL(web.url) }
@@ -43,19 +49,16 @@ struct CareCardView: View {
     }
 
     private func emergency(isMain: Bool) -> some View {
-        button(card.emergency, symbol: "phone.fill", isMain: isMain) { open("tel:\(card.emergency)") }
+        button(card.emergency, symbol: "phone.fill", isMain: isMain) { if let call = card.callEmergency { openURL(call) } }
             .accessibilityLabel("\(card.isDanish ? "Ring" : "Call") \(card.emergency)")
-    }
-
-    private func open(_ address: String) {
-        if let url = URL(string: address) { openURL(url) }
     }
 
     private func button(_ title: String, symbol: String, isMain: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                .lineLimit(1)
+                // A number that ends in dots helps nobody.
+                .lineLimit(1).minimumScaleFactor(0.5)
                 .padding(.horizontal, 16)
                 .frame(maxWidth: isMain ? .infinity : nil, minHeight: 46)
                 .foregroundStyle(isMain ? Color(uiColor: .systemBackground) : MaiTaste.ink(scheme))

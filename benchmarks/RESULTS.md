@@ -2,6 +2,8 @@
 
 Measured December 21–22, 2026 on an M2 Ultra Mac Studio with Xcode 27.2 and the iPhone Duo 27.2 simulator. The app ran in Debug. The original build used the working tree at the start of this pass, including the previous Duo changes on top of `f8da33f`. The bridge baseline matches `f8da33f` exactly. Both app builds used the same request timers. No personal listening data was used for training or scoring these benchmarks.
 
+The numbers are history: `RequestBenchmarks`, `PlanningBenchmarks`, `TasteReplayBenchmarks` and the 16 scripted prompts that measured many of them were removed on December 25, 2026.
+
 ## Final regression check, December 22
 
 The later accent-aware block checks introduced a planning regression. A full Debug rerun before the fix measured 40.60 ms per ordinary mix and 264.40 ms under stress. Compiling the same block list once for artist selection brought those medians back to 5.12 and 22.59 ms. All nine `PlanningBenchmarks` workloads retained their output-quality and call-count metrics. The local agent passed all 16 scripted cases. These measurements exclude real network delays.
@@ -31,7 +33,7 @@ Stopping the guest bridge left the typed request visible. After a bridge restart
 | Live first request to player running, one trial per build | 7.702 s | 2.103 s |
 | Live repeat to player running, one trial per build | 3.932 s | 0.698 s |
 
-**Controlled test.** `RequestBenchmarks` sends the public steering action to a local DJ and a synthetic music provider. There are 12 fresh instances, each with a first request and a repeat. Search, library, related and new-release calls sleep for 20, 15, 25 and 30 ms. The timer stops at `playSet`. No audio or HTTP runs. With 12 observations the nearest-rank p95 is the maximum. Queue generation after playback is outside this measurement.
+**Controlled test.** `RequestBenchmarks` sent the public steering action to a local DJ and a synthetic music provider. There were 12 fresh instances, each with a first request and a repeat. Search, library, related and new-release calls sleep for 20, 15, 25 and 30 ms. The timer stops at `playSet`. No audio or HTTP runs. With 12 observations the nearest-rank p95 is the maximum. Queue generation after playback is outside this measurement.
 
 **Live check.** Two clean simulator profiles requested “play instant crush by daft punk” twice each. Both builds played the recording with Julian Casablancas. Each started with an empty app index and a fresh unauthenticated bridge process. The Debug `Startup` timer ends when the new AVPlayerItem reports playing. The media portion alone took 2.738 / 0.629 s before and 1.634 / 0.646 s after. The visualizer also measured nonzero PCM on the requested recording. The host was muted. Network and upstream caches vary. These individual observations cannot establish a typical startup time on a phone.
 
@@ -123,7 +125,7 @@ Random feedback was worse on ten seeds. The small mean difference in that contro
 
 Lift, standard error and wins compare the updated score with neutral within listener. Scores use binary relevance with higher weight near the top. Each full history has 72 older plays over six days followed by 18 plays four minutes apart. Relevance requires two of three matching cues (piano vs live, era, length). Labels flip with 15% probability. Positive labels become hearts 40% of the time and completions otherwise. Negative labels become early skips.
 
-`ListenerReplayTests` inserts synthetic exposures directly in a fresh in-memory SwiftData store and runs the app's fit and mixer. Each pair gets the same 40 unseen artist and track IDs, metadata, retrieval order and proximity. Neutral keeps every hand-written rule with an empty fitted model. The replay holds curiosity at 0.30. Every arm returned four discovery or fresh tracks in eight slots. Retrieval and real listener satisfaction are outside this test.
+`ListenerReplayTests`, then a longer version of today's test, inserted synthetic exposures directly in a fresh in-memory SwiftData store and ran the app's fit and mixer. Each pair gets the same 40 unseen artist and track IDs, metadata, retrieval order and proximity. Neutral keeps every hand-written rule with an empty fitted model. The replay holds curiosity at 0.30. Every arm returned four discovery or fresh tracks in eight slots. Retrieval and real listener satisfaction are outside this test.
 
 **Change detection.** Before each update, Mai scores the next exposure. Over the last day of outcomes, capped at 24, it checks whether skipped tracks outranked hearts or completions in at least two thirds of cross-group pairs. With ten or more outcomes, at least three per group and older history available, a contradiction triggers another fit with older examples at 5% weight. Completions alone no longer move the fitted score. They still affect separate artist and exploration rules. On the development set, always discounting history reduced stable NDCG from .906 to .791. The conditional rule retained .906.
 
@@ -135,7 +137,7 @@ A local heuristic DJ journey through the public action API reproduced a reset th
 
 **Live check.** On a disposable Duo profile with an unauthenticated bridge, we loved Instant Crush, queued Nightcall, advanced and blocked Daft Punk. Three visible matching entries disappeared. A replay request showed the block while Nightcall kept playing. Allow restored the indexed song without another search. Reset returned to idle. After relaunch, typing “insta” returned no old suggestion. “Surprise me” played Luvli by Shygirl and reached the first observed audio bin in 7.13 seconds. This single network-dependent trial shows that cold discovery can still be slow.
 
-**Cost for 200 labeled plays.** `TasteReplayBenchmarks` measures 20 uncached fits per condition after one warm-up, moving beyond the ten-minute cache each time. Median / nearest-rank p95 in milliseconds on the Debug simulator follow. The fit includes fetching the ledger and training off the main actor. Snapshot timing is separate.
+**Cost for 200 labeled plays.** `TasteReplayBenchmarks` measured 20 uncached fits per condition after one warm-up, moving beyond the ten-minute cache each time. Median / nearest-rank p95 in milliseconds on the Debug simulator follow. The fit includes fetching the ledger and training off the main actor. Snapshot timing is separate.
 
 | Operation | Earlier | Updated |
 | --- | ---: | ---: |
@@ -153,24 +155,17 @@ The extra fit costs about 8 ms in the reversal case. Reusing the stored artist k
 
 ## Reproduce
 
-From the repository root with a booted simulator UDID in `SIM_UDID`, XcodeGen, the Metal toolchain and the bridge virtual environment installed, run the following. Build output stays under `build/`.
+Two of the programs are still here. From the repository root, with the bridge's virtual environment installed:
 
 ```bash
 mkdir -p build/benchmarks
-xcodegen generate
-set -o pipefail
-xcodebuild test -project Mai.xcodeproj -scheme Mai -destination "id=$SIM_UDID" \
-  -derivedDataPath build/DerivedData 2>&1 | tee build/benchmarks/suite.log
-grep -E 'MAI_REPLAY|MAI_COST|MAI_GUARD|MAI_JOURNEY|MAI_BENCH|MAI_PLANNING_BENCHMARK_JSON|SUMMARY:|p50=|disk footprint' build/benchmarks/suite.log
 git show f8da33f:bridge/server.py > build/benchmarks/before.py
 bridge/.venv/bin/python bridge/bench_catalog.py --baseline build/benchmarks/before.py --json
 xcrun swiftc -O -parse-as-library benchmarks/LocalModelProbe.swift -o build/benchmarks/probe
 build/benchmarks/probe --rounds 2 --output-dir build/benchmarks
 ```
 
-For the December 22 taste comparison, run the same `ListenerReplayTests.swift` and `TasteReplayBenchmarks.swift` in the saved pre-change tree and the updated tree. The first 16 seeds are for development. Treat the 64 published seeds as regression cases now. Use new listeners for any further tuning or validation.
-
-For the earlier app comparisons, copy only `RequestBenchmarks.swift`, `PlanningBenchmarks.swift` and `LocalAgentEvaluationTests.swift` into the saved baseline test directory. Run the first two suites and only `LocalAgentEvaluationTests/testReferenceSteeringBenchmark` there. The stricter behavioral tests target the updated implementation. The standalone probe requires a Mac with a provisioned Apple model. For live checks, follow the [Duo steering verification guide](../.agents/skills/verify-mai/features/x-algo-discovery-and-steering.md), and check both artist and title before comparing times.
+The standalone probe requires a Mac with a provisioned Apple model. For live checks, follow the [Duo steering verification guide](../.agents/skills/verify-mai/features/x-algo-discovery-and-steering.md), and check both artist and title before comparing times. What a request does today, `./verify ask` shows.
 
 ## Does Mai understand a follow-up?
 
@@ -185,6 +180,8 @@ Measured December 23, 2026 on an M2 Ultra with macOS 27.2.1, which runs Apple's 
 A separate agent wrote the 80 unseen conversations without access to the code. Read by a person, 31 of the first 40 were right on the first run.
 
 Clear wording is resolved in code in about 0.1 ms. The rest takes the model about 1.3 s when it was prepared while the listener talked, and 2.1 s when it wasn't. Shortening the model's reasoning didn't make it faster and lost three cases.
+
+This is how it was measured. `FollowUpProbe.swift` no longer compiles this way, because `Direction.swift` has come to need more of the app.
 
 ```bash
 A=Mai/Services/Agent

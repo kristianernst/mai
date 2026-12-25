@@ -30,6 +30,8 @@ struct Occasion: Equatable {
         // “White Noise by Disclosure” is a song.
         guard !words.isEmpty, words.count <= 24, Set(words).isDisjoint(with: ["by", "called", "titled", "hedder", "album", "remix"]) else { return nil }
         func says(_ pattern: String) -> Bool { text.range(of: "\\b(?:" + pattern + ")(?![\\p{L}\\p{N}])", options: .regularExpression) != nil }
+        // “Rockin' Around the Christmas Tree” is a song. A shorter title, such as “Birthday”, may well be the occasion.
+        if words.count > 4, NamedMusic.isKnownTitle(utterance), !NamedMusic.isWishFirst(words.dropFirst().joined(separator: " ")) { return nil }
         let isDanish = !Set(words).isDisjoint(with: Self.danish) || text.contains(where: { "æøå".contains($0) })
 
         for (pattern, label, lists) in Self.sounds where says(pattern) {
@@ -147,15 +149,16 @@ struct Occasion: Equatable {
         // “Something my kids won't hate” is about the grown-ups, too. And a teenager is no child.
         guard Set(words).isDisjoint(with: ["teenager", "teenagers", "teens", "teenage", "without", "uden", "asleep", "sover", "hate", "hader"]) else { return nil }
         if let age = words.enumerated().first(where: { ["year", "years", "årige", "årig", "år"].contains($0.element) && $0.offset > 0 }).flatMap({ PlayerCommand.number(words[$0.offset - 1]) }), age > 12 { return nil }
+        let party = Occasion("a party for the kids", isDanish ? ["børnedisko", "børnefødselsdag", "kids disco"] : ["kids disco", "kids party"], isForKids: true)
         if let turn = words.firstIndex(where: { ["turning", "turns", "turned", "fylder", "bliver", "is", "er"].contains($0) }), turn + 1 < words.count, let age = PlayerCommand.number(words[turn + 1]) {
             guard age <= 12 else { return nil }
-            if !["is", "er"].contains(words[turn]) { return Occasion("a party for the kids", isDanish ? ["børnedisko", "børnefødselsdag", "kids disco"] : ["kids disco", "kids party"], isForKids: true) }
+            if !["is", "er"].contains(words[turn]) { return party }
         }
         func says(_ pattern: String) -> Bool { text.range(of: "\\b(?:" + pattern + ")", options: .regularExpression) != nil }
         if says("christmas|xmas|santa|jul(?:e\\p{L}*)?\\b") { return Occasion("Christmas songs for kids", isDanish ? ["danske julesange", "christmas for kids"] : ["christmas for kids", "kids christmas songs"], isForKids: true) }
         if says("road ?trips?|drive|driving|car\\b|bil|bilen|køretur|bilferie|kører") { return Occasion("songs for the whole car", isDanish ? ["børnedisko", "family road trip"] : ["family road trip", "kids road trip"], isForKids: true) }
         if says("sleep|bed|bedtime|lullab|nap|sove|sover|godnat|putte|vugge|drift off") { return Occasion("lullabies", isDanish ? ["danske børnesange", "lullabies"] : ["lullabies"], isForKids: true) }
-        if says("birthday|part(?:y|ies)|bangers|disco|disko|dance|dancing|danse|fødselsdag|fest|jump|hoppe|børnefødselsdag|børnefest|børnedisko|børnedisco") { return Occasion("a party for the kids", isDanish ? ["børnedisko", "børnefødselsdag", "kids disco"] : ["kids disco", "kids party"], isForKids: true) }
+        if says("birthday|part(?:y|ies)|bangers|disco|disko|dance|dancing|danse|fødselsdag|fest|jump|hoppe|børnefødselsdag|børnefest|børnedisko|børnedisco") { return party }
         // “A six year old who loves dinosaurs”: what they love is the point.
         if let love = words.firstIndex(where: { ["loves", "likes", "love", "like", "elsker", "about", "om"].contains($0) }), love + 1 < words.count {
             let topic = words[(love + 1)...].filter { !["the", "a", "an", "all", "kids", "songs", "and", "og", "de", "den"].contains($0) }.prefix(2).joined(separator: " ")

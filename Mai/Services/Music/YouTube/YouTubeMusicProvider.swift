@@ -42,19 +42,14 @@ final class YouTubeMusicProvider: StreamingProvider {
     }
 
     nonisolated func fetchTasteLibrary() async throws -> (recent: [Track], liked: [Track]) {
-        guard let req = await authorizedRequest(path: "/taste") else {
+        guard await endpoint(path: "/taste") != nil else {
             throw MaiError.missingConfiguration("Add the address of your Mac in Profile, under Music.")
         }
-        let (data, response) = try await session.data(for: req)
-        try validate(response)
-        let decoded = try JSONDecoder().decode(YTMTasteResponse.self, from: data)
-        return (
-            recent: decoded.recent.map { $0.toTrack() },
-            liked: decoded.liked.map { $0.toTrack() }
-        )
+        let taste: YTMTasteResponse = try await ask("/taste")
+        return (taste.recent.map { $0.toTrack() }, taste.liked.map { $0.toTrack() })
     }
 
-    nonisolated func searchTracks(query: String, limit: Int = 6) async throws -> [Track] {
+    nonisolated func searchTracks(query: String, limit: Int) async throws -> [Track] {
         let response = try await searchResponse(query: query, limit: limit)
         let prefix = "mai:playlist:"
         if query.hasPrefix(prefix), !response.exactCounts.isEmpty {
@@ -65,54 +60,18 @@ final class YouTubeMusicProvider: StreamingProvider {
         return response.tracks.map { $0.toTrack() }
     }
 
-    /// Inject this instance for a separate, deadline-bound style lookup when needed.
-    nonisolated func makeSongEar() -> CatalogueEar {
-        CatalogueEar { [weak self] style in
-            guard let self else { return [:] }
-            let response = try? await self.searchResponse(query: "mai:playlist:" + style, limit: 15)
-            return response?.exactCounts ?? [:]
-        }
-    }
-
     private nonisolated func searchResponse(query: String, limit: Int) async throws -> YTMTrackListResponse {
-        guard let req = await authorizedRequest(
-            path: "/search",
-            queryItems: [
-                URLQueryItem(name: "q", value: query),
-                URLQueryItem(name: "limit", value: String(limit))
-            ]
-        ) else {
-            throw MaiError.missingConfiguration("Invalid YouTube Music Bridge URL.")
-        }
-        let (data, response) = try await session.data(for: req)
-        try validate(response)
-        return try JSONDecoder().decode(YTMTrackListResponse.self, from: data)
+        try await ask("/search", [URLQueryItem(name: "q", value: query), URLQueryItem(name: "limit", value: String(limit))])
     }
 
-    nonisolated func fetchRelated(to track: Track, limit: Int = 6) async throws -> [Track] {
-        guard let req = await authorizedRequest(
-            path: "/related/\(track.id)",
-            queryItems: [URLQueryItem(name: "limit", value: String(limit))]
-        ) else {
-            throw MaiError.missingConfiguration("Invalid YouTube Music Bridge URL.")
-        }
-        let (data, response) = try await session.data(for: req)
-        try validate(response)
-        let decoded = try JSONDecoder().decode(YTMTrackListResponse.self, from: data)
-        return decoded.tracks.map { $0.toTrack() }
+    nonisolated func fetchRelated(to track: Track, limit: Int) async throws -> [Track] {
+        let found: YTMTrackListResponse = try await ask("/related/\(track.id)", [URLQueryItem(name: "limit", value: String(limit))])
+        return found.tracks.map { $0.toTrack() }
     }
 
-    nonisolated func fetchNewReleases(limit: Int = 12) async throws -> [Track] {
-        guard let req = await authorizedRequest(
-            path: "/explore/new",
-            queryItems: [URLQueryItem(name: "limit", value: String(limit))]
-        ) else {
-            throw MaiError.missingConfiguration("Invalid YouTube Music Bridge URL.")
-        }
-        let (data, response) = try await session.data(for: req)
-        try validate(response)
-        let decoded = try JSONDecoder().decode(YTMTrackListResponse.self, from: data)
-        return decoded.tracks.map { $0.toTrack() }
+    nonisolated func fetchNewReleases(limit: Int) async throws -> [Track] {
+        let found: YTMTrackListResponse = try await ask("/explore/new", [URLQueryItem(name: "limit", value: String(limit))])
+        return found.tracks.map { $0.toTrack() }
     }
 
     nonisolated func searchPlaylists(_ query: String, limit: Int) async throws -> [Track] {
@@ -139,14 +98,20 @@ final class YouTubeMusicProvider: StreamingProvider {
     }
 
     private nonisolated func lookUp(_ path: String, _ query: String, _ details: [URLQueryItem] = []) async throws -> [Track] {
-        guard let req = await authorizedRequest(path: path, queryItems: [URLQueryItem(name: "q", value: query)] + details) else {
+        // An older bridge doesn't know the way.
+        try await ask(path, [URLQueryItem(name: "q", value: query)] + details, ifMissing: YTMTrackListResponse(tracks: [])).tracks.map { $0.toTrack() }
+    }
+
+    /// Asks the bridge. `ifMissing` stands in for a page it doesn't have.
+    private nonisolated func ask<Reply: Decodable>(_ path: String, _ queryItems: [URLQueryItem] = [], method: String = "GET", ifMissing: Reply? = nil) async throws -> Reply {
+        guard var req = await authorizedRequest(path: path, queryItems: queryItems) else {
             throw MaiError.missingConfiguration("Invalid YouTube Music Bridge URL.")
         }
+        req.httpMethod = method
         let (data, response) = try await session.data(for: req)
-        // An older bridge doesn't know the way.
-        if (response as? HTTPURLResponse)?.statusCode == 404 { return [] }
+        if let ifMissing, (response as? HTTPURLResponse)?.statusCode == 404 { return ifMissing }
         try validate(response)
-        return try JSONDecoder().decode(YTMTrackListResponse.self, from: data).tracks.map { $0.toTrack() }
+        return try JSONDecoder().decode(Reply.self, from: data)
     }
 
     func playSet(tracks: [Track]) throws {
@@ -230,13 +195,7 @@ final class YouTubeMusicProvider: StreamingProvider {
     }
 
     nonisolated func setLiked(_ liked: Bool, track: Track) async throws -> LikeResult {
-        guard var req = await authorizedRequest(path: "/like/\(track.id)") else {
-            throw MaiError.missingConfiguration("Invalid YouTube Music Bridge URL.")
-        }
-        req.httpMethod = liked ? "POST" : "DELETE"
-        let (data, response) = try await session.data(for: req)
-        try validate(response)
-        let result = try JSONDecoder().decode(YTMLikeResponse.self, from: data)
+        let result: YTMLikeResponse = try await ask("/like/\(track.id)", method: liked ? "POST" : "DELETE")
         // A bridge from before hearts could be removed only sends `liked`.
         return (result.saved ?? result.liked) ? .saved : .deviceOnly
     }
@@ -249,13 +208,11 @@ final class YouTubeMusicProvider: StreamingProvider {
     }
 
     func currentPlayback() async throws -> PlaybackSnapshot {
-        let isPlaying = audioDirector.isLocalPlaying
-        let elapsed = audioDirector.streamCurrentTime
         let length = audioDirector.streamDuration
         return PlaybackSnapshot(
             currentTrack: currentTrack,
-            isPlaying: isPlaying,
-            elapsedSeconds: elapsed,
+            isPlaying: audioDirector.isLocalPlaying,
+            elapsedSeconds: audioDirector.streamCurrentTime,
             durationSeconds: length > 0 ? length : currentTrack?.durationSeconds ?? 0
         )
     }
@@ -278,12 +235,10 @@ final class YouTubeMusicProvider: StreamingProvider {
     }
 
     private func makeQueuedItem(for track: Track) throws -> QueuedStreamItem {
-        guard let url = endpoint(path: "/stream/\(track.id)") else {
+        guard let req = authorizedRequest(path: "/stream/\(track.id)"), let url = req.url else {
             throw MaiError.providerUnavailable("Unable to build YouTube Music stream URL.")
         }
-        let token = tokenProvider().trimmingCharacters(in: .whitespacesAndNewlines)
-        let headers = token.isEmpty ? [:] : ["X-Mai-Token": token]
-        return QueuedStreamItem(trackID: track.id, url: url, headers: headers)
+        return QueuedStreamItem(trackID: track.id, url: url, headers: req.allHTTPHeaderFields ?? [:])
     }
 
     private func endpoint(path: String, queryItems: [URLQueryItem] = []) -> URL? {

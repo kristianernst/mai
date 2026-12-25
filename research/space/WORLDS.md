@@ -2,7 +2,7 @@
 
 A starting point for each. If you have a better idea for the same music, take it, as long as it's still clearly different from all the others. Every world has its own **colour**, its own **shape** and its own **way of moving**. Somebody scrolling past should be able to tell them apart in half a second.
 
-Each world is one file, `worlds/NAME.metal`, with these lines at the top and `SPACE_WORLD(NAME)` at the end:
+Each world is one file, `Mai/UI/Space/Shaders/NAME.metal`, with these lines at the top and `SPACE_WORLD(NAME)` at the end:
 
 ```
 // name: Supernova

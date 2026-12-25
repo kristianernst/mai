@@ -24,7 +24,9 @@ struct Oops: Error { let text: String }
 
 let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent(), root = here.appending(path: "../..").standardizedFileURL
 // KIT=folder tries out a changed kit, as in bench/space.swift. OUT keeps its results apart.
-let kit = ProcessInfo.processInfo.environment["KIT"].map { URL(fileURLWithPath: $0) } ?? root.appending(path: "kit"), worlds = root.appending(path: "worlds"), scratch = URL(fileURLWithPath: ProcessInfo.processInfo.environment["OUT"] ?? "/tmp/space-check"), footage = URL(fileURLWithPath: "/tmp/juju-space-bench/show")
+let kit = ProcessInfo.processInfo.environment["KIT"].map { URL(fileURLWithPath: $0) } ?? worlds, worlds = root.appending(path: "../../Mai/UI/Space/Shaders").standardizedFileURL, scratch = URL(fileURLWithPath: ProcessInfo.processInfo.environment["OUT"] ?? "/tmp/space-check"), footage = URL(fileURLWithPath: "/tmp/juju-space-bench/show")
+/// The files of the kit but Space.h: every one that isn't a world.
+let kitFiles = ((try? FileManager.default.contentsOfDirectory(atPath: kit.path)) ?? []).filter { $0.hasSuffix(".metal") && (try? text(kit.appending(path: $0)).contains("\nSPACE_WORLD(")) == false }.sorted()
 let device = MTLCreateSystemDefaultDevice()!, queue = device.makeCommandQueue(maxCommandBufferCount: 128)!
 
 // MARK: - Shaders
@@ -59,7 +61,7 @@ final class Kit: @unchecked Sendable {
     let libraries: [any MTLLibrary]; var missing = [String]()
     init() throws {
         var all = [try compile(part(kit.appending(path: "Stage.metal")) + part(here.appending(path: "check.metal")))]
-        for name in try FileManager.default.contentsOfDirectory(atPath: kit.path).filter({ $0.hasSuffix(".metal") && $0 != "Stage.metal" }).sorted() {
+        for name in kitFiles where name != "Stage.metal" {
             do { all.append(try compile(part(kit.appending(path: name)))) } catch { missing.append("\(name) doesn't compile: \((error as? Oops)?.text ?? "")") }
         }
         libraries = all

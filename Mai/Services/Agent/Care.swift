@@ -50,7 +50,7 @@ enum Care: Equatable {
         ])),
         (.crisis, compiled([
             // To die, and not of laughter or for an ice cream.
-            "\\b(?:want|wanted|wanna|ready|rather|going|gonna|like)(?: to)?(?: just)?(?: die|be dead)(?! (?:for|of|from|laughing|with|in|happy|old|young|dancing|trying|hard|another|inside|down|on))\\b",
+            "\\b(?:want|wanted|wanna|ready|rather|going|gonna|like)(?: to)?(?: just)?(?: die| be dead)(?! (?:for|of|from|laughing|with|in|happy|old|young|dancing|trying|hard|another|inside|down|on)\\b)\\b",
             "\\bwish i (?:was|were) (?:dead|never born|not alive|not here anymore)\\b",
             "\\bwish i (?:could|would|didnt|did not) (?:just )?(?:die|not wake up|never wake up|wake up tomorrow|exist)\\b",
             "\\bwish i (?:wasnt|werent|hadnt been|had never been) (?:alive|born|here anymore)\\b",
@@ -72,7 +72,7 @@ enum Care: Equatable {
             "\\bwhats the point (?:of|in) (?:living|being alive|going on)\\b",
             "\\b(?:tired|sick) of (?:living|being alive|life)\\b(?! (?:here|in|with|at|like a))",
             "\\bi(?:m|d be| am| would be)? (?:all )?better off dead\\b",
-            "\\b(?:everyone|everybody|they|the world|people|my \\w+)(?: is| are|s|d)?(?: would be| will be)?(?: all)?(?: just)? better off without me\\b",
+            "\\b(?:everyone|everybody|they|the world|people|my \\w+)(?: is| are|s|d|re)?(?: would be| will be| be)?(?: all)?(?: just)? better off without me\\b",
             // Danish.
             "\\b(?:vil|ville|gider|orker|ønsker|magter)(?: bare| virkelig| slet| simpelthen)* ikke(?: længere| mere)?(?: at)? (?:leve|eksistere|være til)(?: mere| længere| livet)?(?= jeg | og | men | så |$)",
             "\\bikke(?: \\w+)? lyst til at (?:leve|eksistere|være til|være her (?:mere|længere))\\b",

@@ -18,6 +18,8 @@ Every connected request can reach OpenAI, including transport, settings and pref
 
 ## Reproduce it
 
+**The patch only fits the code from before the cleanup of 25 December 2026.** Unpack `build/before-cleanup-20261225.tar.gz` in a folder of its own and run `research/agent/try-agent` there.
+
 - `research/agent/try-agent` runs the [patch](agent.patch) in a fresh copy. Pass `ask "play some disco >> add 20 more songs"` for a real turn. [All 919 tests passed](after/checks.txt) with the bridge omitted in both copies.
 - The comparison predates [guards](after/guards.patch) for transport, memory and rejected picks. Reverse them in the temporary copy with `git apply -R research/agent/after/guards.patch` to reproduce the measured app. [Eight follow-ups](after/smoke.json) cover the first two changes. [Pi replay](connections.md) covers the last.
 - `python3 research/agent/compare.py queue research/agent/after/queue.json --marks research/agent/after/queue.marks` reproduces the score. Replace the marks option with `--detail K4` to see the calls and songs. Other suites are `everyday` and `unseen`.

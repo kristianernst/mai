@@ -44,6 +44,12 @@ struct SpaceDancer: @unchecked Sendable {
         let place: Place, aspect: Float, time: Double, bodies: [BodyPose]
         var others = [Place]()
         var presence: Float { place.presence }
+        /// The same moment with nobody in it. Only the floor stays where it was.
+        var empty: Pose {
+            var place = Place()
+            place.floor = self.place.floor
+            return Pose(place: place, aspect: aspect, time: time, bodies: [])
+        }
     }
 }
 
@@ -196,11 +202,7 @@ struct SpaceEye: Sendable {
     private var goal = SIMD2<Double>.zero, pace = SIMD2<Double>.zero, seen = -1.0, last: Double?
 
     /// Goes into `frame.eye` as it is.
-    mutating func look(at dancer: SpaceDancer?, view: Float, time: Double) -> SIMD4<Float> {
-        look(atPose: dancer?.pose, view: view, time: time)
-    }
-
-    mutating func look(atPose dancer: SpaceDancer.Pose?, view: Float, time: Double) -> SIMD4<Float> {
+    mutating func look(at dancer: SpaceDancer.Pose?, view: Float, time: Double) -> SIMD4<Float> {
         let dt = min(0.1, max(0, time - (last ?? time)))
         last = time
         if let dancer, dancer.time != seen {

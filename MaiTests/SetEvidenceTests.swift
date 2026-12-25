@@ -6,7 +6,6 @@ final class SetEvidenceTests: XCTestCase {
         func facts(for track: Track) -> SongFacts? { nil }
         func fit(of track: Track, to style: MusicStyle) -> Judgement? { nil }
         func vocals(in track: Track) -> Judgement? { nil }
-        func learn(about tracks: [Track], for style: MusicStyle, within limit: Duration) async {}
         func styleEvidence(for track: Track, in style: MusicStyle) -> StyleEvidence {
             switch track.id {
             case "clash": .conflictingRecording
@@ -130,7 +129,7 @@ final class SetEvidenceTests: XCTestCase {
         }, fetchRelated: { _, _ in [] }, searchPlaylists: { _, _ in
             try await Task.sleep(for: .seconds(5))
             return []
-        }, saveTasteNote: { _, _ in })
+        })
         let start = ContinuousClock.now
         let plan = await shelf.plan(in: scene(), tools: tools, reason: .autonomous, line: "", queue: false)
         XCTAssertLessThan(start.duration(to: .now), .seconds(3.2))

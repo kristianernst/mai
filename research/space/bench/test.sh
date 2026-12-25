@@ -6,7 +6,7 @@ flags=(-Onone -g -D DEBUG -swift-version 6 -target arm64-apple-macos26.0)
 echo 'enum EffectsBudget { enum Warmth: Sendable { case cool, fair, serious, critical } }' > $out/Warmth.swift
 echo 'enum SpaceDirector { enum Flight: Int, Sendable { case passage = 0, liftOff = 1, landing = 3 } }' >> $out/Warmth.swift
 nice -n 15 swiftc $flags -O -enable-testing -emit-module -emit-library -static -module-name Mai -emit-module-path $out/Mai.swiftmodule -o $out/libMai.a $out/Warmth.swift \
-    $app/Mai/Services/Motion/BodyPose.swift $S/{SpaceWorld,SpaceWorlds,SpaceFrame,SpaceBudget,SpaceSenses,SpaceRenderer}.swift
+    $app/Mai/Services/Motion/BodyPose.swift $S/{SpaceWorld,SpaceWorlds,SpaceTint,SpaceFrame,SpaceBudget,SpaceSenses,SpaceRenderer}.swift
 F=$(xcrun --sdk macosx --show-sdk-platform-path)/Developer
 nice -n 15 swiftc $flags -module-name SpaceTests -emit-library -Xlinker -bundle -I $out -L $out -lMai -F $F/Library/Frameworks -I $F/usr/lib -L $F/usr/lib \
     -Xlinker -rpath -Xlinker $F/Library/Frameworks -Xlinker -rpath -Xlinker $F/usr/lib $app/MaiTests/SpaceTests.swift -o $out/Space.xctest/Contents/MacOS/Space

@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/Sources" "$work/Tests"
 cp Mai/Core/Songs/*.swift Mai/Services/Agent/{Crate,Direction}.swift "$work/Sources/"
 awk '/^struct LyricLine:/ {exit} {print}' Mai/Core/Models/DomainModels.swift > "$work/Sources/Track.swift"
-cp MaiTests/{SongFactsTests,SongIdentityTests,SongLibraryTests}.swift "$work/Tests/"
+cp MaiTests/{SongFactsTests,SongTitleTests,SongLibraryTests}.swift "$work/Tests/"
 python3 tools/songs/build.py "$work/After.bin"
 cmp "$work/After.bin" Mai/Resources/Songs/SongLibrary.bin
 cp "$work/After.bin" "$work/SongLibrary.bin"

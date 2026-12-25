@@ -12,7 +12,7 @@
 //   --ground glass|water|dust|grid|none       instead of the one the world asks for with “// ground: …”    --echoes 0.4  the same for “// echoes: …”
 //   --size 1080x1920  --fps 30  --dark  --quality 0.5  --seed 0.3  --nobody  --people 2|3|4 (more dancers)  --alone (no Juju)  --marks (draws the joints)
 //   --footage DIR   default /tmp/juju-space-bench/show, made by footage.sh
-//   KIT=folder of Space.h, Stage.metal and the rest, if you test a changed kit. Every .metal file in it is loaded.
+//   KIT=folder of Space.h, Stage.metal and the rest, if you test a changed kit. Every .metal file in it that isn't a world is loaded.
 //   Ground.metal, Echo.metal and Change.metal are drawn as soon as they exist. One that doesn't compile is left out with a warning.
 import AppKit
 import AVFoundation
@@ -37,7 +37,7 @@ func option(_ name: String) -> String? { args.firstIndex(of: "--" + name).flatMa
 func has(_ name: String) -> Bool { args.contains("--" + name) }
 guard let first = args.first, !first.hasPrefix("--") else { fail("usage: space <world.metal> --out film.mp4 | sheet.png | --cost   (see the top of space.swift)") }
 let env = ProcessInfo.processInfo.environment
-let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent(), kit = env["KIT"].map { URL(fileURLWithPath: $0) } ?? here.appending(path: "../kit")
+let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent(), kit = env["KIT"].map { URL(fileURLWithPath: $0) } ?? here.appending(path: "../../../Mai/UI/Space/Shaders").standardizedFileURL
 let footage = URL(fileURLWithPath: option("footage") ?? "/tmp/juju-space-bench/show")
 let size = (option("size") ?? "1080x1920").split(separator: "x").map { Int($0)! }, W = size[0], H = size[1], aspect = Float(W) / Float(H)
 let fps = Double(option("fps") ?? "30")!, from = Double(option("from") ?? "12")!, seconds = Double(option("seconds") ?? "12")!, bpm = Double(option("bpm") ?? "120")!
@@ -74,7 +74,8 @@ let options = MTLCompileOptions(); options.languageVersion = .version3_2; option
 func compile(_ source: String) throws -> any MTLLibrary { try device.makeLibrary(source: part(kit.appending(path: "Space.h")) + source, options: options) }
 let stage: any MTLLibrary = { do { return try compile(part(kit.appending(path: "Stage.metal"))) } catch { fail("\(error)") } }()
 let extras: [any MTLLibrary] = ((try? FileManager.default.contentsOfDirectory(atPath: kit.path)) ?? []).filter { $0.hasSuffix(".metal") && $0 != "Stage.metal" }.sorted().compactMap { name in
-    do { return try compile(part(kit.appending(path: name))) }
+    let source = part(kit.appending(path: name)); if source.contains("\nSPACE_WORLD(") { return nil }
+    do { return try compile(source) }
     catch { FileHandle.standardError.write(Data("\(name) doesn't compile, so it's left out:\n\(error)\n".utf8)); return nil }
 }
 let one = world(first), two = option("to").map(world)
@@ -385,9 +386,9 @@ func frame(_ t: Double, room: Float, body: [SIMD3<Float>]?) -> SpaceFrame {
 
 let half = (W / 2, H / 2)
 struct Set { let back, aura, front: any MTLRenderPipelineState }
-let brushes = ([one] + (two.map { [$0] } ?? [])).map { Set(back: brush($0.name + "_back", .rgba16Float), aura: brush($0.name + "_aura", .rgba16Float), front: brush(shader($0.name + "_front_on") == nil ? $0.name + "_front" : $0.name + "_front_on", .rgba16Float)) }
+let brushes = ([one] + (two.map { [$0] } ?? [])).map { Set(back: brush($0.name + "_back", .rgba16Float), aura: brush($0.name + "_aura", .rgba16Float), front: brush($0.name + "_front", .rgba16Float)) }
 func extra(_ name: String, over: Bool = false) -> (any MTLRenderPipelineState)? { shader(name).map { _ in brush(name, .rgba16Float, over: over) } }
-let warp = change == nil ? nil : extra("change"), fade = shader("change") == nil, isLive = shader("ground_live") != nil, ground = extra(isLive ? "ground_live" : "ground"), burst = extra("touch", over: true), echo = extra("echo", over: true), lay = brush("lay", .rgba16Float, over: true), cut = brush(shader("echo_cutout") == nil ? "cutout" : "echo_cutout", .rgba8Unorm_srgb)
+let warp = change == nil ? nil : extra("change"), fade = shader("change") == nil, ground = extra("ground_live"), burst = extra("touch", over: true), echo = extra("echo", over: true), lay = brush("lay", .rgba16Float, over: true), cut = brush("echo_cutout", .rgba8Unorm_srgb)
 let finish = brush("finish", .bgra8Unorm)
 /// What a warm phone leaves out. The engine takes the same steps.
 let calm = Float(option("quality") ?? "1")!, tall = calm > 0.85 ? 360 : calm > 0.55 ? 288 : 216, finer = calm > 0.55, from4 = calm > 0.85 ? 4 : calm > 0.55 ? 6 : 8, softly = calm > 0.85 ? 2 : calm > 0.55 ? 3 : 4, rest = calm > 0.85 ? 2 : calm > 0.55 ? 3 : 4
@@ -525,7 +526,7 @@ func draw(_ t: Double) -> Double {
     for i in live {
         paint(c, backs[i], brushes[i].back, dressed(i), [noise]); paint(c, auras[i], brushes[i].aura, dressed(i), [noise, outline]); paint(c, fronts[i], brushes[i].front, dressed(i), [noise, outline])
         if let ground, dressed(i).eye.w > 0 {
-            paint(c, floors[i], ground, dressed(i), [noise, room, matte, backs[i], outline] + (isLive ? [auras[i], only == nil ? juju(Int(((from + t) * 30).rounded())) : clear, wide] : []), ages: isLive ? steps.all : nil); paint(c, backs[i], lay, dressed(i), [floors[i]], clears: only == "ground")
+            paint(c, floors[i], ground, dressed(i), [noise, room, matte, backs[i], outline] + [auras[i], only == nil ? juju(Int(((from + t) * 30).rounded())) : clear, wide], ages: steps.all); paint(c, backs[i], lay, dressed(i), [floors[i]], clears: only == "ground")
         }
     }
     var layers = [backs[live[0]], auras[live[0]], fronts[live[0]]], last = dressed(changed ? 1 : 0)
@@ -571,7 +572,7 @@ if has("cost") {
     let now = shot(6); var f = frame(6, room: 0.75, body: now.body); f.eye.w = Float(one.ground)
     print("\(one.name) at \(W)x\(H), layers at half of that. This Mac, the fastest tenth of 80, because others use it too. A phone needs about ten times as long.")
     var list: [(String, any MTLRenderPipelineState, [any MTLTexture], [SIMD4<Float>]?)] = [("back", brushes[0].back, [noise], nil), ("aura", brushes[0].aura, [noise, outline], nil), ("front", brushes[0].front, [noise, outline], nil)]
-    if let ground { list.append(("ground", ground, [noise, now.room, now.matte, backs[0], outline] + (isLive ? [auras[0], juju(Int((from + 6) * 30)), wide] : []), isLive ? steps.all : nil)) }
+    if let ground { list.append(("ground", ground, [noise, now.room, now.matte, backs[0], outline] + [auras[0], juju(Int((from + 6) * 30)), wide], steps.all)) }
     if let echo { list.append(("echo", echo, [noise, outline, past], ages(6, 1))) }
     for (name, brush, textures, ages) in list {
         var all = [Double]()

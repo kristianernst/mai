@@ -180,17 +180,9 @@ final class PlayerRenderer: @unchecked Sendable {
         guard let develop = try? device.makeRenderPipelineState(descriptor: film) else { return nil }
         self.develop = develop
 
-        let depth = MTLDepthStencilDescriptor()
-        depth.depthCompareFunction = .greaterEqual
-        depth.isDepthWriteEnabled = true
-        guard let solid = device.makeDepthStencilState(descriptor: depth) else { return nil }
-        depth.isDepthWriteEnabled = false
-        guard let seeThrough = device.makeDepthStencilState(descriptor: depth) else { return nil }
-        depth.depthCompareFunction = .always
-        guard let anywhere = device.makeDepthStencilState(descriptor: depth) else { return nil }
-        self.solid = solid
-        self.seeThrough = seeThrough
-        self.anywhere = anywhere
+        guard let solid = device.makeDepthState(.greaterEqual, writes: true), let seeThrough = device.makeDepthState(.greaterEqual, writes: false),
+              let anywhere = device.makeDepthState(.always, writes: false) else { return nil }
+        (self.solid, self.seeThrough, self.anywhere) = (solid, seeThrough, anywhere)
 
         let spec = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: 1, height: 1, mipmapped: false)
         guard let blank = device.makeTexture(descriptor: spec) else { return nil }
@@ -296,9 +288,8 @@ final class PlayerRenderer: @unchecked Sendable {
         spec.storageMode = .shared
         guard let data = context.data, let texture = device.makeTexture(descriptor: spec) else { return nil }
         texture.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, withBytes: data, bytesPerRow: side * 4)
-        guard let buffer = commands.makeCommandBuffer(), let blit = buffer.makeBlitCommandEncoder() else { return nil }
-        blit.generateMipmaps(for: texture)
-        blit.endEncoding()
+        guard let buffer = commands.makeCommandBuffer() else { return nil }
+        buffer.makeMipmaps(of: [texture])
         buffer.commit()
         buffer.waitUntilCompleted()
         return Print(texture: texture)
@@ -345,13 +336,11 @@ final class PlayerRenderer: @unchecked Sendable {
 
     // MARK: Drawing
 
-    struct Timing: Sendable { var cpu = 0.0, gpu = 0.0 }
-
     /// Call on `queue`.
-    func draw(_ scene: PlayerScene, into drawable: any CAMetalDrawable, finished: @escaping @Sendable (Timing) -> Void) {
+    func draw(_ scene: PlayerScene, into drawable: any CAMetalDrawable, finished: @escaping @Sendable () -> Void) {
         dispatchPrecondition(condition: .onQueue(queue))
-        let start = CACurrentMediaTime(), target = drawable.texture
-        guard let canvas = canvas(target.width, target.height), let buffer = commands.makeCommandBuffer() else { return finished(Timing()) }
+        let target = drawable.texture
+        guard let canvas = canvas(target.width, target.height), let buffer = commands.makeCommandBuffer() else { return finished() }
         stir(scene, buffer)
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = canvas.color
@@ -363,7 +352,7 @@ final class PlayerRenderer: @unchecked Sendable {
         pass.depthAttachment.loadAction = .clear
         pass.depthAttachment.clearDepth = 0
         pass.depthAttachment.storeAction = .dontCare
-        guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return finished(Timing()) }
+        guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return finished() }
         encode(scene, encoder)
         encoder.endEncoding()
 
@@ -371,7 +360,7 @@ final class PlayerRenderer: @unchecked Sendable {
         last.colorAttachments[0].texture = target
         last.colorAttachments[0].loadAction = .dontCare
         last.colorAttachments[0].storeAction = .store
-        guard let sheet = buffer.makeRenderCommandEncoder(descriptor: last) else { return finished(Timing()) }
+        guard let sheet = buffer.makeRenderCommandEncoder(descriptor: last) else { return finished() }
         var how = SIMD4(scene.night, scene.edge * Float(target.width) / max(scene.camera.size.x, 1), 0, 0)
         sheet.setRenderPipelineState(develop)
         sheet.setFragmentTexture(canvas.film, index: 0)
@@ -379,8 +368,7 @@ final class PlayerRenderer: @unchecked Sendable {
         sheet.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         sheet.endEncoding()
         buffer.present(drawable)
-        let cpu = CACurrentMediaTime() - start
-        buffer.addCompletedHandler { done in finished(Timing(cpu: cpu, gpu: done.gpuEndTime - done.gpuStartTime)) }
+        buffer.addCompletedHandler { _ in finished() }
         buffer.commit()
     }
 

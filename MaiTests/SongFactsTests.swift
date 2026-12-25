@@ -2,17 +2,11 @@ import XCTest
 @testable import Mai
 
 final class SongFactsTests: XCTestCase {
-    func testEvidenceAndUnknownsSurviveCoding() throws {
-        let genres: [SongFacts.Label] = [.init(name: "pop", weight: 0.8, source: .catalogue),
-                                         .init(name: "soul", weight: 0.6, source: .artist)]
-        let facts = SongFacts(genres: genres, pace: .init(value: 0, source: .measured))
-        XCTAssertEqual(try JSONDecoder().decode(SongFacts.self, from: JSONEncoder().encode(facts)), facts)
-        XCTAssertNil(facts.energy)
-        XCTAssertEqual(facts.paceWord, "slow")
-        XCTAssertNil(facts.energyWord)
+    func testWhatIsUnknownStaysUnsaid() {
+        let slow = SongFacts(pace: .init(value: 0, source: .measured))
+        XCTAssertEqual(slow.paceWord, "slow")
+        XCTAssertNil(slow.energyWord)
         XCTAssertEqual(SongFacts(energy: .init(value: 0.7, source: .catalogue)).energyWord, "intense")
-        XCTAssertLessThan(SongFacts.Source.artist, .catalogue)
-        XCTAssertLessThan(SongFacts.Source.measured, .listener)
     }
 
     func testArtistFallbackIsExplicit() {

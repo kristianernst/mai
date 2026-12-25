@@ -1,7 +1,7 @@
 // Every world into every other one, small. pairs.sh puts this into the bench, right before it films anything.
 // Each world is drawn once per moment, then all pairs are put together from the same pictures.
 if let folder = option("pairs") {
-    let files = try! FileManager.default.contentsOfDirectory(atPath: folder).filter { $0.hasSuffix(".metal") }.sorted()
+    let files = try! FileManager.default.contentsOfDirectory(atPath: folder).filter { $0.hasSuffix(".metal") && text(URL(fileURLWithPath: folder + "/" + $0)).contains("\nSPACE_WORLD(") }.sorted()
     let at = Double(option("at") ?? "6")!, dt = 1 / 15.0, start = at - length * 0.4 - 2 * dt, steps = Int((length + 4 * dt) / dt) + 1
     var found = [Int: World](); let lock = NSLock(), broken = NSMutableArray()
     DispatchQueue.concurrentPerform(iterations: files.count) { i in

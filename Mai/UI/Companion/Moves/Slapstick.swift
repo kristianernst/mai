@@ -80,6 +80,7 @@ extension DancePose {
     }
 
     /// Distance from the middle to the floor when it lies on its side or stands on its head.
+    /// Elliptical sections fitted to the mesh in the roll plane: feet, tuft, tail and body, or heel, pad and both lobes.
     static func support(_ flip: Float, bird: Bool) -> Float {
         let s = sin(flip), c = cos(flip), side = abs(s)
         func radius(_ x: Float, _ y: Float) -> Float { (x * x + y * y).squareRoot() }

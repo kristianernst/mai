@@ -18,7 +18,7 @@ inline float wide(float n) {
     float i = floor(n), now = i - 4 * floor(i / 4), next = now > 2.5 ? 0 : now + 1;
     return mix(now > 2.5 ? 1.35 : now < 0.5 ? 0.75 : 1.0, next > 2.5 ? 1.35 : next < 0.5 ? 0.75 : 1.0, smoothstep(0.0, 1.0, n - i));
 }
-/// Precomputed frame-invariant hip sway weights so `hips()` costs two swings instead of repeating `wide()` per call.
+/// What every call of hips() needs, worked out once.
 struct Sway { float a0, a1, w0, w1; };
 inline Sway make_sway(constant Frame &f) {
     float n = f.beat.y - 0.08, full = smoothstep(0.20, 0.34, f.mood.x), amp = (0.45 + 0.55 * f.mood.x) * (1 - f.mood.w);
@@ -26,18 +26,16 @@ inline Sway make_sway(constant Frame &f) {
 }
 inline float hips(thread const Sway &s, float lag) { return swing(s.a0 - lag * 0.7) * s.w0 + swing(s.a1 - lag) * s.w1; }
 
-/// Seconds since the drop.
-inline float after(constant Frame &f) { return (1 - f.mood.z) * 8 / max(0.5, f.beat.w); }
 /// How far small things are from their place, seen from the dancer: drawn in while the song holds its breath, thrown a little too far by the drop, near ones first.
 inline float thrown(constant Frame &f, float late) {
-    float x = max(0.0, after(f) - late) / 0.22;
+    float x = max(0.0, since_drop(f) - late) / 0.22;
     return (f.mood.z > 0 ? 0.10 * x * exp(1 - x) : 0) - 0.06 * smoothstep(0.80, 1.0, f.mood.w);
 }
 
 /// The star stands behind the upper back and draws the edge of the body. At the drop it rises quickly over the shoulder.
 struct Light { float2 star; float up, power, ring, breeze, wave, behind, hush; };
 inline Light light(float2 p, constant Frame &f) {
-    float drop = f.mood.z, since = 1 - drop, time = after(f); Light l;
+    float drop = f.mood.z, since = 1 - drop, time = since_drop(f); Light l;
     l.up = drop > 0 ? smoothstep(0.0, 0.14, since) * smoothstep(1.0, 0.40, since) : 0;
     l.star = p - float2(0.052 + 1.1 * f.eye.x + 0.058 * l.up, 0.085 + 0.155 * l.up);
     // The drop's light leaves the star and travels outwards, 0.9 heights a second. Where it hasn't been yet the breath goes on, behind it the cloth stays bright.
@@ -53,21 +51,9 @@ inline Light light(float2 p, constant Frame &f) {
     return l;
 }
 
-/// Lean star query for `aura` and `front` (skips breeze, wave, and ring).
-struct StarLight { float2 star; float power; };
-inline StarLight star_light(float2 p, constant Frame &f) {
-    float drop = f.mood.z, since = 1 - drop, time = after(f);
-    float up = drop > 0 ? smoothstep(0.0, 0.14, since) * smoothstep(1.0, 0.40, since) : 0;
-    float2 star = p - float2(0.052 + 1.1 * f.eye.x + 0.058 * up, 0.085 + 0.155 * up);
-    float far = length(star), come = drop > 0 ? smoothstep(-0.02, 0.10, time * 0.9 + 0.03 - far) : 1, waits = drop > 0 ? smoothstep(0.0, 0.3, time) : 0;
-    float hush = drop > 0 ? max(saturate(f.mood.w + waits) * (1 - come), f.mood.w * smoothstep(0.6, 1.0, time)) : f.mood.w;
-    float power = (0.90 + 0.30 * f.mood.x * (1 - waits * (1 - come))) * (1 - 0.60 * hush) + 0.30 * drop * drop * come;
-    return { star, power };
-}
-
 /// Gentle calm factor around all active faces (1 away from heads, drops smoothly near each face so bloom and colour spill stay clean).
 inline float face_calm(float2 p, constant Frame &f, float dip, float radius = 2.8) {
-    int count = clamp(int(f.people.x + 0.5), 1, 4);
+    int count = dancers(f);
     float m = 1.0, invR2 = 1.0 / (radius * radius);
     for (int i = 0; i < count; i++) {
         float4 hd = f.heads[i];
@@ -88,7 +74,7 @@ inline float stirred(float2 p, constant Frame &f) {
     float sum = 0;
     int all = hands(f);
     if (all > 4) {
-        // One peak-age sample per hand for 3–4 people: zero reach loads, zero exp(), flat cost.
+        // Three or four people: one place for each hand.
         const float r2 = 0.0576, invR2 = 1.0 / 0.0576;
         for (int h = 0; h < all; h++) {
             float4 at = f.trail[h * 16 + 2];
@@ -380,7 +366,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     bool nearBody = d < 0.22;
     int all = hands(f);
     float pad = rich ? 0.062 : 0.042;
-    // Stage 1: fast bounding-box check via f.reach[h] and single-pass closest silk stroke (scales cleanly to 4 people).
+    // First the nearest stroke of any hand.
     int places = all > 4 ? 6 : all > 2 ? 8 : (rich ? 14 : 8);
     int stride = all > 4 ? 2 : 1;
     float life = places * 0.1;
@@ -412,7 +398,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     float calm = face_calm(p, f, 0.38, 2.5);
 
     if (nearBody) {
-        StarLight l = star_light(p, f);
+        Light l = light(p, f);
         float out = max(0.0, d), wide = smoothstep(0.22, 0.07, out);
         float hip = 0.9 + 0.3 * hips(make_sway(f), 1.0);
         // The star draws the edge of the body on its own side. On the other side violet and teal flow along it.
@@ -432,7 +418,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
         c *= calm;
     }
 
-    // Stage 2: evaluate Velvet silk ribbon & sparkling gold dust ONCE per pixel for the winning hand.
+    // Then its silk and its gold dust.
     if (bestHand >= 0) {
         float fast = smoothstep(0.12, 0.85, bestSpd), left = 1.0 - bestAge;
         if (fast * left > 1e-4) {
@@ -473,7 +459,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
 float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     if (f.view.w <= 0.6) return 0;
     float3 amber = f.colours[3].rgb, cream = f.colours[4].rgb;
-    StarLight l = star_light(p, f);
+    Light l = light(p, f);
     float3 c = 0; float t = f.time.x;
     // Dust that floats in the light to the left and right of the dancer, some of it right in front of the lens.
     float swing = 0.02 * hips(make_sway(f), 0), falls = l.power * (0.25 + 1.0 / (1 + dot(l.star, l.star) * 20));

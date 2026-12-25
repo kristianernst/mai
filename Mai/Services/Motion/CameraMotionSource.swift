@@ -139,21 +139,17 @@ final class CameraMotionSource: MotionSource {
             }
         ]
         notes.forEach(NotificationCenter.default.removeObserver)
-        notes = [NotificationCenter.default.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: camera.session, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, self.samples != nil else { return }
-                let camera = self.camera
-                Self.work.async { if !camera.session.isRunning { camera.session.startRunning() } }
+        notes = [AVCaptureSession.interruptionEndedNotification, AVCaptureSession.runtimeErrorNotification].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: camera.session, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.samples != nil else { return }
+                    // Better a film without sound than no dance.
+                    if name == AVCaptureSession.runtimeErrorNotification { self.hears = false }
+                    let camera = self.camera
+                    Self.work.async { if !camera.session.isRunning { camera.session.startRunning() } }
+                }
             }
-        }, NotificationCenter.default.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: camera.session, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, self.samples != nil else { return }
-                // Better a film without sound than no dance.
-                self.hears = false
-                let camera = self.camera
-                Self.work.async { if !camera.session.isRunning { camera.session.startRunning() } }
-            }
-        }]
+        }
     }
 
     private func turn(to angle: CGFloat) {

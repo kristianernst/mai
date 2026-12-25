@@ -56,12 +56,6 @@ inline float grains(float spark, float way, float since, float lasts, float acro
     return smoothstep(1.0, 0.4, old / (0.3 + 2.2 * h * h)) * bead * mix(1.0, 0.25 + 2.2 * g * g, loose) * exp(-x * x / (thin * thin));
 }
 
-/// Stars of one size on a grid. x light, y a number of its own.
-inline float2 star(float2 p, float cells, float share, float px, float t) {
-    float2 q = p * cells, i = floor(q); float3 h = hash23(i + 17); if (h.z > share) return 0;
-    float2 o = (q - i - 0.5 - (h.xy - 0.5) * 0.7) / cells; float size = max(px * 0.75, 0.0011 * (0.5 + h.z / max(share, 1e-3)));
-    return float2(exp(-dot(o, o) / (size * size)) * (0.72 + 0.28 * sin(t * (1 + h.x * 3) + h.y * TAU)), h.x);
-}
 /// Glitter on a grid that sticks to a tail or a line: round points in uneven places. x light, y a number of its own. share: how many cells have one.
 inline float2 speck(float2 g, float seed, float share, float t) {
     float2 cell = floor(g); float3 h = hash23(cell + seed * 1.37); if (h.z > share) return 0;
@@ -174,7 +168,7 @@ inline half3 burst(float2 q, thread const Shell &s, int slices, float px, thread
 }
 
 /// A ring of sparks that lies askew in space, with a small round shell in its middle.
-inline half3 ring(float2 q, thread const Shell &s, float px, thread const Hues &hs, float t) {
+inline half3 ring(float2 q, thread const Shell &s, float px, thread const Hues &hs) {
     float drag = s.drag * 0.87, open = 1 - exp(-drag * s.age), lift = 0.30 + 0.24 * abs(s.tilt), deep = sqrt(1 - lift * lift); half3 sum = 0;
     if (length(q) > s.size * 1.5 || s.age > s.life) return 0;
     float2 g = turn(s.tilt * 0.75) * (q + float2(0, s.fall * s.age * 0.6)); float lens = 0.42 * deep / s.size, y = g.y / (lift + lens * g.y); float2 m = float2(g.x * (1 - lens * y), y);
@@ -315,7 +309,7 @@ inline float3 sun(constant Frame &f, thread const Hues &h, thread half3 &colour)
     float e0 = shows(newest, f) * smoothstep(0.0, 0.05, s.age) * exp(-s.age * 1.5);
     half3 sc = s.close ? h.sea : ((s.id & 1) ? h.rose : h.gold);
     sum += float3(s.at * e0, e0); colour += sc * e0;
-    float age = (1 - f.mood.z) * 8 / max(0.5, f.beat.w), e = f.mood.z > 0.002 ? 2 * exp(-age * 0.8) * heard(f) : 0.0; sum += float3(0, 0.13, 1) * e; colour += h.gold * e;
+    float age = since_drop(f), e = f.mood.z > 0.002 ? 2 * exp(-age * 0.8) * heard(f) : 0.0; sum += float3(0, 0.13, 1) * e; colour += h.gold * e;
     colour /= sum.z; return float3(sum.xy / sum.z, saturate(sum.z));
 }
 
@@ -326,7 +320,7 @@ inline float3 sun(constant Frame &f, thread const Hues &h, thread half3 &colour)
 inline half3 sparkler_trails(float2 p, constant Frame &f, thread const Hues &hs, bool rich) {
     half3 all = 0; int count = hands(f); float t = f.time.x;
     for (int h = 0; h < count; h++) {
-        // Ultra-lean 3-segment pre-cull (4 trail loads) before calling space::ink().
+        // Four places of the trail say for most pixels that they are nowhere near it.
         constant float4 *tr = f.trail + h * 16;
         float4 p0 = tr[0], p1 = tr[5], p2 = tr[10], p3 = tr[15];
         float fastest = max(max(p0.z >= 0 ? p0.w : 0.0, p1.z >= 0 ? p1.w : 0.0), max(p2.z >= 0 ? p2.w : 0.0, p3.z >= 0 ? p3.w : 0.0));
@@ -339,7 +333,7 @@ inline half3 sparkler_trails(float2 p, constant Frame &f, thread const Hues &hs,
         float3 k = space::ink(p, f, h);
         if (k.x + k.z < 0.010) continue;
         Ink own = ink(h / 2, hs); float age = k.y;
-        // Ultra-brief fractured hot spark right at the moving tip — dissolves immediately so fast swipes never look like sticks.
+        // A hot spark right at the tip, gone at once, so fast swipes never look like sticks.
         float fresh = k.x * exp(-age * 20.0) * (0.08 + 0.14 * k.z);
         half3 col = cooling(half(age), own);
         all += mix(hs.white * 1.3h, own.first, half(smoothstep(0.0, 0.14, age))) * fresh;
@@ -393,7 +387,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
         if (r < s.size * 1.5) {
             float open = 1 - exp(-s.drag * s.age), rad = s.size * open * 1.18 + s.fall * s.age * 0.7 + 4 * px;
             if (s.age <= s.life && r < rad) {
-                if (s.kind == hoop) { fire += on * ring(q, s, px, hs, t); s.size *= 0.42; s.count = 26; s.from = s.tip; s.then = hs.gold; s.tip = hs.white; }
+                if (s.kind == hoop) { fire += on * ring(q, s, px, hs); s.size *= 0.42; s.count = 26; s.from = s.tip; s.then = hs.gold; s.tip = hs.white; }
                 fire += on * burst(q, s, (j == 0 && rich) ? 2 : 1, px, hs, t);
                 if (s.kind == hoop) s.size /= 0.42;
             }
@@ -411,7 +405,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
     }
 
     // MARK: The finale, a golden willow behind the dancer, and a wave of colour that runs out through the haze.
-    float2 sky = p - float2(0, 0.10); float wave = 0;
+    float wave = 0;
     if (drop > 0.002) {
         float age = (1 - drop) * 8 / bps + 0.04, on = heard(f); float2 q = roll * (p + f.eye.xy / 3) - float2(0, 0.13); float r2 = dot(q, q), r = sqrt(r2), at = age * 0.62, wide = 0.07 + 0.10 * age, side = (r - at) / wide;
         fire += (willow(q, age, 8 / bps, rich ? 0 : 1, rich ? 6 : 5, px, hs, t) + dust(q, age, px, hs, t)) * smoothstep(0.0, 0.12, drop) * on + crackle(q, age, 8 / bps, px, hs) * on;
@@ -565,7 +559,7 @@ float4 front(float2 p, constant Frame &f, texture2d<float> noise) {
     float clear = 1.0 - 0.92 * over * f.dancer.w;
     half3 c = 0;
     // Sparks of the willow that came our way: framing the sides in depth, never cutting across trousers.
-    float age = (1 - drop) * 8 / max(0.5, f.beat.w);
+    float age = since_drop(f);
     float slow = exp(-2.4 * age), open = 1 - slow, fell = 0.13 * (age - open / 2.4);
     for (int i = 0; i < 6; i++) {
         float3 h = hash23(float2(i, 12.4)); float side = (i & 1) ? 1.0 : -1.0;

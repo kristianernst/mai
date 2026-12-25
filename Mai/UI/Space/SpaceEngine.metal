@@ -3,13 +3,6 @@
 
 namespace space { namespace engine {
 
-constexpr sampler edge(coord::normalized, address::clamp_to_edge, filter::linear);
-
-inline float2 in_room(float2 uv, float view, float room) {
-    float2 q = uv - 0.5;
-    if (room > view) q.x *= view / room; else q.y *= room / view;
-    return q + 0.5;
-}
 inline float2 mirrored(float2 uv) { return float2(1 - uv.x, uv.y); }
 
 // MARK: - The noise every world samples

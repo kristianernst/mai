@@ -49,26 +49,23 @@ enum DreamTopic: Hashable, Codable, Sendable {
     }
 }
 
-/// A view of the listener's own rows. Neither snapshot stores these words.
-struct DreamNote: Identifiable, Equatable, Sendable {
-    enum Rule: Equatable, Sendable { case like, avoid, wrong, only(DreamContext) }
+/// What the listener said or blocked, once it's clear what it's about. Their words stay behind.
+struct DreamNote: Sendable {
+    enum Rule: Sendable { case like, avoid }
 
-    let id: Int
     let topic: DreamTopic
-    let words: String
     let rule: Rule
     let at: Date
-    var until: Date?
 
-    /// Input order breaks timestamp ties, oldest insert first.
-    static func current(_ notes: [Self], at now: Date) -> [Self] {
+    /// The latest word on each topic. Notes come oldest first, which decides between two of the same moment.
+    static func rules(_ notes: [Self], at now: Date) -> [String: Rule] {
         var latest = [String: Self]()
-        for note in notes where note.at <= now && (note.until.map { now < $0 } ?? true) {
+        for note in notes where note.at <= now {
             let key = note.topic.key
             if let other = latest[key], other.at > note.at { continue }
             latest[key] = note
         }
-        return latest.values.sorted { $0.at == $1.at ? $0.id < $1.id : $0.at > $1.at }
+        return latest.mapValues(\.rule)
     }
 }
 

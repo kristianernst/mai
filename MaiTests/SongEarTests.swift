@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import XCTest
 @testable import Mai
 
@@ -9,13 +8,13 @@ final class SongEarTests: XCTestCase {
         Track(id: id, uri: "", title: title, artist: artist, album: nil, durationSeconds: 160, provider: provider)
     }
 
-    private func makeEar(search: CatalogueEar.Search? = nil) -> CatalogueEar {
+    private func makeEar() -> CatalogueEar {
         #if os(macOS)
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         return CatalogueEar(url: root.appendingPathComponent("SongEar.bin"),
-                            library: SongLibrary(url: root.appendingPathComponent("SongLibrary.bin")), search: search)
+                            library: SongLibrary(url: root.appendingPathComponent("SongLibrary.bin")))
         #else
-        return CatalogueEar(search: search)
+        return CatalogueEar()
         #endif
     }
 
@@ -119,60 +118,24 @@ final class SongEarTests: XCTestCase {
         XCTAssertFalse(ear.voiceEvidence(in: song("Nujabes", "Feather (Live)"))?.sources.contains(.credit) ?? false)
     }
 
-    func testLyricsRequireExactArtistTitleDurationAndConsensus() {
-        let track = song("Tone", "Piece")
-        func classify(_ items: [(String, String, Int, Bool, Bool)]) -> Bool? {
-            let rows: [[String: Any]] = items.map {
-                ["artistName": $0.0, "trackName": $0.1, "duration": $0.2,
-                 "instrumental": $0.3, "hasPlainLyrics": $0.4, "hasSyncedLyrics": false]
-            }
-            return LyricMetadata.match(try! JSONSerialization.data(withJSONObject: rows), to: track)
-        }
-        let yes = ("Tone", "Piece", 161, false, true)
-        let no = ("Tone", "Piece", 160, true, false)
-        XCTAssertEqual(classify([yes]), true)
-        XCTAssertEqual(classify([no]), false)
-        XCTAssertNil(classify([yes, no]))
-        XCTAssertNil(classify([("Tone", "Piece", 160, true, true)]))
-        XCTAssertNil(classify([("Other", "Piece", 160, false, true), ("Tone", "Piece (Live)", 160, false, true),
-                               ("Tone", "Piece", 165, false, true)]))
+    /// Apple Music says itself whether a song has words, and what is Christmas music.
+    func testWhatTheServiceSaysCounts() throws {
+        let ear = makeEar()
+        let beat = song("jinsang", "New Beat"), hymn = song("unknown 101", "Bells", id: "hymn")
+        XCTAssertLessThan(try XCTUnwrap(ear.vocals(in: beat)).value, 0.5)
+        ear.observe([(beat.id, [], true), (hymn.id, ["Christmas: Pop"], true)])
+        XCTAssertGreaterThan(try XCTUnwrap(ear.vocals(in: beat)).value, 0.5, "A voice was sampled")
+        XCTAssertTrue(ear.isChristmas(hymn.id))
+        XCTAssertFalse(ear.isChristmas(beat.id))
     }
 
-    func testBoundedLearningAndSpotifyExclusion() async throws {
-        let count = Mutex(0)
-        let ear = makeEar { query in
-            XCTAssertEqual(query, "hard rock")
-            count.withLock { $0 += 1 }
-            return ["fixture": 2, "stranger": 2, "bad": 9]
-        }
+    func testSpotifysSongsAreNeverJudged() throws {
+        let ear = makeEar()
         let style = try XCTUnwrap(StyleBook.style(named: "hard rock"))
-        let other = try XCTUnwrap(StyleBook.style(named: "blues"))
         let spotify = song("AC/DC", "Thunderstruck", provider: .spotify)
-        let track = song("Unknown 101", "New song")
-        await ear.learn(about: [spotify], for: style, within: .seconds(1))
-        await ear.learn(about: [track], for: style, within: .zero)
-        XCTAssertEqual(count.withLock { $0 }, 0)
-        await ear.learn(about: [spotify, track], for: style, within: .seconds(1))
-        XCTAssertEqual(count.withLock { $0 }, 1)
-        XCTAssertEqual(ear.fitEvidence(of: track, to: style)?.sources, [.publicLists(2)])
-        XCTAssertNil(ear.fit(of: track, to: other))
-        XCTAssertNil(ear.fit(of: song("Unknown 101", "New song", id: "stranger"), to: style))
+        ear.observe([spotify.id: 2], for: style)
         XCTAssertNil(ear.fit(of: spotify, to: style))
         XCTAssertNil(ear.vocals(in: spotify))
         XCTAssertNil(ear.energy(in: spotify))
-    }
-
-    func testSlowLookupCannotWriteAfterDeadline() async throws {
-        let ear = makeEar { _ in
-            try? await Task.sleep(for: .seconds(10))
-            return ["fixture": 1]
-        }
-        let style = try XCTUnwrap(StyleBook.style(named: "hard rock"))
-        let track = song("Unknown 101", "New song")
-        let start = ContinuousClock.now
-        await ear.learn(about: [track], for: style, within: .milliseconds(50))
-        XCTAssertLessThan(start.duration(to: .now), .seconds(1))
-        try await Task.sleep(for: .milliseconds(50))
-        XCTAssertNil(ear.fit(of: track, to: style))
     }
 }

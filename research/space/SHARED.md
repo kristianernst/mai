@@ -61,15 +61,15 @@ The full rainbow rim around a large circle belongs to Candy Galaxy alone, and in
 
 ## The kit
 
-Everything is in `/Users/kristianernst/.t3/projects/mai/research/space/`.
+The shaders are in `Mai/UI/Space/Shaders/`, where the app, the bench and the checks read them. Everything else is in `research/space/`.
 
-- `kit/Space.h` is the contract: what a world gets in every picture (`Frame`) and three functions it gives back (`back`, `aura`, `front`). It also has noise, colour, stars and depth tools. Coordinates are heights of the view, (0, 0) in the middle, y up. Colours are linear and may go above 1. Everything returned is premultiplied.
-- `kit/Stage.metal` puts the picture together: room, back, aura, dancer, bloom, front. Only its owner changes it.
-- `worlds/stardust.metal` is a first, simple example. Yours has to be much better.
+- `Space.h` is the contract: what a world gets in every picture (`Frame`) and three functions it gives back (`back`, `aura`, `front`). It also has noise, colour, stars and depth tools. Coordinates are heights of the view, (0, 0) in the middle, y up. Colours are linear and may go above 1. Everything returned is premultiplied.
+- `Stage.metal` puts the picture together: room, back, aura, dancer, bloom, front. Only its owner changes it.
+- `stardust.metal` is a first, simple example. Yours has to be much better.
 - `bench/space.swift` films a world with a rendered dancer. It's built already: `/tmp/juju-space-bench/space`. It reads the shaders when it starts, so there's nothing to compile. The top of the file lists every option.
 
 ```sh
-S=/tmp/juju-space-bench/space; W=/Users/kristianernst/.t3/projects/mai/research/space/worlds
+S=/tmp/juju-space-bench/space; W=/Users/kristianernst/.t3/projects/mai/Mai/UI/Space/Shaders
 $S $W/yours.metal --out /tmp/space-yours/a.png --from 14 --song drop --stills 0.3,1.2,2.4,4,5.6,6.05,6.4,7,8.5,10,12,14   # look at it
 $S $W/yours.metal --out /tmp/space-yours/a.mp4 --from 14 --song drop --seconds 16                                           # film it
 $S $W/yours.metal --cost --size 1398x2034                                                                                   # GPU time

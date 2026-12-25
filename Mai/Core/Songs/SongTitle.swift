@@ -230,6 +230,13 @@ extension Track {
         return names.count > 1 && names[1].hasPrefix("Jr") ? names[0] + ", " + names[1] : names[0]
     }
 
+    /// For exposure and adjacency only. Keep the provider's spelling for display and taste.
+    var leadKey: String {
+        let lead = leadArtist
+        let folded = lead.localizedCaseInsensitiveContains(" f") ? SongTitle.credits(lead).first ?? "" : SongTitle.fold(lead)
+        return folded.isEmpty ? primaryArtistNormalized : folded
+    }
+
     private static let namesWithCommas = ["earth, wind & fire", "tyler, the creator", "crosby, stills, nash & young", "crosby, stills & nash", "emerson, lake & palmer",
                                           "blood, sweat & tears", "peter, paul & mary", "peter, paul and mary", "dave dee, dozy, beaky, mick & tich"]
 }

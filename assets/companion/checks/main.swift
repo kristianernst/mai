@@ -33,7 +33,7 @@ for character in CompanionLook.Character.allCases {
         input.hearts = frame < 60 || (1200..<1260).contains(frame) ? 1 : 0
         let pose = rig.step(input, look: look)
         let isUp = pose.ground.y > 0.12
-        if isUp && !flying && rig.choreography.figure == .step(.signature(bird: character == .chirp)) { events += 1 }
+        if isUp && !flying && rig.choreography.figure == .signature(bird: character == .chirp) { events += 1 }
         flying = isUp
         if let last { precondition(abs(pose.trunk.z - last.trunk.z) < 0.09) }
         precondition(pose.move.x == (character == .chirp ? 1 : 0))
@@ -56,7 +56,7 @@ func flight(_ character: CompanionLook.Character, rate: Int, stop: Float = 2, ea
         f.time += dt
         f.beat = (f.beat + dt * (4.6 + 1.2 * sin(f.time * 2.71))).truncatingRemainder(dividingBy: 2 * .pi)
         f.hearts = f.time < 0.52 ? 1 : 0
-        let isOn = rig.choreography.figure == .step(.signature(bird: character == .chirp))
+        let isOn = rig.choreography.figure == .signature(bird: character == .chirp)
         if isOn && rig.choreography.progress >= stop { stopped = true }
         if stopped { f.isPlaying = false }
         let scene = rig.step(f, look: CompanionLook(character: character))
@@ -243,7 +243,7 @@ for character in CompanionLook.Character.allCases {
         for _ in 0..<frames {
             date += 1.0 / 120
             motion.advance(to: date, pose: pose, sound: level)
-            let f = CompanionFrame(motion, tint: .white, isDark: false, pose: pose)
+            let f = CompanionFrame(motion, isDark: false, pose: pose)
             scene = actor.step(f, look: look)
             precondition(scene.strokes[0].w.isFinite && scene.strokes[0].w > 0)
             if scene.forms.x > 0.5 || scene.orbs.x > 0.5 { precondition(scene.gesture.w == 0) }
@@ -293,7 +293,7 @@ for character in CompanionLook.Character.allCases {
                 input.bands = SIMD3(repeating: input.time < 8 ? 0.18 : 0.91)
             }
             let scene = rig.step(input, look: look)
-            if rig.choreography.figure == .step(target) {
+            if rig.choreography.figure == target {
                 scenes.append(scene)
                 mirror = rig.choreography.direction
             } else if !scenes.isEmpty {
@@ -360,7 +360,7 @@ for character in CompanionLook.Character.allCases {
     var last: CompanionScene?
     var stop: Int?
     for i in 0..<900 {
-        if rig.choreography.figure == .step(.backspin) && rig.choreography.progress >= 0.46 { stop = i }
+        if rig.choreography.figure == .backspin && rig.choreography.progress >= 0.46 { stop = i }
         f.bands = SIMD3(repeating: i < 480 ? 0.18 : 0.91)
         f.isPlaying = i >= (stop ?? -5) + 5
         f.isPaused = !f.isPlaying
@@ -390,7 +390,7 @@ for rate in [30, 60, 120] {
         f.genre = genre
         f.track = 1073 + genre.rawValue
         var score = CompanionChoreography()
-        var lastRare = -100 * rate, lastEnd = -100 * rate, regular: CompanionChoreography.Figure?
+        var lastRare = -100 * rate, lastEnd = -100 * rate, regular: CompanionStep?
         var count = 0
         for i in 0..<(seconds * rate) {
             f.beat = (Double(i) / Double(rate) * 4.72).truncatingRemainder(dividingBy: 2 * .pi)
@@ -448,7 +448,7 @@ for rate in [30, 60, 120] {
             score.advance(f, bird: false, active: true, free: true, dt: 1/Float(rate), snap: i == 0)
             if sample == 0 { precondition(score.figure == nil) }
             if previous == nil && score.rare {
-                precondition(score.figure == .step(.stageDive) || score.figure == .step(.signature(bird: false)))
+                precondition(score.figure == .stageDive || score.figure == .signature(bird: false))
                 if let last = rare.last { precondition(i-last >= 55*rate) }
                 rare.append(i)
             }

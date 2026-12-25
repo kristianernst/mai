@@ -14,16 +14,16 @@ constant float LENS = 1.6, TURN = 6.2831853, SLANT = 0.86;
 constant int ORBITS = 8;
 
 enum Kind { wire, scale, gear };
-struct Orbit { float radius, width, lean, turn; int pearls, first; Kind kind; float largest, joins, deep; };   // joins: how loud it has to be for this orbit. deep: how thick the metal is
+struct Orbit { float radius, width, lean; int pearls, first; Kind kind; float largest, joins, deep; };   // joins: how loud it has to be for this orbit. deep: how thick the metal is
 constant Orbit orbits[ORBITS] = {
-    { 0.066, 0.0007,  0.30, -0.50, 1,  0, wire,  0.0060, 0.00, 0.0   },
-    { 0.180, 0.0009,  0.06, -0.12, 2,  1, wire,  0.0120, 0.00, 0.0   },
-    { 0.290, 0.0085, -0.04,  0.06, 1, 11, gear,  0.0100, 0.28, 0.0   },
-    { 0.410, 0.0011,  0.10,  0.12, 3,  3, wire,  0.0165, 0.00, 0.0   },
-    { 0.570, 0.0400, -0.02, -0.03, 1, 12, scale, 0.0220, 0.29, 0.030 },
-    { 0.710, 0.0012,  0.08, -0.12, 4,  6, wire,  0.0180, 0.285, 0.0   },
-    { 0.820, 0.0011, -0.06,  0.06, 1, 13, wire,  0.0130, 9.00, 0.0   },
-    { 1.060, 0.0620,  0.03,  0.02, 1, 10, gear,  0.0170, 9.00, 0.055 },
+    { 0.066, 0.0007,  0.30, 1,  0, wire,  0.0060, 0.00, 0.0   },
+    { 0.180, 0.0009,  0.06, 2,  1, wire,  0.0120, 0.00, 0.0   },
+    { 0.290, 0.0085, -0.04, 1, 11, gear,  0.0100, 0.28, 0.0   },
+    { 0.410, 0.0011,  0.10, 3,  3, wire,  0.0165, 0.00, 0.0   },
+    { 0.570, 0.0400, -0.02, 1, 12, scale, 0.0220, 0.29, 0.030 },
+    { 0.710, 0.0012,  0.08, 4,  6, wire,  0.0180, 0.285, 0.0   },
+    { 0.820, 0.0011, -0.06, 1, 13, wire,  0.0130, 9.00, 0.0   },
+    { 1.060, 0.0620,  0.03, 1, 10, gear,  0.0170, 9.00, 0.055 },
 };
 constant float2 pearls[14] = {   // size, and which jewel: 0 ruby, 1 jade, 2 opal, 3 lapis, 4 amber, 5 moonstone, 6 amethyst, 7 pearl
     { 0.0060, 7 }, { 0.0120, 0 }, { 0.0085, 5 }, { 0.0165, 3 }, { 0.0110, 4 }, { 0.0120, 6 }, { 0.0180, 1 }, { 0.0130, 7 }, { 0.0160, 0 }, { 0.0130, 5 },
@@ -123,7 +123,7 @@ inline float kepler(float angle, float petal) { return angle - 0.55 * petal * si
 
 /// The large jewel. It drifts past behind the dancer once every eight bars, and it's another one every time.
 struct Planet { float3 at; float radius; int look; float3 colour; float turned; };
-inline Planet planet(thread const Works &k, constant Frame &f) {
+inline Planet planet(constant Frame &f) {
     Planet g; float t = (beats(f) / 4 + 1) / 8, x = fract(t); int n = int(floor(t));
     float z = 2.40 - 0.18 * sin(3.1416 * x);
     g.radius = 0.168; g.at = float3((n & 1 ? -1 : 1) * (x - 0.5) * 1.30, 0.045 + 0.05 * sin(3.1416 * x), z) - float3(f.eye.xy, 0);
@@ -393,7 +393,7 @@ inline float numeral(float2 q, int hour, float foot) {
     return saturate(0.5 - min(d, serif) / foot);
 }
 
-inline float4 dial(float2 p, float pixel, thread const Works &now, thread const Planet &g, constant Frame &f, texture2d<float> noise, thread float &deep) {
+inline float4 dial(float2 p, thread const Works &now, thread const Planet &g, constant Frame &f, texture2d<float> noise, thread float &deep) {
     // The floor goes through the feet and leans a little towards us. The eye turns around the dancer, so it never slides under them.
     constexpr float2 lean = float2(0.156, 0.988); float2 e = f.eye.xy; float3 way = float3(p - e, LENS), up = float3(0, lean.y, -lean.x);
     float down = dot(way, up), s = ((f.veil.w - e.y) * lean.y - LENS * lean.x) / min(down, -1e-4); float3 hit = float3(e, 0) + s * way - float3(0, f.veil.w, LENS);
@@ -505,8 +505,8 @@ inline float3 dots(float2 q, float cells, float pixel, constant Frame &f) {
 
 float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
     float pixel = max(abs(dfdy(p.y)), 1e-4);
-    Works k = works(f); Planet g = planet(k, f); float2 e = turn(f.eye.z) * p, to = e - k.light; float d = length(to), floor_ = 1e3;
-    float4 ground = dial(p, pixel, k, g, f, noise, floor_);
+    Works k = works(f); Planet g = planet(f); float2 e = turn(f.eye.z) * p, to = e - k.light; float d = length(to), floor_ = 1e3;
+    float4 ground = dial(p, k, g, f, noise, floor_);
     float3 c = 0; float full = k.since < 7 ? 1 - ease(k.since - 6) : 0, ball = soft_step((0.029 - d) / pixel);
     if (ground.a < 0.995) {      // nobody sees the sky through the dial
         // The dark, and dust that takes the light of the lamp from white gold through rose and violet into blue.
@@ -590,21 +590,7 @@ inline float4 threads_one(float2 p, float pixel, bool nearer, int who, thread co
     }
     return sum;
 }
-inline float4 threads(float2 p, float pixel, bool nearer, bool thrifty, constant Frame &f) {
-    int all = everybody(f);
-    float rx = all > 1 ? 0.38 : 0.48;
-    int best_who = -1; float best_d2 = 1e9; Body best_b = {};
-    for (int who = 0; who < all; who++) {
-        Body body = somebody(who, f); float2 q = p - body.middle;
-        if (body.sure <= 0 || abs(q.x) > rx * body.tall || abs(q.y) > 0.60 * body.tall) continue;
-        float d2 = dot(q, q); if (d2 < best_d2) { best_d2 = d2; best_who = who; best_b = body; }
-    }
-    if (best_who < 0) return 0;
-    float t = bars(f), b_now = beats(f), wild = (0.35 + 0.65 * f.mood.y) * (1 - f.mood.w), level = 0.92 * f.mood.x + 0.08 * f.sound.w;
-    return threads_one(p, pixel, nearer, best_who, best_b, all, t, b_now, wild, level, thrifty, f);
-}
-
-/// Fast polyline distance for hand ink when thrifty or crowded (avoids cubic Newton solver & 15 per-segment divisions).
+/// way() without the curve, for a hot phone and for a crowd.
 inline float3 fast_way(float2 p, constant Frame &f, int hand, float reach, int segs, int step) {
     constant float4 *at = f.trail + clamp(hand, 0, 7) * 16;
     float best = reach * reach, best_age = 0, best_spd = 0;

@@ -48,7 +48,7 @@ struct Years: Equatable {
         func find(_ pattern: String) -> (parts: [Int], rest: String)? {
             guard let regex = try? NSRegularExpression(pattern: "\\b" + pattern.replacingOccurrences(of: "YEAR", with: "((?:19[2-9]|20[0-4])\\d)") + "\\b"),
                   let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)), let all = Range(match.range, in: text) else { return nil }
-            let parts = (1..<match.numberOfRanges).compactMap { Range(match.range(at: $0), in: text).flatMap { Self.number(String(text[$0])) } }
+            let parts = (1..<match.numberOfRanges).compactMap { Range(match.range(at: $0), in: text).flatMap { PlayerCommand.number(String(text[$0])) } }
             return (parts, text.replacingCharacters(in: all, with: " "))
         }
         /// The words around the years have to be about music, or this is about something else.
@@ -201,11 +201,6 @@ struct Years: Equatable {
     private static func isAboutMusic(_ rest: String) -> Bool {
         guard !rest.contains("birthday song"), Direction.understand("music " + rest)?.era == nil else { return false }
         return rest.range(of: #"\b(?:play|music|songs?|something|playlist|mix|party|put on|find|what|for|musik|sange?|noget|spil|fest|til|sæt|hvad)\b"#, options: .regularExpression) != nil
-    }
-
-    private static func number(_ word: String) -> Int? {
-        Int(word) ?? ["two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
-                      "to": 2, "tre": 3, "fire": 4, "fem": 5, "seks": 6, "syv": 7, "otte": 8, "ni": 9, "ti": 10, "tyve": 20, "tredive": 30, "fyrre": 40, "halvtreds": 50][word]
     }
 
     /// Words that ask for music and say nothing about it.

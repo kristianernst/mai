@@ -8,7 +8,7 @@ for metered in [false, true] {
     var all = [String: Int](), repeats = 0, quiet = 0, total = 0
     for genre in CompanionGenre.allCases {
         for song in 0..<6 {
-            var score = CompanionChoreography(), f = CompanionFrame(), last: String?, before: CompanionChoreography.Figure?
+            var score = CompanionChoreography(), f = CompanionFrame(), last: String?, before: CompanionStep?
             (f.isPlaying, f.genre) = (true, genre)
             for i in 0..<(600 * 60) {
                 let t = Double(i) / 60
@@ -21,8 +21,7 @@ for metered in [false, true] {
                 total += 1
                 if score.figure == nil { quiet += 1 }
                 if let figure = score.figure, before == nil {
-                    let name = "\(figure)".replacingOccurrences(of: "step(Mai.CompanionStep.", with: "").replacingOccurrences(of: ")", with: "")
-                    let short = String(name.split(separator: ".").last ?? "?")
+                    let short = figure.rawValue
                     all[short, default: 0] += 1
                     if short == last { repeats += 1 }
                     last = short

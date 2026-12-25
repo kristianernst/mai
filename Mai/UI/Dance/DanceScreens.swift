@@ -45,14 +45,14 @@ struct DanceIntro: View {
     }
 
     private func figure(_ side: CGFloat, _ date: Date) -> some View {
-        let look = (try? JSONDecoder().decode(CompanionLook.self, from: savedLook)) ?? CompanionLook()
+        let look = CompanionLook(saved: savedLook)
         let pose = CompanionMotion.Pose(state: .playing, energy: 0.6, tint: orchestrator.vibe.primaryColor)
         motion.advance(to: date, pose: pose, sound: 0)
         var partner = DancePartner()
         partner.beats = date.timeIntervalSince(began) * 1.9
         partner.energy = 0.62
         partner.isGentle = reduceMotion
-        return CompanionBody(look: look, motion: motion, side: side, tint: motion.tint, isDark: scheme == .dark, pose: pose)
+        return CompanionBody(look: look, motion: motion, side: side, isDark: scheme == .dark, pose: pose)
             .companionMusic(style: orchestrator.style, selected: false)
             .dancing(with: partner)
     }

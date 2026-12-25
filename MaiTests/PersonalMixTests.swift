@@ -17,7 +17,7 @@ final class PersonalMixTests: XCTestCase {
     }
 
     private func tools(_ related: [Track] = []) -> DJTools {
-        DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in related }, saveTasteNote: { _, _ in XCTFail() })
+        DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in related })
     }
 
     private func event(_ track: Track, days: Int, hour: Int = 20, skip: Bool = false, requested: Bool = false) -> RecallPlay {
@@ -32,11 +32,11 @@ final class PersonalMixTests: XCTestCase {
         let answer = Self.song("2", "Red Circle")
         let service = DJTools(searchCatalog: { name, _ in
             XCTAssertEqual(name, heart.leadArtist)
-            return [Self.song("3", "Imposter")]
+            return [Self.song("3", "Imposter"), heart]
         }, fetchRelated: { seed, _ in
             XCTAssertEqual(seed.id, heart.id)
             return [answer]
-        }, fetchNewReleases: { _ in XCTFail(); return [] }, saveTasteNote: { _, _ in XCTFail() })
+        }, fetchNewReleases: { _ in XCTFail(); return [] })
         let engines: [any AgentEngine] = [OnDeviceFoundationAgent(), LocalHeuristicAgent()]
         for engine in engines {
             let plan = try await engine.planNextSet(reason: .autonomous, context: scene([heart]), tools: service)
@@ -60,9 +60,12 @@ final class PersonalMixTests: XCTestCase {
             Self.song("8", "Fitness House"), Self.song("9", "West", title: "At Home (Sped-Up)"),
             Self.song("10", "Uptown Karaoke"), Self.song("11", "Workout Remixes")
         ]
-        let mix = try await PersonalMix.make(.autonomous, context: input, tools: tools(bad), history: MixHistory(provider: .youtubeMusic))
-        XCTAssertEqual(mix.picks.map(\.song.id), [heart.id])
-        XCTAssertTrue(mix.late)
+        // Something new may still be no cover of what they love.
+        for reason in [SetPlanReason.autonomous, .discoverFresh] {
+            let mix = try await PersonalMix.make(reason, context: input, tools: tools(bad), history: MixHistory(provider: .youtubeMusic))
+            XCTAssertEqual(mix.picks.map(\.song.id), [heart.id], "\(reason)")
+            XCTAssertTrue(mix.late)
+        }
     }
 
     func testEveningNeedsRepeatedEvidenceAndReturnSurvivesThreeWeeks() async throws {
@@ -113,7 +116,7 @@ final class PersonalMixTests: XCTestCase {
                               fetchRelated: { t, _ in
             XCTAssertEqual(t, other)
             return busy + [Self.song("3", "Tired")] + rest
-        }, saveTasteNote: { _, _ in })
+        })
         let result = try await PersonalMix.make(.earlySkip(skipped), context: input, tools: service, history: MixHistory(provider: .youtubeMusic))
         XCTAssertEqual(result.picks.count, 8)
         XCTAssertFalse(result.picks.contains { $0.song.artist == "Tired" })
@@ -124,12 +127,39 @@ final class PersonalMixTests: XCTestCase {
         }
     }
 
+    func testWhatPlayedYesterdayRests() async throws {
+        let fresh = Self.song("1", "Morning Band"), worn = Self.song("2", "Evening Band")
+        let now = Calendar.current.component(.hour, from: .now)
+        let history = MixHistory(provider: .youtubeMusic, plays: [event(worn, days: 1, hour: now)])
+        let mix = try await PersonalMix.make(.autonomous, context: scene([fresh, worn]), tools: tools(), history: history)
+        XCTAssertEqual(mix.picks.map(\.song), [fresh])
+    }
+
+    /// Skipping one song says little about whoever made it. Skipping two says enough for now.
+    func testWhoeverIsSkippedTwiceStaysAway() async throws {
+        let heart = Self.song("1", "Home Band"), other = Self.song("5", "Tired")
+        let skips = [event(Self.song("2", "Tired"), days: 3, skip: true), event(Self.song("3", "Tired"), days: 4, skip: true)]
+        for (count, isWelcome) in [(1, true), (2, false)] {
+            let history = MixHistory(provider: .youtubeMusic, plays: Array(skips.prefix(count)))
+            let mix = try await PersonalMix.make(.autonomous, context: scene([heart]), tools: tools([other]), history: history)
+            XCTAssertEqual(mix.picks.contains { $0.song == other }, isWelcome, "\(count) skipped")
+        }
+    }
+
+    /// They were loved once, and blocked later.
+    func testNobodyBlockedIsLookedUp() async throws {
+        var input = scene([Self.song("1", "Home Band")])
+        input.taste.recentlyLoved = ["Old Song — Blocked Band"]
+        input.taste.bannedArtists = ["Blocked Band"]
+        let service = DJTools(searchCatalog: { name, _ in XCTAssertNotEqual(name, "Blocked Band"); return [] }, fetchRelated: { _, _ in [] })
+        _ = try await PersonalMix.make(.autonomous, context: input, tools: service, history: MixHistory(provider: .youtubeMusic))
+    }
+
     func testAnExplicitEndingGetsItsOwnRunThenReturnsToFavourites() async throws {
         let end = Self.song("0", "Closing credits")
         let old = (0..<8).map { Self.song("f\($0)", "Band \($0)") }
         let same = (0..<12).map { Self.song("r\($0)", "Cousin \($0)") }
-        let service = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { t, _ in t == end ? same : [] },
-                              saveTasteNote: { _, _ in })
+        let service = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { t, _ in t == end ? same : [] })
         var input = scene(old)
         input.currentTrack = end
         let mix = try await PersonalMix.make(.refill, context: input, tools: service, history: MixHistory(provider: .youtubeMusic, following: end))
@@ -143,8 +173,7 @@ final class PersonalMixTests: XCTestCase {
         input.taste.recentTracks = [disliked]
         let song = Self.song("3", "Local Trio")
         let service = DJTools(searchCatalog: { _, _ in XCTFail(); return [] }, fetchRelated: { _, _ in XCTFail(); return [] },
-                              searchPlaylists: { label, _ in label == "danske hits" ? [disliked, song] : [] },
-                              saveTasteNote: { _, _ in })
+                              searchPlaylists: { label, _ in label == "danske hits" ? [disliked, song] : [] })
         let history = MixHistory(provider: .youtubeMusic, plays: [event(disliked, days: 6, skip: true)], danish: true)
         let mix = try await PersonalMix.make(.autonomous, context: input, tools: service, history: history)
         XCTAssertEqual(mix.picks.map(\.song), [song])
@@ -164,7 +193,7 @@ final class PersonalMixTests: XCTestCase {
         let service = DJTools(searchCatalog: { q, _ in
             XCTAssertEqual(q, yes.artist)
             return [yes, secret]
-        }, fetchRelated: { _, _ in XCTFail(); return [] }, saveTasteNote: { _, _ in })
+        }, fetchRelated: { _, _ in XCTFail(); return [] })
         let history = MixHistory(provider: .spotify, plays: [event(secret, days: 8)], artists: [yes.artist])
         let mix = try await PersonalMix.make(.autonomous, context: input, tools: service, history: history)
         XCTAssertEqual(mix.picks.map(\.song), [yes])
@@ -177,7 +206,7 @@ final class PersonalMixTests: XCTestCase {
         XCTAssertTrue(unavailable.picks.isEmpty)
         let song = Self.song("ok", "One Good Band")
         let working = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in [] },
-                              searchPlaylists: { _, _ in [song] }, saveTasteNote: { _, _ in })
+                              searchPlaylists: { _, _ in [song] })
         let retry = try await PersonalMix.make(.autonomous, context: input, tools: working, history: MixHistory(provider: .youtubeMusic))
         XCTAssertFalse(retry.late)
         XCTAssertEqual(retry.picks.map(\.song), [song])
@@ -185,12 +214,12 @@ final class PersonalMixTests: XCTestCase {
 
     func testNotesOnlySendRecognisedMusicToTheService() async throws {
         var input = scene()
-        input.taste.preferenceNotes = ["I love jazz at my secret project", "I prefer calm music", "I hate metal"]
+        input.taste.preferenceNotes = ["I hate metal", "I love jazz at my secret project", "I prefer calm music"]
         let service = DJTools(searchCatalog: { _, _ in XCTFail(); return [] }, fetchRelated: { _, _ in XCTFail(); return [] },
                               searchPlaylists: { name, _ in
             XCTAssertTrue(["jazz", "calm songs"].contains(name))
             return [Self.song(name, "A Band")]
-        }, saveTasteNote: { _, _ in })
+        })
         let mix = try await PersonalMix.make(.autonomous, context: input, tools: service, history: MixHistory(provider: .youtubeMusic))
         XCTAssertEqual(Set(mix.picks.map(\.song.id)), ["jazz", "calm songs"])
     }
@@ -201,7 +230,7 @@ final class PersonalMixTests: XCTestCase {
             let service = DJTools(searchCatalog: { _, _ in
                 await Task.detached { try? await Task.sleep(for: .seconds(2)) }.value
                 return []
-            }, fetchRelated: { _, _ in ready ? [neighbour] : [] }, saveTasteNote: { _, _ in })
+            }, fetchRelated: { _, _ in ready ? [neighbour] : [] })
             let start = ContinuousClock.now
             let mix = try await PersonalMix.make(.autonomous, context: scene([heart]), tools: service, history: MixHistory(provider: .youtubeMusic))
             XCTAssertLessThan(start.duration(to: .now), .seconds(1))

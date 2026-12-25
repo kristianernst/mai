@@ -12,8 +12,7 @@ enum SpotifyVisit {
     static func link(clientID: String, playing uri: String) -> URL? {
         var link = URLComponents(string: "spotify-action://authorize")
         // Spotify answers with a code nobody needs, because Mai is signed in already.
-        let challenge = Data(SHA256.hash(data: Data(UUID().uuidString.utf8))).base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        let challenge = Data(SHA256.hash(data: Data(UUID().uuidString.utf8))).base64URL
         link?.queryItems = [
             URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "redirect_uri", value: SpotifyAuthManager.redirectURI),
@@ -28,8 +27,6 @@ enum SpotifyVisit {
         ]
         return link?.url
     }
-
-    static func isReturn(_ url: URL) -> Bool { url.absoluteString.hasPrefix(SpotifyAuthManager.redirectURI) }
 
     static func wake(clientID: String, playing uri: String) async -> Outcome {
         guard UIApplication.shared.canOpenURL(URL(string: "spotify:")!) else { return .notInstalled }

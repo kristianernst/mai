@@ -23,12 +23,13 @@ struct DanceLead: Equatable, Sendable {
 struct LeadReader: Sendable {
     private(set) var lead: DanceLead?
     private var candidate: DanceLead.Kind?, since = 0.0, last = -10.0
-    private var circles = (Circle(), Circle()), hands = (Swing(least: 0.09), Swing(least: 0.09)), rolls = (Swing(least: 0.13), Swing(least: 0.13)), waves = (Swing(least: 0.20), Swing(least: 0.20))
+    /// What the left and the right arm have been doing.
+    private var left = ArmMemory(), right = ArmMemory()
     private var hips = Swing(least: 0.26), nods = Swing(least: 0.17), elbows = Swing(least: 0.16)
     private var travel = Travel(), kicks = Kicks(), points = [(time: Double, side: Float)](), raised: Float = 0, sway: Float = 0, open = -10.0, turned = -10.0
 
     /// A hand that goes round and round isn't waving.
-    var isCircling: Bool { circles.0.hasBegun || circles.1.hasBegun }
+    var isCircling: Bool { left.circle.hasBegun || right.circle.hasBegun }
 
     /// How long somebody has to do it before Mai is sure. What repeats has proven itself by then.
     private static func patience(_ kind: DanceLead.Kind) -> Double {
@@ -60,13 +61,8 @@ struct LeadReader: Sendable {
     private mutating func read(_ body: BodyPose, torso: Float, twist: Float, isAway: Bool, crouch: Float, speed: Float, core: Float, time: Double, dt: Float) -> DanceLead? {
         func at(_ joint: BodyPose.Joint) -> SIMD2<Float>? { body.sees(joint) ? body.point(joint) / torso : nil }
         guard let neck = at(.neck), let root = at(.root) else { return nil }
-        struct Arm { var side: Float, shoulder, elbow, wrist: SIMD2<Float> }
-        func arm(_ side: Float, _ s: BodyPose.Joint, _ e: BodyPose.Joint, _ w: BodyPose.Joint) -> Arm? {
-            guard let shoulder = at(s), let elbow = at(e), let wrist = at(w) else { return nil }
-            return Arm(side: side, shoulder: shoulder, elbow: elbow, wrist: wrist)
-        }
-        let left = arm(-1, .leftShoulder, .leftElbow, .leftWrist), right = arm(1, .rightShoulder, .rightElbow, .rightWrist)
-        let arms = [left, right].compactMap { $0 }
+        let leftArm = BodyArm(body, side: -1, torso: torso), rightArm = BodyArm(body, side: 1, torso: torso)
+        let arms = [leftArm, rightArm].compactMap { $0 }
         let ankles = [at(.leftAnkle), at(.rightAnkle)], head = at(.head)
         let isFacing = twist < 0.45
         // With one arm to go by, the rest of them has to be calmer than in a dance.
@@ -74,11 +70,10 @@ struct LeadReader: Sendable {
         let isSteady = arms.count == 2 || sway < 0.7
 
         // Everything that needs a memory gets fed first, whichever of them wins.
-        for (n, arm) in [left, right].enumerated() {
-            let wrist = arm.map { $0.wrist - $0.shoulder }
-            if n == 0 { circles.0.advance(wrist, time: time); hands.0.advance(wrist?.x, time: time); rolls.0.advance(wrist?.y, time: time) }
-            else { circles.1.advance(wrist, time: time); hands.1.advance(wrist?.x, time: time); rolls.1.advance(wrist?.y, time: time) }
-        }
+        // Somebody with their back to the camera has their arms swapped.
+        let way: Float = isAway ? -1 : 1
+        left.advance(leftArm, way: way, time: time)
+        right.advance(rightArm, way: way, time: time)
         // Hips that move under still shoulders. Swaying takes both along.
         hips.advance(isFacing ? root.x - neck.x : nil, time: time)
         nods.advance(head.map { $0.y - neck.y }, time: time)
@@ -86,34 +81,21 @@ struct LeadReader: Sendable {
         travel.advance(root, left: ankles[0], right: ankles[1], time: time)
         kicks.advance(ankles[0], ankles[1], root: root, time: time)
 
-        /// Held out to the side, all of it. Somebody with their back to the camera has their arms swapped.
-        let way: Float = isAway ? -1 : 1
-        func isOut(_ a: Arm, within: Float = 0.45) -> Bool {
-            (a.elbow.x - a.shoulder.x) * a.side * way > 0.33 && (a.wrist.x - a.elbow.x) * a.side * way > 0.30 && abs(a.wrist.y - a.shoulder.y) < within
-        }
-        if !arms.isEmpty, isFacing || isAway, arms.allSatisfy({ isOut($0) }) { open = time }
-        func roll(_ swing: inout Swing, _ arm: Arm?) {
-            if let arm, isOut(arm, within: 0.6) { swing.advance(arm.wrist.y - arm.shoulder.y, time: time) } else if arm != nil { swing = Swing(least: 0.20) }
-        }
-        // What a raised hand does has nothing to do with a record.
-        if let left, left.wrist.y > left.shoulder.y { hands.0 = Swing(least: 0.09) }
-        if let right, right.wrist.y > right.shoulder.y { hands.1 = Swing(least: 0.09) }
-        roll(&waves.0, left)
-        roll(&waves.1, right)
+        if !arms.isEmpty, isFacing || isAway, arms.allSatisfy({ $0.isOut(within: 0.45, way: way) }) { open = time }
         if twist > 0.5 || isAway { turned = time }
 
         // One hand at the ear, the other one watering the garden.
-        if let head, let hose = arms.first(where: { isOut($0) }), let ear = arms.first(where: { $0.side != hose.side }),
+        if let head, let hose = arms.first(where: { $0.isOut(within: 0.45, way: way) }), let ear = arms.first(where: { $0.side != hose.side }),
            simd_distance(ear.wrist, head) < 0.45, ear.elbow.y > ear.shoulder.y - 0.35 { return DanceLead(kind: .sprinkler, side: hose.side) }
 
         // Both arms spinning together (propeller / chest roll / windmill), or one arm circling while the other rests.
-        if isFacing, circles.0.isPropelling && circles.1.isPropelling {
-            let pace = (circles.0.pace + circles.1.pace) / 2
-            return DanceLead(kind: .circle, pace: pace, side: circles.1.radius >= circles.0.radius ? 1 : -1)
+        if isFacing, left.circle.isPropelling && right.circle.isPropelling {
+            let pace = (left.circle.pace + right.circle.pace) / 2
+            return DanceLead(kind: .circle, pace: pace, side: right.circle.radius >= left.circle.radius ? 1 : -1)
         }
-        func isResting(_ arm: Arm?, _ circle: Circle, next to: Circle) -> Bool { circle.radius < to.radius * 0.45 && (arm.map { $0.wrist.y < $0.shoulder.y + 0.1 } ?? true) }
-        if let (circle, side) = circles.0.isTurning && isResting(right, circles.1, next: circles.0) ? (circles.0, Float(-1))
-            : circles.1.isTurning && isResting(left, circles.0, next: circles.1) ? (circles.1, 1) : nil, isSteady {
+        func isResting(_ arm: BodyArm?, _ circle: Circle, next to: Circle) -> Bool { circle.radius < to.radius * 0.45 && (arm.map { $0.wrist.y < $0.shoulder.y + 0.1 } ?? true) }
+        if let (circle, side) = left.circle.isTurning && isResting(rightArm, right.circle, next: left.circle) ? (left.circle, Float(-1))
+            : right.circle.isTurning && isResting(leftArm, left.circle, next: right.circle) ? (right.circle, 1) : nil, isSteady {
             return DanceLead(kind: .circle, pace: circle.pace, side: side)
         }
 
@@ -121,7 +103,7 @@ struct LeadReader: Sendable {
         if let head, let l = at(.leftShoulder), let r = at(.rightShoulder), r.x - l.x > 0.3, head.y - root.y < 1.15 * (r.x - l.x), isFacing { return DanceLead(kind: .bow) }
 
         // Hands in the armpits, elbows out, up and down together.
-        if !arms.isEmpty, arms.allSatisfy({ abs($0.wrist.x - $0.shoulder.x) < 0.38 && abs($0.wrist.y - $0.shoulder.y + 0.15) < 0.36 && ($0.elbow.x - $0.shoulder.x) * $0.side > 0.10 }), elbows.isSwinging(2), isFacing, hands.0.recent() + hands.1.recent() < 2 {
+        if !arms.isEmpty, arms.allSatisfy({ abs($0.wrist.x - $0.shoulder.x) < 0.38 && abs($0.wrist.y - $0.shoulder.y + 0.15) < 0.36 && ($0.elbow.x - $0.shoulder.x) * $0.side > 0.10 }), elbows.isSwinging(2), isFacing, left.hand.recent() + right.hand.recent() < 2 {
             return DanceLead(kind: .chicken, pace: elbows.pace)
         }
 
@@ -137,7 +119,7 @@ struct LeadReader: Sendable {
         if time - open < 0.7, time - turned < 0.8 { return DanceLead(kind: .openTurn) }
 
         // A wave runs through arms that are held out. One is enough.
-        let rolling = arms.filter { isOut($0, within: 0.6) }, waving = waves.0.isSwinging(2) ? waves.0 : waves.1
+        let rolling = arms.filter { $0.isOut(within: 0.6, way: way) }, waving = left.wave.isSwinging(2) ? left.wave : right.wave
         if let first = rolling.first, rolling.count == arms.count, waving.isSwinging(2) { return DanceLead(kind: .armWave, pace: waving.pace, side: first.side) }
 
         if let kick = kicks.lead { return kick }
@@ -152,10 +134,9 @@ struct LeadReader: Sendable {
         if points.count >= 2, let point = points.last, time - point.time < 1.15 { return DanceLead(kind: .point, pace: 1 / Float(max(0.3, point.time - points[points.count - 2].time)) / 2, side: point.side) }
 
         // One hand on the record, close to the body, the rest of them listening.
-        for (n, a) in [left, right].enumerated() {
-            guard let a else { continue }
-            let hand = n == 0 ? hands.0 : hands.1, other = n == 0 ? hands.1 : hands.0, vertical = n == 0 ? rolls.0 : rolls.1
-            if hand.isSwinging(3), hand.pace > 1.1, hand.size < 0.75, isSteady, other.recent(1.3) < 2, vertical.recent(1.3) < 2,
+        for a in arms {
+            let (own, other) = a.side < 0 ? (left, right) : (right, left), hand = own.hand
+            if hand.isSwinging(3), hand.pace > 1.1, hand.size < 0.75, isSteady, other.hand.recent(1.3) < 2, own.roll.recent(1.3) < 2,
                a.wrist.y > root.y + 0.14, a.wrist.y < a.shoulder.y - 0.08, abs(a.wrist.x - neck.x) < 0.68, isFacing {
                 return DanceLead(kind: .scratch, pace: hand.pace, side: a.side)
             }
@@ -168,6 +149,24 @@ struct LeadReader: Sendable {
     }
 }
 
+/// What one hand has lately been doing around its shoulder.
+private struct ArmMemory: Sendable {
+    private(set) var circle = Circle()
+    /// From side to side, up and down, and up and down while the arm is held out.
+    private(set) var hand = Swing(least: 0.09), roll = Swing(least: 0.13), wave = Swing(least: 0.20)
+
+    mutating func advance(_ arm: BodyArm?, way: Float, time: Double) {
+        let wrist = arm.map { $0.wrist - $0.shoulder }
+        circle.advance(wrist, time: time)
+        hand.advance(wrist?.x, time: time)
+        roll.advance(wrist?.y, time: time)
+        guard let arm, let wrist else { return }
+        // What a raised hand does has nothing to do with a record.
+        if arm.wrist.y > arm.shoulder.y { hand = Swing(least: 0.09) }
+        if arm.isOut(within: 0.6, way: way) { wave.advance(wrist.y, time: time) } else { wave = Swing(least: 0.20) }
+    }
+}
+
 /// Something that goes back and forth. It counts the turning points and forgets old ones.
 private struct Swing: Sendable {
     /// Anything smaller is a tremble.
@@ -176,7 +175,6 @@ private struct Swing: Sendable {
 
     init(least: Float) { self.least = least }
 
-    var count: Int { turns.count }
     /// Turning points in the last moments only.
     func recent(_ seconds: Double = 0.8) -> Int { turns.count { now - $0.time < seconds } }
     /// Full cycles a second.
@@ -240,7 +238,7 @@ private struct Circle: Sendable {
             let speed = abs(turned) / Float(points[points.count - 1].time - points[0].time)
             hasBegun = true
             // Two-arm propeller / chest roll / windmill: sustained smooth circle over >= 0.9s so ordinary dancing bounces never false-trigger.
-            if window >= 0.9, size.min() > 0.30 * size.max(), size.max() > 0.16, size.min() > 0.095,
+            if window >= 0.9, size.min() > 0.30 * size.max(), size.min() > 0.095,
                abs(turned) > 0.80, abs(turned) > all * 0.90, minR > 0.45, speed > 0.55, middle.y > -0.32 {
                 isPropelling = true
                 if abs(turned) > self.turned {

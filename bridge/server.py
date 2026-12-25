@@ -13,27 +13,26 @@ import secrets
 import time
 import unicodedata
 from collections import OrderedDict
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, Iterable, Optional
+from weakref import WeakValueDictionary
 
 import httpx
+import ytmusicapi
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
-if __package__:
-    from . import mp4_header, stream_window
-else:
-    import mp4_header
-    import stream_window
+import mp4_header
+import stream_window
 
 AUTH_FILE = os.environ.get("YTM_AUTH_FILE", "browser.json")
 BRIDGE_TOKEN = os.environ.get("MAI_BRIDGE_TOKEN", "").strip()
 STREAM_TIMINGS = os.environ.get("MAI_STREAM_TIMINGS") == "1"
 _timing_log = logging.getLogger("uvicorn.error")
-VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+VIDEO_ID_RE = re.compile(r"[A-Za-z0-9_-]{11}")
 THUMB_SIZE_RE = re.compile(r"=w\d+-h\d+")
 YEAR_RE = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 STREAM_CACHE_TTL = 1800.0  # 30 minutes (avoids re-extracting during long tracks or locked pauses)
@@ -43,7 +42,6 @@ SEARCH_CACHE_TTL = 300.0  # 5 minutes (catalog metadata only; never caches /tast
 SEARCH_CACHE_MAX_ITEMS = 128
 RELATED_CACHE_TTL = 600.0  # 10 minutes
 RELATED_CACHE_MAX_ITEMS = 128
-CATALOG_MAX_INFLIGHT = 64
 NEW_RELEASES_CACHE_TTL = 3600.0  # 1 hour
 NEW_RELEASES_EMPTY_TTL = 300.0   # 5 minutes (negative cache on empty/failed upstream)
 WARM_NEW_RELEASES_ON_STARTUP = os.environ.get("MAI_WARM_NEW_RELEASES", "1").strip().lower() not in {
@@ -63,13 +61,8 @@ def _private_access_log(record: logging.LogRecord) -> bool:
         return False
     _, method, target, version, status = record.args
     path = target.partition("?")[0]
-    if path in {"/health", "/taste", "/search", "/album", "/artist", "/explore/new"}:
-        route = path
-    elif match := re.fullmatch(r"/(stream|prefetch|related|like)/[^/]+", path):
-        route = f"/{match[1]}/{{video_id}}"
-    else:
-        route = "/other"
-    record.args = ("-", method, route, version, status)
+    template = next((route.path for route in app.routes if route.path_regex.match(path)), "/other")
+    record.args = ("-", method, template, version, status)
     return True
 
 
@@ -93,16 +86,19 @@ def _auth_revision() -> _AuthRevision:
     return info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns
 
 
-def _catalog_cache_key(namespace: str, identifier: str, revision: _AuthRevision) -> str:
-    payload = f"{revision}\x00{namespace}\x00{identifier}".encode("utf-8")
-    return hmac.new(_CATALOG_KEY_SECRET, payload, hashlib.sha256).hexdigest()
+def _catalog_cache_key(identifier: str, revision: _AuthRevision) -> str:
+    return hmac.new(_CATALOG_KEY_SECRET, f"{revision}\x00{identifier}".encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-async def _fetch_catalog(fetch: Callable[[], list[dict]], revision: _AuthRevision) -> list[dict]:
-    tracks = await asyncio.to_thread(fetch)
-    if revision != _auth_revision():
-        raise HTTPException(status_code=503, detail="Bridge credentials changed. Retry.")
-    return tracks
+@contextmanager
+def _upstream(problem: str):
+    """YouTube's own errors can hold account details, so an answer only says what went wrong."""
+    try:
+        yield
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail=problem) from None
 
 
 def _consume_task_exception(task: asyncio.Task) -> None:
@@ -114,272 +110,116 @@ def _consume_task_exception(task: asyncio.Task) -> None:
 class _CatalogCacheEntry:
     cached_at: float
     limit: int
-    tracks: tuple[dict, ...]
+    tracks: list[dict]
 
 
 @dataclass
 class _InFlightCall:
     task: asyncio.Task[list[dict]]
     waiters: int = 0
-    abandoned: bool = False
 
 
 class _CatalogCache:
     """Bounded TTL+LRU metadata cache with opaque keyed digests and in-flight coalescing."""
 
-    def __init__(
-        self,
-        *,
-        namespace: str,
-        ttl: float,
-        max_items: int,
-        max_inflight: int = CATALOG_MAX_INFLIGHT,
-    ) -> None:
-        self.namespace = namespace
+    def __init__(self, *, ttl: float, max_items: int, empty_ttl: float = 0.0) -> None:
         self.ttl = ttl
+        self.empty_ttl = empty_ttl
         self.max_items = max_items
-        self.max_inflight = max_inflight
         self._entries: OrderedDict[str, _CatalogCacheEntry] = OrderedDict()
         self._inflight: dict[tuple[str, int], _InFlightCall] = {}
-        self._hits = 0
-        self._misses = 0
-        self._coalesced = 0
-        self._upstream_calls = 0
-        self._upstream_errors = 0
-        self._cancellations = 0
-        self._evictions = 0
-        self._expirations = 0
-        self._inflight_bypasses = 0
 
-    def _purge_expired(self, now: float) -> None:
-        expired_keys = [
-            key
-            for key, entry in self._entries.items()
-            if (now - entry.cached_at) >= self.ttl
-        ]
-        for key in expired_keys:
-            self._entries.pop(key, None)
-            self._expirations += 1
+    def _expired(self, entry: _CatalogCacheEntry) -> bool:
+        return time.monotonic() - entry.cached_at >= (self.ttl if entry.tracks else self.empty_ttl)
 
-    def _get(self, base_key: str, limit: int) -> Optional[list[dict]]:
-        entry = self._entries.get(base_key)
-        if entry is None:
+    def _get(self, key: str, limit: int) -> Optional[list[dict]]:
+        entry = self._entries.get(key)
+        if entry is None or entry.limit < limit or self._expired(entry):
             return None
-        if (time.monotonic() - entry.cached_at) >= self.ttl:
-            self._entries.pop(base_key, None)
-            self._expirations += 1
-            return None
-        if entry.limit < limit:
-            return None
-        self._entries.move_to_end(base_key)
-        return [dict(t) for t in entry.tracks[:limit]]
+        self._entries.move_to_end(key)
+        return entry.tracks[:limit]
 
-    def _put(self, base_key: str, limit: int, tracks: list[dict]) -> None:
-        if self.max_items <= 0 or self.ttl <= 0:
-            return
-        now = time.monotonic()
-        existing = self._entries.get(base_key)
-        if existing is not None:
-            if (now - existing.cached_at) < self.ttl and existing.limit > limit:
-                self._entries.move_to_end(base_key)
-                return
-            if (now - existing.cached_at) >= self.ttl:
-                self._entries.pop(base_key, None)
-                self._expirations += 1
-
-        frozen = tuple(dict(t) for t in tracks)
-        self._entries[base_key] = _CatalogCacheEntry(cached_at=now, limit=limit, tracks=frozen)
-        self._entries.move_to_end(base_key)
-
+    def _put(self, key: str, limit: int, tracks: list[dict]) -> None:
+        for expired in [k for k, entry in self._entries.items() if self._expired(entry)]:
+            del self._entries[expired]
+        # A longer answer that arrived in the meantime also serves shorter questions.
+        if key not in self._entries or self._entries[key].limit <= limit:
+            self._entries[key] = _CatalogCacheEntry(time.monotonic(), limit, tracks)
+        self._entries.move_to_end(key)
         if len(self._entries) > self.max_items:
-            self._purge_expired(now)
-        while len(self._entries) > self.max_items:
             self._entries.popitem(last=False)
-            self._evictions += 1
 
-    def _prune_stale_inflight(self, loop: asyncio.AbstractEventLoop) -> None:
-        stale_keys = [
-            key
-            for key, existing in self._inflight.items()
-            if existing.task.done() or existing.task.get_loop() is not loop
-        ]
-        for key in stale_keys:
-            self._inflight.pop(key, None)
-
-    async def get_or_fetch(
-        self,
-        identifier: str,
-        limit: int,
-        fetch_fn: Callable[[], list[dict]],
-    ) -> list[dict]:
+    async def get_or_fetch(self, identifier: str, limit: int, fetch: Callable[[], list[dict]]) -> list[dict]:
         revision = _auth_revision()
-        base_key = _catalog_cache_key(self.namespace, identifier, revision)
-        cached = self._get(base_key, limit)
+        key = _catalog_cache_key(identifier, revision)
+        cached = self._get(key, limit)
         if cached is not None:
-            self._hits += 1
             return cached
 
-        self._misses += 1
-        loop = asyncio.get_running_loop()
-        flight_key = (base_key, limit)
-        flight = self._inflight.get(flight_key)
-        if flight is not None and (flight.task.done() or flight.task.get_loop() is not loop):
-            self._inflight.pop(flight_key, None)
-            flight = None
+        flight = self._inflight.get((key, limit))
+        if flight is None:
+            async def run() -> list[dict]:
+                tracks = await asyncio.to_thread(fetch)
+                if revision != _auth_revision():
+                    raise HTTPException(status_code=503, detail="Bridge credentials changed. Retry.")
+                if tracks or self.empty_ttl:
+                    self._put(key, limit, tracks)
+                return tracks
 
-        if flight is not None:
-            self._coalesced += 1
-        else:
-            if len(self._inflight) >= self.max_inflight:
-                self._prune_stale_inflight(loop)
-            if len(self._inflight) >= self.max_inflight:
-                self._inflight_bypasses += 1
-                self._upstream_calls += 1
-                try:
-                    tracks = await _fetch_catalog(fetch_fn, revision)
-                except asyncio.CancelledError:
-                    self._cancellations += 1
-                    raise
-                except Exception:
-                    self._upstream_errors += 1
-                    raise
-                if tracks:
-                    self._put(base_key, limit, tracks)
-                return [dict(t) for t in tracks[:limit]]
-
-            self._upstream_calls += 1
-            flight_ref: list[_InFlightCall] = []
-
-            async def _run() -> list[dict]:
-                current = asyncio.current_task()
-                try:
-                    tracks = await _fetch_catalog(fetch_fn, revision)
-                    if tracks and (not flight_ref or not flight_ref[0].abandoned):
-                        self._put(base_key, limit, tracks)
-                    return tracks
-                except Exception:
-                    self._upstream_errors += 1
-                    raise
-                finally:
-                    existing = self._inflight.get(flight_key)
-                    if existing is not None and existing.task is current:
-                        self._inflight.pop(flight_key, None)
-
-            task = asyncio.create_task(_run())
-            task.add_done_callback(_consume_task_exception)
-            flight = _InFlightCall(task=task)
-            flight_ref.append(flight)
-            self._inflight[flight_key] = flight
+            flight = self._inflight[key, limit] = _InFlightCall(asyncio.create_task(run()))
+            flight.task.add_done_callback(_consume_task_exception)
 
         flight.waiters += 1
         try:
-            tracks = await asyncio.shield(flight.task)
-            return [dict(t) for t in tracks[:limit]]
-        except asyncio.CancelledError:
-            self._cancellations += 1
-            raise
+            return (await asyncio.shield(flight.task))[:limit]
         finally:
             flight.waiters -= 1
-            if flight.waiters <= 0 and not flight.task.done():
-                flight.abandoned = True
-                if self._inflight.get(flight_key) is flight:
-                    self._inflight.pop(flight_key, None)
+            if not flight.waiters:
+                # Nobody wants the answer any more, or everybody has it.
+                self._inflight.pop((key, limit), None)
                 flight.task.cancel()
 
     async def cancel_inflight(self) -> None:
-        loop = asyncio.get_running_loop()
-        tasks: list[asyncio.Task] = []
-        for key, flight in list(self._inflight.items()):
-            if flight.task.get_loop() is loop:
-                self._inflight.pop(key, None)
-                flight.abandoned = True
-                if not flight.task.done():
-                    flight.task.cancel()
-                    tasks.append(flight.task)
-        if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
+        tasks = [flight.task for flight in self._inflight.values()]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     def clear(self) -> None:
         self._entries.clear()
         self._inflight.clear()
-        self._hits = 0
-        self._misses = 0
-        self._coalesced = 0
-        self._upstream_calls = 0
-        self._upstream_errors = 0
-        self._cancellations = 0
-        self._evictions = 0
-        self._expirations = 0
-        self._inflight_bypasses = 0
-
-    def stats(self) -> dict[str, int | float]:
-        return {
-            "hits": self._hits,
-            "misses": self._misses,
-            "coalesced": self._coalesced,
-            "upstream_calls": self._upstream_calls,
-            "upstream_errors": self._upstream_errors,
-            "cancellations": self._cancellations,
-            "evictions": self._evictions,
-            "expirations": self._expirations,
-            "inflight_bypasses": self._inflight_bypasses,
-            "size": len(self._entries),
-            "inflight": len(self._inflight),
-            "max_items": self.max_items,
-            "max_inflight": self.max_inflight,
-            "ttl": self.ttl,
-        }
 
 
-_search_cache = _CatalogCache(
-    namespace="search",
-    ttl=SEARCH_CACHE_TTL,
-    max_items=SEARCH_CACHE_MAX_ITEMS,
-    max_inflight=CATALOG_MAX_INFLIGHT,
-)
-_related_cache = _CatalogCache(
-    namespace="related",
-    ttl=RELATED_CACHE_TTL,
-    max_items=RELATED_CACHE_MAX_ITEMS,
-    max_inflight=CATALOG_MAX_INFLIGHT,
-)
-_album_cache = _CatalogCache(namespace="album", ttl=RELATED_CACHE_TTL, max_items=32)
-_artist_cache = _CatalogCache(namespace="artist", ttl=RELATED_CACHE_TTL, max_items=32)
-_topic_cache = _CatalogCache(namespace="topic", ttl=RELATED_CACHE_TTL, max_items=64)
-_about_cache = _CatalogCache(namespace="about", ttl=RELATED_CACHE_TTL, max_items=64)
+_search_cache = _CatalogCache(ttl=SEARCH_CACHE_TTL, max_items=SEARCH_CACHE_MAX_ITEMS)
+_related_cache = _CatalogCache(ttl=RELATED_CACHE_TTL, max_items=RELATED_CACHE_MAX_ITEMS)
+_album_cache = _CatalogCache(ttl=RELATED_CACHE_TTL, max_items=32)
+_artist_cache = _CatalogCache(ttl=RELATED_CACHE_TTL, max_items=32)
+_topic_cache = _CatalogCache(ttl=RELATED_CACHE_TTL, max_items=64)
+_about_cache = _CatalogCache(ttl=RELATED_CACHE_TTL, max_items=64)
+_new_releases_cache = _CatalogCache(ttl=NEW_RELEASES_CACHE_TTL, max_items=1, empty_ttl=NEW_RELEASES_EMPTY_TTL)
+_catalog_caches = (_search_cache, _related_cache, _album_cache, _artist_cache, _topic_cache, _about_cache, _new_releases_cache)
 
-
-def get_catalog_cache_stats() -> dict[str, dict[str, int | float]]:
-    return {
-        "search": _search_cache.stats(),
-        "related": _related_cache.stats(),
-    }
-
-_ytm_client = None
-_stream_cache: OrderedDict[str, tuple[float, str, dict[str, str], str]] = OrderedDict()
-_resolve_locks: dict[str, asyncio.Lock] = {}
-_new_releases_cache: Optional[tuple[float, list[dict], _AuthRevision]] = None
-_new_releases_lock: Optional[asyncio.Lock] = None
+_ytm_client: Optional[tuple[_AuthRevision, ytmusicapi.YTMusic]] = None
+_Stream = tuple[str, dict[str, str], str]  # signed URL, headers, media type
+_stream_cache: OrderedDict[str, tuple[float, _Stream]] = OrderedDict()
+# A lock is gone as soon as nobody holds it or waits for it.
+_resolve_locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
 _http_client: Optional[httpx.AsyncClient] = None
-
-
-def _build_http_client() -> httpx.AsyncClient:
-    return httpx.AsyncClient(
-        timeout=httpx.Timeout(connect=10.0, read=30.0, write=10.0, pool=10.0),
-        follow_redirects=True,
-        limits=httpx.Limits(max_connections=32, max_keepalive_connections=16),
-    )
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global _http_client
-    _http_client = _build_http_client()
+    _http_client = httpx.AsyncClient(
+        timeout=httpx.Timeout(connect=10.0, read=30.0, write=10.0, pool=10.0),
+        follow_redirects=True,
+        limits=httpx.Limits(max_connections=32, max_keepalive_connections=16),
+    )
     # Import the resolver off the event loop while the app is still opening.
     # No song URL, account or media is requested by this warm-up.
     warm_tasks = [asyncio.create_task(asyncio.to_thread(importlib.import_module, "yt_dlp"))]
-    if WARM_NEW_RELEASES_ON_STARTUP and "PYTEST_CURRENT_TEST" not in os.environ:
-        warm_tasks.append(asyncio.create_task(_warm_new_releases()))
+    if WARM_NEW_RELEASES_ON_STARTUP:
+        warm_tasks.append(asyncio.create_task(_new_releases()))
     access = logging.getLogger("uvicorn.access")
     access.addFilter(_private_access_log)
     try:
@@ -389,45 +229,13 @@ async def lifespan(_app: FastAPI):
         for task in warm_tasks:
             task.cancel()
         await asyncio.gather(*warm_tasks, return_exceptions=True)
-        await _search_cache.cancel_inflight()
-        await _related_cache.cancel_inflight()
-        await _album_cache.cancel_inflight()
-        await _artist_cache.cancel_inflight()
-        await _about_cache.cancel_inflight()
-        await _topic_cache.cancel_inflight()
+        for cache in _catalog_caches:
+            await cache.cancel_inflight()
         await stream_window.shutdown()
-        if _http_client is not None:
-            await _http_client.aclose()
-            _http_client = None
+        await _http_client.aclose()
 
 
 app = FastAPI(title="Mai YouTube Music Bridge", version="0.3.0", lifespan=lifespan)
-
-
-def _get_http_client() -> httpx.AsyncClient:
-    global _http_client
-    if _http_client is None:
-        _http_client = _build_http_client()
-    return _http_client
-
-
-def _lock_for(video_id: str) -> asyncio.Lock:
-    lock = _resolve_locks.get(video_id)
-    if lock is None:
-        if len(_resolve_locks) > 256:
-            stale_keys = [k for k, existing in _resolve_locks.items() if not existing.locked()]
-            for k in stale_keys:
-                _resolve_locks.pop(k, None)
-        lock = asyncio.Lock()
-        _resolve_locks[video_id] = lock
-    return lock
-
-
-def _get_new_releases_lock() -> asyncio.Lock:
-    global _new_releases_lock
-    if _new_releases_lock is None:
-        _new_releases_lock = asyncio.Lock()
-    return _new_releases_lock
 
 
 def verify_token(x_mai_token: Optional[str] = Header(default=None)):
@@ -435,24 +243,18 @@ def verify_token(x_mai_token: Optional[str] = Header(default=None)):
         raise HTTPException(status_code=401, detail="Invalid or missing X-Mai-Token")
 
 
-def _validate_video_id(video_id: str) -> str:
-    if not VIDEO_ID_RE.match(video_id):
+def _validate_video_id(video_id: str) -> None:
+    if not VIDEO_ID_RE.fullmatch(video_id):
         raise HTTPException(status_code=400, detail="Invalid YouTube video ID")
-    return video_id
 
 
 def _get_ytm():
     global _ytm_client
-    try:
-        from ytmusicapi import YTMusic
-    except ImportError as exc:
-        raise HTTPException(status_code=500, detail="ytmusicapi is not installed") from exc
-
     revision = _auth_revision()
     cached = _ytm_client
     if cached is not None and cached[0] == revision:
         return cached[1]
-    client = YTMusic(str(AUTH_FILE)) if revision is not None else YTMusic()
+    client = ytmusicapi.YTMusic(AUTH_FILE) if revision is not None else ytmusicapi.YTMusic()
     if revision != _auth_revision():
         raise HTTPException(status_code=503, detail="Bridge credentials changed. Retry.")
     # Publish both fields together, including when worker threads overlap.
@@ -460,79 +262,44 @@ def _get_ytm():
     return client
 
 
+def _text(value: object) -> Optional[str]:
+    return (value.strip() or None) if isinstance(value, str) else None
+
+
 def _best_thumbnail(item: dict) -> Optional[str]:
-    if not isinstance(item, dict):
-        return None
-    thumbs = item.get("thumbnails") or item.get("thumbnail") or []
+    thumbs = item.get("thumbnails") or item.get("thumbnail")
     if isinstance(thumbs, dict):
-        thumbs = thumbs.get("thumbnails") or []
-    if not isinstance(thumbs, list) or not thumbs:
+        thumbs = thumbs.get("thumbnails")
+    if not isinstance(thumbs, list):
         return None
-
-    def _thumb_width(thumb: dict) -> int:
-        raw_width = thumb.get("width")
-        if isinstance(raw_width, bool) or raw_width is None:
-            return 0
-        try:
-            width = float(raw_width)
-            if not math.isfinite(width):
-                return 0
-            return int(width)
-        except (ValueError, TypeError, OverflowError):
-            return 0
-
     best = max(
-        (t for t in thumbs if isinstance(t, dict) and isinstance(t.get("url"), str) and t["url"].strip()),
-        key=_thumb_width,
+        (t for t in thumbs if isinstance(t, dict) and _text(t.get("url"))),
+        key=lambda t: t["width"] if isinstance(t.get("width"), (int, float)) else 0,
         default=None,
     )
     if not best:
         return None
     url = best["url"]
     # Upscale Googleusercontent album sleeves (often 120x120) to crisp Retina 544x544
-    if "googleusercontent.com" in url and THUMB_SIZE_RE.search(url):
-        url = THUMB_SIZE_RE.sub("=w544-h544", url)
-    return url
+    return THUMB_SIZE_RE.sub("=w544-h544", url) if "googleusercontent.com" in url else url
 
 
 def _parse_year(value: object) -> Optional[int]:
-    if isinstance(value, bool) or value is None:
-        return None
-    if isinstance(value, int):
-        return value if 1900 <= value <= 2100 else None
-    if isinstance(value, str):
-        for match in YEAR_RE.finditer(value):
-            year = int(match.group(1))
-            if 1900 <= year <= 2100:
-                return year
-    return None
+    """The first year in a number or in words such as “Released 2023-08-15”."""
+    return next((year for digits in YEAR_RE.findall(str(value)) if 1900 <= (year := int(digits)) <= 2100), None)
 
 
 def _parse_duration_seconds(item: dict) -> Optional[float]:
-    raw_seconds = item.get("duration_seconds")
-    if raw_seconds is not None and not isinstance(raw_seconds, bool):
-        try:
-            parsed = float(raw_seconds)
-            if math.isfinite(parsed) and parsed > 0:
-                return parsed
-        except (ValueError, TypeError):
-            pass
-
-    duration_text = item.get("duration") or item.get("length")
-    if isinstance(duration_text, str):
-        raw_parts = [p.strip() for p in duration_text.split(":")]
-        if len(raw_parts) in (2, 3) and all(p.isascii() and p.isdigit() for p in raw_parts):
-            try:
-                parts = [int(p) for p in raw_parts]
-            except (ValueError, TypeError):
-                return None
-            if len(parts) == 2:
-                total = float(parts[0] * 60 + parts[1])
-                return total if total > 0 else None
-            if len(parts) == 3:
-                total = float(parts[0] * 3600 + parts[1] * 60 + parts[2])
-                return total if total > 0 else None
-    return None
+    seconds = item.get("duration_seconds")
+    if type(seconds) in (int, float) and 0 < seconds < math.inf:
+        return float(seconds)
+    text = item.get("duration") or item.get("length")
+    if not isinstance(text, str) or not re.fullmatch(r"[0-9]+(:[0-9]+){1,2}", text):
+        return None
+    total = 0
+    for part in text.split(":"):
+        total = total * 60 + int(part)
+    return float(total) or None
 
 
 def _prefer_standard_duration(tracks: list[dict]) -> list[dict]:
@@ -541,79 +308,69 @@ def _prefer_standard_duration(tracks: list[dict]) -> list[dict]:
         t for t in tracks
         if t["duration_seconds"] is None or (45.0 <= t["duration_seconds"] <= 720.0)
     ]
-    return standard if standard else tracks
+    return standard or tracks
 
 
-def _normalize_track(item: dict, default_year: Optional[int] = None) -> Optional[dict]:
-    if not isinstance(item, dict):
-        return None
-    if item.get("isAvailable") is False:
+def _artist_names(artists: object) -> str:
+    if not isinstance(artists, list):
+        return ""
+    return ", ".join(name for a in artists if isinstance(a, dict) and (name := _text(a.get("name"))))
+
+
+def _normalize_track(item: object, shared: dict = {}) -> Optional[dict]:
+    """A song the way the app reads it. `shared` has what goes for the whole record it's on."""
+    if not isinstance(item, dict) or item.get("isAvailable") is False:
         return None
     video_id = item.get("videoId")
-    if not isinstance(video_id, str) or not VIDEO_ID_RE.match(video_id):
+    if not isinstance(video_id, str) or not VIDEO_ID_RE.fullmatch(video_id):
         return None
-    raw_artists = item.get("artists")
-    artists = raw_artists if isinstance(raw_artists, list) else []
-    artist_name = ", ".join(
-        a["name"].strip()
-        for a in artists
-        if isinstance(a, dict) and isinstance(a.get("name"), str) and a["name"].strip()
-    )
     album = item.get("album")
-    if isinstance(album, dict):
-        raw_album_name = album.get("name")
-        album_name = (
-            raw_album_name.strip()
-            if isinstance(raw_album_name, str) and raw_album_name.strip()
-            else None
-        )
-        album_year = album.get("year")
-    else:
-        album_name = album.strip() if isinstance(album, str) and album.strip() else None
-        album_year = None
-    duration_seconds = _parse_duration_seconds(item)
-    release_year = (
-        _parse_year(item.get("year"))
-        or _parse_year(album_year)
-        or _parse_year(default_year)
-    )
-    raw_title = item.get("title")
-    title = raw_title if isinstance(raw_title, str) and raw_title else "Untitled"
+    if not isinstance(album, dict):
+        album = {"name": album}
+    title = item.get("title")
     return {
         "id": video_id,
-        "title": title,
-        "artist": artist_name or "Unknown",
-        "album": album_name,
-        "duration_seconds": duration_seconds,
-        "artwork_url": _best_thumbnail(item),
-        "release_year": release_year,
+        "title": title if isinstance(title, str) and title else "Untitled",
+        "artist": _artist_names(item.get("artists") or shared.get("artists")) or "Unknown",
+        "album": _text(album.get("name")) or shared.get("album"),
+        "duration_seconds": _parse_duration_seconds(item),
+        "artwork_url": _best_thumbnail(item) or shared.get("artwork_url"),
+        "release_year": _parse_year(item.get("year")) or _parse_year(album.get("year")) or shared.get("release_year"),
         **({"explicit": item["isExplicit"]} if type(item.get("isExplicit")) is bool else {}),
     }
 
 
-def _cache_get(video_id: str) -> Optional[tuple[str, dict[str, str], str]]:
+def _normalize_all(items: Iterable, shared: dict = {}) -> list[dict]:
+    return [track for item in items if (track := _normalize_track(item, shared))]
+
+
+def _record_songs(record: dict, found: dict = {}, year: Optional[int] = None) -> list[dict]:
+    """The songs of an album or a playlist. What they don't say is taken from it, or from where it was found."""
+    return _normalize_all(record.get("tracks") or [], {
+        "artists": record.get("artists") or found.get("artists"),
+        "album": _text(record.get("title")) or _text(found.get("title")),
+        "artwork_url": _best_thumbnail(record) or _best_thumbnail(found),
+        "release_year": _parse_year(record.get("year")) or _parse_year(found.get("year")) or year,
+    })
+
+
+def _cache_get(video_id: str) -> Optional[_Stream]:
     cached = _stream_cache.get(video_id)
-    if not cached:
-        return None
-    if (time.monotonic() - cached[0]) >= STREAM_CACHE_TTL:
-        _stream_cache.pop(video_id, None)
+    if not cached or time.monotonic() - cached[0] >= STREAM_CACHE_TTL:
         return None
     _stream_cache.move_to_end(video_id)
-    return cached[1], cached[2], cached[3]
+    return cached[1]
 
 
-def _cache_put(video_id: str, stream_url: str, headers: dict[str, str], media_type: str) -> None:
-    _stream_cache[video_id] = (time.monotonic(), stream_url, headers, media_type)
+def _cache_put(video_id: str, stream: _Stream) -> None:
+    _stream_cache[video_id] = (time.monotonic(), stream)
     _stream_cache.move_to_end(video_id)
-    while len(_stream_cache) > STREAM_CACHE_MAX_ITEMS:
+    if len(_stream_cache) > STREAM_CACHE_MAX_ITEMS:
         _stream_cache.popitem(last=False)
 
 
-def _extract_stream_sync(video_id: str) -> tuple[str, dict[str, str], str]:
-    try:
-        import yt_dlp
-    except ImportError as exc:
-        raise HTTPException(status_code=500, detail="yt-dlp is not installed") from exc
+def _extract_stream_sync(video_id: str) -> _Stream:
+    import yt_dlp  # slow, so it's loaded beside the start
 
     ydl_opts = {
         "format": "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio/best",
@@ -621,7 +378,6 @@ def _extract_stream_sync(video_id: str) -> tuple[str, dict[str, str], str]:
         "logger": logging.Logger("mai.resolver", level=logging.CRITICAL + 1),
         "quiet": True,
         "no_warnings": True,
-        "extract_flat": False,
         "noplaylist": True,
     }
     url = f"https://music.youtube.com/watch?v={video_id}"
@@ -635,33 +391,24 @@ def _extract_stream_sync(video_id: str) -> tuple[str, dict[str, str], str]:
     if not stream_url:
         raise HTTPException(status_code=404, detail="Could not resolve audio stream")
 
-    headers = dict(info.get("http_headers") or {})
-    ext = (info.get("ext") or "m4a").lower()
-    mime_map = {
-        "m4a": "audio/mp4",
-        "mp4": "audio/mp4",
-        "mp3": "audio/mpeg",
-        "webm": "audio/webm",
-        "opus": "audio/ogg",
-    }
-    media_type = mime_map.get(ext, "audio/mp4")
-    return stream_url, headers, media_type
+    media_types = {"mp3": "audio/mpeg", "webm": "audio/webm", "opus": "audio/ogg"}
+    return stream_url, dict(info.get("http_headers") or {}), media_types.get((info.get("ext") or "").lower(), "audio/mp4")
 
 
-async def _resolve_stream(video_id: str, refused: Optional[str] = None) -> tuple[str, dict[str, str], str]:
+async def _resolve_stream(video_id: str, refused: Optional[str] = None) -> _Stream:
     """Reuse a signed URL unless it is the one YouTube just refused."""
     cached = _cache_get(video_id)
     if cached and cached[0] != refused:
         return cached
 
-    async with _lock_for(video_id):
+    async with _resolve_locks.setdefault(video_id, asyncio.Lock()):
         # Overlapping reads of one song fail together. Let the first replace the URL.
         cached = _cache_get(video_id)
         if cached and cached[0] != refused:
             return cached
-        stream_url, headers, media_type = await asyncio.to_thread(_extract_stream_sync, video_id)
-        _cache_put(video_id, stream_url, headers, media_type)
-        return stream_url, headers, media_type
+        stream = await asyncio.to_thread(_extract_stream_sync, video_id)
+        _cache_put(video_id, stream)
+        return stream
 
 
 @app.get("/health")
@@ -673,38 +420,23 @@ async def health():
 async def taste():
     def _load():
         ytm = _get_ytm()
-        recent: list[dict] = []
-        liked: list[dict] = []
+        found = {"recent": [], "liked": []}
         if Path(AUTH_FILE).exists():
-            try:
-                for item in ytm.get_history()[:20]:
-                    t = _normalize_track(item)
-                    if t:
-                        recent.append(t)
-            except Exception:
-                pass
-            try:
-                liked_playlist = ytm.get_liked_songs(limit=25)
-                for item in liked_playlist.get("tracks", []):
-                    t = _normalize_track(item)
-                    if t:
-                        liked.append(t)
-            except Exception:
-                pass
-        return {"recent": recent, "liked": liked}
+            # One of the two is better than none.
+            with suppress(Exception):
+                found["recent"] = _normalize_all(ytm.get_history()[:20])
+            with suppress(Exception):
+                found["liked"] = _normalize_all(ytm.get_liked_songs(limit=25).get("tracks", []))
+        return found
 
-    try:
+    with _upstream("YTM library unavailable"):
         return await asyncio.to_thread(_load)
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="YTM library unavailable") from None
 
 
 # Keep playlist searches separate from song searches and account history.
 _PLAYLIST_PREFIX = "mai:playlist:"
-_PLAYLIST_SPAM = re.compile(r"\b(karaoke|covers?|tribute|nightcore|slowed|sped up|full album|1 hour|dj mix|nonstop)\b", re.I)
-_COVERS_WELCOME = re.compile(r"\b(karaoke|tribute|nightcore|slowed|sped up|full album|1 hour|dj mix|nonstop)\b", re.I)
+_PLAYLIST_SPAM = re.compile(r"\b(karaoke|tribute|nightcore|slowed|sped up|full album|1 hour|dj mix|nonstop)\b", re.I)
+_COVERS = re.compile(r"\bcovers?\b", re.I)
 # Up to three questions at once, with two lists each.
 _playlist_workers = concurrent.futures.ThreadPoolExecutor(max_workers=8, thread_name_prefix="playlist")
 
@@ -720,14 +452,13 @@ def _playlist_terms(text: str) -> set[str]:
 
 
 def _playlist_tracks(query: str, limit: int) -> list[dict]:
-    from ytmusicapi import YTMusic
-
-    # Nobody wants covers, unless covers are what they ask for.
-    spam = _COVERS_WELCOME if re.search(r"\bcovers?\b", query, re.I) else _PLAYLIST_SPAM
+    def spam(text: str) -> bool:
+        # Nobody wants covers, unless covers are what they ask for.
+        return bool(_PLAYLIST_SPAM.search(text) or _COVERS.search(text) and not _COVERS.search(query))
 
     # The generic search can be entirely radio streams and fan uploads.
     # Ask for curated lists first. Keep both searches account-free.
-    ytm = YTMusic()
+    ytm = ytmusicapi.YTMusic()
     words = _playlist_terms(query)
     if not words:
         return []
@@ -753,7 +484,7 @@ def _playlist_tracks(query: str, limit: int) -> list[dict]:
                 continue
             title = hit.get("title")
             key = hit.get("playlistId") or hit.get("browseId")
-            if not isinstance(title, str) or not isinstance(key, str) or spam.search(title):
+            if not isinstance(title, str) or not isinstance(key, str) or spam(title):
                 continue
             key = key.removeprefix("VL")
             if not re.fullmatch(r"[a-zA-Z0-9_-]{8,100}", key):
@@ -802,7 +533,7 @@ def _playlist_tracks(query: str, limit: int) -> list[dict]:
             t = _normalize_track(item)
             if not t or t["artist"] == "Unknown" or t["title"] == "Untitled":
                 continue
-            if not 45 <= (t["duration_seconds"] or 0) <= 720 or spam.search(t["title"] + " " + t["artist"]):
+            if not 45 <= (t["duration_seconds"] or 0) <= 720 or spam(t["title"] + " " + t["artist"]):
                 continue
             kind = item.get("videoType")
             if kind is not None and (not isinstance(kind, str) or kind in {"MUSIC_VIDEO_TYPE_UGC", "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"}):
@@ -827,17 +558,10 @@ async def search(q: str = Query(..., min_length=1, max_length=200), limit: int =
             return _playlist_tracks(q[len(_PLAYLIST_PREFIX):], limit)
         ytm = _get_ytm()
         raw = ytm.search(q, filter="songs", limit=min(20, limit * 2)) or []
-        tracks = [t for item in raw if (t := _normalize_track(item))]
-        chosen = _prefer_standard_duration(tracks)
-        return chosen[:limit]
+        return _prefer_standard_duration(_normalize_all(raw))[:limit]
 
-    try:
-        tracks = await _search_cache.get_or_fetch(_canonical_search_query(q), limit, _search)
-        return {"tracks": tracks}
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="YTM search failed") from None
+    with _upstream("YTM search failed"):
+        return {"tracks": await _search_cache.get_or_fetch(_canonical_search_query(q), limit, _search)}
 
 
 @app.get("/topic", dependencies=[Depends(verify_token)])
@@ -847,27 +571,12 @@ async def topic(q: str = Query(..., min_length=2, max_length=80), limit: int = Q
     def _topic() -> list[dict]:
         return [t for t in _playlist_tracks(q, 72) if t.get("playlist_exact_count")]
 
-    try:
+    with _upstream("YTM topic lookup failed"):
         return {"tracks": await _topic_cache.get_or_fetch(_canonical_search_query(q), limit, _topic)}
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="YTM topic lookup failed") from None
 
 
-def _album_songs(ytm, browse_id: str) -> list[dict]:
-    record = ytm.get_album(browse_id) or {}
-    songs = (
-        _enrich_and_normalize(
-            song,
-            fallback_album=record.get("title"),
-            fallback_thumbs=record.get("thumbnails"),
-            fallback_artists=record.get("artists"),
-            default_year=_parse_year(record.get("year")),
-        )
-        for song in record.get("tracks") or []
-    )
-    return [song for song in songs if song]
+def _find_page(ytm, q: str, kind: str, limit: int) -> Optional[str]:
+    return next((hit["browseId"] for hit in ytm.search(q, filter=kind, limit=limit) or [] if hit.get("browseId")), None)
 
 
 def _latest(ytm, page: dict, kind: str) -> list[dict]:
@@ -882,7 +591,7 @@ def _latest(ytm, page: dict, kind: str) -> list[dict]:
         album = None
     songs: dict[str, dict] = {}
     for record in filter(None, (single, album)):
-        for song in _album_songs(ytm, record["browseId"]):
+        for song in _record_songs(ytm.get_album(record["browseId"]) or {}):
             songs.setdefault(song["id"], song)
     return list(songs.values())
 
@@ -893,15 +602,11 @@ async def album(q: str = Query(..., min_length=1, max_length=200)):
 
     def _album() -> list[dict]:
         ytm = _get_ytm()
-        found = next((a for a in ytm.search(q, filter="albums", limit=5) or [] if a.get("browseId")), None)
-        return _album_songs(ytm, found["browseId"]) if found else []
+        page = _find_page(ytm, q, "albums", limit=5)
+        return _record_songs(ytm.get_album(page) or {}) if page else []
 
-    try:
+    with _upstream("YTM album lookup failed"):
         return {"tracks": await _album_cache.get_or_fetch(_canonical_search_query(q), 100, _album)}
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="YTM album lookup failed") from None
 
 
 @app.get("/artist", dependencies=[Depends(verify_token)])
@@ -913,24 +618,20 @@ async def artist(
 
     def _artist() -> list[dict]:
         ytm = _get_ytm()
-        found = next((a for a in ytm.search(q, filter="artists", limit=3) or [] if a.get("browseId")), None)
+        found = _find_page(ytm, q, "artists", limit=3)
         if not found:
             return []
-        page = ytm.get_artist(found["browseId"]) or {}
+        page = ytm.get_artist(found) or {}
         if new:
             return _latest(ytm, page, new)
         songs = page.get("songs") or {}
         listed = songs.get("results") or []
         if songs.get("browseId"):
             listed = (ytm.get_playlist(songs["browseId"], limit=30) or {}).get("tracks") or listed
-        return [song for item in listed if (song := _normalize_track(item))]
+        return _normalize_all(listed)
 
-    try:
+    with _upstream("YTM artist lookup failed"):
         return {"tracks": await _artist_cache.get_or_fetch(f"{new or ''}|{_canonical_search_query(q)}", 100, _artist)}
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="YTM artist lookup failed") from None
 
 
 def _plain(text: object) -> str:
@@ -976,8 +677,8 @@ async def about(video_id: str, title: str = Query("", max_length=200), artist: s
 
     def _artist() -> Optional[dict]:
         ytm = _get_ytm()
-        found = next((a for a in ytm.search(artist, filter="artists", limit=3) or [] if a.get("browseId")), None) if artist else None
-        page = ytm.get_artist(found["browseId"]) if found else None
+        found = _find_page(ytm, artist, "artists", limit=3) if artist else None
+        page = ytm.get_artist(found) if found else None
         if not page:
             return None
         songs = [s["title"] for s in (page.get("songs") or {}).get("results") or [] if s.get("title")]
@@ -994,222 +695,59 @@ async def about(video_id: str, title: str = Query("", max_length=200), artist: s
                 result["artist"] = None
         return [result]
 
-    try:
-        return (await _about_cache.get_or_fetch(f"{video_id}|{_plain(artist)}", 1, _both))[0]
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="YTM credits failed") from None
+    with _upstream("YTM credits failed"):
+        return (await _about_cache.get_or_fetch(f"{video_id}|{_plain(title)}|{_plain(artist)}", 1, _both))[0]
 
 
-def _extract_thumbs(item: dict) -> object:
-    if _best_thumbnail(item):
-        return item.get("thumbnails") or item.get("thumbnail")
-    return None
-
-
-def _enrich_and_normalize(
-    raw_track: dict,
-    *,
-    fallback_album: Optional[str] = None,
-    fallback_thumbs: object = None,
-    fallback_artists: object = None,
-    default_year: Optional[int] = None,
-) -> Optional[dict]:
-    if not isinstance(raw_track, dict):
-        return None
-    enriched = dict(raw_track)
-    raw_album = enriched.get("album")
-    has_album = (
-        (
-            isinstance(raw_album, dict)
-            and isinstance(raw_album.get("name"), str)
-            and bool(raw_album["name"].strip())
-        )
-        or (isinstance(raw_album, str) and bool(raw_album.strip()))
-    )
-    if not has_album and isinstance(fallback_album, str) and fallback_album.strip():
-        enriched["album"] = {"name": fallback_album.strip()}
-    if not _best_thumbnail(enriched) and fallback_thumbs:
-        enriched["thumbnails"] = fallback_thumbs
-    if not enriched.get("artists") and fallback_artists:
-        enriched["artists"] = fallback_artists
-    return _normalize_track(enriched, default_year=default_year)
-
-
-def _resolve_release_item(ytm, item: object, current_year: int) -> list[dict]:
+def _release_songs(ytm, item: object, current_year: int) -> list[dict]:
+    """The songs of a new release. One that can't be read doesn't cost the others."""
     if not isinstance(item, dict):
         return []
-    try:
-        video_id = item.get("videoId")
-        if isinstance(video_id, str) and VIDEO_ID_RE.match(video_id):
-            t = _normalize_track(item, default_year=current_year)
-            return [t] if t else []
-
-        album_yielded = False
-        browse_id = item.get("browseId")
-        if isinstance(browse_id, str) and browse_id:
-            try:
-                album = ytm.get_album(browse_id)
-            except Exception:
-                album = None
-            if isinstance(album, dict):
-                album_title = album.get("title") or item.get("title")
-                album_thumbs = _extract_thumbs(album) or _extract_thumbs(item)
-                album_artists = album.get("artists") or item.get("artists")
-                album_year = _parse_year(album.get("year")) or _parse_year(item.get("year")) or current_year
-                album_tracks: list[dict] = []
-                raw_tracks = album.get("tracks")
-                if isinstance(raw_tracks, list):
-                    for raw_track in raw_tracks:
-                        try:
-                            t = _enrich_and_normalize(
-                                raw_track,
-                                fallback_album=album_title,
-                                fallback_thumbs=album_thumbs,
-                                fallback_artists=album_artists,
-                                default_year=album_year,
-                            )
-                        except Exception:
-                            t = None
-                        if t:
-                            album_yielded = True
-                            album_tracks.append(t)
-                if album_yielded:
-                    return album_tracks
-
-        audio_playlist_id = item.get("audioPlaylistId")
-        if not album_yielded and isinstance(audio_playlist_id, str) and audio_playlist_id:
-            try:
-                playlist = ytm.get_playlist(audio_playlist_id, limit=3)
-            except Exception:
-                playlist = None
-            if isinstance(playlist, dict):
-                playlist_title = playlist.get("title") or item.get("title")
-                playlist_thumbs = _extract_thumbs(playlist) or _extract_thumbs(item)
-                playlist_artists = item.get("artists")
-                playlist_year = (
-                    _parse_year(playlist.get("year"))
-                    or _parse_year(item.get("year"))
-                    or current_year
-                )
-                playlist_tracks: list[dict] = []
-                raw_tracks = playlist.get("tracks")
-                if isinstance(raw_tracks, list):
-                    for raw_track in raw_tracks:
-                        try:
-                            t = _enrich_and_normalize(
-                                raw_track,
-                                fallback_album=playlist_title,
-                                fallback_thumbs=playlist_thumbs,
-                                fallback_artists=playlist_artists,
-                                default_year=playlist_year,
-                            )
-                        except Exception:
-                            t = None
-                        if t:
-                            playlist_tracks.append(t)
-                return playlist_tracks
-
-        return []
-    except Exception:
-        return []
+    video_id = item.get("videoId")
+    if isinstance(video_id, str) and VIDEO_ID_RE.fullmatch(video_id):
+        return _normalize_all([item], {"release_year": current_year})
+    with suppress(Exception):
+        if item.get("browseId") and (songs := _record_songs(ytm.get_album(item["browseId"]), item, current_year)):
+            return songs
+    with suppress(Exception):
+        if item.get("audioPlaylistId"):
+            # What a playlist calls its artists are words from its subtitle.
+            playlist = {**ytm.get_playlist(item["audioPlaylistId"], limit=3), "artists": None}
+            return _record_songs(playlist, item, current_year)
+    return []
 
 
 def _load_new_releases_sync() -> list[dict]:
     ytm = _get_ytm()
     try:
-        explore = ytm.get_explore()
-    except HTTPException:
-        raise
+        releases = ytm.get_explore().get("new_releases")
     except Exception:
         return []
-
-    if not isinstance(explore, dict):
-        return []
-
-    raw_releases = explore.get("new_releases") or []
-    if not isinstance(raw_releases, list):
-        return []
-
-    items = raw_releases[:10]
-    if not items:
+    if not isinstance(releases, list):
         return []
 
     current_year = datetime.now().year
-    candidates_by_release: list[list[dict]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
-        futures = [
-            executor.submit(_resolve_release_item, ytm, item, current_year)
-            for item in items
-        ]
-        for fut in futures:
-            try:
-                candidates_by_release.append(fut.result())
-            except Exception:
-                candidates_by_release.append([])
+        by_release = list(executor.map(lambda item: _release_songs(ytm, item, current_year), releases[:10]))
 
-    seen_ids: set[str] = set()
-    tracks: list[dict] = []
-    for candidates in candidates_by_release:
-        picked = 0
-        for t in candidates:
-            if picked >= 2:
-                break
-            if t["id"] not in seen_ids:
-                seen_ids.add(t["id"])
-                tracks.append(t)
-                picked += 1
-
-    return _prefer_standard_duration(tracks)
+    tracks: dict[str, dict] = {}
+    for songs in by_release:
+        # Two songs of each, at most.
+        enough = len(tracks) + 2
+        for song in songs:
+            if len(tracks) < enough:
+                tracks.setdefault(song["id"], song)
+    return _prefer_standard_duration(list(tracks.values()))
 
 
-def _new_releases_cache_valid(now: float) -> bool:
-    if _new_releases_cache is None:
-        return False
-    cached_at, cached_tracks, revision = _new_releases_cache
-    ttl = NEW_RELEASES_CACHE_TTL if cached_tracks else NEW_RELEASES_EMPTY_TTL
-    return (now - cached_at) < ttl and revision == _auth_revision()
-
-
-async def _refresh_new_releases_cache() -> list[dict]:
-    global _new_releases_cache
-
-    now = time.monotonic()
-    if _new_releases_cache_valid(now):
-        assert _new_releases_cache is not None
-        return _new_releases_cache[1]
-
-    async with _get_new_releases_lock():
-        now = time.monotonic()
-        if _new_releases_cache_valid(now):
-            assert _new_releases_cache is not None
-            return _new_releases_cache[1]
-
-        revision = _auth_revision()
-        try:
-            tracks = await _fetch_catalog(_load_new_releases_sync, revision)
-        except HTTPException:
-            raise
-        except Exception:
-            raise HTTPException(status_code=502, detail="YTM new releases unavailable") from None
-        _new_releases_cache = (time.monotonic(), tracks, revision)
-        return tracks
-
-
-async def _warm_new_releases() -> None:
-    try:
-        await _refresh_new_releases_cache()
-    except asyncio.CancelledError:
-        raise
-    except Exception:
-        pass
+async def _new_releases() -> list[dict]:
+    with _upstream("YTM new releases unavailable"):
+        return await _new_releases_cache.get_or_fetch("", 25, _load_new_releases_sync)
 
 
 @app.get("/explore/new", dependencies=[Depends(verify_token)])
 async def explore_new(limit: int = Query(12, ge=1, le=25)):
-    tracks = await _refresh_new_releases_cache()
-    return {"tracks": tracks[:limit]}
+    return {"tracks": (await _new_releases())[:limit]}
 
 
 @app.get("/related/{video_id}", dependencies=[Depends(verify_token)])
@@ -1219,20 +757,10 @@ async def related(video_id: str, limit: int = Query(6, ge=1, le=20)):
     def _related() -> list[dict]:
         ytm = _get_ytm()
         watch = ytm.get_watch_playlist(videoId=video_id, limit=limit + 2) or {}
-        tracks = [
-            t
-            for item in (watch.get("tracks") or [])
-            if (t := _normalize_track(item)) and t["id"] != video_id
-        ]
-        return tracks[:limit]
+        return [t for t in _normalize_all(watch.get("tracks") or []) if t["id"] != video_id][:limit]
 
-    try:
-        tracks = await _related_cache.get_or_fetch(video_id, limit, _related)
-        return {"tracks": tracks}
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="YTM related failed") from None
+    with _upstream("YTM related failed"):
+        return {"tracks": await _related_cache.get_or_fetch(video_id, limit, _related)}
 
 
 @app.api_route("/like/{video_id}", methods=["POST", "DELETE"], dependencies=[Depends(verify_token)])
@@ -1247,12 +775,8 @@ async def like_track(video_id: str, request: Request):
         _get_ytm().rate_song(video_id, "LIKE" if liked else "INDIFFERENT")
         return {"liked": liked, "saved": True}
 
-    try:
+    with _upstream("YTM like failed"):
         return await asyncio.to_thread(_rate)
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="YTM like failed") from None
 
 
 @app.post("/prefetch/{video_id}", dependencies=[Depends(verify_token)])
@@ -1270,7 +794,6 @@ async def stream(video_id: str, request: Request):
     started = time.monotonic()
     stream_url, upstream_headers, fallback_mime = await _resolve_stream(video_id)
     resolved = time.monotonic()
-    client = _get_http_client()
     method = request.method
     byte_range = request.headers.get("range", "") if method == "GET" and "if-range" not in request.headers else ""
     if byte_range:
@@ -1285,8 +808,8 @@ async def stream(video_id: str, request: Request):
         if "range" in request.headers:
             req_headers["Range"] = request.headers["range"]
         try:
-            req = client.build_request(method, url, headers=req_headers)
-            return await client.send(req, stream=True)
+            req = _http_client.build_request(method, url, headers=req_headers)
+            return await _http_client.send(req, stream=True)
         except (httpx.HTTPError, httpx.InvalidURL):
             raise HTTPException(status_code=502, detail="Audio source unavailable") from None
 

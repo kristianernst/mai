@@ -1,10 +1,8 @@
 import CoreGraphics
 import UIKit
 
-/// Pure-CPU album artwork palette extractor (zero GPU/Metal usage, safe in background).
-/// Uses a 12-bucket dominant hue histogram on a 12x12 downscaled bitmap so multi-color covers
-/// (e.g. silver-blue + warm gold) pick a true dominant color present in the artwork rather than
-/// averaging through nonexistent midpoint hues.
+/// The main color of a cover, worked out without the GPU, so it's safe in the background.
+/// A histogram of 12 hues finds a color the cover really has. An average of blue and gold would be neither.
 enum ArtworkPaletteExtractor {
     static func extractPalette(from image: UIImage) -> VibePalette? {
         guard let cgImage = image.cgImage else { return nil }

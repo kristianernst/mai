@@ -89,6 +89,40 @@ final class AppleMusicTests: XCTestCase {
         }
     }
 
+    /// Apple takes a hundred at a time.
+    func testNoSongOfALongQueueIsLost() async throws {
+        let apple = Apple { path in
+            let ids = path.dropFirst("songs?ids=".count).prefix { $0 != "&" }.split(separator: ",")
+            XCTAssertLessThanOrEqual(ids.count, 100)
+            return Self.data(ids.map { Self.song(String($0), "Song \($0)") })
+        }
+        let queue = (1...201).map { Track.fixture(id: "\($0)", provider: .appleMusic) }
+        let found = try await apple.catalogue.songs(for: queue)
+        XCTAssertEqual(found.map(\.song.id.rawValue), queue.map(\.id))
+    }
+
+    func testMoreLikeASongIsNotThatSongAgain() async throws {
+        func artist(_ id: String, _ name: String, songs: [String], like others: [String] = []) -> String {
+            #"{"id":"\#(id)","type":"artists","attributes":{"name":"\#(name)"},"views":{"top-songs":{"data":[\#(songs.joined(separator: ","))]},"similar-artists":{"data":[\#(others.joined(separator: ","))]}}}"#
+        }
+        let abba = artist("a", "ABBA", songs: [Self.song("1", "Waterloo", by: ["ABBA"]), Self.song("2", "Waterloo (Live)", by: ["ABBA"]), Self.song("3", "Fernando", by: ["ABBA"])],
+                          like: [#"{"id":"b","type":"artists","attributes":{"name":"Boney M."}}"#])
+        let boney = artist("b", "Boney M.", songs: [Self.song("4", "Daddy Cool", by: ["Boney M."])])
+        let apple = Apple { path in
+            path.hasPrefix("search") ? Self.found("artists", [#"{"id":"a","type":"artists","attributes":{"name":"ABBA"}}"#]) : Self.data([path.hasPrefix("artists/a") ? abba : boney])
+        }
+        let songs = try await apple.catalogue.related(to: .fixture(id: "1", title: "Waterloo", artist: "ABBA", provider: .appleMusic), limit: 10)
+        XCTAssertEqual(songs.map(\.title), ["Fernando", "Daddy Cool"])
+    }
+
+    func testEverybodyWhoWroteASongIsNamed() async throws {
+        let song = Self.song("1", "Dancing Queen", by: ["ABBA"]).replacingOccurrences(of: #""hasLyrics":true"#, with: #""hasLyrics":true,"composerName":"Benny Andersson, Björn Ulvaeus & Stig Anderson""#)
+        let apple = Apple { path in path.hasPrefix("songs/1") ? Self.data([song]) : Self.found("artists", []) }
+        let credits = try await apple.catalogue.credits(for: .fixture(id: "1", title: "Dancing Queen", artist: "ABBA", provider: .appleMusic))
+        XCTAssertEqual(credits?.writers, ["Benny Andersson", "Björn Ulvaeus", "Stig Anderson"])
+        XCTAssertEqual(credits?.performers, ["ABBA"])
+    }
+
     func testListsGoByTheirNames() {
         func best(_ names: [String], for query: String) -> [String] { ListName.best(names.map { ($0.replacingOccurrences(of: "*", with: ""), $0.hasSuffix("*")) }, for: query, count: 2).map { names[$0.index] + ($0.isExact ? "" : "?") } }
         XCTAssertEqual(best(["Pure Party*", "’90s Dance Party Essentials*", "Party Starters*"], for: "party"), ["Pure Party*", "Party Starters*"])
@@ -161,7 +195,7 @@ final class AppleMusicTests: XCTestCase {
         XCTAssertTrue(isSaved)
         XCTAssertEqual(apple.questions.map { "\($0.method) \($0.path)" }, ["POST me/favorites?ids[songs]=1", "DELETE me/ratings/songs/1", "POST me/library/playlists"])
         let body = try XCTUnwrap(apple.questions.last?.body)
-        XCTAssertTrue(body.contains(#""name":"Friday""#) && body.contains(#"{"id":"1","type":"songs"}"#) || body.contains(#"{"type":"songs","id":"1"}"#), body)
+        XCTAssertTrue(body.contains(#""name":"Friday""#) && (body.contains(#"{"id":"1","type":"songs"}"#) || body.contains(#"{"type":"songs","id":"1"}"#)), body)
     }
 
     func testTheLibraryIsReadOnceAndAsCatalogueSongs() async throws {
@@ -222,6 +256,70 @@ final class AppleMusicTests: XCTestCase {
         }
     }
 
+    /// A list made with a heart in between has to have that heart in it.
+    func testAFreshHeartIsAmongTheFavourites() async throws {
+        let hearts = Mutex(0)
+        let apple = Apple { path in
+            if path.hasPrefix("me/favorites") { hearts.withLock { $0 += 1 } }
+            if path.hasPrefix("me/recent") { return Self.data([]) }
+            if path.hasPrefix("me/library/playlists?") { return Self.data([Self.list("p.1", "Favourite Songs")]) }
+            return Self.data(hearts.withLock { $0 } > 0 ? [Self.song("1", "One")] : [])
+        }
+        let provider = AppleMusicProvider(catalogue: apple.catalogue, player: SilentJukebox())
+        let before = try await provider.fetchTasteLibrary().liked
+        XCTAssertEqual(before, [])
+        _ = try await provider.setLiked(true, track: .fixture(id: "1", provider: .appleMusic))
+        let after = try await provider.fetchTasteLibrary().liked
+        XCTAssertEqual(after.map(\.title), ["One"])
+    }
+
+    // MARK: - The player
+
+    /// Apple's player goes on saying for a moment what was true before an order.
+    private final class LateJukebox: Jukebox {
+        private let real = SilentJukebox()
+        private var before: (song: String?, isPlaying: Bool)?
+        var onChange: (() -> Void)? { get { real.onChange } set { real.onChange = newValue } }
+        var song: String? { before.map(\.song) ?? real.song }
+        var isPlaying: Bool { before?.isPlaying ?? real.isPlaying }
+        var time: Double { get { real.time } set { real.time = newValue } }
+        func fallBehind() { before = (real.song, real.isPlaying) }
+        func catchUp() { before = nil }
+        func load(_ tracks: [Track]) async throws -> [Track] { tracks }
+        func play(_ tracks: [Track], from seconds: Double) async throws { try await real.play(tracks, from: seconds) }
+        func lineUp(_ tracks: [Track], after song: Track) async throws -> [Track] { try await real.lineUp(tracks, after: song) }
+        func skip() async throws { try await real.skip() }
+        func pause() { real.pause() }
+        func resume() async throws { try await real.resume() }
+        func stop() { real.stop() }
+        func repeatSong(_ isOn: Bool) { real.repeatSong(isOn) }
+        func setPrivate(_ isPrivate: Bool) { real.setPrivate(isPrivate) }
+    }
+
+    func testAnOrderCountsBeforeApplesPlayerGetsThere() async throws {
+        let player = LateJukebox(), provider = AppleMusicProvider(catalogue: Apple { _ in Self.data([]) }.catalogue, player: player)
+        let songs = ["1", "2", "3"].map { Track.fixture(id: $0, title: "Song \($0)", provider: .appleMusic) }
+        func check(_ title: String, _ isPlaying: Bool, _ order: String) async throws {
+            for isLate in [true, false] {
+                if !isLate { player.catchUp() }
+                let now = try await provider.currentPlayback()
+                XCTAssertEqual(now.currentTrack?.title, title, "\(order), late: \(isLate)")
+                XCTAssertEqual(now.isPlaying, isPlaying, "\(order), late: \(isLate)")
+            }
+            player.fallBehind()
+        }
+        try await provider.playSet(tracks: [songs[0]])
+        try await check("Song 1", true, "play")
+        try await provider.pause()
+        try await check("Song 1", false, "pause")
+        try await provider.resume()
+        try await check("Song 1", true, "resume")
+        try await provider.playSet(tracks: Array(songs[1...]))
+        try await check("Song 2", true, "another set")
+        _ = await provider.advance(to: songs[2])
+        try await check("Song 3", true, "skip")
+    }
+
     // MARK: - The account
 
     private func defaults() -> UserDefaults { UserDefaults(suiteName: "mai.apple.\(UUID().uuidString)")! }
@@ -257,7 +355,7 @@ final class AppleMusicTests: XCTestCase {
     }
 
     func testWhatWorkedOnceIsTakenToWork() async {
-        let defaults = UserDefaults(suiteName: "mai.apple.\(UUID().uuidString)")!, first = account(defaults: defaults)
+        let defaults = defaults(), first = account(defaults: defaults)
         _ = await first.connect()
         let next = account(.authorized, trouble: URLError(.timedOut), defaults: defaults)
         XCTAssertTrue(next.status.isReady)
@@ -322,6 +420,7 @@ final class AppleMusicTests: XCTestCase {
             }
         }
         XCTAssertEqual(reads.withLock { $0 }, 1, "Nobody asked to connect again")
+        XCTAssertEqual(account(.denied, defaults: defaults).stage, .unasked, "Whoever left has no trouble with it, whatever iOS allows")
         let connected = await reopened.connect()
         XCTAssertTrue(connected)
         XCTAssertTrue(AppleMusicAccount(gate: gate, defaults: defaults).status.isReady)
@@ -381,7 +480,8 @@ final class AppleMusicTests: XCTestCase {
         XCTAssertFalse(self.account(.authorized, defaults: defaults).status.isReady)
     }
 
-    func testLeavingDuringASubscriptionCheckEndsThatConnection() async throws {
+    /// The subscription is still being checked when somebody changes their mind.
+    func testWhoLeavesDuringTheFirstCheckStaysAway() async throws {
         let first = FirstAnswer(), defaults = defaults()
         let account = AppleMusicAccount(gate: .init(permission: { .authorized }, subscription: {
             _ = await first.delay()
@@ -394,7 +494,10 @@ final class AppleMusicTests: XCTestCase {
         let connected = await attempt.value
         XCTAssertFalse(connected)
         XCTAssertEqual(account.stage, .unasked)
-        XCTAssertFalse(self.account(.authorized, defaults: defaults).status.isReady)
+        for later in [account, self.account(.authorized, defaults: defaults)] {
+            let isReady = await later.isReady(onScreen: true)
+            XCTAssertFalse(isReady, "The next song may not connect them again, in this launch or the next")
+        }
     }
 
     func testRevocationWhileTheSubscriptionCheckIsRunningWins() async throws {
@@ -468,11 +571,11 @@ final class AppleMusicTests: XCTestCase {
 
     func testLeavingOrRevokingEndsItForEverybodyWhoWaits() async throws {
         for leaves in [true, false] {
-            let first = FirstAnswer(), permission = Mutex(MusicAuthorization.Status.authorized)
+            let first = FirstAnswer(), permission = Mutex(MusicAuthorization.Status.authorized), defaults = defaults()
             let account = AppleMusicAccount(gate: .init(permission: { permission.withLock { $0 } }, subscription: {
                 _ = await first.delay()
                 return (true, false)
-            }), defaults: defaults())
+            }), defaults: defaults)
             // Somebody who left before and connects again can still be refused meanwhile.
             account.leave()
             let attempt = Task { await account.connect() }
@@ -492,7 +595,24 @@ final class AppleMusicTests: XCTestCase {
                 XCTAssertFalse(ready)
             }
             XCTAssertEqual(account.stage, end)
+            XCTAssertFalse(self.account(.authorized, defaults: defaults).status.isReady, "Nor after the next launch")
         }
+    }
+
+    /// Apple said yes, and whoever asked hasn't heard it yet.
+    func testLeavingRightAfterApplesAnswerStillCounts() async throws {
+        let first = FirstAnswer()
+        let account = AppleMusicAccount(gate: .init(permission: { .authorized }, subscription: {
+            _ = await first.delay()
+            return (true, false)
+        }), defaults: defaults())
+        let attempt = Task { await account.connect() }
+        try await first.waitUntilAsked()
+        withObservationTracking { _ = account.stage } onChange: { Task { @MainActor in account.leave() } }
+        await first.release()
+        let connected = await attempt.value
+        XCTAssertFalse(connected, "Or the song would start after all")
+        XCTAssertEqual(account.stage, .unasked)
     }
 
     func testANewConnectionDoesNotWaitForTheOneThatWasLeft() async throws {
@@ -528,7 +648,7 @@ final class AppleMusicTests: XCTestCase {
     private struct NoLyrics: LyricsProviding { func lyrics(for track: Track) async -> TrackLyrics { TrackLyrics(syncedLines: [], plainLines: [], isInstrumental: false) } }
 
     private func makeApp(_ apple: Apple) async -> (MaiOrchestrator, SilentJukebox, Voice) {
-        let settings = AppSettings(defaults: UserDefaults(suiteName: "mai.apple.\(UUID().uuidString)")!, useKeychain: false), jukebox = SilentJukebox(), voice = Voice()
+        let settings = AppSettings(defaults: defaults(), useKeychain: false), jukebox = SilentJukebox(), voice = Voice()
         settings.musicProvider = .appleMusic
         await voice.listen(to: jukebox)
         let app = MaiOrchestrator(settings: settings, memory: TasteMemoryStore(inMemory: true), audioDirector: AudioDirector(), lyricsService: NoLyrics(),

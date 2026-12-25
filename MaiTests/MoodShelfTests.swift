@@ -73,7 +73,7 @@ final class MoodShelfTests: XCTestCase {
         }, fetchRelated: { _, _ in [] }, searchPlaylists: { _, _ in
             try await Task.sleep(for: .seconds(10))
             return []
-        }, saveTasteNote: { _, _ in })
+        })
         let start = ContinuousClock.now
         let plan = await shelf.plan(in: context(bans: ["Foster The People"]), tools: tools, reason: .autonomous, line: "", queue: false)
         XCTAssertLessThan(start.duration(to: .now), .seconds(3))
@@ -89,7 +89,7 @@ final class MoodShelfTests: XCTestCase {
         }, fetchRelated: { _, _ in [] }, searchPlaylists: { _, _ in
             try await Task.sleep(for: .seconds(30))
             return []
-        }, saveTasteNote: { _, _ in })
+        })
         let began = Date()
         let plan = await shelf.plan(in: context(), tools: tools, reason: .autonomous, line: "", queue: false)
         XCTAssertFalse(plan.tracks.isEmpty, "1.25 seconds were over, but nothing had come yet")
@@ -103,7 +103,7 @@ final class MoodShelfTests: XCTestCase {
             Track(id: title, uri: "", title: title, artist: title, album: nil, durationSeconds: 200, provider: .youtubeMusic, artworkURL: nil, releaseYear: year)
         }
         let tools = DJTools(searchCatalog: { _, _ in [] }, fetchRelated: { _, _ in [] }, fetchNewReleases: { _ in [song("Fresh", year)] },
-                            searchPlaylists: { _, _ in [song("Older", year - 1), song("Unknown", nil), song("Last Christmas", nil)] }, saveTasteNote: { _, _ in })
+                            searchPlaylists: { _, _ in [song("Older", year - 1), song("Unknown", nil), song("Last Christmas", nil)] })
         let plan = await shelf.plan(in: context(), tools: tools, reason: .autonomous, line: "", queue: false)
         XCTAssertEqual(Set(plan.tracks.map(\.title)), ["Fresh", "Unknown"])
         for title in ["Last Christmas", "Santa Baby", "En julenat med dig", "Let It Snow! Let It Snow!", "What Are You Doing New Year’s Eve?", "Kender I den om Rudolf"] {
@@ -121,7 +121,7 @@ final class MoodShelfTests: XCTestCase {
              .fixture(id: "4", title: "Karaoke"),
              .fixture(id: "5", artist: "Band, Banned"),
              .fixture(id: "6", title: "Side B (Cover)")]
-        }, saveTasteNote: { _, _ in })
+        })
         let clean = await shelf.plan(in: context(bans: ["Banned"]), tools: tools, reason: .autonomous, line: "", queue: false)
         XCTAssertEqual(clean.tracks.count, 1)
         XCTAssertEqual(clean.tracks.first?.artist, "Band")
@@ -132,7 +132,7 @@ final class MoodShelfTests: XCTestCase {
         }, fetchRelated: { _, _ in [] }, searchPlaylists: { _, _ in
             XCTFail("Spotify has no public playlists to look through")
             return []
-        }, saveTasteNote: { _, _ in })
+        })
         let plan = await shelf.plan(in: scene, tools: spotify, reason: .autonomous, line: "", queue: false)
         XCTAssertEqual(plan.tracks.count, 4)
     }
@@ -172,7 +172,7 @@ extension MoodShelfTests {
             (1...4).map { Track.fixture(id: artist + String($0), title: artist + " song " + String($0),
                                         artist: artist, provider: .spotify) }
         }, fetchRelated: { _, _ in XCTFail("No artist radio"); return [] },
-           searchPlaylists: { _, _ in XCTFail("No playlist lookup"); return [] }, saveTasteNote: { _, _ in })
+           searchPlaylists: { _, _ in XCTFail("No playlist lookup"); return [] })
         for text in ["play some synthwave", "hard rock", "lo-fi beats"] {
             let shelf = try XCTUnwrap(MoodShelf.request(text))
             let plan = await shelf.plan(in: scene, tools: tools, reason: .autonomous, line: "", queue: false)
@@ -276,8 +276,7 @@ extension MoodShelfTests {
         scene.taste.recentPlayedRecordingDates[track.normalizedDedupKey] = Date()
         let tools = DJTools(searchCatalog: { _, _ in XCTFail("No search"); return [] },
                             fetchRelated: { _, _ in XCTFail("No radio"); return [] },
-                            searchPlaylists: { _, _ in XCTFail("No list"); return [] },
-                            saveTasteNote: { _, _ in })
+                            searchPlaylists: { _, _ in XCTFail("No list"); return [] })
         let plan = try await LocalHeuristicAgent().planNextSet(reason: .autonomous, context: scene, tools: tools)
         XCTAssertEqual(plan.tracks, [track])
         direction.limits.clearHistory()
@@ -296,7 +295,7 @@ extension MoodShelfTests {
         }, fetchRelated: { _, _ in XCTFail("No radio"); return [] }, searchPlaylists: { _, _ in
             try await Task.sleep(for: .seconds(15))
             return []
-        }, saveTasteNote: { _, _ in })
+        })
         let plan = await shelf.plan(in: context(), tools: tools, reason: .autonomous, line: "", queue: false)
         XCTAssertEqual(plan.tracks.count, 8)
         XCTAssertEqual(Set(plan.tracks.map(\.leadArtist)), allowed)

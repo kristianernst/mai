@@ -43,7 +43,7 @@ inline float3 hotter(constant Frame &f, float2 key, float3 c) {
 /// What the drop does. x seconds since it, y how far the shock has come, z its white light, w how much of it is left.
 inline float4 burst(constant Frame &f) {
     float left = f.mood.z; if (left <= 0) return float4(99, 9, 0, 0);
-    float age = (1 - left) * 8 / max(0.5, f.beat.w);
+    float age = since_drop(f);
     float flash = (0.65 + 0.35 * smoothstep(0.0, 0.05, age)) * exp(-age * 3.3);
     return float4(age, 1.22 * (1 - exp(-age * 1.12)) + 0.08 * age, flash, left);
 }
@@ -318,7 +318,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
 
     // Gentle calm pocket around every detected head: dark right behind the head (hidden) and soft peak compression just outside so faces stay clear without a visible dark halo.
     if (p.y > -0.08 && p.y < 0.48) {
-        int all = clamp(int(f.people.x + 0.5), 1, 4);
+        int all = dancers(f);
         float inner = 0.0, outer = 0.0;
         for (int n = 0; n < all; n++) {
             float sure = n == 0 ? f.dancer.w : f.heads[n].w;
@@ -381,7 +381,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
     float ends = fine ? 0.19 : 0.11; if (d < -0.012 || d > ends) return 0;
     float t = f.time.x, bass = breath(f); float4 b = burst(f); float hush = b.w > 0 ? 0 : f.mood.w;
     float2 out = p - edge, sun = HEART - f.eye.xy / 14;
-    float2 key = to_lab(f.colours[2].rgb).yz; float3 c = 0; float cover = 0; int all = clamp(int(f.people.x + 0.5), 1, 4);
+    float2 key = to_lab(f.colours[2].rgb).yz; float3 c = 0; float cover = 0; int all = dancers(f);
 
     // Plasma that boils on the outline. Threads stand up from it because the way out is stretched.
     float lights = exp(-f.time.y * 1.6) * smoothstep(0.0, 0.25, f.time.y);   // it catches fire when the world begins
@@ -412,7 +412,7 @@ float4 aura(float d, float2 edge, float2 p, constant Frame &f, texture2d<float> 
         }
     }
 
-    // Hands write in the air: fast 3-point AABB reject per hand, find nearest active trail, then render thread + embers once.
+    // Hands write in the air. The nearest trail is drawn, once.
     if (hush < 1 && f.view.w > 0.25) {
         float3 bestW = float3(0.045 * 0.045, 0, 0); int bestI = -1;
         int nHands = hands(f), stride = all > 2 ? 5 : 3;

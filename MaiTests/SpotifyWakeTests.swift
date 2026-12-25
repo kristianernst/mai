@@ -2,6 +2,31 @@ import Foundation
 import XCTest
 @testable import Mai
 
+extension URLRequest {
+    /// What it says in its body, which reaches a `URLProtocol` as a stream.
+    var sentJSON: [String: Any]? {
+        guard let stream = httpBodyStream else { return nil }
+        stream.open()
+        defer { stream.close() }
+        return try? JSONSerialization.jsonObject(with: stream) as? [String: Any]
+    }
+
+    func reply(_ status: Int = 200, _ json: String = "", headers: [String: String]? = nil) -> (HTTPURLResponse, Data) {
+        (HTTPURLResponse(url: url!, statusCode: status, httpVersion: nil, headerFields: headers)!, Data(json.utf8))
+    }
+}
+
+extension InMemorySecretStore {
+    /// Signed in to Spotify for this many seconds.
+    static func spotify(for seconds: Double = 3600) -> InMemorySecretStore {
+        let secrets = InMemorySecretStore()
+        secrets.save("access", for: "spotify_access_token")
+        secrets.save("refresh", for: "spotify_refresh_token")
+        secrets.save(String(Date().timeIntervalSince1970 + seconds), for: "spotify_token_expiry")
+        return secrets
+    }
+}
+
 /// iOS puts Spotify to sleep as soon as nothing plays. Mai has to notice and wake it.
 final class SpotifyWakeTests: XCTestCase {
     override func tearDown() {
@@ -21,6 +46,9 @@ final class SpotifyWakeTests: XCTestCase {
         var played: [(device: String, songs: [String], place: Int?)] { lock.withLock { orders } }
         var woken: [String] { lock.withLock { visits } }
 
+        /// iOS puts it to sleep.
+        func sleep() { lock.withLock { (isAwake, isPlaying) = (false, false) } }
+
         /// Spotify comes to the front, starts the song and hands the screen back.
         func visit(_ uri: String) {
             lock.withLock {
@@ -30,33 +58,23 @@ final class SpotifyWakeTests: XCTestCase {
         }
 
         func answer(_ request: URLRequest) -> (HTTPURLResponse, Data) {
-            func reply(_ status: Int, _ json: String = "") -> (HTTPURLResponse, Data) {
-                (HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
-            }
             return lock.withLock {
                 switch request.url!.path {
                 case "/v1/me/player/devices":
                     let phone = isListed ? #"{"id":"phone","name":"iPhone","type":"Smartphone","is_active":false}"# : ""
-                    return reply(200, #"{"devices":[\#([phone, others].filter { !$0.isEmpty }.joined(separator: ","))]}"#)
+                    return request.reply(200, #"{"devices":[\#([phone, others].filter { !$0.isEmpty }.joined(separator: ","))]}"#)
                 case "/v1/me/player/play":
                     let device = request.url!.query?.components(separatedBy: "=").last ?? ""
-                    var body = Data()
-                    if let stream = request.httpBodyStream {
-                        stream.open()
-                        var bytes = [UInt8](repeating: 0, count: 4096)
-                        while case let count = stream.read(&bytes, maxLength: bytes.count), count > 0 { body.append(contentsOf: bytes[..<count]) }
-                        stream.close()
-                    }
-                    let order = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+                    let order = request.sentJSON
                     let songs = (order?["uris"] as? [String] ?? []).map { String($0.dropFirst(14)) }
                     orders.append((device, songs, order?["position_ms"] as? Int))
                     // A sleeping phone takes the order and does nothing.
-                    if device != "phone" || isAwake { (isPlaying, song) = (true, songs.first ?? song) }
-                    return reply(204)
+                    if isAwake || !["phone", ""].contains(device) { (isPlaying, song) = (true, songs.first ?? song) }
+                    return request.reply(204)
                 case "/v1/me/player":
-                    guard !song.isEmpty else { return reply(204) }
-                    return reply(200, #"{"is_playing":\#(isPlaying),"progress_ms":\#(place),"item":{"id":"\#(song)","uri":"spotify:track:\#(song)","name":"\#(song)","artists":[]}}"#)
-                default: return reply(204)
+                    guard !song.isEmpty else { return request.reply(204) }
+                    return request.reply(200, #"{"is_playing":\#(isPlaying),"progress_ms":\#(place),"item":{"id":"\#(song)","uri":"spotify:track:\#(song)","name":"\#(song)","artists":[]}}"#)
+                default: return request.reply(204)
                 }
             }
         }
@@ -64,13 +82,9 @@ final class SpotifyWakeTests: XCTestCase {
 
     @MainActor
     private func provider(_ house: House, visit: SpotifyVisit.Outcome = .back) -> SpotifyMusicProvider {
-        let secrets = InMemorySecretStore()
-        secrets.save("access", for: "spotify_access_token")
-        secrets.save("refresh", for: "spotify_refresh_token")
-        secrets.save(String(Date().timeIntervalSince1970 + 3600), for: "spotify_token_expiry")
         MockURLProtocol.handler = { house.answer($0) }
         let session = MockURLProtocol.makeSession()
-        return SpotifyMusicProvider(auth: SpotifyAuthManager(session: session, secrets: secrets), clientIDProvider: { "id" }, wake: { uri in
+        return SpotifyMusicProvider(auth: SpotifyAuthManager(session: session, secrets: InMemorySecretStore.spotify()), clientIDProvider: { "id" }, wake: { uri in
             if visit == .back { house.visit(uri) }
             return visit
         }, session: session)
@@ -130,6 +144,19 @@ final class SpotifyWakeTests: XCTestCase {
         } catch { XCTAssertEqual(error.localizedDescription, SpotifyProblem.asleep.localizedDescription) }
     }
 
+    /// It was heard a moment ago, but that was before the pause.
+    @MainActor
+    func testAPauseIsEnoughForSpotifyToFallAsleep() async throws {
+        let house = House(isAwake: true, isListed: true), spotify = provider(house)
+        try await spotify.playSet(tracks: songs)
+        try await spotify.pause()
+        house.sleep()
+        do {
+            try await spotify.resume()
+            XCTFail("Nothing is playing")
+        } catch { XCTAssertEqual(error.localizedDescription, SpotifyProblem.asleep.localizedDescription) }
+    }
+
     @MainActor
     func testTheLinkNamesTheSongAndTheWayBack() throws {
         let link = try XCTUnwrap(SpotifyVisit.link(clientID: "abc", playing: "spotify:track:one"))
@@ -140,7 +167,5 @@ final class SpotifyWakeTests: XCTestCase {
         XCTAssertEqual(items["play_uri"], "spotify:track:one")
         XCTAssertEqual(items["redirect_uri"], "mai://spotify-callback")
         XCTAssertTrue(items["scope"]?.contains("app-remote-control") == true)
-        XCTAssertTrue(SpotifyVisit.isReturn(URL(string: "mai://spotify-callback?code=x")!))
-        XCTAssertFalse(SpotifyVisit.isReturn(URL(string: "mai://bridge?url=x")!))
     }
 }

@@ -50,6 +50,7 @@ final class NightTests: XCTestCase {
         second.takeMorning()
         XCTAssertNil(second.morning, "It's news once")
         XCTAssertFalse(second.memories.isEmpty)
+        XCTAssertNil(keeper(vault).morning, "Also after a restart")
         let again = await second.dream()
         XCTAssertFalse(again, "Once a night")
     }
@@ -92,6 +93,20 @@ final class NightTests: XCTestCase {
         keeper.turn(on: true)
         XCTAssertTrue(keeper.memories.isEmpty, "What was there before doesn't come back by itself")
         keeper.clear()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// Also what was kept so that forgotten things stay forgotten.
+    func testDeletingEverythingDeletesTheDreams() async throws {
+        let keeper = keeper()
+        await keeper.dream()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "mai.night.\(UUID().uuidString)")!, useKeychain: false)
+        settings.musicProvider = .youtubeMusic
+        let mai = MaiOrchestrator(settings: settings, memory: TasteMemoryStore(inMemory: true), dreams: keeper, audioDirector: AudioDirector(),
+                                  lyricsService: LyricsService(session: MockURLProtocol.makeSession()), sources: MusicSources(MadeUpMusic()))
+        try await mai.resetTasteMemory()
+        XCTAssertTrue(keeper.memories.isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 

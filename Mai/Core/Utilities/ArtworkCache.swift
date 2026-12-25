@@ -1,9 +1,7 @@
 import Foundation
 import UIKit
 
-/// Shared bounded in-memory album artwork cache with single-flight request coalescing.
-/// Eliminates duplicate downloads between Lock Screen `AudioDirector`, dynamic palette extraction,
-/// Companion pill, Now Playing vinyl sleeve, and Up Next rows—and prevents sleeve flicker.
+/// Covers in memory, shared by everything that shows one. Two that ask for the same cover share one download.
 @MainActor
 final class ArtworkCache {
     static let shared = ArtworkCache()
@@ -15,7 +13,7 @@ final class ArtworkCache {
     init(session: URLSession = .maiMedia) {
         self.session = session
         cache.countLimit = 48
-        cache.totalCostLimit = 24 * 1024 * 1024 // 24 MB cap
+        cache.totalCostLimit = 24 * 1024 * 1024 // 24 MB
     }
 
     func cachedImage(for url: URL) -> UIImage? {
@@ -23,19 +21,14 @@ final class ArtworkCache {
     }
 
     func image(for url: URL) async -> UIImage? {
-        if let hit = cache.object(forKey: url as NSURL) {
-            return hit
-        }
-        if let existing = inFlight[url] {
-            return await existing.value
-        }
+        if let hit = cachedImage(for: url) { return hit }
+        if let existing = inFlight[url] { return await existing.value }
 
-        let sessionRef = session
         let task = Task<UIImage?, Never> {
             defer {
                 if !Task.isCancelled { self.inFlight.removeValue(forKey: url) }
             }
-            guard let (data, response) = try? await sessionRef.data(from: url),
+            guard let (data, response) = try? await self.session.data(from: url),
                   !Task.isCancelled,
                   let http = response as? HTTPURLResponse,
                   (200..<300).contains(http.statusCode),

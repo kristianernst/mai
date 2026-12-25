@@ -48,12 +48,7 @@ final class PlayerFeed: @unchecked Sendable {
                 state.withLock { $0.inFlight -= 1 }
                 return
             }
-            renderer.draw(scene, into: drawable) { [weak self] timing in
-                #if PLAYER_LAB
-                PlayerProbe.shared.add(timing)
-                #endif
-                self?.finish()
-            }
+            renderer.draw(scene, into: drawable) { [weak self] in self?.finish() }
         }
     }
 
@@ -69,16 +64,3 @@ final class PlayerFeed: @unchecked Sendable {
         if again { renderer.queue.async { self.render() } }
     }
 }
-
-#if PLAYER_LAB
-/// Real frame times for the lab. Not compiled into the app.
-final class PlayerProbe: Sendable {
-    static let shared = PlayerProbe()
-    private let samples = Mutex<[PlayerRenderer.Timing]>([])
-    func add(_ timing: PlayerRenderer.Timing) { samples.withLock { $0.append(timing) } }
-    private let composed = Mutex<[Double]>([])
-    func compose(_ seconds: Double) { composed.withLock { $0.append(seconds) } }
-    func takeComposed() -> [Double] { composed.withLock { defer { $0 = [] }; return $0 } }
-    func take() -> [PlayerRenderer.Timing] { samples.withLock { defer { $0 = [] }; return $0 } }
-}
-#endif

@@ -98,6 +98,22 @@ final class StageLayoutTests: XCTestCase {
                                    division: CGRect(x: 0, y: 373.5, width: 669, height: 40))
         XCTAssertEqual(keyboard.mode, .landscape)
         XCTAssertEqual(keyboard.secondary.height, 370)
+        // With the keyboard up, what's left below the fold is no place for the controls.
+        let sliver = StageLayout(size: CGSize(width: 669, height: 560), division: CGRect(x: 0, y: 373.5, width: 669, height: 40))
+        XCTAssertNotEqual(sliver.mode, .tabletop)
+        XCTAssertGreaterThanOrEqual(sliver.secondary.height, 240)
+    }
+
+    func testJujusWordsEndAboveTheHelplineAndStayInTheMiddleWhenTheyCan() {
+        // Only the text field is below them: the middle of what's left.
+        XCTAssertEqual(WordsPlace.top(of: 100, in: 636, room: 548), 230)
+        // The card reaches up to 270 in the same pane.
+        for words in stride(from: CGFloat(20), through: 270, by: 10) {
+            let top = WordsPlace.top(of: words, in: 636, room: 270)
+            XCTAssertGreaterThanOrEqual(top, 0, "\(words)")
+            XCTAssertLessThanOrEqual(top + words, 270, "\(words)")
+        }
+        XCTAssertEqual(WordsPlace.top(of: 400, in: 636, room: 270), 0, "What doesn't fit scrolls from its first word")
     }
 
     func testFeaturedArtistIsOnlyShortenedWhenCreditedOnArtistLine() {

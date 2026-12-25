@@ -46,14 +46,10 @@ final class SpeechTranscription: Sendable {
         var all: [any SpeechModule] = modules
         if let secondOpinion { all.append(secondOpinion) }
         var format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: all)
-        if format == nil, secondOpinion != nil {
-            secondOpinion = nil
-            all = modules
-            format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: all)
-        }
-        if format == nil, modules.count > 1 {
-            modules.removeLast()
-            all = modules
+        // The second opinion goes first, then the second language.
+        while format == nil, all.count > 1 {
+            all.removeLast()
+            if secondOpinion != nil { secondOpinion = nil } else { modules.removeLast() }
             format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: all)
         }
         guard let format else { throw MaiError.speechUnavailable("Speech recognition isn’t ready on this device.") }

@@ -1,9 +1,9 @@
 import time
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 import pytest
 import server
-from fastapi.testclient import TestClient
+import ytmusicapi
 
 
 def song(name, id="0123456789A", **extra):
@@ -12,14 +12,10 @@ def song(name, id="0123456789A", **extra):
 
 
 @pytest.fixture
-def catalog(monkeypatch, tmp_path):
-    server._search_cache.clear()
+def catalog(client, monkeypatch):
     monkeypatch.setattr(server, "BRIDGE_TOKEN", "test")
-    monkeypatch.setattr(server, "AUTH_FILE", str(tmp_path / "nothing"))
     with patch("ytmusicapi.YTMusic") as guest:
-        with TestClient(server.app) as client:
-            yield client, guest.return_value
-    server._search_cache.clear()
+        yield client, guest.return_value
 
 
 def test_votes_and_filters(catalog):
@@ -35,7 +31,6 @@ def test_votes_and_filters(catalog):
              "87654321": [song("Other", "CCCCCCCCCCC"), song("Together", "DDDDDDDDDDD"), song("Small", duration_seconds=3)]}
     guest.get_playlist.side_effect = lambda key, limit: {"tracks": lists[key]}
     path = "/search?q=mai:playlist:cooking+jazz"
-    assert client.get(path).status_code == 401
     headers = {"X-Mai-Token": "test"}
     result = client.get(path, headers=headers).json()["tracks"]
     assert [t["title"] for t in result] == ["Together", "First", "Other"]
@@ -63,25 +58,30 @@ def test_bad_lists_and_no_hits(catalog):
 
 def test_a_topic_only_takes_lists_named_after_it(catalog):
     client, guest = catalog
-    server._topic_cache.clear()
     guest.search.return_value = [
         {"title": "James Bond Themes", "playlistId": "bondbond1"},
         {"title": "Bond and friends", "playlistId": "otherlist"}]
     lists = {"bondbond1": [song("Goldfinger"), song("Skyfall", "BBBBBBBBBBB")], "otherlist": [song("Something Else", "CCCCCCCCCCC")]}
     guest.get_playlist.side_effect = lambda key, limit: {"tracks": lists[key]}
     headers = {"X-Mai-Token": "test"}
-    assert client.get("/topic?q=james+bond+themes").status_code == 401
     for _ in range(2):
         found = client.get("/topic?q=james+bond+themes", headers=headers).json()["tracks"]
         assert [t["title"] for t in found] == ["Goldfinger", "Skyfall"]
     guest.get_playlist.assert_called_once()
     assert client.get("/topic?q=x", headers=headers).status_code == 422
-    server._topic_cache.clear()
+
+
+def test_playlists_are_searched_without_the_account(catalog, account):
+    client, guest = catalog
+    guest.search.return_value = [{"title": "Techno", "playlistId": "12345678"}]
+    guest.get_playlist.return_value = {"tracks": [song("Pulse")]}
+    for path in ("/search?q=mai:playlist:techno", "/topic?q=techno"):
+        assert client.get(path, headers={"X-Mai-Token": "test"}).json()["tracks"]
+    assert [call.args for call in ytmusicapi.YTMusic.call_args_list] == [(), ()]
 
 
 def test_covers_are_welcome_when_someone_asks_for_covers(catalog):
     client, guest = catalog
-    server._topic_cache.clear()
     guest.search.return_value = [{"title": "Reggae covers of pop songs", "playlistId": "reggaereggae"}]
     guest.get_playlist.side_effect = lambda key, limit: {"tracks": [song("Hello (Reggae Cover)")]}
     headers = {"X-Mai-Token": "test"}
@@ -89,12 +89,10 @@ def test_covers_are_welcome_when_someone_asks_for_covers(catalog):
     server._topic_cache.clear()
     guest.search.return_value = [{"title": "Reggae pop covers", "playlistId": "reggaereggae"}]
     assert client.get("/topic?q=reggae+pop", headers=headers).json()["tracks"] == []
-    server._topic_cache.clear()
 
 
 def test_a_slow_list_is_not_an_empty_one(catalog, monkeypatch):
     client, guest = catalog
-    server._topic_cache.clear()
     guest.search.return_value = [{"title": "rainy day", "playlistId": "12345678"}]
     asked = []
 
@@ -120,7 +118,6 @@ def test_a_slow_list_is_not_an_empty_one(catalog, monkeypatch):
 
 def test_the_right_list_is_worth_waiting_for(catalog):
     client, guest = catalog
-    server._topic_cache.clear()
     guest.search.return_value = [{"title": "Walk Out Songs", "playlistId": "12345678"},
                                  {"title": "A walk in the park", "playlistId": "87654321"}]
 

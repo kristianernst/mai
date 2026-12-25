@@ -1,23 +1,15 @@
 import Foundation
 
-/// The song-aware fit uses hearts and early skips. The existing metadata-only fit
-/// stays available as the control until the planning budget has been verified.
+/// Learns from hearts and early skips which songs somebody likes. Where most of what they play is
+/// known, `TasteProfile` compares how songs sound. Otherwise this goes by title, artist, length and
+/// year, with L1/L2-regularized FTRL-Proximal online logistic regression over sparse features.
 ///
-/// Uses L1/L2-regularized FTRL-Proximal online logistic regression over sparse,
-/// cross-track generalizable features (metadata tokens, structural/version cues,
-/// normalized artist & collaborator cues, optional release era and duration soft-bins,
-/// and discovery channel propensity).
-///
-/// Design invariants:
-/// - `LocalTasteModel()` is strictly neutral (`adjustment(for:)` returns `0.0`).
-/// - Value type, `Equatable`, `Sendable`, zero persisted state (rebuilt from capped ledger).
-/// - Bit-for-bit deterministic for a given sequence of `learn(...)` calls (locale-independent
-///   tokenization and sorted feature accumulation).
-/// - Conservative cold-start ramp and strict `[-maxAdjustment, +maxAdjustment]` output bounds
-///   so learned adjustments refine `DJCandidateRanker` scores without overriding bans,
-///   direct requests, exposure cooldowns, author diversity caps, or exploration floors.
+/// - `LocalTasteModel()` is strictly neutral.
+/// - Nothing is saved. It's fitted anew from the plays of the last two weeks.
+/// - The same plays give the same model, bit for bit, so features are added up in sorted order.
+/// - What it says stays within `±maxAdjustment`: it refines the ranker's scores, and can't
+///   override bans, direct requests, cooldowns or limits per artist.
 struct LocalTasteModel: Equatable, Sendable {
-    /// Strict symmetric bound in `DJCandidateRanker` score units.
     static let maxAdjustment: Double = 0.35
 
     private struct FeatureState: Equatable, Sendable {
@@ -25,12 +17,7 @@ struct LocalTasteModel: Equatable, Sendable {
         var n: Double = 0.0
     }
 
-    private struct FeatureEntry: Sendable {
-        let key: String
-        let value: Double
-    }
-
-    // MARK: - Hyperparameters (FTRL-Proximal + Cold-Start Shrinkage)
+    // MARK: - Settings
 
     private static let alpha: Double = 0.45
     private static let beta: Double = 1.0
@@ -38,17 +25,14 @@ struct LocalTasteModel: Equatable, Sendable {
     private static let l2Penalty: Double = 1.20
 
     private static let biasAlpha: Double = 0.25
-    private static let biasBeta: Double = 1.0
     private static let biasL2Penalty: Double = 2.50
 
-    /// Recency decay constant in days (~4.85-day half-life across the 14-day ledger window).
+    /// Days. Half of what a play teaches is forgotten after 4.85 of them.
     private static let recencyTauDays: Double = 7.0
-    /// Active recency-weighted signal mass at which cold-start confidence reaches 50%.
+    /// How much hearts and skips have to weigh together before the model counts for half.
     private static let coldStartHalfMass: Double = 3.5
-    /// Temperature scaling logit into `tanh` so strong consensus saturates smoothly inside `±maxAdjustment`.
     private static let logitTemperature: Double = 1.15
 
-    /// Hard upper bound on stored sparse feature coordinates to keep memory strictly compact.
     private static let maxStoredFeatures: Int = 1_024
     private static let compactTargetFeatures: Int = 768
 
@@ -57,11 +41,9 @@ struct LocalTasteModel: Equatable, Sendable {
     // MARK: - Model State
 
     private var weights: [String: FeatureState] = [:]
-    private var biasState: FeatureState = FeatureState()
+    private var biasState = FeatureState()
 
     private(set) var updateCount: Int = 0
-    private(set) var totalSignalWeight: Double = 0.0
-
     private var activeWeight: Double = 0
     var isNeutral: Bool { activeWeight == 0 && !profile.hasPreferences && corrections.isEmpty }
     var storedFeatureCount: Int { weights.count }
@@ -87,8 +69,7 @@ struct LocalTasteModel: Equatable, Sendable {
         var moment = TasteMoment()
     }
 
-    /// The ledger is oldest first. Rebuild derived data after deletion or unheart.
-    /// Pass the same knowledge to rankAndMix. Nil preserves the control arm.
+    /// The plays come oldest first. Without knowledge it goes by title, artist, length and year alone.
     static func fit(_ examples: [Example], now: Date, knowledge: (any SongKnowledge)? = nil,
                     corrections: [TastePattern: TasteCorrection] = [:]) -> Self {
         let eligible = examples.filter {
@@ -148,15 +129,8 @@ struct LocalTasteModel: Equatable, Sendable {
         return adapted
     }
 
-    /// Applies one regularized online logistic update from a listening outcome.
-    ///
-    /// - Parameters:
-    ///   - track: Track metadata (title/artist always expected; album, releaseYear, durationSeconds optional).
-    ///   - kind: Listener outcome (`.loved`, `.completed`, `.earlySkip`).
-    ///   - wasDiscovery: Whether this track was served as an out-of-network discovery/fresh track.
-    ///   - ageDays: Age of the listening event in days (`>= 0`). Older events decay exponentially.
-    ///   - weight: Relative importance of the example in a replay.
-    /// - Returns: Feature score immediately before the update, excluding the intercept.
+    /// Learns from one play. Older ones count for less.
+    /// Returns what the features said about the song just before, without the intercept.
     @discardableResult
     mutating func learn(
         track: Track,
@@ -166,59 +140,36 @@ struct LocalTasteModel: Equatable, Sendable {
         weight: Double = 1
     ) -> Double {
         guard track.provider.allowsLearning else { return 0 }
-        let safeAgeDays = ageDays.isFinite ? max(0.0, ageDays) : 0.0
-        let recencyWeight = exp(-safeAgeDays / Self.recencyTauDays) * weight
+        let recencyWeight = exp(-ageDays / Self.recencyTauDays) * weight
         let (target, kindWeight) = Self.targetAndWeight(for: kind)
         let sampleWeight = kindWeight * recencyWeight
 
-        guard sampleWeight.isFinite, sampleWeight >= 1e-6 else { return 0 }
-
         let features = Self.extractFeatures(track: track, isDiscovery: wasDiscovery)
-
-        // Forward pass with current FTRL weights (sorted keys ensure deterministic FP summation).
         let biasWeight = Self.weightForBias(biasState)
-        var activeWeights: [Double] = []
-        activeWeights.reserveCapacity(features.count)
-
+        let featureWeights = features.map { Self.weightForFeature(weights[$0.key] ?? FeatureState()) }
         var logit = biasWeight
-        for entry in features {
-            let state = weights[entry.key] ?? FeatureState()
-            let w = Self.weightForFeature(state)
-            activeWeights.append(w)
-            logit += w * entry.value
-        }
+        for (feature, weight) in zip(features, featureWeights) { logit += weight * feature.value }
+        let residual = sampleWeight * (Self.sigmoid(logit) - target)
 
-        let prediction = Self.sigmoid(logit)
-        let residual = sampleWeight * (prediction - target)
-        guard residual.isFinite else { return 0 }
-
-        // Update regularized bias coordinate (absorbs global listener positivity/negativity baseline).
+        // The intercept absorbs how positive or negative this listener is about everything.
         Self.applyFTRLUpdate(
             state: &biasState,
             weight: biasWeight,
             gradient: residual,
-            alpha: Self.biasAlpha,
-            beta: Self.biasBeta
+            alpha: Self.biasAlpha
         )
-
-        // Update sparse feature coordinates.
-        for idx in features.indices {
-            let entry = features[idx]
-            let grad = residual * entry.value
-            guard grad.isFinite, abs(grad) > 1e-12 else { continue }
-            var state = weights[entry.key] ?? FeatureState()
+        for (feature, weight) in zip(features, featureWeights) {
+            let gradient = residual * feature.value
+            guard abs(gradient) > 1e-12 else { continue }
             Self.applyFTRLUpdate(
-                state: &state,
-                weight: activeWeights[idx],
-                gradient: grad,
-                alpha: Self.alpha,
-                beta: Self.beta
+                state: &weights[feature.key, default: FeatureState()],
+                weight: weight,
+                gradient: gradient,
+                alpha: Self.alpha
             )
-            weights[entry.key] = state
         }
 
         updateCount += 1
-        totalSignalWeight += sampleWeight
         if kind != .completed { activeWeight += sampleWeight }
 
         if weights.count > Self.maxStoredFeatures {
@@ -229,45 +180,27 @@ struct LocalTasteModel: Equatable, Sendable {
 
     // MARK: - Inference
 
-    /// Returns a bounded score adjustment in `DJCandidateRanker` score units (`[-maxAdjustment, +maxAdjustment]`).
-    ///
-    /// Uses the centered feature logit (excluding global intercept) scaled by a conservative
-    /// cold-start confidence ramp and `tanh` saturation so unseen tracks with no matching learned
-    /// features remain neutral (`0.0`).
+    /// What to add to a song's score in `DJCandidateRanker`, within `±maxAdjustment`.
+    /// Songs that share nothing with what was learned get zero.
     func adjustment(for candidate: CandidateTrack, facts: SongFacts? = nil,
                     moment: TasteMoment = .init()) -> Double {
-        return adjustment(for: candidate, cues: TasteCues(facts), moment: moment)
+        adjustment(for: candidate, cues: TasteCues(facts), moment: moment)
     }
 
     func adjustment(for candidate: CandidateTrack, cues: TasteCues, moment: TasteMoment) -> Double {
         guard candidate.track.provider.allowsLearning else { return 0 }
         if let score = profile.score(cues, in: moment) { return score }
-        guard activeWeight > 0, !weights.isEmpty else {
-            return 0.0
+        guard activeWeight > 0 else { return 0 }
+
+        var logit = 0.0
+        for feature in Self.extractFeatures(track: candidate.track, isDiscovery: candidate.source.isDiscovery) {
+            guard let state = weights[feature.key] else { continue }
+            logit += Self.weightForFeature(state) * feature.value
         }
-
-        let features = Self.extractFeatures(
-            track: candidate.track,
-            isDiscovery: candidate.source.isDiscovery
-        )
-        guard !features.isEmpty else { return 0.0 }
-
-        var featureLogit = 0.0
-        for entry in features {
-            guard let state = weights[entry.key] else { continue }
-            let w = Self.weightForFeature(state)
-            if w != 0.0 {
-                featureLogit += w * entry.value
-            }
-        }
-
-        guard featureLogit.isFinite, featureLogit != 0.0 else { return 0.0 }
 
         // Autoplay can create many completions without a single deliberate choice.
         let confidence = activeWeight / (activeWeight + Self.coldStartHalfMass)
-        let raw = Self.maxAdjustment * confidence * tanh(featureLogit / Self.logitTemperature)
-        guard raw.isFinite else { return 0.0 }
-        return max(-Self.maxAdjustment, min(Self.maxAdjustment, raw))
+        return Self.maxAdjustment * confidence * tanh(logit / Self.logitTemperature)
     }
 
     // MARK: - FTRL-Proximal Helpers
@@ -284,30 +217,18 @@ struct LocalTasteModel: Equatable, Sendable {
     }
 
     private static func weightForBias(_ state: FeatureState) -> Double {
-        let denom = (biasBeta + sqrt(max(0.0, state.n))) / biasAlpha + biasL2Penalty
-        guard denom > 0 else { return 0.0 }
-        return -state.z / denom
+        -state.z / ((beta + sqrt(state.n)) / biasAlpha + biasL2Penalty)
     }
 
     private static func weightForFeature(_ state: FeatureState) -> Double {
-        let absZ = abs(state.z)
-        guard absZ > l1Penalty else { return 0.0 }
+        guard abs(state.z) > l1Penalty else { return 0.0 }
         let sign: Double = state.z >= 0.0 ? 1.0 : -1.0
-        let denom = (beta + sqrt(max(0.0, state.n))) / alpha + l2Penalty
-        guard denom > 0 else { return 0.0 }
-        return -(state.z - sign * l1Penalty) / denom
+        return -(state.z - sign * l1Penalty) / ((beta + sqrt(state.n)) / alpha + l2Penalty)
     }
 
-    private static func applyFTRLUpdate(
-        state: inout FeatureState,
-        weight: Double,
-        gradient: Double,
-        alpha: Double,
-        beta: Double
-    ) {
-        let nPrev = max(0.0, state.n)
-        let nNext = nPrev + gradient * gradient
-        let sigma = (sqrt(nNext) - sqrt(nPrev)) / alpha
+    private static func applyFTRLUpdate(state: inout FeatureState, weight: Double, gradient: Double, alpha: Double) {
+        let nNext = state.n + gradient * gradient
+        let sigma = (sqrt(nNext) - sqrt(state.n)) / alpha
         state.z += gradient - sigma * weight
         state.n = nNext
     }
@@ -318,22 +239,18 @@ struct LocalTasteModel: Equatable, Sendable {
     }
 
     private mutating func compactWeights() {
-        let rankedKeys = weights.keys.sorted { lhs, rhs in
-            let lState = weights[lhs] ?? FeatureState()
-            let rState = weights[rhs] ?? FeatureState()
-            let lScore = max(0.0, abs(lState.z) - Self.l1Penalty) + 0.01 * sqrt(max(0.0, lState.n))
-            let rScore = max(0.0, abs(rState.z) - Self.l1Penalty) + 0.01 * sqrt(max(0.0, rState.n))
-            if abs(lScore - rScore) > 1e-12 {
-                return lScore > rScore
-            }
-            return lhs < rhs
+        func importance(_ state: FeatureState) -> Double {
+            max(0.0, abs(state.z) - Self.l1Penalty) + 0.01 * sqrt(state.n)
         }
-
-        let keep = Set(rankedKeys.prefix(Self.compactTargetFeatures))
+        let ranked = weights.sorted { lhs, rhs in
+            let lScore = importance(lhs.value), rScore = importance(rhs.value)
+            return abs(lScore - rScore) > 1e-12 ? lScore > rScore : lhs.key < rhs.key
+        }
+        let keep = Set(ranked.prefix(Self.compactTargetFeatures).map(\.key))
         weights = weights.filter { keep.contains($0.key) }
     }
 
-    // MARK: - Feature Extraction (Zero Train/Serve Skew)
+    // MARK: - Features, the same for learning and ranking
 
     private static let stopWords: Set<String> = [
         "the", "and", "for", "with", "from", "into", "this", "that", "your", "you",
@@ -377,16 +294,11 @@ struct LocalTasteModel: Equatable, Sendable {
         ("era:2020s", 2024.0)
     ]
 
-    private static func extractFeatures(track: Track, isDiscovery: Bool) -> [FeatureEntry] {
+    private static func extractFeatures(track: Track, isDiscovery: Bool) -> [(key: String, value: Double)] {
         var map: [String: Double] = [:]
 
         func addFeature(_ key: String, _ value: Double) {
-            guard value.isFinite, value > 0 else { return }
-            if let existing = map[key] {
-                map[key] = max(existing, value)
-            } else {
-                map[key] = value
-            }
+            map[key] = max(map[key] ?? 0, value)
         }
 
         // 1. Primary artist & collaborator features
@@ -407,70 +319,47 @@ struct LocalTasteModel: Equatable, Sendable {
 
         // Artist descriptive tokens (helps generalize across scene-named ensembles/groups)
         let artistTokens = extractUniqueTokens(from: track.artist, limit: 6)
-        if !artistTokens.isEmpty {
-            let tokenWeight = min(0.40, 0.45 / sqrt(Double(artistTokens.count)))
-            for tok in artistTokens {
-                addFeature("at:\(tok)", tokenWeight)
-            }
+        for tok in artistTokens {
+            addFeature("at:\(tok)", min(0.40, 0.45 / sqrt(Double(artistTokens.count))))
         }
 
         // 2. Title + optional album tokens and structural/version cues
         let titleRawTokens = rawWords(from: track.title)
-        let albumText: String
-        if let album = track.album {
-            let normAlbum = normalizeText(album)
-            albumText = genericAlbumNames.contains(normAlbum) ? "" : album
-        } else {
-            albumText = ""
-        }
-        let albumRawTokens = albumText.isEmpty ? [] : rawWords(from: albumText)
+        let album = track.album.map { genericAlbumNames.contains(normalizeText($0)) ? "" : $0 } ?? ""
+        let albumRawTokens = rawWords(from: album)
         let combinedRawSet = Set(titleRawTokens).union(albumRawTokens)
 
-        var matchedCues: [String] = []
-        for entry in cueLexicon {
-            if !entry.triggers.isDisjoint(with: combinedRawSet) {
-                matchedCues.append(entry.cue)
-            }
-        }
-        if !matchedCues.isEmpty {
-            let cueWeight = min(0.55, 0.65 / sqrt(Double(matchedCues.count)))
-            for cue in matchedCues {
-                addFeature("cue:\(cue)", cueWeight)
-            }
+        let matchedCues = cueLexicon.filter { !$0.triggers.isDisjoint(with: combinedRawSet) }
+        for entry in matchedCues {
+            addFeature("cue:\(entry.cue)", min(0.55, 0.65 / sqrt(Double(matchedCues.count))))
         }
 
         let contentTokens = extractUniqueTokens(from: titleRawTokens + albumRawTokens, limit: 12)
-        if !contentTokens.isEmpty {
-            let contentWeight = min(0.60, 0.85 / sqrt(Double(contentTokens.count)))
-            for tok in contentTokens {
-                addFeature("t:\(tok)", contentWeight)
-            }
+        for tok in contentTokens {
+            addFeature("t:\(tok)", min(0.60, 0.85 / sqrt(Double(contentTokens.count))))
         }
 
-        // 3. Optional duration soft-bin features
-        if let duration = track.durationSeconds, duration.isFinite, (15.0...3600.0).contains(duration) {
-            for (key, weight) in softBin(value: duration, centers: durationCenters, scale: 0.55) {
+        // 3. Length
+        if let duration = track.durationSeconds, (15.0...3600.0).contains(duration) {
+            for (key, weight) in softBin(value: duration, centers: durationCenters) {
                 addFeature(key, weight)
             }
         }
 
-        // 4. Optional release era soft-bin features
+        // 4. Era
         if let year = track.releaseYear, (1920...2050).contains(year) {
-            for (key, weight) in softBin(value: Double(year), centers: eraCenters, scale: 0.55) {
+            for (key, weight) in softBin(value: Double(year), centers: eraCenters) {
                 addFeature(key, weight)
             }
         }
 
-        // 5. Discovery channel propensity (active only for discovery so core-only history stays neutral to discovery)
+        // 5. Found for them. Hearing only familiar songs says nothing about new ones.
         if isDiscovery {
             addFeature("ch:discovery", 0.45)
         }
 
-        // Deterministic sorted order prevents hash-seed FP rounding drift.
-        return map.keys.sorted().compactMap { key in
-            guard let val = map[key] else { return nil }
-            return FeatureEntry(key: key, value: val)
-        }
+        // A dictionary has another order in every run, and sums depend on it.
+        return map.sorted { $0.key < $1.key }
     }
 
     private static func normalizeText(_ text: String) -> String {
@@ -481,11 +370,9 @@ struct LocalTasteModel: Equatable, Sendable {
     }
 
     private static func rawWords(from text: String) -> [String] {
-        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: posixLocale)
-        return folded
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: posixLocale)
             .split { !$0.isLetter && !$0.isNumber }
             .map(String.init)
-            .filter { !$0.isEmpty }
     }
 
     private static func extractUniqueTokens(from text: String, limit: Int) -> [String] {
@@ -534,10 +421,7 @@ struct LocalTasteModel: Equatable, Sendable {
     }
 
     private static func extractSecondaryArtists(from rawArtist: String, primary: String) -> [String] {
-        let folded = normalizeText(rawArtist)
-        guard !folded.isEmpty else { return [] }
-
-        let normalizedSeparators = folded
+        let normalizedSeparators = normalizeText(rawArtist)
             .replacingOccurrences(of: #"\b(?:feat\.?|ft\.?|featuring|with)\b"#, with: ",", options: .regularExpression)
             .replacingOccurrences(of: ";", with: ",")
 
@@ -547,46 +431,21 @@ struct LocalTasteModel: Equatable, Sendable {
             .filter { !$0.isEmpty && $0 != primary && $0 != "unknown" && $0 != "various artists" }
 
         var seen = Set<String>()
-        var unique: [String] = []
-        for part in parts where seen.insert(part).inserted {
-            unique.append(part)
-        }
-        return unique
+        return parts.filter { seen.insert($0).inserted }
     }
 
     private static func titleHasCollaborationMarker(_ title: String) -> Bool {
-        let folded = normalizeText(title)
-        return folded.range(of: #"(?:^|[\s\(\[])(?:feat\.?|ft\.?|featuring)\b"#, options: .regularExpression) != nil
+        normalizeText(title).range(of: #"(?:^|[\s\(\[])(?:feat\.?|ft\.?|featuring)\b"#, options: .regularExpression) != nil
     }
 
-    private static func softBin(
-        value: Double,
-        centers: [(key: String, center: Double)],
-        scale: Double
-    ) -> [(String, Double)] {
-        guard let first = centers.first, let last = centers.last else { return [] }
-        if value <= first.center {
-            return [(first.key, scale)]
-        }
-        if value >= last.center {
-            return [(last.key, scale)]
-        }
-        for idx in 0..<(centers.count - 1) {
-            let lo = centers[idx]
-            let hi = centers[idx + 1]
-            if value >= lo.center && value <= hi.center {
-                let span = hi.center - lo.center
-                guard span > 0 else { return [(lo.key, scale)] }
-                let t = (value - lo.center) / span
-                var out: [(String, Double)] = []
-                let loWeight = scale * (1.0 - t)
-                let hiWeight = scale * t
-                if loWeight > 1e-6 { out.append((lo.key, loWeight)) }
-                if hiWeight > 1e-6 { out.append((hi.key, hiWeight)) }
-                return out
-            }
-        }
-        return []
+    /// A value between two centres belongs a bit to both.
+    private static func softBin(value: Double, centers: [(key: String, center: Double)]) -> [(String, Double)] {
+        let scale = 0.55
+        guard let next = centers.firstIndex(where: { value <= $0.center }) else { return [(centers[centers.count - 1].key, scale)] }
+        guard next > 0 else { return [(centers[0].key, scale)] }
+        let lo = centers[next - 1], hi = centers[next]
+        let t = (value - lo.center) / (hi.center - lo.center)
+        return [(lo.key, scale * (1.0 - t)), (hi.key, scale * t)].filter { $0.1 > 1e-6 }
     }
 }
 
@@ -682,22 +541,13 @@ struct TasteCues: Sendable {
     init(_ facts: SongFacts?) {
         guard let facts else { return }
         func strongest(_ labels: [SongFacts.Label], count: Int) -> [(String, Double)] {
-            var result: [(String, Double)] = []
+            var best: [String: Double] = [:]
             for label in labels where label.weight.isFinite && label.weight > 0 {
                 let name = label.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 guard !name.isEmpty, name.count <= 40 else { continue }
-                let weight = min(label.weight, 1) * (label.source == .artist ? 0.6 : 1)
-                if let i = result.firstIndex(where: { $0.0 == name }) {
-                    if result[i].1 >= weight { continue }
-                    result.remove(at: i)
-                }
-                let index = result.firstIndex { $0.1 < weight || ($0.1 == weight && $0.0 > name) } ?? result.count
-                if index < count {
-                    result.insert((name, weight), at: index)
-                    if result.count > count { result.removeLast() }
-                }
+                best[name] = max(best[name] ?? 0, min(label.weight, 1) * (label.source == .artist ? 0.6 : 1))
             }
-            return result
+            return best.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.prefix(count).map { ($0.key, $0.value) }
         }
         let genres = strongest(facts.genres, count: 2)
         for (genre, weight) in genres { values.append((.genre(genre), weight)) }

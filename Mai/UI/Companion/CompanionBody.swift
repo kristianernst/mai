@@ -33,9 +33,6 @@ extension View {
 }
 
 /// Mai, drawn for this moment. Call it from inside a TimelineView; it owns no clock.
-///
-/// Give it `pose` when there is one. It tells an idle Mai from one who is enjoying the
-/// music, and preserves the record colour while the mood changes.
 struct CompanionBody: View {
     private let look: CompanionLook, moment: CompanionFrame, side: CGFloat
     @Environment(\.companionGenre) private var genre
@@ -47,12 +44,11 @@ struct CompanionBody: View {
     @Environment(\.danceSpace) private var space
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(look: CompanionLook, motion: CompanionMotion, side: CGFloat, tint: Color, isDark: Bool,
-         pose: CompanionMotion.Pose? = nil, turn: Double = 0) {
+    init(look: CompanionLook, motion: CompanionMotion, side: CGFloat, isDark: Bool, pose: CompanionMotion.Pose, turn: Double = 0) {
         self.look = look
         self.side = side
         // Copied now. SwiftUI skips a view whose stored values look the same as last time.
-        moment = CompanionFrame(motion, tint: tint, isDark: isDark, pose: pose, turn: turn)
+        moment = CompanionFrame(motion, isDark: isDark, pose: pose, turn: turn)
     }
 
     var body: some View {
@@ -159,6 +155,10 @@ final class CompanionSurface: UIView {
         arrival?.cancel()
         arrival = nil
         latest = nil
+        dropTextures()
+    }
+
+    private func dropTextures() {
         renderPass.colorAttachments[0].texture = nil
         renderPass.depthAttachment.texture = nil
         (color, depth, aura) = (nil, nil, nil)
@@ -184,9 +184,7 @@ final class CompanionSurface: UIView {
         guard metal.drawableSize.width != size else { draw(); return }
         metal.contentsScale = scale
         metal.drawableSize = CGSize(width: size, height: size)
-        renderPass.colorAttachments[0].texture = nil
-        renderPass.depthAttachment.texture = nil
-        (color, depth, aura) = (nil, nil, nil)
+        dropTextures()
         drawn = nil
         if renderer != nil { draw() }
     }
@@ -194,9 +192,7 @@ final class CompanionSurface: UIView {
     private func draw() {
         guard let renderer, let latest, metal.drawableSize.width >= 1, window != nil else { return }
         // The springs always keep up, even when a frame is skipped or nothing moved on screen.
-        if let drawn, drawn.moment == latest.moment, drawn.look == latest.look, drawn.still == latest.still, drawn.space == latest.space { return }
-        let began = CompanionMeter.onStep == nil ? 0 : CACurrentMediaTime()
-        defer { if began > 0 { CompanionMeter.onStep?(CACurrentMediaTime() - began) } }
+        if let drawn, drawn == latest { return }
         var moment = latest.moment
         if !renderer.hasEmblems || metal.drawableSize.width < 96 { moment.themeSelected = false }
         let scene = rig.step(moment, look: latest.look, still: latest.still, in: latest.space)
@@ -271,10 +267,9 @@ final class CompanionSurface: UIView {
     }
 }
 
-/// Frame costs, for the lab. Does nothing until something listens.
+/// What a frame costs the GPU, in seconds. Does nothing until something listens.
 enum CompanionMeter {
-    // Set once by the lab, before the first frame.
+    // Set once at launch, before the first frame.
     nonisolated(unsafe) static var onFrame: (@Sendable (Double) -> Void)?
-    nonisolated(unsafe) static var onStep: (@Sendable (Double) -> Void)?
     static func record(gpu seconds: Double) { onFrame?(seconds) }
 }

@@ -14,7 +14,7 @@ for character in CompanionLook.Character.allCases {
     for genre in CompanionGenre.allCases {
         for rate in [30, 60, 120] {
             for metered in [false, true] {
-                var rig = CompanionRig(), f = CompanionFrame(), last: CompanionChoreography.Figure?
+                var rig = CompanionRig(), f = CompanionFrame(), last: CompanionStep?
                 f.genre = genre
                 f.track = 31 * genre.rawValue + rate
                 for i in 0..<(240 * rate) {

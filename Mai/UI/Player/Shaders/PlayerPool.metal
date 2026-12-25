@@ -60,12 +60,11 @@ vertex Surface playerWaterVertex(uint id [[vertex_id]], const device Vertex *mes
 inline float sunWeb(texture2d<float> web, float2 p, float time) {
     float t = fract(time / 2.4) * 24, k = floor(t);
     float2 q = fract(p);
-    float2 cell = float2(6, 4), gutter = float2(196.0), inner = float2(192.0), size = float2(1176, 784);
+    float2 gutter = float2(196.0), inner = float2(192.0), size = float2(1176, 784);
     auto at = [&](float i) {
         float2 c = float2(fmod(i, 6.0), floor(i / 6));
         return web.sample(smooth, (c * gutter + 2 + q * inner) / size, level(0)).r;
     };
-    (void)cell;
     float l = mix(at(k), at(fmod(k + 1, 24.0)), t - k);
     return l * l * 5;
 }
@@ -185,8 +184,7 @@ fragment float4 playerCoping(Surface in [[stage_in]], constant Piece &piece [[bu
     damp = saturate(damp + step(in.local.z, 0.090) * 0.8);
     stone *= 1 - 0.30 * damp;
     stone = mix(stone, float3(0.34, 0.31, 0.27), line * 0.7);
-    float3 light = f.sky.rgb * (0.55 + 0.45 * n.z) * armAmbient(f, in.world);
-    for (int i = 0; i < 4; i++) light += f.lights[i].color.rgb * matte(f.lights[i], in.world, n) * (i < 2 ? armShade(f, in.world, f.lights[i]) : 1.0) * discShade(f, in.world, f.lights[i], centre);
+    float3 light = f.sky.rgb * (0.55 + 0.45 * n.z) * armAmbient(f, in.world) + lamplight(f, in.world, n, centre, 2);
     light += f.sound.w * float3(0.10, 0.30, 0.29) * smoothstep(0.985, 0.95, r) * smoothstep(0.40, 0.43, r);
     float rough = mix(0.5, 0.16, damp);
     float2 k = brdf(rough, saturate(dot(n, v)));

@@ -39,8 +39,7 @@ final class ListeningSignalRecord {
     }
 }
 
-/// Persistent 14-day exposure ledger preventing echo-chamber loops across app restarts
-/// and powering exponential exposure decay + skip demotion.
+/// A song that played, kept for 14 days, so it isn't repeated too soon and skips count against it.
 @Model
 final class PlayedTrackRecord {
     var trackID: String = ""
@@ -131,18 +130,14 @@ final class SavedCorrection {
     }
 }
 
-/// Adaptive exploration bandit state persisted on-device.
+/// How much new music somebody wants right now. Liking discoveries raises it, skipping them lowers it.
 @Model
 final class CuriosityProfile {
     var explorationTemperature: Double = 0.30
     var consecutiveEarlySkips: Int = 0
     var updatedAt: Date = Date()
 
-    init(explorationTemperature: Double = 0.30, consecutiveEarlySkips: Int = 0, updatedAt: Date = Date()) {
-        self.explorationTemperature = explorationTemperature
-        self.consecutiveEarlySkips = consecutiveEarlySkips
-        self.updatedAt = updatedAt
-    }
+    init() {}
 }
 
 @MainActor
@@ -166,6 +161,7 @@ final class TasteMemoryStore {
         fitted = nil
     }
     private var context: ModelContext { container.mainContext }
+    private func rows<Row: PersistentModel>(_ descriptor: FetchDescriptor<Row>) -> [Row] { (try? context.fetch(descriptor)) ?? [] }
     private var ledgerInsertsSincePrune: Int = 0
     private static let ledgerPruneCadence = 10
 
@@ -194,16 +190,16 @@ final class TasteMemoryStore {
 
     /// What they said and blocked, oldest first, as far as it's clear what it's about.
     var dreamNotes: [DreamNote] {
-        told.reversed().enumerated().compactMap { index, saved in
+        told.reversed().compactMap { saved in
             DreamTopic(note: saved.note, isBlocked: saved.isBan).map {
-                DreamNote(id: index, topic: $0, words: saved.note, rule: saved.isBan ? .avoid : .like, at: saved.createdAt)
+                DreamNote(topic: $0, rule: saved.isBan ? .avoid : .like, at: saved.createdAt)
             }
         }
     }
 
     /// Headphones and movement, for plays that can't be mistaken for another one.
     func moments(of plays: [RecallPlay]) -> [UUID: TasteMoment] {
-        let records = ((try? context.fetch(FetchDescriptor<PlayedTrackRecord>(predicate: #Predicate { $0.moment != nil }))) ?? [])
+        let records = rows(FetchDescriptor<PlayedTrackRecord>(predicate: #Predicate { $0.moment != nil }))
         let bySong = Dictionary(grouping: records, by: \.trackID), decoder = JSONDecoder()
         return Dictionary(uniqueKeysWithValues: plays.compactMap { play in
             let near = (bySong[play.track.id] ?? []).filter { abs($0.playedAt.timeIntervalSince(play.startedAt)) < 30 }
@@ -218,9 +214,9 @@ final class TasteMemoryStore {
     private func keepEarlierHearts() {
         guard (try? context.fetchCount(FetchDescriptor<LovedSong>())) == 0 else { return }
         let loved = ListeningSignalKind.loved.rawValue
-        let plays = (try? context.fetch(FetchDescriptor<PlayedTrackRecord>(
+        let plays = rows(FetchDescriptor<PlayedTrackRecord>(
             predicate: #Predicate { $0.outcomeRaw == loved }, sortBy: [SortDescriptor(\.playedAt, order: .reverse)]
-        ))) ?? []
+        ))
         var seen = Set<String>()
         for play in plays {
             let track = play.trainingTrack
@@ -233,10 +229,16 @@ final class TasteMemoryStore {
 
     private func lovedSong(for track: Track) -> LovedSong? {
         let id = track.id, provider = track.provider.rawValue, recording = LovedSong.recording(track)
-        let matches = (try? context.fetch(FetchDescriptor<LovedSong>(
+        let matches = rows(FetchDescriptor<LovedSong>(
             predicate: #Predicate { ($0.trackID == id && $0.provider == provider) || $0.recording == recording }
-        ))) ?? []
+        ))
         return matches.first { $0.trackID == id } ?? matches.first
+    }
+
+    private func newLovedSong(_ track: Track, at date: Date) -> LovedSong {
+        let song = LovedSong(track: track, lovedAt: date, needsSync: true)
+        context.insert(song)
+        return song
     }
 
     func isLoved(_ track: Track) -> Bool { lovedSong(for: track)?.isLoved == true }
@@ -249,15 +251,15 @@ final class TasteMemoryStore {
             predicate: #Predicate { $0.isLoved }, sortBy: [SortDescriptor(\.lovedAt, order: .reverse)]
         )
         desc.fetchLimit = limit
-        return ((try? context.fetch(desc)) ?? []).compactMap(\.track)
+        return rows(desc).compactMap(\.track)
     }
 
     /// Hearts to add to or remove from a music account, oldest first.
     func unsentHearts(for provider: MusicProviderKind) -> [(track: Track, isLoved: Bool)] {
         let kind = provider.rawValue
-        return ((try? context.fetch(FetchDescriptor<LovedSong>(
+        return rows(FetchDescriptor<LovedSong>(
             predicate: #Predicate { $0.needsSync && $0.provider == kind }, sortBy: [SortDescriptor(\.lovedAt)]
-        ))) ?? []).compactMap { song in song.track.map { ($0, song.isLoved) } }
+        )).compactMap { song in song.track.map { ($0, song.isLoved) } }
     }
 
     /// Ignore a reply that arrives after the listener changed their mind again.
@@ -270,17 +272,12 @@ final class TasteMemoryStore {
 
     /// Take back a heart along with what it taught the ranker.
     func removeHeart(_ track: Track, at date: Date = Date()) {
-        let song = lovedSong(for: track) ?? {
-            // The heart came from the music account, so it's new here.
-            let song = LovedSong(track: track, lovedAt: date, needsSync: true)
-            context.insert(song)
-            return song
-        }()
+        // A heart from the music account is new here.
+        let song = lovedSong(for: track) ?? newLovedSong(track, at: date)
         song.isLoved = false
         song.needsSync = true
         let id = track.id, loved = ListeningSignalKind.loved.rawValue, summary = track.summaryLine
-        for play in (try? context.fetch(FetchDescriptor<PlayedTrackRecord>(
-            predicate: #Predicate { $0.trackID == id && $0.outcomeRaw == loved }))) ?? [] {
+        for play in rows(FetchDescriptor<PlayedTrackRecord>(predicate: #Predicate { $0.trackID == id && $0.outcomeRaw == loved })) {
             play.outcomeRaw = "started"
             if play.wasDiscovery {
                 let profile = fetchOrCreateCuriosityProfile()
@@ -299,7 +296,7 @@ final class TasteMemoryStore {
     var notes: [TasteNote] { told.filter { !$0.isBan }.map(TasteNote.init) }
 
     private var told: [TastePreference] {
-        (try? context.fetch(FetchDescriptor<TastePreference>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []
+        rows(FetchDescriptor<TastePreference>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))
     }
 
     /// The same thing said twice is one note. In a private session only a block is written down.
@@ -356,11 +353,7 @@ final class TasteMemoryStore {
     /// “No, keep it.” Everything is back where it was.
     func restore(_ gone: Forgotten) {
         for (track, date) in gone.hearts {
-            let song = lovedSong(for: track) ?? {
-                let song = LovedSong(track: track, lovedAt: date, needsSync: true)
-                context.insert(song)
-                return song
-            }()
+            let song = lovedSong(for: track) ?? newLovedSong(track, at: date)
             (song.isLoved, song.lovedAt, song.needsSync) = (true, date, true)
         }
         gone.notes.forEach(context.insert)
@@ -373,15 +366,7 @@ final class TasteMemoryStore {
         onEdit?()
     }
 
-    /// Lightweight predicate fetch returning only banned artists/terms (avoids rebuilding a full snapshot).
-    func bannedArtists() -> [String] {
-        let descriptor = FetchDescriptor<TastePreference>(
-            predicate: #Predicate<TastePreference> { $0.isBan == true },
-            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
-        )
-        let bans = (try? context.fetch(descriptor)) ?? []
-        return bans.map(\.note) + leftOut
-    }
+    func bannedArtists() -> [String] { told.filter(\.isBan).map(\.note) + leftOut }
 
     /// What nobody wants to hear tonight. It's forgotten when the time is up or the app closes.
     private var away: [String: Date] = [:]
@@ -395,7 +380,12 @@ final class TasteMemoryStore {
         return back
     }
 
-    /// Logs track playback start to the persistent 14-day exposure ledger.
+    private func latestPlay(of id: String) -> PlayedTrackRecord? {
+        var latest = FetchDescriptor<PlayedTrackRecord>(predicate: #Predicate { $0.trackID == id }, sortBy: [SortDescriptor(\.playedAt, order: .reverse)])
+        latest.fetchLimit = 1
+        return rows(latest).first
+    }
+
     func recordPlayStart(track: Track, wasDiscovery: Bool = false, wasRequested: Bool = false, moment: TasteMoment? = nil,
                          at date: Date = Date()) {
         guard !isSilent else { return }
@@ -408,8 +398,7 @@ final class TasteMemoryStore {
         pruneLedgerIfNeeded(now: date)
     }
 
-    /// Records a listening outcome (`completed`, `earlySkip`, `loved`) and updates the
-    /// adaptive exploration bandit temperature + consecutive-skip stagnation detector idempotently.
+    /// How a play ended, or that it got a heart. Saying the same thing twice counts once.
     func recordSignal(
         track: Track,
         kind: ListeningSignalKind,
@@ -417,22 +406,11 @@ final class TasteMemoryStore {
         at date: Date = Date()
     ) {
         guard !isSilent || kind == .loved else { return }
-        // Targeted predicate fetch for the most recent play of this track (no full-table scan).
-        let targetTrackID = track.id
-        var ledgerDesc = FetchDescriptor<PlayedTrackRecord>(
-            predicate: #Predicate<PlayedTrackRecord> { $0.trackID == targetTrackID },
-            sortBy: [SortDescriptor(\.playedAt, order: .reverse)]
-        )
-        ledgerDesc.fetchLimit = 1
-        let latest = (try? context.fetch(ledgerDesc))?.first
-        let matchingPlay = latest.flatMap { (0..<3600).contains(date.timeIntervalSince($0.playedAt)) ? $0 : nil }
+        let matchingPlay = latestPlay(of: track.id).flatMap { (0..<3600).contains(date.timeIntervalSince($0.playedAt)) ? $0 : nil }
 
         if kind == .loved {
-            if let song = lovedSong(for: track) {
-                if !song.isLoved { song.isLoved = true; song.lovedAt = date; song.needsSync = true }
-            } else {
-                context.insert(LovedSong(track: track, lovedAt: date, needsSync: true))
-            }
+            let song = lovedSong(for: track) ?? newLovedSong(track, at: date)
+            if !song.isLoved { (song.isLoved, song.lovedAt, song.needsSync) = (true, date, true) }
             try? context.save()
         }
         guard !isSilent else { return }
@@ -481,9 +459,6 @@ final class TasteMemoryStore {
         likedFromProvider: [Track],
         now: Date = Date()
     ) -> TasteSnapshot {
-        let prefDescriptor = FetchDescriptor<TastePreference>(
-            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
-        )
         let cutoff = now.addingTimeInterval(-Self.historyWindow)
         let signalDescriptor = FetchDescriptor<ListeningSignalRecord>(
             predicate: #Predicate { $0.createdAt > cutoff && $0.createdAt <= now },
@@ -493,9 +468,9 @@ final class TasteMemoryStore {
             sortBy: [SortDescriptor(\.playedAt, order: .reverse)]
         )
 
-        let prefs = (try? context.fetch(prefDescriptor)) ?? []
-        let signals = (try? context.fetch(signalDescriptor)) ?? []
-        let ledger = (try? context.fetch(ledgerDescriptor)) ?? []
+        let prefs = told
+        let signals = rows(signalDescriptor)
+        let ledger = rows(ledgerDescriptor)
         let profile = fetchOrCreateCuriosityProfile()
         let profileActive = profile.updatedAt > cutoff && profile.updatedAt <= now
         let consecutiveSkips = profileActive ? profile.consecutiveEarlySkips : 0
@@ -556,7 +531,7 @@ final class TasteMemoryStore {
                     artistLastPlayed[artist] = playedAt
                 }
 
-                // Exponential time-decay for negative skips (half-life ~25h) and positive affinities (half-life ~5 days)
+                // Half of a skip is forgotten after 25 hours, of a heart after 5 days.
                 switch outcome {
                 case ListeningSignalKind.earlySkip.rawValue:
                     skipPenalties[artist, default: 0] += exp(-ageHours / 36.0)
@@ -570,7 +545,6 @@ final class TasteMemoryStore {
             }
         }
 
-        // Seed positive affinity from connected subscription library as well
         for track in likedFromProvider {
             let artist = track.primaryArtistNormalized
             if !artist.isEmpty { loveAffinities[artist, default: 0] += 0.65 }
@@ -580,8 +554,8 @@ final class TasteMemoryStore {
             if !artist.isEmpty { loveAffinities[artist, default: 0] += 0.25 }
         }
 
-        // Echo-chamber / stagnation detector: 2+ consecutive skips OR last 6 plays within 7 days
-        // stuck on <= 2 artists WITH at least 1 early skip (happily finishing an album never triggers a pivot).
+        // Time for something else: two skips in a row, or one while the last six plays were by two artists
+        // at most. Finishing an album without a skip is fine.
         let artistClustered = recentCount == 6 && distinctRecentArtists.count <= 2 && hasEarlySkipInRecentSix
         let isStagnating = consecutiveSkips >= 2 || artistClustered
 
@@ -606,22 +580,6 @@ final class TasteMemoryStore {
         )
     }
 
-    /// Show an existing heart on replay without training the same love again.
-    func recentlyLoved(_ track: Track, now: Date = Date()) -> Bool {
-        let id = track.id
-        let artist = track.primaryArtistNormalized
-        let cutoff = now.addingTimeInterval(-Self.historyWindow)
-        let loved = ListeningSignalKind.loved.rawValue
-        var desc = FetchDescriptor<PlayedTrackRecord>(
-            predicate: #Predicate {
-                $0.trackID == id && $0.artistNormalized == artist && $0.outcomeRaw == loved &&
-                $0.playedAt > cutoff && $0.playedAt <= now
-            }
-        )
-        desc.fetchLimit = 1
-        return (try? context.fetch(desc).isEmpty) == false
-    }
-
     func recentRecordingIDs() -> [String] {
         let now = Date()
         let cutoff = now.addingTimeInterval(-Self.historyWindow)
@@ -630,7 +588,7 @@ final class TasteMemoryStore {
             sortBy: [SortDescriptor(\.playedAt, order: .reverse)]
         )
         desc.fetchLimit = 24
-        return (try? context.fetch(desc).map(\.trackID)) ?? []
+        return rows(desc).map(\.trackID)
     }
 
     /// Replay one outcome per exposure off the UI thread. Only the capped ledger
@@ -653,7 +611,7 @@ final class TasteMemoryStore {
         )
         desc.fetchLimit = 200
         // Some services don't allow their content to train anything.
-        let plays = ((try? context.fetch(desc)) ?? []).filter { $0.provider.flatMap(MusicProviderKind.init)?.allowsLearning != false }
+        let plays = rows(desc).filter { $0.provider.flatMap(MusicProviderKind.init)?.allowsLearning != false }
         let examples = plays.reversed().compactMap { entry in
             ListeningSignalKind(rawValue: entry.outcomeRaw).map {
                 LocalTasteModel.Example(track: entry.trainingTrack, kind: $0, discovery: entry.wasDiscovery, date: entry.playedAt,
@@ -674,8 +632,8 @@ final class TasteMemoryStore {
 
     /// What the listener has put right. It outlives the plays Mai learned from.
     var corrections: [TastePattern: TasteCorrection] {
-        let saved = (try? context.fetch(FetchDescriptor<SavedCorrection>())) ?? [], decoder = JSONDecoder()
-        return Dictionary(saved.compactMap { row in
+        let decoder = JSONDecoder()
+        return Dictionary(rows(FetchDescriptor<SavedCorrection>()).compactMap { row in
             guard let pattern = try? decoder.decode(TastePattern.self, from: row.pattern),
                   let correction = try? decoder.decode(TasteCorrection.self, from: row.correction) else { return nil }
             return (pattern, correction)
@@ -706,10 +664,8 @@ final class TasteMemoryStore {
 
     /// “That was my kid, don't count it.” The last time this song played teaches nothing. A heart stays.
     func forgetLatestPlay(of track: Track) {
-        let id = track.id, summary = track.summaryLine, loved = ListeningSignalKind.loved.rawValue
-        var latest = FetchDescriptor<PlayedTrackRecord>(predicate: #Predicate { $0.trackID == id }, sortBy: [SortDescriptor(\.playedAt, order: .reverse)])
-        latest.fetchLimit = 1
-        guard let play = (try? context.fetch(latest))?.first else { return }
+        guard let play = latestPlay(of: track.id) else { return }
+        let summary = track.summaryLine, loved = ListeningSignalKind.loved.rawValue
         let since = play.playedAt
         try? context.delete(model: ListeningSignalRecord.self, where: #Predicate { $0.trackSummary == summary && $0.createdAt >= since && $0.signalKindRaw != loved })
         context.delete(play)
@@ -720,9 +676,9 @@ final class TasteMemoryStore {
     /// “Forget that I like Coldplay”: their words, the hearts and the plays go, and nobody is blocked.
     func forget(artist name: String) -> Forgotten {
         func isTheirs(_ artist: String) -> Bool { TasteNote.isBy(name, artist) }
-        let hearts = ((try? context.fetch(FetchDescriptor<LovedSong>(predicate: #Predicate { $0.isLoved }))) ?? []).filter { isTheirs($0.artist) }
-        let plays = ((try? context.fetch(FetchDescriptor<PlayedTrackRecord>())) ?? []).filter { isTheirs($0.artist ?? "") }
-        let signals = ((try? context.fetch(FetchDescriptor<ListeningSignalRecord>())) ?? []).filter { $0.trackSummary.localizedCaseInsensitiveContains(name) }
+        let hearts = rows(FetchDescriptor<LovedSong>(predicate: #Predicate { $0.isLoved })).filter { isTheirs($0.artist) }
+        let plays = rows(FetchDescriptor<PlayedTrackRecord>()).filter { isTheirs($0.artist ?? "") }
+        let signals = rows(FetchDescriptor<ListeningSignalRecord>()).filter { $0.trackSummary.localizedCaseInsensitiveContains(name) }
         // Copy them first. Taking a heart back changes the plays as well.
         var gone = remove(told.filter { !$0.isBan && TasteNote($0).isAbout(name) })
         gone.hearts = hearts.compactMap { song in song.track.map { ($0, song.lovedAt) } }
@@ -734,6 +690,11 @@ final class TasteMemoryStore {
         try? context.save()
         invalidateFit()
         return gone
+    }
+
+    /// Every song by them that got a heart, also when it was taken back.
+    func everLoved(by name: String) -> [Track] {
+        rows(FetchDescriptor<LovedSong>()).filter { TasteNote.isBy(name, $0.artist) }.compactMap(\.track)
     }
 
     /// Everything learned from one music account, for when it is disconnected.
@@ -774,9 +735,7 @@ final class TasteMemoryStore {
 
     private func fetchOrCreateCuriosityProfile() -> CuriosityProfile {
         let desc = FetchDescriptor<CuriosityProfile>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])
-        if let existing = (try? context.fetch(desc))?.first {
-            return existing
-        }
+        if let existing = rows(desc).first { return existing }
         let created = CuriosityProfile()
         context.insert(created)
         return created
@@ -784,10 +743,9 @@ final class TasteMemoryStore {
 
     private func pruneSignalsIfNeeded() {
         let desc = FetchDescriptor<ListeningSignalRecord>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
-        guard let all = try? context.fetch(desc), all.count > 200 else { return }
-        for stale in all.dropFirst(200) {
-            context.delete(stale)
-        }
+        let stale = rows(desc).dropFirst(200)
+        guard !stale.isEmpty else { return }
+        stale.forEach(context.delete)
         try? context.save()
     }
 
@@ -801,11 +759,10 @@ final class TasteMemoryStore {
         let desc = FetchDescriptor<PlayedTrackRecord>(
             sortBy: [SortDescriptor(\.playedAt, order: .reverse)]
         )
-        if let remaining = try? context.fetch(desc), remaining.count > 400 {
+        let stale = rows(desc).dropFirst(400)
+        if !stale.isEmpty {
             invalidateFit()
-            for record in remaining.dropFirst(400) {
-                context.delete(record)
-            }
+            stale.forEach(context.delete)
         }
         try? context.save()
     }

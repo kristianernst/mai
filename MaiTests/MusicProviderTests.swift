@@ -11,13 +11,8 @@ final class MusicProviderTests: XCTestCase {
     // MARK: - Connecting Spotify
 
     @MainActor
-    private func makeAccount(signedIn: Bool = true) -> (SpotifyAccount, SpotifyMusicProvider, AppSettings, InMemorySecretStore) {
-        let secrets = InMemorySecretStore()
-        if signedIn {
-            secrets.save("access", for: "spotify_access_token")
-            secrets.save("refresh", for: "spotify_refresh_token")
-            secrets.save(String(Date().timeIntervalSince1970 + 3600), for: "spotify_token_expiry")
-        }
+    private func makeAccount() -> (SpotifyAccount, SpotifyMusicProvider, AppSettings, InMemorySecretStore) {
+        let secrets = InMemorySecretStore.spotify()
         let settings = AppSettings(defaults: UserDefaults(suiteName: "mai.spotify.\(UUID().uuidString)")!, useKeychain: false)
         settings.spotifyClientID = "0123456789abcdef0123456789abcdef"
         let session = MockURLProtocol.makeSession()
@@ -26,22 +21,18 @@ final class MusicProviderTests: XCTestCase {
         return (SpotifyAccount(auth: auth, api: api, settings: settings), api, settings, secrets)
     }
 
-    private static func reply(_ request: URLRequest, _ status: Int, _ json: String) -> (HTTPURLResponse, Data) {
-        (HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
-    }
-
     @MainActor
     func testConnectedAccountShowsWhoAndWhereAndRemembersTheChosenSpeaker() async throws {
         nonisolated(unsafe) var played: [String] = []
         MockURLProtocol.handler = { request in
             switch request.url!.path {
-            case "/v1/me": Self.reply(request, 200, #"{"display_name":"Robin","images":[{"url":"https://i.scdn.co/small","width":64},{"url":"https://i.scdn.co/large","width":300}]}"#)
+            case "/v1/me": request.reply(200, #"{"display_name":"Robin","images":[{"url":"https://i.scdn.co/small","width":64},{"url":"https://i.scdn.co/large","width":300}]}"#)
             case "/v1/me/player/devices":
-                Self.reply(request, 200, #"{"devices":[{"id":"tv","name":"TV","type":"TV","is_active":true,"is_restricted":true},{"id":"desk","name":"Desk","type":"Computer","is_active":true},{"id":null,"name":"Ghost","type":"Speaker","is_active":false},{"id":"phone","name":"Duo","type":"Smartphone","is_active":false}]}"#)
+                request.reply(200, #"{"devices":[{"id":"tv","name":"TV","type":"TV","is_active":true,"is_restricted":true},{"id":"desk","name":"Desk","type":"Computer","is_active":true},{"id":null,"name":"Ghost","type":"Speaker","is_active":false},{"id":"phone","name":"Duo","type":"Smartphone","is_active":false}]}"#)
             case "/v1/me/player/play":
-                { played.append(request.url!.query ?? ""); return Self.reply(request, 204, "") }()
-            case "/v1/me/player": Self.reply(request, 200, #"{"is_playing":true}"#)
-            default: Self.reply(request, 204, "")
+                { played.append(request.url!.query ?? ""); return request.reply(204) }()
+            case "/v1/me/player": request.reply(200, #"{"is_playing":true}"#)
+            default: request.reply(204)
             }
         }
         let (account, api, settings, _) = makeAccount()
@@ -64,7 +55,7 @@ final class MusicProviderTests: XCTestCase {
             (429, #"{"error":{"status":429,"message":"Too many requests","reason":"QUOTA_EXCEEDED"}}"#, .limitReached),
             (500, "<html>oops</html>", .unexpected)
         ] {
-            MockURLProtocol.handler = { Self.reply($0, status, body) }
+            MockURLProtocol.handler = { $0.reply(status, body) }
             let (account, _, _, _) = makeAccount()
             await account.refresh()
             XCTAssertEqual(account.problem, expected)
@@ -81,7 +72,7 @@ final class MusicProviderTests: XCTestCase {
     @MainActor
     func testWithdrawnAccessSignsOutAndForgetsTheTokens() async {
         MockURLProtocol.handler = { request in
-            request.url!.host == "accounts.spotify.com" ? Self.reply(request, 400, #"{"error":"invalid_grant"}"#) : Self.reply(request, 401, "")
+            request.url!.host == "accounts.spotify.com" ? request.reply(400, #"{"error":"invalid_grant"}"#) : request.reply(401, "")
         }
         let (account, _, _, secrets) = makeAccount()
         await account.refresh()
@@ -123,24 +114,14 @@ final class MusicProviderTests: XCTestCase {
     }
 
     func testSpotifyAuthCoalescesConcurrentTokenRefreshesIntoSingleHTTPRequest() async throws {
-        let secrets = InMemorySecretStore()
-        secrets.save("old_access", for: "spotify_access_token")
-        secrets.save("rotating_refresh_1", for: "spotify_refresh_token")
-        secrets.save(String(Date().timeIntervalSince1970 - 10), for: "spotify_token_expiry")
-
+        let secrets = InMemorySecretStore.spotify(for: -10)
         let lock = NSLock()
         nonisolated(unsafe) var tokenRequests = 0
-
         MockURLProtocol.handler = { req in
             lock.withLock { tokenRequests += 1 }
-            let json = #"{"access_token":"fresh_access_2","refresh_token":"rotating_refresh_2","expires_in":3600}"#
-            let resp = HTTPURLResponse(url: req.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (resp, Data(json.utf8))
+            return req.reply(200, #"{"access_token":"fresh_access_2","refresh_token":"rotating_refresh_2","expires_in":3600}"#)
         }
-
-        let auth = await MainActor.run {
-            SpotifyAuthManager(session: MockURLProtocol.makeSession(), secrets: secrets)
-        }
+        let auth = await MainActor.run { SpotifyAuthManager(session: MockURLProtocol.makeSession(), secrets: secrets) }
 
         async let t1 = auth.validAccessToken(clientID: "cid")
         async let t2 = auth.validAccessToken(clientID: "cid")
@@ -152,116 +133,94 @@ final class MusicProviderTests: XCTestCase {
         XCTAssertEqual(secrets.load(for: "spotify_refresh_token"), "rotating_refresh_2")
     }
 
-    func testSpotifyProviderHandles401Refresh429BackoffProperQueryEncodingAndAtomicPlaySet() async throws {
-        let secrets = InMemorySecretStore()
-        secrets.save("stale_token", for: "spotify_access_token")
-        secrets.save("refresh_abc", for: "spotify_refresh_token")
-        secrets.save(String(Date().timeIntervalSince1970 + 3600), for: "spotify_token_expiry")
-
+    func testSpotifyRefreshesATokenWaitsItsTurnAndKeepsTheWords() async throws {
         let lock = NSLock()
-        nonisolated(unsafe) var searchCount = 0
-        nonisolated(unsafe) var capturedPlayURIs: [String] = []
-        nonisolated(unsafe) var capturedSearchQuery: String?
-
+        nonisolated(unsafe) var searches: [URLRequest] = []
         MockURLProtocol.handler = { req in
-            let url = req.url!
-            if url.host == "accounts.spotify.com" {
-                let json = #"{"access_token":"refreshed_token","expires_in":3600}"#
-                return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
+            if req.url!.host == "accounts.spotify.com" { return req.reply(200, #"{"access_token":"refreshed_token","expires_in":3600}"#) }
+            switch lock.withLock({ searches.append(req); return searches.count }) {
+            case 1: return req.reply(401)
+            case 2: return req.reply(429, headers: ["Retry-After": "0.05"])
+            default:
+                return req.reply(200, """
+                {"tracks":{"items":[{"id":"sp1","uri":"spotify:track:sp1","name":"R&B Midnight","duration_ms":212000,"artists":[{"name":"Kaytranada"}],
+                 "album":{"name":"Bubba","images":[{"url":"https://img/small.jpg","width":64},{"url":"https://img/large.jpg","width":640}]}}]}}
+                """)
             }
-
-            if url.path == "/v1/search" {
-                let attempt = lock.withLock { () -> Int in
-                    searchCount += 1
-                    return searchCount
-                }
-                let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-                let q = comps?.queryItems?.first(where: { $0.name == "q" })?.value
-                lock.withLock { capturedSearchQuery = q }
-
-                // 1st attempt: 401 -> forces token refresh
-                if attempt == 1 {
-                    return (HTTPURLResponse(url: url, statusCode: 401, httpVersion: nil, headerFields: nil)!, Data())
-                }
-                // 2nd attempt: 429 -> honors Retry-After
-                if attempt == 2 {
-                    XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer refreshed_token")
-                    let hdrs = ["Retry-After": "0.05"]
-                    return (HTTPURLResponse(url: url, statusCode: 429, httpVersion: nil, headerFields: hdrs)!, Data())
-                }
-                // 3rd attempt: 200 with multi-res artwork
-                let json = """
-                {
-                  "tracks": {
-                    "items": [{
-                      "id": "sp1",
-                      "uri": "spotify:track:sp1",
-                      "name": "R&B Midnight",
-                      "duration_ms": 212000,
-                      "artists": [{"name": "Kaytranada"}],
-                      "album": {
-                        "name": "Bubba",
-                        "images": [
-                          {"url": "https://img/small.jpg", "width": 64},
-                          {"url": "https://img/large.jpg", "width": 640}
-                        ]
-                      }
-                    }]
-                  }
-                }
-                """
-                return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
-            }
-
-            if url.path == "/v1/me/player/devices" {
-                let json = #"{"devices":[{"id":"dev-iphone","is_active":true}]}"#
-                return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
-            }
-
-            if url.path == "/v1/me/player/play" {
-                let bodyData: Data?
-                if let direct = req.httpBody {
-                    bodyData = direct
-                } else if let stream = req.httpBodyStream {
-                    stream.open()
-                    defer { stream.close() }
-                    var buf = [UInt8](repeating: 0, count: 4096)
-                    var collected = Data()
-                    while stream.hasBytesAvailable {
-                        let read = stream.read(&buf, maxLength: buf.count)
-                        if read > 0 { collected.append(buf, count: read) } else { break }
-                    }
-                    bodyData = collected
-                } else {
-                    bodyData = nil
-                }
-                if let bodyData,
-                   let obj = try? JSONSerialization.jsonObject(with: bodyData) as? [String: Any],
-                   let uris = obj["uris"] as? [String] {
-                    lock.withLock { capturedPlayURIs = uris }
-                }
-                return (HTTPURLResponse(url: url, statusCode: 204, httpVersion: nil, headerFields: nil)!, Data())
-            }
-
-            return (HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!, Data())
         }
-
         let session = MockURLProtocol.makeSession()
-        let auth = await MainActor.run { SpotifyAuthManager(session: session, secrets: secrets) }
+        let auth = await MainActor.run { SpotifyAuthManager(session: session, secrets: InMemorySecretStore.spotify()) }
         let provider = SpotifyMusicProvider(auth: auth, clientIDProvider: { "cid" }, session: session)
 
-        // Verify `&` and `+` survive intact via URLComponents encoding
         let tracks = try await provider.searchTracks(query: "R&B + chill", limit: 5)
-        XCTAssertEqual(lock.withLock { capturedSearchQuery }, "R&B + chill")
-        XCTAssertEqual(tracks.count, 1)
-        XCTAssertEqual(tracks[0].artworkURL?.absoluteString, "https://img/large.jpg")
+        let seen = lock.withLock { searches }
+        XCTAssertEqual(seen.map { $0.value(forHTTPHeaderField: "Authorization") }.prefix(2), ["Bearer access", "Bearer refreshed_token"])
+        XCTAssertEqual(seen.count, 3)
+        let words = URLComponents(url: try XCTUnwrap(seen.last?.url), resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "q" }?.value
+        XCTAssertEqual(words, "R&B + chill")
+        XCTAssertEqual(tracks.map(\.artworkURL?.absoluteString), ["https://img/large.jpg"])
+    }
 
-        let set = [
-            Track.fixture(id: "sp1", provider: .spotify),
-            Track.fixture(id: "sp2", provider: .spotify)
-        ]
-        try await provider.playSet(tracks: set)
-        XCTAssertEqual(lock.withLock { capturedPlayURIs }, ["spotify:track:sp1", "spotify:track:sp2"])
+    /// An old token, and then too many requests. The set still goes over whole.
+    @MainActor
+    func testAnOrderKeepsItsSongsWhenItHasToBeSentAgain() async throws {
+        let lock = NSLock()
+        nonisolated(unsafe) var orders: [[String]] = []
+        MockURLProtocol.handler = { req in
+            switch req.url!.path {
+            case "/api/token": return req.reply(200, #"{"access_token":"new","expires_in":3600}"#)
+            case "/v1/me/player/devices": return req.reply(200, #"{"devices":[{"id":"desk","type":"Computer","is_active":true}]}"#)
+            case "/v1/me/player/play":
+                let songs = req.sentJSON?["uris"] as? [String] ?? []
+                let count = lock.withLock { orders.append(songs); return orders.count }
+                return count == 1 ? req.reply(401) : count == 2 ? req.reply(429, headers: ["Retry-After": "0.05"]) : req.reply(204)
+            default: return req.reply(404)
+            }
+        }
+        let (_, api, _, _) = makeAccount()
+        try await api.playSet(tracks: ["a", "b"].map { .fixture(id: $0, provider: .spotify) })
+        XCTAssertEqual(lock.withLock { orders }, Array(repeating: ["spotify:track:a", "spotify:track:b"], count: 3))
+    }
+
+    /// What the bridge's provider believes and what the player has go together.
+    @MainActor
+    func testYouTubeMusicPlaysOnInTheOrderSomebodyChose() async throws {
+        MockURLProtocol.handler = { $0.reply(204) }
+        let audio = AudioDirector()
+        let provider: any MusicProvider = YouTubeMusicProvider(baseURLProvider: { "http://127.0.0.1:9" }, tokenProvider: { "" }, audioDirector: audio,
+                                                               session: MockURLProtocol.makeSession())
+        let songs = ["A", "B", "C", "D", "E"].map { Track.fixture(id: $0) }
+        func check(_ index: Int, isNext: Bool = true, _ why: String = "") async {
+            let playing = audio.currentStreamID, moved = await provider.advance(to: songs[index])
+            XCTAssertEqual(moved, isNext, songs[index].id + why)
+            XCTAssertEqual(audio.currentStreamID, isNext ? songs[index].id : playing)
+        }
+        try await provider.playSet(tracks: Array(songs[0...3]))
+        provider.takeOut(songs[1])
+        await check(1, isNext: false, " was taken out")
+        await check(2)
+        _ = try await provider.lineUp([songs[4], songs[3]])
+        await check(3, isNext: false, " waits behind E")
+        await check(4)
+        try await provider.enqueue(track: songs[0])
+        await check(3)
+        await check(0)
+        let now = try await provider.currentPlayback()
+        XCTAssertEqual(now.currentTrack?.id, "A")
+        await provider.stop()
+    }
+
+    /// A bridge from before albums has no page for them. A bridge that can't search is broken.
+    func testAnOlderBridgeFindsNothingInsteadOfFailing() async throws {
+        MockURLProtocol.handler = { $0.reply(404) }
+        let audio = await AudioDirector()
+        let provider = YouTubeMusicProvider(baseURLProvider: { "http://127.0.0.1:9" }, tokenProvider: { "" }, audioDirector: audio, session: MockURLProtocol.makeSession())
+        let album = try await provider.fetchAlbum("Rumours")
+        XCTAssertEqual(album, [])
+        do {
+            _ = try await provider.searchTracks(query: "Dreams", limit: 3)
+            XCTFail("Somebody has to hear about it")
+        } catch {}
     }
 
     func testYouTubeMusicProviderSendsTokenHeaderAndEncodesAmpersandQueries() async throws {
@@ -279,7 +238,7 @@ final class MusicProviderTests: XCTestCase {
             let json = """
             {"tracks":[{"id":"khnokW3Mw24","title":"Instant Crush","artist":"Daft Punk","album":"RAM","duration_seconds":338,"artwork_url":"https://img/544.jpg"}]}
             """
-            return (HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
+            return req.reply(200, json)
         }
 
         let audioDirector = await MainActor.run { AudioDirector() }

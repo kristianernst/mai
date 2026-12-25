@@ -1,5 +1,5 @@
 /// The tools available in a connected request.
-enum DJAction: String, CaseIterable, Decodable, Sendable {
+enum DJAction: String, CaseIterable, Sendable {
     case play, playArtist, playAlbum, latest, playSimilar, adjust, mix, surprise
     case identify = "findByLyric", playLyrics, savePlaylist, dreamMix, playLiked, playHistory, history
     case add, addNext, spread, remove, swap, undo
@@ -63,7 +63,7 @@ enum DJAction: String, CaseIterable, Decodable, Sendable {
     }
 }
 
-struct DJStep: Decodable, Sendable {
+struct DJStep: Sendable {
     let action: DJAction
     let value: String
 }

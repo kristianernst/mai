@@ -17,7 +17,6 @@ constant float CELL = 0.133518;            // 16 squares fit round the tunnel ex
 constant float ROUND = 0.205;              // the sun
 constant float POST = 0.46;                // how far from the middle of the road the posts stand
 
-inline float sq(float x) { return x * x; }
 
 // MARK: - The ride
 
@@ -365,7 +364,7 @@ float4 back(float2 p, constant Frame &f, texture2d<float> noise) {
                 }
                 c += (a.x * 2.2 * mix(starlight(a.y), hue(f, a.y * 3), 0.5) + b.x * 1.6 * starlight(b.y)) * open * (0.8 + 0.5 * f.sound.z + 0.5 * night(f));
             } else {
-                // Lean sky gas and hero stars at quality 0.4.
+                // Less gas and only the large stars on a hot phone.
                 c += hue(f, 0.30 + 0.28 * smoothstep(-0.30, 0.30, v.x) - 0.12 * smoothstep(0.2, 0.55, v.y)) * 0.12 * open;
                 c += a.x * 2.6 * mix(starlight(a.y), hue(f, a.y * 3), 0.5) * open * (0.8 + 0.5 * f.sound.z + 0.5 * night(f));
             }

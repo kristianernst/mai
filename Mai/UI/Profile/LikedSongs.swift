@@ -197,8 +197,7 @@ private struct LovingMai: View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let pose = CompanionMotion.Pose(state: .idle, isLoving: true)
-            CompanionBody(look: CompanionLook(saved: savedLook), motion: CompanionMotion(still: pose), side: side, tint: .pink,
-                          isDark: scheme == .dark, pose: pose)
+            CompanionBody(look: CompanionLook(saved: savedLook), motion: CompanionMotion(still: pose), side: side, isDark: scheme == .dark, pose: pose)
                 .frame(maxWidth: .infinity)
         }
         .accessibilityHidden(true)

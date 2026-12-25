@@ -3,9 +3,8 @@ import CryptoKit
 import Foundation
 import UIKit
 
-/// Official Spotify OAuth 2.0 PKCE flow directly on iOS — zero backend or client secret needed.
-/// Includes CSRF `state` verification and coalesced single-flight token refresh to prevent
-/// concurrent rotating-token revocation.
+/// Signs in to Spotify with OAuth and PKCE, which needs no server and no secret. Only one refresh runs
+/// at a time, because each one makes the refresh token before it worthless.
 @MainActor
 final class SpotifyAuthManager: NSObject, ASWebAuthenticationPresentationContextProviding {
     static let redirectURI = "mai://spotify-callback"
@@ -23,7 +22,7 @@ final class SpotifyAuthManager: NSObject, ASWebAuthenticationPresentationContext
     private var authSession: ASWebAuthenticationSession?
     private var inFlightRefresh: Task<String, Error>?
 
-    init(session: URLSession = .shared, secrets: any SecretStore = KeychainSecretStore()) {
+    init(session: URLSession = .shared, secrets: any SecretStore = KeychainStore()) {
         self.session = session
         self.secrets = secrets
         super.init()
@@ -125,44 +124,35 @@ final class SpotifyAuthManager: NSObject, ASWebAuthenticationPresentationContext
     // MARK: - Token Exchange
 
     private func exchangeCode(_ code: String, verifier: String, clientID: String) async throws {
-        var req = URLRequest(url: URL(string: "https://accounts.spotify.com/api/token")!)
-        req.httpMethod = "POST"
-        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-
-        let body = [
+        _ = try await requestToken([
             "client_id": clientID,
             "grant_type": "authorization_code",
             "code": code,
             "redirect_uri": Self.redirectURI,
             "code_verifier": verifier
-        ]
-        req.httpBody = formEncoded(body)
-
-        let (data, response) = try await session.data(for: req)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw SpotifyProblem.unexpected }
-
-        let payload = try JSONDecoder().decode(TokenPayload.self, from: data)
-        persist(payload)
+        ], refusal: .unexpected)
     }
 
     private func refreshAccessToken(refreshToken: String, clientID: String) async throws -> String {
-        var req = URLRequest(url: URL(string: "https://accounts.spotify.com/api/token")!)
-        req.httpMethod = "POST"
-        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-
-        let body = [
+        // Spotify answers 400 once access has been withdrawn. A busy server
+        // is no reason to make anyone sign in again.
+        try await requestToken([
             "client_id": clientID,
             "grant_type": "refresh_token",
             "refresh_token": refreshToken
-        ]
-        req.httpBody = formEncoded(body)
+        ], refusal: .signedOut)
+    }
+
+    /// Keeps the new tokens and returns the one for access. `refusal` is what a 400 means here.
+    private func requestToken(_ fields: [String: String], refusal: SpotifyProblem) async throws -> String {
+        var req = URLRequest(url: URL(string: "https://accounts.spotify.com/api/token")!)
+        req.httpMethod = "POST"
+        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        req.httpBody = formEncoded(fields)
 
         let (data, response) = try await session.data(for: req)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            // Spotify answers 400 once access has been withdrawn. A busy server
-            // is no reason to make anyone sign in again.
-            throw (response as? HTTPURLResponse)?.statusCode == 400 ? SpotifyProblem.signedOut : .unexpected
-        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else { throw status == 400 ? refusal : .unexpected }
 
         let payload = try JSONDecoder().decode(TokenPayload.self, from: data)
         persist(payload)
@@ -183,12 +173,11 @@ final class SpotifyAuthManager: NSObject, ASWebAuthenticationPresentationContext
     private func generateCodeVerifier() -> String {
         var bytes = [UInt8](repeating: 0, count: 64)
         _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        return Data(bytes).base64URLEncodedString()
+        return Data(bytes).base64URL
     }
 
     private func generateCodeChallenge(from verifier: String) -> String {
-        let digest = SHA256.hash(data: Data(verifier.utf8))
-        return Data(digest).base64URLEncodedString()
+        Data(SHA256.hash(data: Data(verifier.utf8))).base64URL
     }
 
     private func formEncoded(_ dict: [String: String]) -> Data? {
@@ -208,16 +197,8 @@ final class SpotifyAuthManager: NSObject, ASWebAuthenticationPresentationContext
         let activeScene = windowScenes.first(where: { $0.activationState == .foregroundActive })
             ?? windowScenes.first(where: { $0.activationState == .foregroundInactive })
             ?? windowScenes.first
-        if let scene = activeScene {
-            if let keyWindow = scene.windows.first(where: \.isKeyWindow) {
-                return keyWindow
-            }
-            if let firstWindow = scene.windows.first {
-                return firstWindow
-            }
-            return UIWindow(windowScene: scene)
-        }
-        preconditionFailure("No active UIWindowScene available for Spotify authentication.")
+        guard let activeScene else { preconditionFailure("No active UIWindowScene available for Spotify authentication.") }
+        return activeScene.windows.first(where: \.isKeyWindow) ?? activeScene.windows.first ?? UIWindow(windowScene: activeScene)
     }
 }
 
@@ -230,14 +211,5 @@ private struct TokenPayload: Decodable {
         case accessToken = "access_token"
         case refreshToken = "refresh_token"
         case expiresIn = "expires_in"
-    }
-}
-
-private extension Data {
-    func base64URLEncodedString() -> String {
-        base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
     }
 }

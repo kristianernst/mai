@@ -1,9 +1,9 @@
 import Foundation
 
 /// What is known about how a song sounds and feels. Anything missing is unknown, not zero.
-struct SongFacts: Codable, Equatable, Sendable {
+struct SongFacts: Equatable, Sendable {
     /// Where a fact comes from, weakest first. A stronger one replaces a weaker one.
-    enum Source: Int, Codable, Comparable, Sendable {
+    enum Source: Int, Comparable, Sendable {
         /// What the artist is known for. This song may be the exception.
         case artist
         /// Published about this very song.
@@ -17,13 +17,13 @@ struct SongFacts: Codable, Equatable, Sendable {
     }
 
     /// A song can be 0.8 soul and 0.6 pop. The weights don't have to add up to one.
-    struct Label: Codable, Equatable, Sendable {
+    struct Label: Equatable, Sendable {
         var name: String
         var weight: Double
         var source: Source
     }
 
-    struct Level: Codable, Equatable, Sendable {
+    struct Level: Equatable, Sendable {
         /// 0 to 1.
         var value: Double
         var source: Source

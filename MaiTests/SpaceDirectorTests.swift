@@ -58,7 +58,7 @@ final class SpaceDirectorTests: XCTestCase {
             (nature("disco", year: 1980), "mirrorball"),
             // Titles come first, but only when they mean it.
             (nature("pop", title: "Last Christmas (Remastered)", year: 1984), "snowglobe"), (nature("soul", title: "Santa Baby"), "snowglobe"), (nature("pop", title: "Happy New Year"), "fireworks"),
-            (nature("rock", title: "Santa Monica"), "supernova"), (nature("country", title: "4th of July"), "campfire"), (nature("rock", title: "New Year’s Day"), "supernova"),
+            (nature("rock", title: "Santa Monica"), "supernova"), (nature("country", title: "4th of July"), "campfire"), (nature("rock", title: "New Year’s Day"), "supernova"), (nature("rock", title: "Julia"), "supernova"),
             (nature("dance", title: "Bad Boy (Nightcore)"), "arcade")
         ]
         for (song, world) in songs { XCTAssertEqual(SpaceAtlas.world(for: song), world, "\(song.title) \(song.styles.keys.map { StyleBook.all[$0].name })") }
@@ -504,14 +504,43 @@ final class SpaceDirectorTests: XCTestCase {
         let own = SpaceWorld.named("pulsar")!.colours[1]
         XCTAssertLessThan(abs(SpaceTint.way(stage.colours[1], SpaceTint.lab(own))), 0.02)
         var step: Float = 0
+        let first = stage.frame().colours[1].xyz
         for _ in 0..<60 {
-            try await Task.sleep(for: .milliseconds(10))
+            // The cover arrives while this waits, so that belongs to the step.
             let was = stage.frame().colours[1].xyz
+            try await Task.sleep(for: .milliseconds(10))
             stage.run(0.05)
             step = max(step, simd_distance(stage.frame().colours[1].xyz, was))
         }
+        XCTAssertLessThan(step, simd_distance(stage.frame().colours[1].xyz, first) * 0.4, "slowly, and never all at once")
         XCTAssertGreaterThan(abs(SpaceTint.way(stage.colours[1], SpaceTint.lab(own))), 0.05)
-        XCTAssertLessThan(step, 0.05)
+    }
+
+    /// Somebody skips while a cover is still on its way, or after it has come. Either way it belongs to the song before.
+    func testNoSongWearsTheCoverOfTheOneBefore() async throws {
+        let red = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { UIColor.red.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 64, height: 64)) }
+        /// The colours of a second song that has no cover, when the first one had one that takes this long. Nil: it had none either.
+        func second(coverTakes seconds: Double?) async throws -> [SIMD3<Float>] {
+            let stage = Stage(SpaceDirector(look: { [self] _ in nature("techno") }, cover: { _ in
+                await withCheckedContinuation { done in DispatchQueue.main.asyncAfter(deadline: .now() + (seconds ?? 0)) { done.resume() } }
+                return red
+            }))
+            stage.song = SpaceSong(track("One", "Techno", cover: seconds.map { _ in "https://example.com/cover.jpg" }))
+            stage.director.isHome = false
+            stage.run(4.25)
+            if seconds == 0 { for _ in 0..<30 { try await Task.sleep(for: .milliseconds(10)) } }
+            stage.song = SpaceSong(track("Two", "Techno"))
+            stage.run(0.1)
+            if seconds != 0 { for _ in 0..<40 { try await Task.sleep(for: .milliseconds(10)) } }
+            stage.run(6)
+            XCTAssertNil(stage.director.next)
+            return stage.colours
+        }
+        let own = try await second(coverTakes: nil)
+        for seconds in [0, 0.15] {
+            let worn = try await second(coverTakes: seconds)
+            for (a, b) in zip(worn, own) { XCTAssertLessThan(simd_distance(a, b), 0.002, "a cover that took \(seconds) s") }
+        }
     }
 
     func testClocksOnlyStartAgainInAnotherScene() {
@@ -571,6 +600,25 @@ final class SpaceDirectorTests: XCTestCase {
         XCTAssertLessThan(after.time.x - before.time.x, 0.6)
         XCTAssertLessThan(after.time.z - before.time.z, 0.4)
         XCTAssertGreaterThan(after.sound.w, 0)
+    }
+
+    func testWithReduceMotionADropMovesNothing() {
+        let stage = stage(isCalm: true)
+        stage.song = SpaceSong(track("One", "Techno"))
+        stage.director.isHome = false
+        func play(_ seconds: Double, isIn: Bool, _ see: (SpaceFrame) -> Void = { _ in }) {
+            for _ in 0..<Int(seconds * 60) {
+                stage.time += 1.0 / 60
+                let kick = Float(exp(-(stage.time * 2).truncatingRemainder(dividingBy: 1) * 6))
+                stage.director.hear(stage.song, levels: isIn ? SIMD3(0.4 + 0.6 * kick, 0.7, 0.7) : SIMD3(0.15, 0.3, 0.2), beats: stage.time * 2, tempo: 2, dance: 0.3, at: stage.time)
+                see(stage.frame())
+            }
+        }
+        play(6, isIn: false)
+        let before = stage.frame(), hue = stage.colours[2]
+        play(3, isIn: true) { XCTAssertEqual($0.beat, before.beat); XCTAssertEqual($0.mood.z, 0, "no drop") }
+        XCTAssertLessThan(abs(SpaceTint.way(hue, stage.colours[2])), 0.01, "and no new key")
+        XCTAssertGreaterThan(stage.frame().sound.w, before.sound.w, "but it still breathes with the song")
     }
 }
 

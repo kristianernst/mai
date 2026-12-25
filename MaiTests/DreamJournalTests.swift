@@ -70,6 +70,8 @@ final class DreamJournalTests: XCTestCase {
         let voted = try replay([heard], hearts: [heart], moments: [heard.id: TasteMoment(.walking)])
         XCTAssertTrue(voted[0].moving)
         XCTAssertEqual(voted[0].outcome, .chosen)
+        let takenBack = RecallHeart(id: UUID(), provider: .youtubeMusic, song: "Single", at: heart.at, isLoved: false, current: true)
+        XCTAssertEqual(try replay([heard], hearts: [takenBack])[0].outcome, .heard)
         XCTAssertEqual(try replay([row("Single", heard: 3, end: .skipped)])[0].outcome, .skippedEarly)
         XCTAssertEqual(try replay([row("Single", heard: 3)])[0].outcome, .heard)
     }

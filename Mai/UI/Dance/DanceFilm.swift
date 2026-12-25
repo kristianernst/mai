@@ -31,12 +31,11 @@ final class DanceFilm: FrameTap {
         let maxDuration: Double
         let minFreeBytes: Int64
         let availableBytes: @Sendable () -> Int64?
-        var began: Double?, last = 0.0, lastSpaceCheck: Double?
-        /// No more frames will be accepted.
+        var began: Double?, last = 0.0, lastSpaceCheck = -Double.infinity
         var isDone = false
         /// `finish()` or `cancel()` has closed the writer.
         var isClosed = false
-        /// Recording stopped early due to the duration cap, low disk space, or a writer error.
+        /// It ended early: too long, a full phone, or the writer failed. What's there is kept.
         var isCapped = false
         /// The room as it was, until somebody knows where the hands were in it.
         var waiting = [(room: CVPixelBuffer, shot: Shot, time: Double)]()
@@ -53,14 +52,14 @@ final class DanceFilm: FrameTap {
             waiting.removeAll()
         }
 
-        /// Returns true if recording should stop because the writer is no longer writing or disk space is low.
+        /// True once nothing more can be written.
         mutating func checkHealth(at time: Double) -> Bool {
             if isDone { return true }
             if writer.status != .writing {
                 stopRecording()
                 return true
             }
-            if lastSpaceCheck == nil || time - (lastSpaceCheck ?? time) >= DanceFilm.spaceCheckInterval {
+            if time - lastSpaceCheck >= DanceFilm.spaceCheckInterval {
                 lastSpaceCheck = time
                 if let free = availableBytes(), free < minFreeBytes {
                     stopRecording()
@@ -68,6 +67,22 @@ final class DanceFilm: FrameTap {
                 }
             }
             return false
+        }
+
+        /// Whether a picture of this moment comes next and the writer can take it. One past the end stops the film.
+        mutating func wants(_ time: Double) -> Bool {
+            let elapsed = time - (began ?? time)
+            guard elapsed < maxDuration else {
+                stopRecording()
+                return false
+            }
+            return input.isReadyForMoreMediaData && (began == nil || elapsed > last)
+        }
+
+        mutating func write(_ page: CVPixelBuffer, at time: Double) {
+            let began = began ?? time, elapsed = time - began
+            guard adaptor.append(page, withPresentationTime: CMTime(seconds: elapsed, preferredTimescale: 600)) else { return stopRecording() }
+            (self.began, last) = (began, elapsed)
         }
     }
     /// Joints arrive two or three pictures late. A film can wait for them, so the light sits right on the hands.
@@ -77,10 +92,9 @@ final class DanceFilm: FrameTap {
     static let minFreeBytes: Int64 = 500_000_000
     private static let spaceCheckInterval: Double = 2
 
-    /// True once recording stopped early due to the duration limit, low disk space, or a writer failure.
     var isCapped: Bool { reel.withLock(\.isCapped) }
 
-    /// Immediately available free space on the temporary volume, or nil if unavailable.
+    /// Nil if the phone won't say.
     static func availableDiskBytes() -> Int64? {
         let url = folder.deletingLastPathComponent()
         guard let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeAvailableCapacityForImportantUsageKey]) else { return nil }
@@ -176,31 +190,14 @@ final class DanceFilm: FrameTap {
     /// The picture on screen once more, at the size of the film. It's written down as soon as the GPU is done.
     func take(_ shot: Shot, in frame: DanceFrame, _ space: SpaceShot, from boards: SpaceBoards, _ painter: SpaceRenderer, at time: Double, _ commands: any MTLCommandBuffer) {
         let page = reel.withLock { reel -> CVPixelBuffer? in
-            guard !reel.checkHealth(at: time) else { return nil }
-            if let began = reel.began, time - began >= reel.maxDuration {
-                reel.stopRecording()
-                return nil
-            }
-            guard reel.input.isReadyForMoreMediaData else { return nil }
+            guard !reel.checkHealth(at: time), reel.wants(time) else { return nil }
             return reel.page()
         }
         guard let page, let kept = artist.draw(shot, in: frame, space, from: boards, painter, at: time, onto: page, commands) else { return }
         let sheet = Sheet(page: page, views: kept)
         commands.addCompletedHandler { [self] _ in
             reel.withLock { reel in
-                guard !reel.checkHealth(at: time) else { return }
-                let began = reel.began ?? time
-                let elapsed = time - began
-                guard elapsed < reel.maxDuration else {
-                    reel.stopRecording()
-                    return
-                }
-                guard reel.input.isReadyForMoreMediaData, elapsed > reel.last || (reel.began == nil && elapsed == 0) else { return }
-                if reel.adaptor.append(sheet.page, withPresentationTime: CMTime(seconds: elapsed, preferredTimescale: 600)) {
-                    (reel.began, reel.last) = (began, elapsed)
-                } else {
-                    reel.stopRecording()
-                }
+                if !reel.checkHealth(at: time), reel.wants(time) { reel.write(sheet.page, at: time) }
             }
         }
     }
@@ -221,23 +218,10 @@ final class DanceFilm: FrameTap {
     private func develop(_ reel: inout Reel, person: EffectsPicture.Person?) {
         var (room, shot, time) = reel.waiting.removeFirst()
         shot.light.person = person
-        let began = reel.began ?? time
-        let elapsed = time - began
-        guard elapsed < reel.maxDuration else {
-            reel.stopRecording()
-            return
-        }
-        guard reel.writer.status == .writing else {
-            reel.stopRecording()
-            return
-        }
-        guard reel.input.isReadyForMoreMediaData, elapsed > reel.last || (reel.began == nil && elapsed == 0), let page = reel.page() else { return }
+        guard reel.writer.status == .writing else { return reel.stopRecording() }
+        guard reel.wants(time), let page = reel.page() else { return }
         artist.draw(room, shot, at: time, view: view, onto: page)
-        if reel.adaptor.append(page, withPresentationTime: CMTime(seconds: elapsed, preferredTimescale: 600)) {
-            (reel.began, reel.last) = (began, elapsed)
-        } else {
-            reel.stopRecording()
-        }
+        reel.write(page, at: time)
     }
 
     /// Ends the film and keeps all of it.
@@ -317,9 +301,10 @@ private final class Artist: @unchecked Sendable {
         target = texture(CompanionRenderer.format, samples: 1)
         back = texture(EffectsRenderer.format, samples: 1, Int(size.width), Int(size.height))
         front = texture(EffectsRenderer.format, samples: 1, Int(size.width), Int(size.height))
-        mark = CIImage(cgImage: Self.print(size))
+        let words = Self.print(size)
+        mark = CIImage(cgImage: words)
         CVMetalTextureCacheCreate(nil, nil, renderer.device, nil, &cache)
-        print = try? MTKTextureLoader(device: renderer.device).newTexture(cgImage: Self.print(size).cropping(to: CGRect(x: 0, y: 0, width: size.width, height: Self.band(size)))!, options: [.SRGB: false])
+        print = try? MTKTextureLoader(device: renderer.device).newTexture(cgImage: words.cropping(to: CGRect(x: 0, y: 0, width: size.width, height: Self.band(size)))!, options: [.SRGB: false])
     }
 
     /// The top of the page, where the small print is.
@@ -391,7 +376,7 @@ private final class Artist: @unchecked Sendable {
         return (behind, before)
     }
 
-    /// The room and space, the light behind Juju, Juju, the light in front, what flies past, and the small print.
+    /// Everything on one page, from the back to the front.
     func draw(_ shot: DanceFilm.Shot, in frame: DanceFrame, _ space: SpaceShot, from boards: SpaceBoards, _ painter: SpaceRenderer, at time: Double,
               onto page: CVPixelBuffer, _ commands: any MTLCommandBuffer) -> PictureViews? {
         var made: CVMetalTexture?

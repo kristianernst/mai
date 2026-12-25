@@ -18,7 +18,7 @@ let program: String = { let a = try? FileManager.default.attributesOfItem(atPath
 func key(_ id: String) -> String {
     var h: UInt64 = 14695981039346656037
     func add(_ u: URL) { if let d = try? Data(contentsOf: u) { d.withUnsafeBytes { raw in for b in raw { h = (h ^ UInt64(b)) &* 1099511628211 } } } }
-    add(worlds.appending(path: id + ".metal")); for n in ((try? FileManager.default.contentsOfDirectory(atPath: kit.path)) ?? []).filter({ $0.hasSuffix(".metal") || $0.hasSuffix(".h") }).sorted() { add(kit.appending(path: n)) }
+    add(worlds.appending(path: id + ".metal")); for n in kitFiles + ["Space.h"] { add(kit.appending(path: n)) }
     add(here.appending(path: "check.metal")); return String(h, radix: 36) + "-" + program
 }
 func folder(_ id: String) -> URL { let u = scratch.appending(path: id); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u }

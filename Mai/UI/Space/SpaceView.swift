@@ -18,6 +18,11 @@ final class SpaceStage {
     /// When the picture on screen was taken, on the camera's clock. nil while the preview is on.
     private(set) var time: Double?
 
+    #if DEBUG
+    /// The picture on screen as numbers, for tests.
+    private(set) var shown: SpaceShot?
+    #endif
+
     /// What the rest of the dance has to say about this picture.
     struct Cue {
         /// The part of the camera's picture that's drawn. While filming it's as wide as the film.
@@ -255,7 +260,7 @@ final class SpaceStage {
         frame.view.x = part.width / max(0.01, part.height)
         renderer.empty(boards, frame, commands)
         trust.see(isCutOut: true, bodies: 0, at: last)
-        (isEmptied, isRough) = (true, false)
+        (now, isEmptied, isRough) = (now?.empty, true, false)
     }
 
     private func shot(_ cue: Cue, _ director: SpaceDirector, _ dancer: SpaceDancer.Pose, at clock: Double, _ dt: Float) -> SpaceShot {
@@ -266,7 +271,7 @@ final class SpaceStage {
         dancer.fill(&frame)
         let middle = SIMD2(cue.frame.left + cue.frame.width / 2, cue.frame.bottom + cue.frame.height / 2), at = (SIMD2(cue.juju.x, cue.juju.y) - middle) / cue.frame.height
         frame.juju = SIMD4(at.x, at.y, cue.juju.z / cue.frame.height, 0)
-        frame.eye = eye.look(atPose: dancer, view: frame.view.x, time: clock)
+        frame.eye = eye.look(at: dancer, view: frame.view.x, time: clock)
         // Until a world is there, the last one goes on.
         let isLoaded = renderer?.has(director.world) == true
         if isLoaded { world = director.world }
@@ -288,6 +293,9 @@ final class SpaceStage {
         shot.steps = steps.all
         if worlds.count == 1, !isRough, let flight = director.flight { (shot.flight, shot.through) = flight }
         surround(shot.frame)
+        #if DEBUG
+        shown = shot
+        #endif
         return shot
     }
 

@@ -161,9 +161,7 @@ extension MixTaste {
                         score += 1.8 * lastPlayed.affinity(option.sound)
                     } else if option.pick.song.id == start { score += 4 }
                     if !surprise && names[option.artist] != nil { score += 1 }
-                }
-                if slot == 0, follows == nil, !surprise, !regulars.isEmpty, regulars.contains(option.artist) {
-                    score += 2
+                    if !surprise, follows == nil, regulars.contains(option.artist) { score += 2 }
                 }
                 if option.continuation { score += slot < 3 ? 6 : slot == 3 ? 0.5 : -1.5 }
                 if let last = queue.last {

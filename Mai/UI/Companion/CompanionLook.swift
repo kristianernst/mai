@@ -3,11 +3,11 @@ import SwiftUI
 
 /// Two silhouettes and one accent. Old wardrobe data falls back to Stereo.
 struct CompanionLook: Hashable, Codable, Sendable {
-    enum Character: String, CaseIterable, Sendable {
+    enum Character: String, Codable, CaseIterable, Sendable {
         case stereo, chirp
     }
 
-    enum Pads: String, CaseIterable, Sendable {
+    enum Pads: String, Codable, CaseIterable, Sendable {
         case pink, tangerine, blue, mint, album
 
         var name: String {
@@ -36,28 +36,17 @@ struct CompanionLook: Hashable, Codable, Sendable {
 
     var character: Character = .stereo
     var pads: Pads = .pink
-    init(character: Character = .stereo, pads: Pads = .pink) {
-        self.character = character
-        self.pads = pads
-    }
+}
 
-    private enum CodingKeys: CodingKey { case character, pads }
-
+extension CompanionLook {
+    /// What can't be read falls back by itself, and the rest stays.
     init(from decoder: any Decoder) throws {
-        guard let values = try? decoder.container(keyedBy: CodingKeys.self) else { return }
-        if let value = try? values.decode(String.self, forKey: .character), let character = Character(rawValue: value) {
-            self.character = character
-        }
-        if let value = try? values.decode(String.self, forKey: .pads), let pads = Pads(rawValue: value) {
-            self.pads = pads
-        }
+        let values = try? decoder.container(keyedBy: CodingKeys.self)
+        self.init(character: (try? values?.decode(Character.self, forKey: .character)) ?? .stereo,
+                  pads: (try? values?.decode(Pads.self, forKey: .pads)) ?? .pink)
     }
 
-    func encode(to encoder: any Encoder) throws {
-        var values = encoder.container(keyedBy: CodingKeys.self)
-        try values.encode(character.rawValue, forKey: .character)
-        try values.encode(pads.rawValue, forKey: .pads)
-    }
+    init(saved data: Data) { self = (try? JSONDecoder().decode(CompanionLook.self, from: data)) ?? CompanionLook() }
 }
 
 /// What the world around Juju does to it. The default is a room, which does nothing at all.

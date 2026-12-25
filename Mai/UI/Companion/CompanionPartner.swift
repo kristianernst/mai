@@ -66,7 +66,7 @@ struct DancePartner: Equatable, Sendable {
 /// Mai's half of a dance for two. Your weight, knees and arms move Mai directly, a groove on
 /// the beat grows with your energy, and a clear move gets an answer on top of both.
 struct PartnerDance {
-    private var place = Follow(), mood = Follow(), arms = Follow(), eyes = Follow(), freestyle = Follow()
+    private var place = CompanionRig.Spring(), mood = CompanionRig.Spring(), arms = CompanionRig.Spring(), eyes = CompanionRig.Spring(), freestyle = CompanionRig.Spring()
     private var feet = Feet()
     private var phase: Float = 0, heard: Double?
     private var frozen: Float = 0, alone: Float = 0, search: Float = 0
@@ -75,18 +75,6 @@ struct PartnerDance {
     private var player: StepPlayer?
     private var carried = DancePose(), carry: Float = 0, whip: Float = 0.17, last = DancePose()
 
-    private struct Follow {
-        var value = SIMD4<Float>.zero, velocity = SIMD4<Float>.zero
-
-        mutating func move(to goal: SIMD4<Float>, frequency: Float, damping: Float, dt: Float) {
-            let n = max(1, Int((dt * 240).rounded(.up))), step = dt / Float(n)
-            for _ in 0..<n {
-                velocity += ((goal - value) * (frequency * frequency) - velocity * (2 * frequency * damping)) * step
-                value += velocity * step
-            }
-        }
-    }
-
     /// Step out, close, step back, close. Only a lifted foot travels.
     private struct Feet {
         var at = SIMD2<Float>.zero, height = SIMD2<Float>.zero
@@ -94,13 +82,12 @@ struct PartnerDance {
 
         mutating func advance(_ phase: Float, width: Float, lift: Float) {
             let s = phase + 0.5, n = Int(s.rounded(.down)), u = min(1, (s - Float(n)) * 2)
+            let isRight = n % 4 == 0 || n % 4 == 3, up = DancePose.accent(u, 0, 1) * lift
             if step != n {
                 step = n
                 (from, to) = (at, at)
-                let side: Float = n % 4 < 2 ? 1 : -1, foot = n % 4 == 0 || n % 4 == 3 ? 1 : 0
-                to[foot] = side * width
+                to[isRight ? 1 : 0] = n % 4 < 2 ? width : -width
             }
-            let isRight = n % 4 == 0 || n % 4 == 3, up = DancePose.accent(u, 0, 1) * lift
             at = from + (to - from) * DancePose.ramp(u, 0.04, 0.96)
             height = isRight ? SIMD2(0, up) : SIMD2(up, 0)
         }
@@ -125,19 +112,19 @@ struct PartnerDance {
 
         let calm: Float = partner.isGentle ? 0.4 : 1
         let still = 1 - frozen
-        mood.move(to: SIMD4(min(calm, partner.energy) * (1 - alone), partner.crouch, partner.twist, abs(partner.sway)),
-                  frequency: 17, damping: 0.95, dt: dt * still)
-        place.move(to: SIMD4(partner.sway, partner.room.x, partner.room.y, 0), frequency: 21, damping: 0.82, dt: dt * still)
+        mood.follow(SIMD4(min(calm, partner.energy) * (1 - alone), partner.crouch, partner.twist, abs(partner.sway)),
+                    frequency: 17, damping: 0.95, dt: dt * still)
+        place.follow(SIMD4(partner.sway, partner.room.x, partner.room.y, 0), frequency: 21, damping: 0.82, dt: dt * still)
         let both = partner.reach.min(), one = partner.reach.y - partner.reach.x
-        arms.move(to: SIMD4(DancePose.ramp(both, 0.45, 0.8), abs(one) > 0.45 ? one : 0, 0, 0), frequency: 20, damping: 0.68, dt: dt * still)
-        eyes.move(to: SIMD4(partner.gaze.x, partner.gaze.y, 0, 0), frequency: 13, damping: 0.95, dt: dt)
+        arms.follow(SIMD4(DancePose.ramp(both, 0.45, 0.8), abs(one) > 0.45 ? one : 0, 0, 0), frequency: 20, damping: 0.68, dt: dt * still)
+        eyes.follow(SIMD4(partner.gaze.x, partner.gaze.y, 0, 0), frequency: 13, damping: 0.95, dt: dt)
 
         var p = groove(partner, bird: bird)
         // Ease the whole trajectory through each change of move. A cue gets the
         // floor immediately and the last of this motion settles underneath it.
         let move = reply == nil && !partner.isGone && !partner.isGentle ? partner.freestyle : nil
         let strength = DancePose.ramp(mood.value.x, 0.10, 0.45)
-        freestyle.move(to: (move?.motion(phase) ?? .zero) * strength, frequency: 15, damping: 1, dt: dt * still)
+        freestyle.follow((move?.motion(phase) ?? .zero) * strength, frequency: 15, damping: 1, dt: dt * still)
         let flow = freestyle.value
         p.lean += flow.x
         p.roll -= 2.8 * flow.x

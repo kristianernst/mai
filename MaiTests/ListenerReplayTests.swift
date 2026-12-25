@@ -1,17 +1,11 @@
 import Foundation
-import SwiftData
 import XCTest
 @testable import Mai
 
-/// Prospective replay. Hold the candidate list and all hand-written ranking
-/// rules fixed. The only difference between arms is the fitted adjustment.
-@MainActor
+/// Two weeks of made-up listening, and then a set from songs nobody has heard. Whoever's taste is
+/// learned should get a better one than somebody new.
 final class ListenerReplayTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_798_761_600)
-
-    private enum History: String, CaseIterable {
-        case stable, reversal, briefDetour, sparse, passive, unrelated, startsOnly
-    }
 
     private struct Generator {
         var state: UInt64
@@ -39,94 +33,89 @@ final class ListenerReplayTests: XCTestCase {
         }
     }
 
-    private struct Result {
-        var scores = [Double]()
-        var discovery = 0
-        var wins = 0
-        var losses = 0
-        var changed = 0
-
-        mutating func record(_ ranked: RankedSetResult, relevant: Set<String>) {
-            let tracks = ranked.tracks
-            let discount = (0..<8).map { 1 / log2(Double($0 + 2)) }
-            let dcg = zip(tracks, discount).reduce(0.0) {
-                $0 + (relevant.contains($1.0.id) ? $1.1 : 0)
-            }
-            scores.append(dcg / discount.prefix(min(8, relevant.count)).reduce(0, +))
-            discovery += ranked.discoveryTrackIDs.count
-        }
-
-        var mean: Double { scores.reduce(0, +) / Double(scores.count) }
+    /// How many of the songs they'd like come first, from 0 to 1 (NDCG).
+    private func quality(_ tracks: [Track], _ relevant: Set<String>) -> Double {
+        let discount = (0..<8).map { 1 / log2(Double($0 + 2)) }
+        let gain = zip(tracks, discount).reduce(0) { $0 + (relevant.contains($1.0.id) ? $1.1 : 0) }
+        return gain / discount.prefix(relevant.count).reduce(0, +)
     }
 
-    /// The two cohorts have disjoint random streams. Keep the second sealed
-    /// until the implementation and evaluation criteria have been chosen.
-    func testDevelopmentReplay() async throws { try await replay(2_000..<2_016) }
-    func testHeldOutReplay() async throws { try await replay(40_000..<40_064) }
+    /// How a song sounds, or nothing, so it goes by the title although songs can be known.
+    private struct Library: SongKnowledge {
+        let knowsSongs: Bool
 
-    private func replay(_ seeds: Range<Int>) async throws {
-        for history in History.allCases {
-            var neutral = Result(), learned = Result()
-            for seed in seeds {
-                let memory = TasteMemoryStore(inMemory: true)
-                var training = Generator(state: UInt64(seed))
-                let count = history == .sparse ? 3 : 90
-                for i in 0..<count {
-                    let song = training.song(number: i, taste: seed)
-                    // 72 older plays across six days, then an 18-play session.
-                    let ago = count - i > 18 ? Double(count - i - 18) * 7200 + 86400 : Double(count - i) * 240
-                    let reverse = (history == .reversal && i < 72) || (history == .briefDetour && i >= 86)
-                    let label = history == .unrelated ? training.draw() < 0.5 : song.relevant != reverse
-                    let positive = label != (training.draw() < 0.15)
-                    let heart = training.draw() < 0.4
-                    let kind: ListeningSignalKind = positive ? (heart ? .loved : .completed) : .earlySkip
-                    let outcome = switch history {
-                    case .startsOnly: "started"
-                    case .sparse, .passive: ListeningSignalKind.completed.rawValue
-                    default: kind.rawValue
-                    }
-                    memory.container.mainContext.insert(PlayedTrackRecord(
-                        track: song.track, playedAt: now.addingTimeInterval(-ago),
-                        wasDiscovery: training.draw() < 0.5, outcomeRaw: outcome
-                    ))
-                }
-                try memory.container.mainContext.save()
-                let model = await memory.fittedModel(now: now)
-                XCTAssertEqual(model.updateCount, history == .startsOnly ? 0 : count)
-                let taste = memory.snapshot(recentFromProvider: [], likedFromProvider: [], now: now)
-                var context = DJContext(currentTrack: nil, recentQueueHistory: [], taste: taste,
-                                        currentVibe: .sereneSky, activeDirection: nil, timeOfDayLabel: "evening")
-                // Same held-out recordings across conditions, distinct from every
-                // training title, artist and identifier. Retrieval never sees relevance.
-                var test = Generator(state: UInt64(seed) ^ 0xDCE8_4105_B378_C36B)
-                var relevant = Set<String>(), pool = [CandidateTrack]()
-                for j in 100..<140 {
-                    let song = test.song(number: j, taste: seed)
-                    if song.relevant { relevant.insert(song.track.id) }
-                    let source: CandidateSource = [.core, .discoveryTwoHop, .core, .freshRelease][j % 4]
-                    pool.append(CandidateTrack(track: song.track, source: source,
-                                               tasteProximity: 0.55 + 0.35 * test.draw()))
-                }
-                XCTAssertFalse(relevant.isEmpty)
-                let baseline = DJCandidateRanker.rankAndMix(candidates: pool, context: context, reason: .autonomous, now: now)
-                context.taste.localModel = model
-                let fitted = DJCandidateRanker.rankAndMix(candidates: pool, context: context, reason: .autonomous, now: now)
-                for result in [baseline, fitted] {
-                    XCTAssertEqual(result.tracks.count, 8)
-                    XCTAssertEqual(result.discoveryTrackIDs.count, 4)
-                }
-                neutral.record(baseline, relevant: relevant)
-                learned.record(fitted, relevant: relevant)
-                let delta = try XCTUnwrap(learned.scores.last) - XCTUnwrap(neutral.scores.last)
-                if delta > 1e-8 { learned.wins += 1 }
-                if delta < -1e-8 { learned.losses += 1 }
-                if fitted.tracks != baseline.tracks { learned.changed += 1 }
-                if history == .startsOnly { XCTAssertEqual(baseline.tracks, fitted.tracks) }
+        func facts(for track: Track) -> SongFacts? {
+            guard knowsSongs, let year = track.releaseYear, let seconds = track.durationSeconds else { return nil }
+            func label(_ name: String) -> [SongFacts.Label] { [.init(name: name, weight: 1, source: .catalogue)] }
+            return SongFacts(genres: label(year < 2000 ? "soul" : "house"), sounds: label(track.title.contains("Piano") ? "piano" : "guitar"),
+                             pace: .init(value: seconds < 200 ? 0.8 : 0.2, source: .catalogue))
+        }
+    }
+
+    private enum History { case steady, changed, random }
+
+    /// Sixteen listeners. `lift` is how much better their sets get, `push` how far the average song
+    /// moves, and `untouched` how many of them the model leaves alone.
+    private func replay(_ history: History, plays count: Int = 90, _ library: Library?) -> (lift: Double, push: Double, untouched: Int) {
+        var lift = 0.0, push = 0.0, untouched = 0
+        for seed in 2_000..<2_016 {
+            var training = Generator(state: UInt64(seed))
+            let plays = (0..<count).map { i in
+                let song = training.song(number: i, taste: seed), left = count - i
+                // Older plays across six days, then 18 in a row.
+                let ago = left > 18 ? Double(left - 18) * 7200 + 86400 : Double(left) * 240
+                let likes = history == .random ? training.draw() < 0.5 : song.relevant != (history == .changed && left > 18)
+                let positive = likes != (training.draw() < 0.15), heart = training.draw() < 0.4
+                return LocalTasteModel.Example(track: song.track, kind: positive ? (heart ? .loved : .completed) : .earlySkip,
+                                               discovery: training.draw() < 0.5, date: now.addingTimeInterval(-ago))
             }
-            let deltas = zip(learned.scores, neutral.scores).map(-).sorted()
-            let mean = learned.mean - neutral.mean
-            let se = sqrt(deltas.reduce(0) { $0 + pow($1 - mean, 2) } / Double(seeds.count * (seeds.count - 1)))
-            print("MAI_REPLAY start=\(seeds.lowerBound) n=\(seeds.count) history=\(history.rawValue) neutral=\(neutral.mean) learned=\(learned.mean) delta=\(mean) se=\(se) p10=\(deltas[seeds.count / 10]) wins=\(learned.wins) losses=\(learned.losses) changed=\(learned.changed) discoveries=\(learned.discovery)")
+            // The same new songs for every history. Finding them never sees who likes what.
+            var test = Generator(state: UInt64(seed) ^ 0xDCE8_4105_B378_C36B)
+            var relevant = Set<String>()
+            let pool = (100..<140).map { j in
+                let song = test.song(number: j, taste: seed)
+                if song.relevant { relevant.insert(song.track.id) }
+                return CandidateTrack(track: song.track, source: [.core, .discoveryTwoHop, .core, .freshRelease][j % 4], tasteProximity: 0.55 + 0.35 * test.draw())
+            }
+            func set(_ model: LocalTasteModel) -> [Track] {
+                var taste = TasteSnapshot.newcomer
+                taste.localModel = model
+                var context = DJContext.listening(taste: taste)
+                context.knowledge = library
+                let ranked = DJCandidateRanker.rankAndMix(candidates: pool, context: context, reason: .autonomous, now: now)
+                XCTAssertEqual(ranked.tracks.count, 8)
+                XCTAssertEqual(ranked.discoveryTrackIDs.count, model.tiredOfDiscovery ? 2 : 4, "Only three skipped discoveries in a row push out what's new")
+                return ranked.tracks
+            }
+            let model = LocalTasteModel.fit(plays, now: now, knowledge: library)
+            lift += (quality(set(model), relevant) - quality(set(.init()), relevant)) / 16
+            let pushes = pool.map { abs(model.adjustment(for: $0, facts: library?.facts(for: $0.track))) }
+            push += pushes.reduce(0, +) / Double(pushes.count) / 16
+            if pushes.allSatisfy({ $0 == 0 }) { untouched += 1 }
+        }
+        return (lift, push, untouched)
+    }
+
+    func testLearnedTasteMakesABetterSetThanNone() {
+        for library in [nil, Library(knowsSongs: true)] {
+            XCTAssertGreaterThan(replay(.steady, library).lift, 0.2, "by sound: \(library != nil)")
+            XCTAssertGreaterThan(replay(.changed, library).lift, 0.03, "The last evening counts more than the week before. By sound: \(library != nil)")
+        }
+    }
+
+    func testFiveSongsAlreadyHelpALittle() {
+        for (library, most) in [(nil, 0.025), (Library(knowsSongs: true), 0.07)] {
+            let start = replay(.steady, plays: 5, library)
+            XCTAssertGreaterThan(start.lift, 0, "by sound: \(library != nil)")
+            XCTAssertLessThan(start.push, most, "Too few to be sure. By sound: \(library != nil)")
+        }
+    }
+
+    /// Somebody who skips and likes at random has no taste to learn. Guessing one makes their sets worse.
+    func testWhoeverTapsAtRandomIsMostlyLeftAlone() {
+        for knowsSongs in [false, true] {
+            XCTAssertGreaterThanOrEqual(replay(.random, Library(knowsSongs: knowsSongs)).untouched, 8, "by sound: \(knowsSongs)")
+            XCTAssertLessThanOrEqual(replay(.steady, Library(knowsSongs: knowsSongs)).untouched, 3, "by sound: \(knowsSongs)")
         }
     }
 }

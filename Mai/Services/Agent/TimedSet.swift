@@ -72,7 +72,7 @@ struct TimedRequest: Equatable {
                                              "cirka", "ca", "præcis", "omkring", "kun", "de", "den", "næste", "bare", "lige"]
     /// “20 minutes ago” and “4 Minutes by Madonna” say nothing about when to stop.
     private static let otherwise: Set<String> = ["one", "ones", "cut", "edit", "ago", "siden", "in", "into", "from", "by", "later", "long", "longer", "lang", "lange", "old", "early", "late", "version", "versions",
-                                                 "edit", "remix", "cut", "song", "songs", "track", "tracks", "tune", "tunes", "sang", "sange", "nummer", "numre", "jam", "af", "fra"]
+                                                 "remix", "song", "songs", "track", "tracks", "tune", "tunes", "sang", "sange", "nummer", "numre", "jam", "af", "fra"]
     private static let danish: Set<String> = ["minut", "minutter", "minutters", "time", "timer", "timers", "times", "kvarter", "kvarters", "sekunder"]
 
     private static func length(in words: [String], pauses: Set<Int>) -> Found? {

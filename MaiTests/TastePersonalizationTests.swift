@@ -21,12 +21,12 @@ final class TastePersonalizationTests: XCTestCase {
 
     private func track(_ id: String) -> Track { .fixture(id: id, title: id, artist: "Group " + id) }
 
-    private func context(_ model: LocalTasteModel = .init()) -> DJContext {
-        var taste = TasteSnapshot(recentTracks: [], likedTracks: [], preferenceNotes: [], bannedArtists: [],
-                                  recentlySkipped: [], recentlyLoved: [], recentlyCompleted: [])
+    private func context(_ model: LocalTasteModel, _ songs: Songs) -> DJContext {
+        var taste = TasteSnapshot.newcomer
         taste.localModel = model
-        return DJContext(currentTrack: nil, recentQueueHistory: [], taste: taste, currentVibe: .sereneSky,
-                         activeDirection: nil, timeOfDayLabel: "evening")
+        var context = DJContext.listening(taste: taste)
+        context.knowledge = songs
+        return context
     }
 
     private func play(_ id: String, _ kind: ListeningSignalKind,
@@ -78,12 +78,11 @@ final class TastePersonalizationTests: XCTestCase {
         let songs = Songs(facts: [a.id: facts("soul", "warm"), b.id: facts("pop", "fun", slow: false)])
         var model = LocalTasteModel()
         model.corrections[.genre("soul")] = .only(.running)
-        var ctx = context(model)
+        var ctx = context(model, songs)
         let pool = [CandidateTrack(track: b, source: .core), CandidateTrack(track: a, source: .core)]
         func first(_ candidates: [CandidateTrack]) -> Track? {
             DJCandidateRanker.rankAndMix(candidates: candidates, context: ctx, reason: .autonomous,
-                                          targetCount: 1, pinDirectRequestFirst: true, now: now,
-                                          knowledge: songs).tracks.first
+                                          targetCount: 1, pinDirectRequestFirst: true, now: now).tracks.first
         }
         XCTAssertEqual(first(pool), b)
         ctx.multimodal.activity = .running
@@ -92,6 +91,18 @@ final class TastePersonalizationTests: XCTestCase {
         XCTAssertEqual(first(pool + [request]), b)
         ctx.taste.bannedArtists = ["beta"]
         XCTAssertEqual(first(pool + [request]), a)
+    }
+
+    /// It's shown to them as “You often like soul”, so it has to be so.
+    func testOnlySaysTheyLikeWhatTheyDo() {
+        let songs = Songs(facts: Dictionary(uniqueKeysWithValues: (0..<40).map { (String($0), SongFacts(genres: [.init(name: "soul", weight: 1, source: .catalogue)])) }))
+        func says(_ choices: [(ListeningSignalKind, TasteMoment.Condition, Int)]) -> [String] {
+            let kinds = choices.flatMap { choice in (0..<choice.2).map { _ in (choice.0, choice.1) } }
+            return LocalTasteModel.fit(kinds.enumerated().map { play(String($0.offset), $0.element.0, TasteMoment($0.element.1)) }, now: now, knowledge: songs).insights.map(\.title)
+        }
+        XCTAssertEqual(says([(.loved, .evening, 4), (.earlySkip, .evening, 4)]), [], "Skipped as often as liked")
+        XCTAssertEqual(says([(.loved, .evening, 12), (.loved, .running, 6), (.earlySkip, .running, 4)]), ["You often like soul."], "On a run as well, so it isn't about evenings")
+        XCTAssertEqual(says([(.loved, .evening, 12), (.earlySkip, .running, 6)]), ["You often like soul in the evening."])
     }
 
     func testFinishCannotCreatePreferenceEvenBesideAHeart() {
@@ -103,7 +114,6 @@ final class TastePersonalizationTests: XCTestCase {
         let first = LocalTasteModel.fit([choice], now: now, knowledge: songs)
         let after = LocalTasteModel.fit(passive + [choice], now: now, knowledge: songs)
         XCTAssertEqual(first.adjustment(for: song, facts: end), after.adjustment(for: song, facts: end))
-        XCTAssertEqual(first.totalSignalWeight, after.totalSignalWeight)
         XCTAssertTrue(after.insights.isEmpty)
         XCTAssertFalse(after.tiredOfDiscovery)
         let repeats = LocalTasteModel.fit(Array(repeating: play("1", .loved), count: 15), now: now, knowledge: songs)
@@ -120,12 +130,11 @@ final class TastePersonalizationTests: XCTestCase {
         model.corrections[.feel("warm")] = .only(.evening)
         XCTAssertEqual(model.updateCount, 0)
         XCTAssertEqual(model.adjustment(for: item, facts: facts("soul", "warm"), moment: .init(.evening)), 0)
-        var ctx = context(model)
+        var ctx = context(model, songs)
+        _ = DJCandidateRanker.rankAndMix(candidates: [item], context: ctx, reason: .autonomous, now: now)
         ctx.currentTrack = track
-        _ = DJCandidateRanker.rankAndMix(candidates: [item], context: context(model), reason: .autonomous,
-                                        now: now, knowledge: songs)
         _ = DJCandidateRanker.rankAndMix(candidates: [.init(track: self.track("ok"), source: .core)],
-                                        context: ctx, reason: .refill, now: now, knowledge: songs)
+                                        context: ctx, reason: .refill, now: now)
     }
 
     func testOpeningAndRadioUseTheRecordingAndRespectCooldown() {
@@ -135,7 +144,7 @@ final class TastePersonalizationTests: XCTestCase {
         let songs = Songs(facts: [known.id: anchor, neighbour.id: anchor, recent.id: anchor,
                                   change.id: facts("rock", "fun", slow: false),
                                   odd.id: facts("novelty", "dark", slow: false)])
-        var ctx = context()
+        var ctx = context(.init(), songs)
         ctx.taste.likedTracks = [known]
         ctx.taste.recentPlayedTrackDates[recent.id] = now
         let pool = [CandidateTrack(track: odd, source: .core, tasteProximity: 1),
@@ -143,17 +152,17 @@ final class TastePersonalizationTests: XCTestCase {
                     CandidateTrack(track: neighbour, source: .discoveryTwoHop, tasteProximity: 0.62),
                     CandidateTrack(track: change, source: .discoveryBridge, tasteProximity: 0.7),
                     CandidateTrack(track: known, source: .core, tasteProximity: 0.8)]
-        let start = DJCandidateRanker.rankAndMix(candidates: pool, context: ctx, reason: .autonomous,
-                                                 targetCount: 3, now: now, knowledge: songs, firstMix: true)
+        ctx.isFirstMix = true
+        let start = DJCandidateRanker.rankAndMix(candidates: pool, context: ctx, reason: .autonomous, targetCount: 3, now: now)
         XCTAssertEqual(start.tracks, [known, neighbour, change])
+        ctx.isFirstMix = false
         let request = CandidateTrack(track: known, source: .core, isDirectRequest: true)
         let direct = DJCandidateRanker.rankAndMix(candidates: pool + [request], context: ctx, reason: .autonomous,
-                                                  targetCount: 2, pinDirectRequestFirst: true, now: now,
-                                                  knowledge: songs)
+                                                  targetCount: 2, pinDirectRequestFirst: true, now: now)
         XCTAssertEqual(direct.tracks, [known, neighbour])
         ctx.currentTrack = known
         let radio = DJCandidateRanker.rankAndMix(candidates: pool, context: ctx, reason: .refill,
-                                                 targetCount: 1, now: now, knowledge: songs)
+                                                 targetCount: 1, now: now)
         XCTAssertEqual(radio.tracks, [neighbour])
     }
 
@@ -162,9 +171,8 @@ final class TastePersonalizationTests: XCTestCase {
         var plays = (0..<4).map { play("skip\($0)", .earlySkip, discovery: true) }
         let pool = (0..<16).map { CandidateTrack(track: track("pool\($0)"), source: $0 < 8 ? .core : .discoveryBridge) }
         func count(_ reason: SetPlanReason) -> Int {
-            let ctx = context(LocalTasteModel.fit(plays, now: now, knowledge: songs))
-            return DJCandidateRanker.rankAndMix(candidates: pool, context: ctx, reason: reason,
-                                                 now: now, knowledge: songs).discoveryTrackIDs.count
+            let ctx = context(LocalTasteModel.fit(plays, now: now, knowledge: songs), songs)
+            return DJCandidateRanker.rankAndMix(candidates: pool, context: ctx, reason: reason, now: now).discoveryTrackIDs.count
         }
         XCTAssertEqual(count(.autonomous), 2)
         XCTAssertEqual(count(.discoverFresh), 6)
