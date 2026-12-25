@@ -360,7 +360,8 @@ final class DanceSessionTests: XCTestCase {
         let session = session(.allowed, introduced: true)
         await session.open()
         watch(session, for: 2)
-        try await Task.sleep(for: .seconds(2.9))
+        // It counts down from three first, and a busy Mac counts slowly.
+        for _ in 0..<80 where session.step != .dancing { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertEqual(session.step, .dancing)
         clock += DanceSession.patience - 5
         _ = session.tick(levels: nil)
