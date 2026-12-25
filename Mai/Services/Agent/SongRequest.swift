@@ -151,9 +151,9 @@ enum HeartCommand: Equatable {
 }
 
 /// “No more of this artist tonight”, “never play this again”, “ikke mere Medina i
-/// dag”. Only what is meant for good is kept for good.
+/// dag”, “no jazz”. Only what is meant for good is kept for good.
 struct Exclusion: Equatable {
-    enum Target: Equatable { case song, artist, named(String) }
+    enum Target: Equatable { case song, artist, named(String), styles([String]) }
     let target: Target
     let isForNow: Bool
 
@@ -164,8 +164,15 @@ struct Exclusion: Equatable {
 
     init?(_ utterance: String) {
         var text = Direction.plain(utterance).joined(separator: " ")
-        for word in ["hey ", "ok ", "okay ", "please ", "can you ", "could you ", "and ", "vil du ", "kan du "] where text.hasPrefix(word) { text.removeFirst(word.count) }
-        guard let verb = Self.verbs.first(where: { text.hasPrefix($0 + " ") }) else { return nil }
+        for word in ["hey ", "ok ", "okay ", "please ", "can you ", "could you ", "can we ", "and ", "i said ", "i asked for ", "vil du ", "kan du ", "kan vi ", "jeg sagde ", "jeg bad om "] where text.hasPrefix(word) { text.removeFirst(word.count) }
+        text.replace(#/^(?:take|leave|cut|throw|turn|switch) (.+) (?:out|off|away)$/#) { "remove \($0.1)" }
+        // “Something without country”, “I'm tired of techno”, but not “that's not jazz” or “is there no jazz?”
+        let without = Direction.judged(in: text) == nil && !Question.wantsAnswer(text) ? Direction.understand(text)?.onlyWithout : nil
+        guard let verb = Self.verbs.first(where: { text.hasPrefix($0 + " ") }) else {
+            guard let without else { return nil }
+            (target, isForNow) = (.styles(without), true)
+            return
+        }
         text.removeFirst(verb.count + 1)
         var isForNow = false, isForGood = false
         // “Never play them again, please”
@@ -174,8 +181,14 @@ struct Exclusion: Equatable {
             if end.isForNow == true { isForNow = true } else if end.isForNow == false { isForGood = true }
         }
         while let start = Self.starts.first(where: { text.hasPrefix($0 + " ") }) { text.removeFirst(start.count + 1) }
-        // “Stop playing” and “don't play this” are about right now.
-        if Self.songs.contains(text) {
+        if let styles = Self.styles(in: text) ?? without {
+            target = .styles(styles)
+            // Whoever has had enough of jazz today may want it next week.
+            isForNow = isForNow || !isForGood && !Self.lasting.contains(verb)
+        } else if Self.forStyles.contains(verb) {
+            return nil
+        } else if Self.songs.contains(text) {
+            // “Stop playing” and “don't play this” are about right now.
             guard isForNow || isForGood else { return nil }
             target = .song
         } else if Self.artists.contains(text) {
@@ -188,13 +201,30 @@ struct Exclusion: Equatable {
         self.isForNow = isForNow
     }
 
+    /// “Jazz”, “any of that country music”, “rock or metal”. Nil when they name anything else.
+    static func styles(in text: String) -> [String]? {
+        let words = Direction.plain(text), found = StyleBook.find(in: words).sorted { $0.range.lowerBound < $1.range.lowerBound }
+        // Ballads are slow songs of any style.
+        guard !found.isEmpty, !found.contains(where: { $0.style.name == "ballad" }),
+              words.indices.allSatisfy({ index in around.contains(words[index]) || found.contains { $0.range.contains(index) } }) else { return nil }
+        // Whoever says rap hears rap.
+        return found.map { words[$0.range] == ["rap"] ? "rap" : written[$0.style.name] ?? $0.style.name }
+    }
+    private static let written = ["r&b": "R&B", "k pop": "K-pop", "j pop": "J-pop", "edm": "EDM", "uk garage": "UK garage", "french house": "French house", "christmas": "Christmas music"]
+    private static let around: Set<String> = ["a", "the", "this", "that", "all", "any", "some", "of", "more", "and", "or", "nor", "no", "music", "song", "songs", "tracks", "stuff",
+                                              "og", "eller", "noget", "mere", "flere", "den", "det", "her", "der", "musik", "sange", "numre"]
+
+    /// These are never about today only.
+    private static let lasting: Set<String> = ["never ever play", "never play", "dont ever play", "never", "block", "ban", "hate", "dont like", "cant stand", "spil aldrig", "aldrig", "blokér", "bloker"]
     private static let verbs = [
-        "no more", "never ever play", "never play", "dont ever play", "dont play", "do not play", "stop playing", "quit playing", "skip everything", "skip anything", "skip all", "block", "ban", "leave out", "avoid", "no",
-        "ikke mere", "ikke flere", "spil aldrig", "spil ikke", "undgå", "blokér", "bloker", "ingen"
-    ]
+        "no more", "never ever play", "never play", "never", "dont ever play", "dont play", "do not play", "stop playing", "quit playing", "skip everything", "skip anything", "skip all", "block", "ban", "leave out", "avoid", "no",
+        "ikke mere", "ikke flere", "spil aldrig", "aldrig", "spil ikke", "undgå", "blokér", "bloker", "ingen"
+    ] + forStyles
+    /// “Stop the jazz” is clear. “Drop this band” is no reason to block it for good.
+    private static let forStyles = ["stop", "turn off", "cut", "drop", "lose", "remove", "take out", "get rid of", "hate", "dont like", "cant stand", "sluk for", "fjern"]
     private static let endings: [(words: String, isForNow: Bool?)] = [
         ("tonight", true), ("today", true), ("this evening", true), ("for now", true), ("for a while", true), ("for a bit", true), ("right now", true), ("this time", true), ("i aften", true), ("i dag", true), ("lige nu", true), ("for nu", true), ("et stykke tid", true), ("for", nil),
-        ("ever again", false), ("again", false), ("ever", false), ("anymore", false), ("any more", false), ("from now on", false), ("for good", false), ("permanently", false), ("forever", false), ("nogensinde", false), ("mere", false), ("igen", false), ("fra nu af", false), ("for altid", false), ("please", nil), ("tak", nil), ("ok", nil)
+        ("ever again", false), ("again", false), ("ever", false), ("anymore", false), ("any more", false), ("from now on", false), ("for good", false), ("permanently", false), ("forever", false), ("nogensinde", false), ("mere", false), ("igen", false), ("fra nu af", false), ("for altid", false), ("please", nil), ("tak", nil), ("ok", nil), ("play something else", nil), ("something else", nil), ("instead", nil), ("spil noget andet", nil), ("noget andet", nil)
     ]
     private static let starts = ["any more", "any", "more", "of", "songs by", "songs from", "music by", "music from", "anything by", "anything from", "everything by", "everything from", "stuff by", "tracks by", "by", "from", "sange af", "sange med", "musik af", "musik med", "noget med", "noget af", "med", "af", "fra", "mere"]
     private static let songs: Set<String> = ["this", "that", "it", "this song", "that song", "the song", "this track", "that track", "this one", "that one", "this tune", "den", "den her", "denne", "denne sang", "den her sang", "det", "det her", "det her nummer", "sangen", "nummeret"]

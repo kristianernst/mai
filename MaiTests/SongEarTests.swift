@@ -129,6 +129,30 @@ final class SongEarTests: XCTestCase {
         XCTAssertFalse(ear.isChristmas(beat.id))
     }
 
+    /// “No jazz” takes out what Apple files under jazz. It calls Slayer pop, so what the phone knows counts as well,
+    /// but one weak clue doesn't: Taylor Swift began with country, and “Blank Space” isn't.
+    func testWhatGoesWhenAStyleHasToStayOut() throws {
+        let ear = CatalogueEar.shared
+        func goes(_ artist: String, _ title: String, as genres: [String]?, without style: String) throws -> Bool {
+            let track = song(artist, title, id: UUID().uuidString)
+            if let genres { ear.observe([(track.id, genres, true)]) }
+            return ear.isKind(of: try XCTUnwrap(StyleBook.style(named: style)), track)
+        }
+        for (artist, title, genres, style) in [
+            ("Unknown 101", "Quiet Street", ["Jazz", "Music"], "jazz"), ("Unknown 101", "Quiet Street", ["Hard Bop"], "jazz"), ("Unknown 101", "Quiet Street", ["Hip-Hop/Rap"], "hip hop"),
+            ("Unknown 101", "Quiet Street", ["R&B/Soul"], "soul"), ("Unknown 101", "Quiet Street", ["R&B/Soul"], "r&b"), ("Unknown 101", "Bells", ["Christmas: Pop"], "christmas"),
+            ("Slayer", "Angel of Death", ["Pop"], "metal"), ("Miles Davis", "Freddie Freeloader", nil, "jazz"), ("Unknown 101, Miles Davis", "Duet", ["Pop"], "jazz"), ("Unknown 101", "Duet (feat. Johnny Cash)", ["Pop"], "country")
+        ] as [(String, String, [String]?, String)] {
+            XCTAssertTrue(try goes(artist, title, as: genres, without: style), "\(artist) – \(title), \(genres ?? []), without \(style)")
+        }
+        for (artist, title, genres, style) in [
+            ("Taylor Swift", "Blank Space", ["Pop"], "country"), ("Unknown 101", "Quiet Street", ["Pop"], "jazz"), ("Unknown 101", "Quiet Street", ["Jazz"], "bebop"), ("Unknown 101", "Country House", ["Alternative"], "country"),
+            ("Metallica", "One", ["Metal", "Rock"], "country")
+        ] {
+            XCTAssertFalse(try goes(artist, title, as: genres, without: style), "\(artist) – \(title), \(genres), without \(style)")
+        }
+    }
+
     func testSpotifysSongsAreNeverJudged() throws {
         let ear = makeEar()
         let style = try XCTUnwrap(StyleBook.style(named: "hard rock"))

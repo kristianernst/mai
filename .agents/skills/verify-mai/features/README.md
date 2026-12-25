@@ -43,7 +43,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 - [Companion and playback](./companion-and-playback.md) covers Juju, the love reaction, playback controls and the track thumbnail.
 - [Now Playing and synced lyrics](./now-playing-and-lyrics.md) covers the vinyl sleeve, scrubber, swipe-to-remove in Up Next, synced lyrics and playback across Duo folds.
-- [X-Algo discovery and steering](./x-algo-discovery-and-steering.md) covers typing and editing requests, natural requests (`"play instant crush by daft punk"`), `"surprise me"` fresh discovery, asking for `"more like this"`, `"never play <artist>"` bans, early skips and unsent drafts across folds.
+- [X-Algo discovery and steering](./x-algo-discovery-and-steering.md) covers typing and editing requests, natural requests (`"play instant crush by daft punk"`), `"surprise me"` fresh discovery, asking for `"more like this"`, `"never play <artist or style>"` bans, `"no jazz"` for now, early skips and unsent drafts across folds.
 - [Dance with me](./dance-with-me.md) covers the camera mode, its first screen, the countdown, videos and folding in the middle of a dance.
 - [Find it again](./find-it-again.md) covers questions about songs played before, the history page, private sessions and what Juju has learned.
 - [Talking](./talking.md) covers questions, small talk, settings and queue requests by voice, house rules, and what happens when someone is in trouble.

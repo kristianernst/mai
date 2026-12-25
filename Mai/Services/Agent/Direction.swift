@@ -26,9 +26,12 @@ struct Direction: Equatable, Sendable {
             case .christmas: "Christmas songs"
             }
         }
+
+        var style: String? { if case .style(let name) = self { name } else { nil } }
     }
 
     var stylesRequested: [String] { style?.components(separatedBy: " & ") ?? [] }
+    var stylesLeftOut: [String] { exclusions.compactMap(\.style) }
     var bookStyles: [MusicStyle] {
         stylesRequested.compactMap { name in
             if let style = StyleBook.style(named: name) { return style }
@@ -140,10 +143,12 @@ struct Direction: Equatable, Sendable {
     var lists: [String] {
         let isDanish = origin == "Danish", quality = qualities.first
         if style == "christmas", qualities == [.instrumental], origin == nil, era == nil, occasion == nil { return ["christmas piano"] }
-        if style == nil, qualities == [.instrumental], sound == nil, artist == nil, exclusions.isEmpty, era == nil, origin == nil, [nil, "focus", "reading"].contains(occasion) {
+        // A style that's left out is left out of the lists as well. Nobody can say that of ballads.
+        let isWhole = stylesLeftOut.count == exclusions.count
+        if style == nil, qualities == [.instrumental], sound == nil, artist == nil, isWhole, era == nil, origin == nil, [nil, "focus", "reading"].contains(occasion) {
             return occasion == nil ? ["instrumental music"] : ["instrumental study music", "focus music"]
         }
-        guard sound == nil, artist == nil, exclusions.isEmpty, voice == nil, qualities.count < 2 else { return [] }
+        guard sound == nil, artist == nil, isWhole, voice == nil, qualities.count < 2 else { return [] }
         // Roxette made a Christmas record, and most of what they made isn't on it. People's own lists know the difference.
         if style == "christmas" {
             guard era == nil, occasion == nil else { return [] }
@@ -197,6 +202,11 @@ struct Direction: Equatable, Sendable {
 
     /// What Juju calls that list.
     var listName: String {
+        guard exclusions.isEmpty else {
+            var all = self
+            all.exclusions = []
+            return exclusions.reduce(all.listName) { $0 + " without " + $1.name }
+        }
         if style == "christmas" { return qualities.isEmpty ? origin == nil ? "Christmas songs" : "danske julesange" : text }
         if occasion == "romance" { return "love songs" }
         if occasion == nil, era == nil, qualities == [.sad] { return "sad songs" }
@@ -241,6 +251,16 @@ struct Direction: Equatable, Sendable {
         return steps
     }
 
+    /// What's left of a wish once somebody or some kind of music is out of it. Nil when that was all of it.
+    func without(_ isOut: (String) -> Bool) -> Direction? {
+        var rest = self
+        let styles = stylesRequested.filter { !isOut($0) }
+        rest.style = styles.isEmpty ? nil : styles.joined(separator: " & ")
+        if let artist, isOut(artist) { rest.artist = nil }
+        if rest != self { (rest.reference, rest.suggestions) = (nil, []) }
+        return rest.isVague && rest.artist == nil ? nil : rest
+    }
+
     /// Nothing but “like this artist” says little about the music.
     var isVague: Bool { style == nil && exclusions.isEmpty && sound == nil && qualities.isEmpty && era == nil && origin == nil && occasion == nil }
 
@@ -279,7 +299,13 @@ struct Direction: Equatable, Sendable {
         /// “Slower” and “with vocals” only mean something next to what is playing.
         var isRelative = false
 
-        var isEmpty: Bool { style == nil && exclusions.isEmpty && sound == nil && qualities.isEmpty && era == nil && origin == nil && occasion == nil }
+        var isEmpty: Bool { exclusions.isEmpty && wantsNothing }
+        private var wantsNothing: Bool { style == nil && sound == nil && qualities.isEmpty && era == nil && origin == nil && occasion == nil }
+        /// The styles that are out, when they didn't ask for anything else.
+        var onlyWithout: [String]? {
+            let styles = exclusions.compactMap(\.style)
+            return wantsNothing && !styles.isEmpty && styles.count == exclusions.count ? styles : nil
+        }
 
         /// “a bit slower”, “from the 90s”
         var change: String? {
@@ -331,18 +357,18 @@ struct Direction: Equatable, Sendable {
 
     /// Only a judgement of the current selection may remove a recording.
     func correcting(_ utterance: String, song: Track) -> Direction? {
-        let words = Self.plain(utterance)
-        for prefix in ["thats not", "that is not", "this isnt", "this is not", "that isnt",
-                       "det er ikke", "det der er ikke", "det her er ikke"] {
-            let start = prefix.components(separatedBy: " ")
-            guard words.starts(with: start),
-                  let steer = Self.understand(words.dropFirst(start.count).joined(separator: " ")),
-                  let name = steer.style, stylesRequested.contains(name), steer.exclusions.isEmpty else { continue }
-            var result = self
-            result.rejected[name, default: []].insert(song.normalizedDedupKey)
-            return result
-        }
-        return nil
+        guard let judged = Self.judged(in: utterance), let steer = Self.understand(judged),
+              let name = steer.style, stylesRequested.contains(name), steer.exclusions.isEmpty else { return nil }
+        var result = self
+        result.rejected[name, default: []].insert(song.normalizedDedupKey)
+        return result
+    }
+
+    /// “Jazz” in “that's not jazz”. It's about the song that's on, and says that they do want jazz.
+    static func judged(in utterance: String) -> String? {
+        let text = plain(utterance).joined(separator: " ")
+        return ["thats not ", "that is not ", "that isnt ", "this isnt ", "this is not ", "its not ", "it isnt ", "it is not ", "det er ikke ", "det der er ikke ", "det her er ikke ", "den her er ikke "]
+            .first(where: text.hasPrefix).map { String(text.dropFirst($0.count)) }
     }
 
     // MARK: - Listening
@@ -350,8 +376,9 @@ struct Direction: Equatable, Sendable {
     /// Nil unless every word is understood. Guessing at half a sentence is how
     /// a song called “Slow Down” turns into slow music.
     static func understand(_ utterance: String) -> Steer? {
-        let words = plain(utterance)
-        guard !words.isEmpty else { return nil }
+        let words = plain(utterance), text = words.joined(separator: " ")
+        // “I don't want you to turn it down” is about what Juju does, not about sad songs.
+        guard !words.isEmpty, !text.contains("dont want you"), !text.contains("do not want you") else { return nil }
         let names = StyleBook.find(in: words)
         // “Play some dance” names a style. In “pop to dance to” it is an occasion.
         if let match = names.first, match.range.upperBound == words.count,
@@ -360,7 +387,7 @@ struct Direction: Equatable, Sendable {
             return Steer(style: match.style.name)
         }
         var steer = Steer(), index = 0
-        var isOpposite = false, namesSubject = false
+        var isOpposite = false, namesSubject = false, wasLeftOut = false
         while index < words.count {
             var found: (term: Term, length: Int)?
             for length in stride(from: min(longestPhrase, words.count - index), through: 1, by: -1) {
@@ -376,8 +403,10 @@ struct Direction: Equatable, Sendable {
                 found = (.style(match.style.name), match.range.count)
             }
             guard let found else { return nil }
+            defer { if case .style = found.term {} else { wasLeftOut = false } }
             switch found.term {
             case .style(let name):
+                wasLeftOut = isOpposite
                 if isOpposite {
                     steer.exclusions.append(.style(name))
                     isOpposite = false
@@ -404,6 +433,13 @@ struct Direction: Equatable, Sendable {
             case .origin(let origin): (steer.origin, steer.isSung) = (origin, isSung(words, at: index))
             case .occasion(let occasion): steer.occasion = occasion
             case .less: isOpposite = true; steer.isRelative = true
+            // “No jazz or blues” wants neither. “Jazz or blues” leaves the choice to somebody else.
+            case .either:
+                guard wasLeftOut else { return nil }
+                isOpposite = true
+            // “Enough jazz” has had it, “not enough jazz” wants more, and “loud enough” is about something else.
+            case .enough where index > 0 && !names.contains { $0.range.lowerBound == index + 1 }: break
+            case .enough: isOpposite.toggle()
             case .negative:
                 isOpposite = true
                 if steer.style == nil { steer.isRelative = true }
@@ -429,7 +465,7 @@ struct Direction: Equatable, Sendable {
         while index < words.count {
             if let match = names.first(where: { $0.range.lowerBound == index }) {
                 // “My house is a mess” isn't about house.
-                if !isNegated, steer.style == nil, match.range.count > 1 || !everyday.contains(words[index]) { steer.style = match.style.name }
+                if isNegated { steer.exclusions.append(.style(match.style.name)) } else if steer.style == nil, match.range.count > 1 || !everyday.contains(words[index]) { steer.style = match.style.name }
                 (index, isNegated) = (match.range.upperBound, false)
                 continue
             }
@@ -439,7 +475,8 @@ struct Direction: Equatable, Sendable {
             index += length
             switch term {
             case .less, .negative: isNegated = true; continue
-            case .filler, .subject, .opening, .relative: continue
+            case .enough where names.contains { $0.range.lowerBound == index }: isNegated.toggle(); continue
+            case .filler, .subject, .opening, .relative, .either, .enough: continue
             // “Without singing” asks for something. “Nothing weird” asks for nothing.
             case .quality(.vocal, _) where isNegated: steer.qualities.append(.instrumental)
             case .quality(.instrumental, _) where isNegated: steer.qualities.append(.vocal)
@@ -474,7 +511,7 @@ struct Direction: Equatable, Sendable {
 
     private enum Term {
         case style(String), quality(Quality, isRelative: Bool), era(String), origin(String), occasion(String)
-        case less, negative, relative, opening, subject, filler, exclude(Exclusion), sound(String)
+        case less, negative, either, enough, relative, opening, subject, filler, exclude(Exclusion), sound(String)
     }
 
     private static let longestPhrase = vocabulary.keys.map { $0.split(separator: " ").count }.max() ?? 1
@@ -490,7 +527,9 @@ struct Direction: Equatable, Sendable {
             + "was, thinking, give, gimme, find, have, hear, listen, do, up, turn, something like, bring, goes, gonna, wanna, gotta, dunno, dont know, "
             + "guess, i guess, think, know, you know, sort of, kind of, well, oh, ah, er, eh, yeah, yes, yep, alright, look, man, mate, dude, bro, sorry, "
             + "wait, literally, totally, pretty, quite, slightly, little bit, tiny bit, touch, way, there, here, them, these, those, they, are, ive, got, "
-            + "had, been, should, might, at, by the way, if, possible, would be, sounds, sound, sounding, getting, getting a bit, side, please do, enough", .filler)
+            + "had, been, should, might, at, by the way, if, possible, would be, sounds, sound, sounding, getting, getting a bit, side, please do", .filler)
+        add("enough, nok", .enough)
+        add("or, nor, eller", .either)
         add("some, something, anything, music, song, songs, track, tracks, tune, tunes, play, put, put on, start", .subject)
         add("more, even, instead, but, same, similar, still, also, other, rather, something like this, like this, like that, "
             + "than this, than that, change it to, switch to", .relative)
@@ -638,8 +677,14 @@ struct Direction: Equatable, Sendable {
         add("kan, kunne, vi, jeg, vil, høre, spille, sæt, sætte, nu, helt, kun, masser af, "
             + "fyr op for, man kan, synger, i stedet, proper, out, at all, beats, beat music, søndag, sunday, "
             + "saturdays, saturday, weekend, late night, early morning", .filler)
-        add("uden, ingen, ikke, no, without, skip the, avoid, except, excluding, anything but", .negative)
+        add("uden, ingen, ikke, no, without, skip the, avoid, except, excluding, anything but, other than, leave out, stop playing, quit playing, dont play, do not play, stop with, "
+            + "dont want, do not want, dont really want, dont want to hear, dont want to listen to, dont feel like, dont really feel like, not in the mood for, tired of, sick of, bored of, bored with, "
+            + "fed up with, done with, i am tired of, i am sick of, i am bored of, i am bored with, "
+            + "thats enough, enough of, enough with, had enough, had enough of, andet end, spil ikke, stop med, stop med at spille, hold op med, hold op med at spille, lad være med at spille, "
+            + "vil ikke have, vil ikke høre, gider ikke, gider ikke høre, træt af, nok af, nok med", .negative)
+        add("mindre, for meget", .less)
         add("poppy", .style("pop"))
+        add("jazzy, jazzet", .style("jazz"))
         add("cinematic, filmic, like a movie, like a film, filmisk, som en film", .style("film score"))
         add("rocksange, rockmusik", .style("rock"))
         add("klassisk musik, klassisk", .style("classical"))

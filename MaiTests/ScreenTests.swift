@@ -120,5 +120,8 @@ final class ScreenTests: XCTestCase {
         _ = await unavailable.connect()
         try await picture("9 music needs subscription", ProfileView(orchestrator: makeApp(unavailable), at: .music()), dark: true, after: [0.9])
         try await picture("10 privacy", ProfileView(orchestrator: makeApp(ready), at: .privacy), after: [0.9])
+        let told = makeApp(ready)
+        for name in ["Coldplay", "jazz", "R&B"] { told.memory.addPreference(name, isBan: true) }
+        try await picture("10 blocked music", NavigationStack { LearnedTasteView(orchestrator: told) }, after: [0.9])
     }
 }

@@ -287,12 +287,21 @@ final class TalkingTests: XCTestCase {
     func testAnExclusionLastsAsLongAsTheySay() {
         for (line, target, isForNow) in [
             ("no more of this artist tonight", .artist, true), ("no more of these for a while", .artist, true), ("skip everything by them from now on", .artist, false), ("block this artist", .artist, false), ("never play this again", .song, false),
-            ("don't play this song again", .song, false), ("ikke mere af hende i aften", .artist, true), ("no more coldplay today", .named("coldplay"), true)
+            ("don't play this song again", .song, false), ("ikke mere af hende i aften", .artist, true), ("no more coldplay today", .named("coldplay"), true),
+            ("no jazz", .styles(["jazz"]), true), ("no more jazz, please", .styles(["jazz"]), true), ("stop playing jazz", .styles(["jazz"]), true), ("don't play any country music", .styles(["country"]), true), ("no jazz tonight", .styles(["jazz"]), true),
+            ("enough jazz", .styles(["jazz"]), true), ("that's enough jazz", .styles(["jazz"]), true), ("I don't want jazz", .styles(["jazz"]), true), ("I'm tired of techno", .styles(["techno"]), true), ("anything but jazz", .styles(["jazz"]), true),
+            ("play some music, no country", .styles(["country"]), true), ("no jazz or blues", .styles(["jazz", "blues"]), true), ("I'm sick of rock or metal", .styles(["rock", "metal"]), true), ("no r&b", .styles(["R&B"]), true),
+            ("stop the jazz", .styles(["jazz"]), true), ("remove all the jazz", .styles(["jazz"]), true), ("I said no jazz!", .styles(["jazz"]), true),
+            ("take the jazz out", .styles(["jazz"]), true), ("can we not have jazz", .styles(["jazz"]), true), ("no more jazz, something else", .styles(["jazz"]), true), ("no rap", .styles(["rap"]), true),
+            ("ingen jazz", .styles(["jazz"]), true), ("ikke mere jazz", .styles(["jazz"]), true), ("jeg gider ikke høre country", .styles(["country"]), true), ("nok jazz", .styles(["jazz"]), true), ("stop med at spille techno", .styles(["techno"]), true),
+            ("never play jazz", .styles(["jazz"]), false), ("never play country again", .styles(["country"]), false), ("don't play jazz anymore", .styles(["jazz"]), false), ("no jazz ever again", .styles(["jazz"]), false), ("block techno", .styles(["techno"]), false), ("hate jazz", .styles(["jazz"]), false),
+            ("spil aldrig jazz igen", .styles(["jazz"]), false), ("aldrig jazz igen", .styles(["jazz"]), false)
         ] as [(String, Exclusion.Target, Bool)] {
             XCTAssertEqual(Exclusion(line)?.target, target, line)
             XCTAssertEqual(Exclusion(line)?.isForNow, isForNow, line)
         }
-        for line in ["no more coldplay", "don't play this", "stop playing", "never mind", "no", "no woman no cry", "no more tears", "skip this", "no diggity", "don't stop", "play no more lonely nights"] { XCTAssertNil(Exclusion(line), line) }
+        for line in ["no more coldplay", "don't play this", "stop playing", "never mind", "no", "no woman no cry", "no more tears", "skip this", "no diggity", "don't stop", "play no more lonely nights",
+                     "play some jazz", "jazz for dinner, no blues", "not enough jazz", "rock without metal", "never mind the jazz", "no country for old men", "no ballads", "is this jazz", "jazz or blues", "that's not jazz", "det er ikke jazz", "is there no jazz?", "drop the beat", "stop the music", "cut it out", "turn it off", "take it away", "drop this band", "remove this artist tonight", "hate this song"] { XCTAssertNil(Exclusion(line), line) }
     }
 
     // MARK: - Several wishes at once
@@ -364,19 +373,27 @@ final class TalkingTests: XCTestCase {
         /// Whoever asks during the next few seconds waits too long for an answer.
         func stall(for seconds: Double) { stalled = .now + .seconds(seconds) }
         private func wait() async throws { if let stalled, .now < stalled { try await Task.sleep(for: .seconds(9)) } }
+        /// It has nothing for any other words.
+        private var known: [String]?
+        func knowOnly(_ words: [String]) { known = words }
+        private func isKnown(_ query: String) -> Bool { known?.contains { query.contains($0) } ?? true }
         func searchTracks(query: String, limit: Int) async throws -> [Track] {
             asked.append(query)
             try await wait()
+            guard isKnown(query) else { return [] }
             let named = shelf.filter { query.localizedCaseInsensitiveContains($0.title) }
             return named.isEmpty ? shelf : named
         }
         func searchPlaylists(_ query: String, limit: Int) async throws -> [Track] {
             asked.append(query)
             try await wait()
-            return shelf
+            return isKnown(query) ? shelf : []
         }
-        private var neighbours: [Track] = []
+        private var neighbours: [Track] = [], genres: [String: [String]] = [:]
         func relate(_ songs: [Track]) { neighbours = songs }
+        /// Like Apple, it says what kind of music a song is once somebody looks it up.
+        func file(_ songs: [Track], under genre: String) { for song in songs { genres[song.id] = [genre] } }
+        func prepare(_ tracks: [Track]) async { CatalogueEar.shared.observe(tracks.compactMap { song in genres[song.id].map { (song.id, $0, true) } }) }
         func fetchRelated(to track: Track, limit: Int) async throws -> [Track] { neighbours }
         func playSet(tracks: [Track]) async throws { sets.append(tracks); place = 0; isPlaying = true }
         func enqueue(track: Track) async throws {}
@@ -403,7 +420,8 @@ final class TalkingTests: XCTestCase {
         Track(id: id, uri: "ytm:track:" + id, title: title, artist: artist, album: nil, durationSeconds: 200, provider: .youtubeMusic, artworkURL: nil, releaseYear: nil)
     }
 
-    private func makeApp(key: String = "") -> (MaiOrchestrator, Service, Voice, Voice) {
+    /// With a mix of its own, the app plans like on a phone. Otherwise a planner without a model or a history does.
+    private func makeApp(key: String = "", ownMix: Bool = false) -> (MaiOrchestrator, Service, Voice, Voice) {
         let settings = AppSettings(defaults: UserDefaults(suiteName: "mai.talking.\(UUID().uuidString)")!, useKeychain: false)
         settings.musicProvider = .youtubeMusic
         settings.cloudAPIKey = key
@@ -411,7 +429,7 @@ final class TalkingTests: XCTestCase {
         let app = MaiOrchestrator(
             settings: settings, memory: TasteMemoryStore(inMemory: true),
             audioDirector: AudioDirector(), lyricsService: NoLyrics(), sources: MusicSources(service),
-            forceAgentOverride: LocalHeuristicAgent(), systemVoice: voice, cloudVoice: server)
+            onDeviceAgent: LocalHeuristicAgent(), forceAgentOverride: ownMix ? nil : LocalHeuristicAgent(), systemVoice: voice, cloudVoice: server)
         return (app, service, voice, server)
     }
 
@@ -709,7 +727,7 @@ final class TalkingTests: XCTestCase {
         let (app, service, _, _) = makeApp()
         await service.stock(["Tiësto", "Stereophonics", "Traffic", "Ice Spice"].enumerated().map { song("t\($0)", "Traffic", $1) })
         await start(song("y", "Yellow", "Coldplay"), in: app)
-        for line in ["I hate Mondays", "I hate traffic", "I hate my job", "I hate him", "I hate this song", "I hated Coldplay when I was young"] {
+        for line in ["I hate Mondays", "I hate traffic", "I hate my job", "I hate him", "I hate her", "I hate this song", "I hated Coldplay when I was young"] {
             await say(line, to: app)
             XCTAssertEqual(app.memory.bannedArtists(), [], line)
         }
@@ -717,13 +735,195 @@ final class TalkingTests: XCTestCase {
         XCTAssertNil(NamedMusic.hated("rain", in: nil))
     }
 
-    func testHatingAStyleIsNotAWishForIt() async {
-        let (app, service, _, _) = makeApp()
-        await service.stock((0..<9).map { song("s\($0)", "Song \($0)", ["ABBA", "Queen", "Robyn"][$0 % 3]) })
-        await say("I hate jazz", to: app)
-        XCTAssertEqual(app.direction?.exclusions, [.style("jazz")])
-        XCTAssertNil(app.direction?.style)
+    /// Miles Davis, a quintet nobody has heard of that was picked as jazz, and what plays once there's no jazz any more.
+    private func makeJazzClub() async -> (MaiOrchestrator, Service, Voice) {
+        let (app, service, voice, _) = makeApp()
+        let jazz = ["Miles Davis", "Chet Baker", "Bill Evans", "John Coltrane"], others = ["ABBA", "Queen", "Robyn", "Prince", "Madonna"]
+        await service.stock((0..<4).map { song("j\($0)", "Blue \($0)", jazz[$0]) } + (4..<8).map { song("j\($0)", "Blue \($0)", "Quintet \($0) Nobody Knows") } + (0..<20).map { song("p\($0)", "Hit \($0)", others[$0 % 5]) })
+        await say("play some jazz", to: app)
+        XCTAssertTrue(app.currentTrack?.id.hasPrefix("j") == true)
+        XCTAssertTrue(app.upcomingQueue.contains { $0.artist.hasSuffix("Nobody Knows") }, "It was on a list of jazz")
+        return (app, service, voice)
+    }
+
+    func testNoJazzMeansNoJazz() async {
+        for line in ["no jazz", "stop playing jazz", "enough jazz", "I don't want jazz", "ingen jazz", "never play jazz", "I hate jazz", "aldrig jazz igen"] {
+            let (app, _, voice) = await makeJazzClub()
+            await say(line, to: app)
+            XCTAssertNotNil(app.currentTrack, line)
+            for song in [app.currentTrack].compactMap(\.self) + app.upcomingQueue { XCTAssertFalse(song.id.hasPrefix("j"), "“\(line)” and then \(song.title) by \(song.artist)") }
+            XCTAssertNil(app.direction?.style, line)
+            let said = await voice.said.last ?? ""
+            XCTAssertTrue(said.hasPrefix("Okay, no jazz for now.") || said.hasPrefix("Okay, no more jazz."), "\(line): \(said)")
+        }
+    }
+
+    /// Whoever wants no jazz tonight may well want it tomorrow. Never is never, until they allow it.
+    func testNoJazzIsForNowAndNeverIsForGood() async {
+        let (app, _, _) = await makeJazzClub()
+        await say("no jazz", to: app)
+        XCTAssertEqual(app.memory.bannedArtists(), ["jazz"])
+        XCTAssertEqual(app.memory.blocked, [], "Nothing is written down")
+        await say("play some jazz", to: app)
         XCTAssertEqual(app.memory.bannedArtists(), [])
+        XCTAssertTrue(app.currentTrack?.id.hasPrefix("j") == true, "Asking for it ends it")
+        await say("no jazz", to: app)
+        await say("something like Miles Davis", to: app)
+        XCTAssertEqual(app.memory.bannedArtists(), [], "So does asking for somebody who plays nothing else")
+        await say("I hate jazz", to: app)
+        XCTAssertEqual(app.memory.blocked, ["jazz"])
+        await say("play some jazz", to: app)
+        XCTAssertEqual(app.lastError, DJLine.isBlocked)
+        XCTAssertFalse(app.currentTrack?.id.hasPrefix("j") == true)
+        await say("you can play jazz again", to: app)
+        XCTAssertEqual(app.memory.blocked, [])
+        await say("play some jazz", to: app)
+        XCTAssertTrue(app.currentTrack?.id.hasPrefix("j") == true)
+    }
+
+    func testNeverMindBringsTheJazzBack() async {
+        for line in ["no jazz", "never play jazz"] {
+            let (app, _, _) = await makeJazzClub()
+            let before = app.currentTrack, queue = app.upcomingQueue
+            await say(line, to: app)
+            await say("never mind", to: app)
+            XCTAssertEqual(app.memory.bannedArtists(), [], line)
+            XCTAssertEqual(app.currentTrack, before, line)
+            XCTAssertEqual(app.upcomingQueue, queue, line)
+        }
+    }
+
+    /// The dinner goes on, only without the jazz in it.
+    func testARuleAboutAStyleLeavesTheRestOfTheQueueAlone() async {
+        let (app, service, voice, _) = makeApp()
+        let dinner = [song("a", "Dancing Queen", "ABBA"), song("m", "So What", "Miles Davis"), song("r", "Dancing On My Own", "Robyn"), song("c", "Blue Train", "John Coltrane"), song("q", "Somebody to Love", "Queen")]
+        await service.stock(dinner)
+        await say("play these: dancing queen, so what, dancing on my own, blue train, somebody to love", to: app)
+        XCTAssertEqual(app.upcomingQueue.map(\.id), ["m", "r", "c", "q"])
+        await say("no jazz", to: app)
+        XCTAssertEqual(app.currentTrack?.id, "a", "It isn't jazz, so it goes on")
+        XCTAssertEqual(app.upcomingQueue.map(\.id), ["r", "q"])
+        let said = await voice.said
+        XCTAssertEqual(said.last, "Okay, no jazz for now.")
+        await say("never mind", to: app)
+        XCTAssertEqual(app.upcomingQueue.map(\.id), ["m", "r", "c", "q"])
+    }
+
+    /// “Calm jazz” without the jazz is still something calm, and “dinner without jazz” is still for dinner.
+    func testTheRestOfTheWishStays() async {
+        let (app, service, _, _) = makeApp()
+        let calm = ["Adele", "Coldplay", "Dido", "Lana Del Rey", "a-ha", "Robyn", "Ed Sheeran", "Sam Smith", "Billie Eilish", "Elton John", "James Blunt", "Keane", "Lorde", "Radiohead"].enumerated().map { song("c\($0)", "Still \($0)", $1) }, jazz = (0..<6).map { song("j\($0)", "Blue \($0)", ["Miles Davis", "Chet Baker", "Bill Evans"][$0 % 3]) }
+        for list in ["calm songs", "dinner party", "dinner"] { await service.list(jazz + calm, as: list) }
+        await service.stock(jazz)
+        await say("play some calm jazz", to: app)
+        XCTAssertTrue(app.currentTrack?.id.hasPrefix("j") == true)
+        await say("no jazz", to: app)
+        XCTAssertTrue(app.currentTrack?.id.hasPrefix("c") == true)
+        XCTAssertEqual(app.direction?.qualities, [.calm])
+        app.memory.welcomeBack(about: "jazz")
+        await say("something for dinner, no jazz", to: app)
+        XCTAssertNotNil(app.currentTrack)
+        XCTAssertFalse(([app.currentTrack].compactMap(\.self) + app.upcomingQueue).contains { $0.id.hasPrefix("j") })
+        XCTAssertEqual(app.memory.bannedArtists(), ["jazz"], "What plays after the list has no jazz in it, either")
+    }
+
+    /// Without a list, a search for the words finds something, and what it finds first isn't what somebody asked for by name.
+    func testABestGuessIsStillNoJazz() async {
+        let (app, service, _, _) = makeApp()
+        await service.stock((0..<6).map { song("j\($0)", "Blue \($0)", ["Miles Davis", "Chet Baker", "Bill Evans"][$0 % 3]) })
+        await say("something for dinner, no jazz", to: app)
+        XCTAssertNil(app.currentTrack, app.currentTrack?.artist ?? "")
+    }
+
+    /// Nobody has anything calm but the jazz, and silence is no answer.
+    func testSomethingElsePlaysWhenNothingIsLeftOfTheWish() async {
+        let (app, service, _, _) = makeApp()
+        let jazz = (0..<6).map { song("j\($0)", "Blue \($0)", ["Miles Davis", "Chet Baker", "Bill Evans"][$0 % 3]) }
+        await service.stock(jazz)
+        await say("play some calm jazz", to: app)
+        await service.stock((0..<9).map { song("p\($0)", "Hit \($0)", ["ABBA", "Queen", "Robyn"][$0 % 3]) })
+        await service.knowOnly(["hits", "classics"])
+        await say("no jazz", to: app)
+        XCTAssertTrue(app.currentTrack?.id.hasPrefix("p") == true)
+    }
+
+    /// What somebody played last week comes without a word about what kind of music it is.
+    func testJazzFromTheirOwnHistoryStaysOutAsWell() async {
+        let (app, service, _, _) = makeApp(ownMix: true)
+        let jazz = (0..<6).map { song("own\($0)", "Tune \($0)", "Quartet \($0) Nobody Knows") }, pop = (0..<6).map { song("p\($0)", "Hit \($0)", ["ABBA", "Queen", "Robyn"][$0 % 3]) }
+        await service.file(jazz, under: "Jazz")
+        await service.stock(jazz + pop)
+        for song in jazz + pop { app.memory.recordSignal(track: song, kind: .loved, at: Date() - 3 * 86400) }
+        await say("never play jazz", to: app)
+        await say("play my mix", to: app)
+        XCTAssertNotNil(app.currentTrack)
+        XCTAssertFalse(([app.currentTrack].compactMap(\.self) + app.upcomingQueue).contains { $0.id.hasPrefix("own") })
+        let asked = await service.asked
+        XCTAssertFalse(asked.contains { $0.hasSuffix("Nobody Knows") }, "Nor does it look for more by them")
+        await say("play my liked songs", to: app)
+        XCTAssertTrue(([app.currentTrack].compactMap(\.self) + app.upcomingQueue).contains { $0.id.hasPrefix("own") }, "They asked for these")
+    }
+
+    /// “That's not jazz” says that they do want jazz, only not this song.
+    func testAComplaintAboutOneSongIsNoRule() async {
+        let (app, _, _) = await makeJazzClub()
+        let before = app.currentTrack
+        await say("that's not jazz", to: app)
+        XCTAssertEqual(app.memory.bannedArtists(), [])
+        XCTAssertEqual(app.direction?.style, "jazz")
+        XCTAssertNotEqual(app.currentTrack, before)
+        XCTAssertTrue(app.currentTrack?.id.hasPrefix("j") == true)
+    }
+
+    /// “No rap” leaves the beats when they asked for hip hop, and nothing of it when they asked for rap.
+    func testNoRapDependsOnWhatTheyAskedFor() async {
+        for (wish, isOut) in [("play hip hop", false), ("play rap", true)] {
+            let (app, service, _, _) = makeApp()
+            await service.stock((0..<8).map { song("h\($0)", "Verse \($0)", ["Eminem", "Jay-Z", "Nas", "Drake"][$0 % 4]) } + (0..<8).map { song("b\($0)", "Beat \($0)", ["J Dilla", "Nujabes"][$0 % 2]) })
+            await say(wish, to: app)
+            await say("no rap", to: app)
+            XCTAssertEqual(app.memory.bannedArtists(), isOut ? ["rap"] : [], wish)
+            XCTAssertEqual(app.direction?.style, isOut ? nil : "hip hop", wish)
+        }
+    }
+
+    func testAPauseAfterNoChangesWhatItMeans() async {
+        let (app, _, _) = await makeJazzClub()
+        await say("No, jazz.", to: app)
+        XCTAssertEqual(app.memory.bannedArtists(), ["jazz"], "It's on, so they've had enough of it")
+        await say("No, jazz.", to: app)
+        XCTAssertEqual(app.memory.bannedArtists(), [])
+        XCTAssertTrue(app.currentTrack?.id.hasPrefix("j") == true, "It isn't on, so that's what they want")
+    }
+
+    func testNothingIsLeftOfAChristmasWishOnceTheyHaveHadEnough() async {
+        let (app, service, _, _) = makeApp()
+        let carols = ["Silent Night", "White Christmas", "Jingle Bells", "Last Christmas", "Frosty"].enumerated().map { song("x\($0)", $1, ["Wham!", "Bing Crosby", "Mariah Carey"][$0 % 3]) }
+        for list in ["christmas songs", "christmas hits"] { await service.list(carols, as: list) }
+        await service.stock((0..<9).map { song("p\($0)", "Hit \($0)", ["ABBA", "Queen", "Robyn"][$0 % 3]) })
+        await say("play christmas music", to: app)
+        XCTAssertEqual(app.direction?.style, "christmas")
+        await say("no christmas music", to: app)
+        XCTAssertNil(app.direction?.style)
+        XCTAssertTrue(app.currentTrack?.id.hasPrefix("p") == true)
+    }
+
+    /// The rule is for what Juju picks. Somebody who names a song or an artist gets it.
+    func testWhoeverNeverWantsCountryCanStillAskForJohnnyCash() async {
+        let (app, service, _, _) = makeApp()
+        let cash = (0..<6).map { song("c\($0)", "Cash \($0)", "Johnny Cash") }
+        await service.stock(cash + [song("hurt", "Hurt", "Johnny Cash"), song("y", "Yellow", "Coldplay")])
+        await service.list(cash, as: "by johnny cash")
+        await say("never play country", to: app)
+        XCTAssertEqual(app.memory.blocked, ["country"])
+        for line in ["play johnny cash", "play hurt by johnny cash"] {
+            await say(line, to: app)
+            XCTAssertEqual(app.currentTrack?.artist, "Johnny Cash", line)
+        }
+        await say("play yellow by coldplay", to: app)
+        await say("play some country", to: app)
+        XCTAssertEqual(app.lastError, DJLine.isBlocked)
+        XCTAssertEqual(app.currentTrack?.id, "y")
     }
 
     /// Brandon Mints has a song called that.

@@ -1036,7 +1036,9 @@ final class LocalHeuristicAgent: AgentEngine {
         utterance: String,
         blocked: DJCandidateRanker.BanFilter
     ) -> ScoredDirectMatch? {
-        let allowed = hits.filter { !blocked.matches($0) }
+        // “Something for dinner, no jazz” names nobody.
+        let isNamed = if case .freeform = target { false } else { true }
+        let allowed = hits.filter { !blocked.matches($0, isAskedFor: isNamed) }
         let allowLongForm = userExplicitlyRequestedLongForm(utterance)
         let allowUnofficial = userRequestedUnofficialVariant(utterance)
         let unasked = ["remix", "live", "acoustic"].filter { !containsWordBoundedPhrase(utterance.lowercased(), phrase: $0) }

@@ -51,7 +51,8 @@ struct LearnedTasteView: View {
             Section {
                 ForEach(blocked, id: \.self) { term in
                     HStack {
-                        Text(term)
+                        // A style is written down in lower case.
+                        Text(StyleBook.style(named: term) == nil ? term : term.sentenceStart)
                         Spacer(minLength: 8)
                         Button("Allow") { allow(term) }
                             .buttonStyle(.borderless)
@@ -62,7 +63,7 @@ struct LearnedTasteView: View {
             } header: {
                 Text("Blocked music")
             } footer: {
-                Text("Say “never play” and an artist or a song to keep it out of your mixes. “I hate” and an artist works, too.")
+                Text("Say “never play” and an artist, a song or a style to keep it out of your mixes. “I hate” works, too. Artists of a blocked style still play when you ask for them.")
             }
         }
         .alert("Couldn’t update blocked music. Try again.", isPresented: $allowFailed) { Button("OK", role: .cancel) {} }

@@ -94,10 +94,11 @@ struct MixTaste {
     private mutating func remember(_ taste: TasteSnapshot) {
         let calendar = Calendar.current
         var here = [String: Set<Date>](), elsewhere = [String: Set<Date>]()
-        var skips = [String: Set<String>]()
+        var skips = [String: Set<String>](), leftOut = Set<String>()
         var seen = Set<String>()
         func add(_ t: Track, _ why: Reason, _ weight: Int) {
-            guard t.provider == history.provider, !t.id.isEmpty, !bans.matches(t) else { return }
+            guard t.provider == history.provider, !t.id.isEmpty else { return }
+            guard !bans.matches(t) else { leftOut.insert(t.leadKey); return }
             let artist = t.leadKey
             let title = Self.title(t.title)
             if (taste.lastPlayed(t).map { now.timeIntervalSince($0) < 36 * 3600 }) == true {
@@ -154,6 +155,8 @@ struct MixTaste {
         for t in taste.recentTracks.prefix(20) where !excluded.contains(Self.title(t.title)) {
             add(t, .played, 1)
         }
+        // Nobody looks for more by a quartet that only plays jazz when there's to be no jazz.
+        for artist in leftOut where strength[artist] == nil { names[artist] = nil }
         // Keep all title guards, including the ones for recordings we won't use as seeds.
         anchors = Array(anchors.filter { !avoided.contains(Self.billing($0.leadKey)) }.prefix(80))
     }

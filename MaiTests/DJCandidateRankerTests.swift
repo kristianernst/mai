@@ -188,7 +188,8 @@ final class DJCandidateRankerTests: XCTestCase {
         taste.bannedArtists = ["Air", "AC/DC"]
         let songs: [Track] = [.sample("a", "Sexy Boy", by: "Air"), .sample("b", "Playground Love — Air", by: "Compilation"), .sample("c", "Back in Black", by: "AC/DC"),
                               .sample("fair", "Fair Trade", by: "Fair"), .sample("chair", "Chair", by: "Chairlift")]
-        XCTAssertEqual(songs.filter { !DJCandidateRanker.isBanned($0, bannedTerms: taste.bannedArtists) }.map(\.id), ["fair", "chair"])
+        let filter = DJCandidateRanker.BanFilter(taste.bannedArtists)
+        XCTAssertEqual(songs.filter { !filter.matches($0) }.map(\.id), ["fair", "chair"])
         XCTAssertEqual(Set(rank(songs.map { core($0, 0.8) }, .listening(taste: taste)).tracks.map(\.id)), ["fair", "chair"])
         let store = TasteMemoryStore(inMemory: true)
         store.addPreference("likes french house")

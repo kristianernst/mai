@@ -100,6 +100,12 @@ enum StyleBook {
         return result
     }
 
+    /// “Smooth jazz for dinner” names jazz.
+    static func names(_ style: MusicStyle, in text: String) -> Bool {
+        guard let id = index(style.name) else { return false }
+        return find(in: Direction.plain(text)).contains { index($0.style.name).map(family)?.contains(id) == true }
+    }
+
     static func index(_ name: String) -> Int? { book.names[SongTitle.fold(name)] }
     static var all: [MusicStyle] { book.styles }
     static func family(_ id: Int) -> Set<Int> { book.families[id] }

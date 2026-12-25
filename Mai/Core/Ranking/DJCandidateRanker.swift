@@ -67,8 +67,13 @@ enum DJCandidateRanker {
         private let terms: [(word: NSRegularExpression, name: NSRegularExpression?)]
         /// One song by one artist, so another “Hello” can still play.
         private let songs: [(title: String, artist: String)]
+        /// “Never play country” is about the music, not about songs with that word in them.
+        private let styles: [MusicStyle]
+        var hasStyles: Bool { !styles.isEmpty }
 
         init(_ terms: [String]) {
+            styles = terms.compactMap(StyleBook.style(named:))
+            let terms = terms.filter { StyleBook.style(named: $0) == nil }
             let songs = terms.map { $0.components(separatedBy: Self.by) }
             self.songs = songs.filter { $0.count == 2 }.map { (SongTitle($0[0]).base, Self.normalize($0[1]).lowercased()) }
             self.terms = zip(terms, songs).filter { $1.count != 2 }.compactMap { term, _ in
@@ -95,12 +100,17 @@ enum DJCandidateRanker {
         static func term(for track: Track) -> String { track.plainTitle + by + track.leadArtist }
         private static let by = " — "
 
-        func matches(_ track: Track) -> Bool {
+        /// Whoever never wants country can still ask for Johnny Cash. Juju only doesn't pick him.
+        func matches(_ track: Track, isAskedFor: Bool = false) -> Bool {
             songs.contains { $0.title == SongTitle(track.title).base && Self.normalize(track.artist).lowercased().contains($0.artist) }
-                || matches(track.artist, asName: true) || matches(track.title, asName: true)
+                || isNamed(in: track.artist, asName: true) || isNamed(in: track.title, asName: true)
+                || !isAskedFor && styles.contains { CatalogueEar.shared.isKind(of: $0, track) }
         }
 
-        func matches(_ text: String, asName: Bool = false) -> Bool {
+        /// A name, or a wish in words, such as “mellow jazz for dinner”.
+        func matches(_ text: String) -> Bool { isNamed(in: text) || styles.contains { StyleBook.names($0, in: text) || CatalogueEar.shared.isKnown(text, for: $0) } }
+
+        private func isNamed(in text: String, asName: Bool = false) -> Bool {
             guard !terms.isEmpty, !text.isEmpty else { return false }
             let text = Self.normalize(text), all = NSRange(text.startIndex..., in: text)
             return terms.contains { word, name in
@@ -112,10 +122,6 @@ enum DJCandidateRanker {
             text.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
                 .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         }
-    }
-
-    static func isBanned(_ track: Track, bannedTerms: [String]) -> Bool {
-        BanFilter(bannedTerms).matches(track)
     }
 
     static func rankAndMix(
@@ -143,7 +149,7 @@ enum DJCandidateRanker {
             (!recent.contains($0.track.normalizedDedupKey) || $0.isDirectRequest) && limits?.allows($0.track, knowledge: knowledge) == true
         } : candidates
         let deduplicated = deduplicate(admitted)
-        let banned = BanFilter(context.taste.bannedArtists)
+        let banned = BanFilter(context.taste.bannedArtists + (context.direction?.stylesLeftOut ?? []))
         // Looking for more of what they like also finds strangers singing it. Jazz lives on that, a mix doesn't.
         var performers: [String: Set<String>] = [:]
         if context.direction?.style == nil {
@@ -163,7 +169,7 @@ enum DJCandidateRanker {
         var reserveCandidates: [Exposure] = []
 
         for (candidate, dedupKey) in deduplicated {
-            if banned.matches(candidate.track) {
+            if banned.matches(candidate.track, isAskedFor: candidate.isDirectRequest) {
                 continue
             }
             if !candidate.isDirectRequest, !performers.isEmpty, let own = performers[SongTitle(candidate.track.title).base],

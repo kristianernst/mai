@@ -125,6 +125,18 @@ final class ConnectedTurnTests: XCTestCase {
         XCTAssertEqual(app.memory.notes, [])
     }
 
+    /// The model has one tool for “not tonight” and one for “never”, and both know that jazz is a kind of music.
+    func testAModelCanLeaveOutAStyle() async {
+        for (action, said) in [(DJAction.exclude, "no jazz tonight"), (.block, "never play jazz")] {
+            let (app, _, _, _) = await makeApp([.perform(action, "jazz"), .says("Done.")])
+            await play(.fixture(id: "so", title: "So What", artist: "Miles Davis"), in: app)
+            await say(said, to: app)
+            XCTAssertEqual(app.memory.bannedArtists(), ["jazz"], said)
+            XCTAssertEqual(app.memory.blocked, action == .block ? ["jazz"] : [], said)
+            XCTAssertNotEqual(app.currentTrack?.artist, "Miles Davis", said)
+        }
+    }
+
     func testASongStaysWhenNothingIsFoundToReplaceIt() async {
         let (app, _, _, voice) = await makeApp([.perform(.swap, "Retrograde|Xyzzy"), .says("Done.")])
         await play(hurt(), in: app)

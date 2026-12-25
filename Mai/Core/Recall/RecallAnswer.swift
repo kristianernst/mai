@@ -90,7 +90,7 @@ extension ListeningJournal {
             // Never jump over a private, deleted, blocked or unrecorded position.
             let rows = try readPlays(where: "session=? AND position=? AND source=?",
                                     [.text(session.uuidString), .number(Double(index + step)), .text(provider.rawValue)])
-            guard let next = rows.first, Self.usable(next), !banned.matches(next.track) else { return nil }
+            guard let next = rows.first, Self.usable(next), !banned.matches(next.track, isAskedFor: true) else { return nil }
             return Hit(play: next, score: 0, count: 1, heart: nil, oldest: min(next.startedAt,play.startedAt))
         }
         let missingNeighbor = empty("I don’t have that part of the listening order.", "Jeg mangler den del af rækkefølgen.")
@@ -133,7 +133,7 @@ extension ListeningJournal {
         }
 
         guard var reply = shown, !reply.matches.isEmpty, reply.version == version, now < reply.validUntil,
-              reply.matches.allSatisfy({ $0.track.provider == provider && !banned.matches($0.track) }) else {
+              reply.matches.allSatisfy({ $0.track.provider == provider && !banned.matches($0.track, isAskedFor: true) }) else {
             return empty("I need a song to go from.", "Jeg mangler en sang at gå ud fra.")
         }
         let target: Int?
@@ -225,7 +225,7 @@ extension ListeningJournal {
                 guard longest >= (query.times ?? 2) else { continue }
             }
             let eligible = group.filter { (!query.requested || $0.requested == true) && (!query.skipped || $0.end == .skipped) }
-            guard let newest = eligible.first, let oldest = group.last, !banned.matches(newest.track),
+            guard let newest = eligible.first, let oldest = group.last, !banned.matches(newest.track, isAskedFor: true),
                   query.matchesName(newest.track) else { continue }
             let track = newest.track
             let facts = query.clues.isEmpty ? nil : knowledge.facts(for: track)

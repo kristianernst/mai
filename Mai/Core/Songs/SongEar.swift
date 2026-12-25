@@ -25,7 +25,7 @@ final class CatalogueEar: SongEar {
         // Fit and vocals usually ask about the same track back to back. Never memoize a verdict.
         var last: (artist: String, title: String, evidence: Evidence)?
         var votes = [Key: Int]()
-        var words = [String: Bool](), festive = Set<String>()
+        var words = [String: Bool]()
         var expires = ContinuousClock.now.advanced(by: .seconds(300))
 
         mutating func expire() {
@@ -33,6 +33,9 @@ final class CatalogueEar: SongEar {
         }
     }
     private let cache = Mutex(Cache())
+    /// What a song is called by its service and by the lists it's on. A song can wait in the queue for an hour before
+    /// somebody has had enough of its kind, so this stays.
+    private let called = Mutex([String: Set<Int>]())
 
     init(url: URL? = Bundle.main.url(forResource: "SongEar", withExtension: "bin"), library: SongLibrary = .shared) {
         table = SongRows(url: url, magic: StyleData.edition, columns: 2)
@@ -261,16 +264,49 @@ final class CatalogueEar: SongEar {
                      sources: [measured ? .acoustic : .editorial])
     }
 
-    func isChristmas(_ id: String) -> Bool { cache.withLock { $0.festive.contains(id) } }
+    private static let christmas = StyleBook.index("christmas") ?? -1
+    func isChristmas(_ id: String) -> Bool { called.withLock { $0[id]?.contains(Self.christmas) == true } }
+
+    /// Whether a song goes when a style has to stay out. Its service's word is enough. Apple calls Slayer pop, though,
+    /// so whom an artist is known for counts as well, and so do two clues that agree. A single weak one would take
+    /// Taylor Swift out along with country. Without a word from the service, it has to do.
+    func isKind(of style: MusicStyle, _ track: Track) -> Bool {
+        guard let id = StyleBook.index(style.name) else { return false }
+        if id == Self.christmas { return track.isChristmas }
+        let names = called.withLock { $0[track.id] }
+        if names?.contains(where: { StyleBook.family($0).contains(id) }) == true { return true }
+        for artist in SongTitle.credits(track.artist) + SongTitle(track.title).guests where isKnown(artist, for: style) { return true }
+        return (fit(of: track, to: style)?.value ?? 0) >= (names == nil ? 0.6 : 0.87)
+    }
+
+    /// It's what they mostly play, or they're whom people think of first.
+    func isKnown(_ artist: String, for style: MusicStyle) -> Bool {
+        guard let id = StyleBook.index(style.name) else { return false }
+        let name = SongTitle.fold(artist)
+        return Crate.entry(for: artist)?.plays(style.name) == true
+            || Entry(table.lookup(name))?.codes.contains { $0 % 10 == 3 && StyleBook.family($0 / 10).contains(id) } == true
+            || StyleBook.artists(for: style).contains { SongTitle.fold($0) == name }
+    }
+
+    /// “Hip-Hop/Rap” is one style, “R&B/Soul” are two, and “Christmas: Pop” is both.
+    private static func styles(called name: String) -> [Int] {
+        StyleBook.find(in: Direction.plain(name == "Holiday" ? "Christmas" : name)).compactMap { StyleBook.index($0.style.name) }
+    }
+
+    private func note(_ names: [(id: String, styles: [Int])]) {
+        called.withLock { called in
+            if called.count > 8000 { called.removeAll() }
+            for (id, styles) in names { called[id, default: []].formUnion(styles) }
+        }
+    }
 
     /// Some services say themselves what kind of music a song is, and whether it has words.
     func observe(_ songs: [(id: String, genres: [String], hasWords: Bool)]) {
+        note(songs.map { ($0.id, $0.genres.flatMap(Self.styles(called:))) })
         cache.withLock { state in
             state.expire()
             for song in songs {
                 state.words[song.id] = song.hasWords
-                // “Christmas: Pop”, “Holiday”
-                if song.genres.contains(where: { $0.contains("Christmas") || $0.contains("Holiday") }) { state.festive.insert(song.id) }
                 for style in song.genres.compactMap(StyleBook.index) { state.votes[Key(id: song.id, style: style)] = max(1, state.votes[Key(id: song.id, style: style)] ?? 0) }
             }
         }
@@ -279,6 +315,7 @@ final class CatalogueEar: SongEar {
     /// Keep a count per style and public recording. A repeated search does not create more votes.
     func observe(_ counts: [String: Int], for style: MusicStyle) {
         guard let id = StyleBook.index(style.name) else { return }
+        note(counts.keys.map { ($0, [id]) })
         cache.withLock { state in
             state.expire()
             for (recording, count) in counts.prefix(40) where (1...2).contains(count) && !recording.isEmpty {

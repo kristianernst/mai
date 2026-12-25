@@ -366,15 +366,23 @@ final class TasteMemoryStore {
         onEdit?()
     }
 
-    func bannedArtists() -> [String] { told.filter(\.isBan).map(\.note) + leftOut }
+    /// Artists, songs and kinds of music.
+    func bannedArtists() -> [String] { blocked + leftOut }
+    var blocked: [String] { told.filter(\.isBan).map(\.note) }
 
     /// What nobody wants to hear tonight. It's forgotten when the time is up or the app closes.
     private var away: [String: Date] = [:]
-    private var leftOut: [String] { away.filter { $0.value > Date() }.keys.sorted() }
+    var leftOut: [String] { away.filter { $0.value > Date() }.keys.sorted() }
 
-    func leaveOut(_ term: String, until date: Date) { away[term] = date }
+    func leaveOut(_ term: String, until date: Date = Date() + 8 * 3600) { away[term] = date }
     func welcomeBack(_ term: String) { away = away.filter { $0.key.caseInsensitiveCompare(term) != .orderedSame } }
-    private func welcomeBack(about words: String) -> [String: Date] {
+    /// “Play some jazz” ends “no jazz”.
+    func welcomeBack(_ style: MusicStyle) {
+        let family = StyleBook.index(style.name).map(StyleBook.family) ?? []
+        away = away.filter { StyleBook.index($0.key).map(family.contains) != true }
+    }
+    @discardableResult
+    func welcomeBack(about words: String) -> [String: Date] {
         let back = away.filter { TasteNote.isAbout(words, in: $0.key) }
         for term in back.keys { away[term] = nil }
         return back

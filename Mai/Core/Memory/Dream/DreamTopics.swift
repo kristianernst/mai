@@ -95,7 +95,7 @@ struct DreamFilter {
     init(_ banned: [String], _ corrections: [TastePattern: TasteCorrection]) {
         bans = .init(banned)
         corrected = Set(corrections.keys)
-        var excluded = Set(banned.compactMap(StyleBook.index))
+        var excluded = Set<Int>()
         for case .genre(let name) in corrections.keys {
             if let id = StyleBook.index(name) { excluded.insert(id) }
         }

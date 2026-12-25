@@ -158,10 +158,10 @@ extension RequestedSetTests {
     }
 
     func testKnownContradictionsBeatPlaylistMembership() throws {
-        let scene = try context("hard rock without blues, no live recordings",
-                                Book(votes: ["a": yes, "b": yes, "b/blues": yes, "c": yes, "a/blues": no, "c/blues": no]))
-        let songs = [song("a"), song("b"), song("c", title: "Something (Live at Wembley)")]
-        XCTAssertEqual(play(songs, in: scene, playlist: ["a", "b", "c"]), ["a"])
+        let scene = try context("hard rock without blues, no live recordings", Book(votes: ["a": yes, "blue": yes, "c": yes]))
+        CatalogueEar.shared.observe([("blue", ["Blues-Rock"], true)])
+        let songs = [song("a"), song("blue"), song("c", title: "Something (Live at Wembley)")]
+        XCTAssertEqual(play(songs, in: scene, playlist: ["a", "blue", "c"]), ["a"])
     }
 
     func testPlainStyleRefillsAndPivotsNeverNeedTheRadioGraph() async throws {

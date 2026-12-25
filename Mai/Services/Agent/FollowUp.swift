@@ -226,7 +226,7 @@ struct Phrase: Sendable {
 
     private static let song = "(?:song|track|tune|one|record)"
     private static let them = "(?:him|her|them|this (?:artist|band|guy|singer|one|group)|that (?:artist|band|guy|singer|group)|the same (?:artist|band|guy|singer|person|group))"
-    static let pronouns: Set<String> = ["him", "her", "them", "someone else", "somebody else", "another artist", "the same artist", "the same band"]
+    static let pronouns: Set<String> = ["him", "her", "them", "ham", "hende", "dem", "someone else", "somebody else", "another artist", "the same artist", "the same band"]
 
     static let undo = Phrase("never ?mind(?: go back)?|undo(?: that| it)?|(?:cancel|scratch|forget|take back) (?:that|it)|take (?:that|it) back|dont|do not"
         + "|(?:lets )?(?:go |switch |change |take me )?back to (?:what|whatever|the \(song)|the music|how it was|before).*"

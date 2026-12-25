@@ -341,6 +341,20 @@ final class WordingTests: XCTestCase {
         for said in ["guitar music with zero drums or vocals", "guitar without drums or singing"] { XCTAssertEqual(Direction.understand(said).map { Direction($0).text }, "acoustic instrumental guitar", said) }
         XCTAssertEqual(Direction.understand("jazz for a rainy day").map { Direction($0).text }, "mellow jazz")
         XCTAssertEqual(Direction.understand("lofi without rap")?.exclusions, [.rapping], "Lo-fi is a kind of hip hop, so leaving that out leaves nothing")
+        // People's own lists do for this as well, once the rock is out.
+        let eighties = Direction.understand("80s music without rock or metal").map { Direction($0) }
+        XCTAssertEqual(eighties?.lists, ["80s hits"])
+        XCTAssertEqual(eighties?.listName, "80s hits without rock without metal")
+        for (said, style, out) in [("not enough jazz", "jazz", []), ("rock but no metal", "rock", [.style("metal")]), ("jazz, no blues or soul", "jazz", [.style("blues"), .style("soul")])] as [(String, String, [Direction.Exclusion])] {
+            XCTAssertEqual(Direction.understand(said)?.style, style, said)
+            XCTAssertEqual(Direction.understand(said)?.exclusions, out, said)
+        }
+        for (said, quality) in [("enough sad songs", .happy), ("stop playing slow songs", .fast), ("I'm tired of loud music", .calm), ("I don't want any vocals", .instrumental)] as [(String, Direction.Quality)] {
+            XCTAssertEqual(Direction.understand(said)?.qualities, [quality], said)
+        }
+        XCTAssertEqual(Direction.gist(of: "dinner with my in-laws, no jazz please")?.exclusions, [.style("jazz")])
+        XCTAssertNil(Direction.understand("rock or pop"), "That leaves the choice to somebody else")
+        XCTAssertNil(Direction.understand("I don't want you to turn it down"), "That's the volume, and no wish for happy songs")
     }
 
     /// Lists called “sad songs” come from Mumbai as much as from Memphis.

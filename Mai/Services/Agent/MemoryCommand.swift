@@ -32,7 +32,7 @@ enum MemoryCommand: Equatable {
         else if let liked = name(Self.unlearning) { self = .unlearn(liked) }
         else if let blocked = name(Self.allowing) { self = .allow(blocked) }
         else if let about = name(Self.dropping) { self = .forget(about, .maybe) }
-        else if let hated = Self.hating.capture(text), !Self.nobody.contains(hated) { self = .block(hated) }
+        else if let hated = Self.hating.capture(text), !Self.nobody.contains(hated), !Phrase.pronouns.contains(hated) { self = .block(hated) }
         else { return nil }
     }
 
@@ -68,7 +68,9 @@ enum MemoryCommand: Equatable {
         + "|(?:i|we)(?:ve| have)? (?:gone off|went off|grown out of|outgrown) \(name)|jeg er (?:holdt op med at (?:kunne lide|høre)|vokset fra) \(name)|(?:jeg|vi) kan ikke længere lide \(name)")
     private static let hate = "(?:hate|dislike|despise|detest|loathe|(?:dont|do not|cant|cannot|can not) (?:like|stand|bear)|hader|kan (?:(?:virkelig|simpelthen|slet) )?ikke (?:lide|fordrage|udstå|holde ud))"
     private static let hating = Phrase("(?:(?:remember|keep in mind|husk)(?: (?:that|at))? )?(?:i|we|jeg|vi)(?: (?:really|just|absolutely|still|also))* \(hate) (?:(?:listening to|hearing|anything by|everything by|the band|at høre|bandet) )*(.{2,50}?)(?: any ?more| længere| mere)?"
-        + "|(?:jeg|vi) kan (?:(?:virkelig|simpelthen|slet) )?ikke holde (.{2,50}?) ud")
+        + "|(?:jeg|vi) kan (?:(?:virkelig|simpelthen|slet) )?ikke holde (.{2,50}?) ud"
+        + "|(?:i|we) never(?: ever)? want to (?:hear|listen to) (?:(?:anything by|the band) )?(.{2,50}?)(?: ever)?(?: again)?|(?:jeg|vi) vil aldrig (?:høre|høre på) (.{2,50}?)(?: igen| mere)?"
+        + "|spil aldrig (?:noget (?:med|af) )?((?!(?:den|det|denne|dette)\\b).{2,50}?)(?: igen| mere)?")
     private static let unhating = Phrase("(?:forget|ignore|unlearn|delete|glem)\(that) (?:i|jeg|we|vi)(?: (?:used to|ever|once|really))* (?:\(hate)|hated|disliked|(?:didnt|did not|couldnt) (?:like|stand|bear)|hadede) \(name)")
 
     private static let allowing = Phrase("(?:un ?block|un ?ban|un ?mute|allow|permit)(?: (?:the )?(?:artist|band|singer|group|song))? (.{2,50}?)(?: to (?:play|be played))?"

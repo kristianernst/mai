@@ -8,8 +8,6 @@ struct RequestedSet {
     private let direction: Direction
     private let styles: [MusicStyle]
     private let artists: [Set<String>]
-    private let exclusions: [MusicStyle]
-    private let excludedArtists: Set<String>
     private let playlistIDs: Set<String>
     private let seeds: Set<String>
     private let knowledge: (any SongKnowledge)?
@@ -33,13 +31,6 @@ struct RequestedSet {
         self.playlistIDs = playlistIDs
         seeds = Set(seedArtists.map(SongTitle.fold))
         artists = styles.map { Set(StyleBook.artists(for: $0).map(SongTitle.fold)) }
-        exclusions = direction.exclusions.compactMap {
-            guard case .style(let name) = $0 else { return nil }
-            return StyleBook.style(named: name)
-        }
-        excludedArtists = Set(exclusions.flatMap { style in
-            (StyleBook.artists(for: style) + (SongEarArtists.additional[style.name] ?? [])).map(SongTitle.fold)
-        })
         usualVoice = styles.flatMap(\.traits).filter { $0.kind == .vocal || $0.kind == .instrumental }
             .max { $0.strength < $1.strength }
         var preferences = direction
@@ -81,15 +72,6 @@ struct RequestedSet {
         // Count a credited specialist at less than a primary artist's weight.
         let credited = styles.contains { $0.parents.contains("classical") } &&
             Crate.credits(SongTitle.credits(track.artist), include: seeds)
-        if !exclusions.isEmpty {
-            let credits = SongTitle.credits(track.artist) + title.guests
-            if !excludedArtists.isDisjoint(with: credits) { return nil }
-        }
-        for style in exclusions {
-            if let match = local?.fit(of: track, to: style), match.value >= 0.6, match.certainty >= 0.45 { return nil }
-            if genres.contains(where: { $0.name == style.name && $0.weight >= 0.5 }) || artist?.plays(style.name) == true { return nil }
-        }
-
         if direction.exclusions.contains(.christmas),
            track.isChristmas { return nil }
         var confidence = styles.isEmpty ? 0.5 : 0.0
