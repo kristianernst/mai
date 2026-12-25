@@ -1,5 +1,6 @@
 #pragma once
 #include "Starlight.h"
+#include "../Spine.h"
 
 // A bubble of glass on a coloured collar, lights that settle in the coat, and the dust Juju kicks up where nothing
 // weighs much. Included at the end of Companion.metal, because the lights sit on its hairs.
@@ -22,7 +23,10 @@ static float3 seated(float3 p, thread float3 &n, constant Uniforms &s, constant 
     q.yz = pitch*q.yz; n.yz = pitch*n.yz;
     q = (q+pivot)*size-float3(0,0.52,0);
     n = normalize((s.transform*float4(n,0)).xyz);
-    return (s.transform*float4(q,1)).xyz+c.seat.xyz;
+    q = (s.transform*float4(q,1)).xyz;
+    // A long body only wears it on its head.
+    if (s.flex.x > 0) n = along(n,ride(q,float3(0,0.55,0),s.flex.z,s),s);
+    return q+c.seat.xyz;
 }
 
 static float2 grid(uint i, float2 cells) {

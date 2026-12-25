@@ -11,9 +11,9 @@ nice -n 20 swiftc $flags -O -enable-testing -emit-module -emit-library -static -
     $app/Mai/UI/Companion/{CompanionLook,CompanionFrame,CompanionRig,CompanionPartner,DanceMoment}.swift $app/Mai/UI/Companion/Moves/*.swift $app/Mai/UI/Components/CompanionMotion.swift
 F=$(xcrun --sdk macosx --show-sdk-platform-path)/Developer
 nice -n 20 swiftc $flags -module-name DanceTests -emit-library -Xlinker -bundle -I $out -L $out -lMai -F $F/Library/Frameworks -I $F/usr/lib -L $F/usr/lib \
-    -Xlinker -rpath -Xlinker $F/Library/Frameworks -Xlinker -rpath -Xlinker $F/usr/lib $app/MaiTests/Dance{Rehearsal,{Reader,Beat,Floor,Turns,Steps,Group}Tests}.swift -o $out/Dance.xctest/Contents/MacOS/Dance
+    -Xlinker -rpath -Xlinker $F/Library/Frameworks -Xlinker -rpath -Xlinker $F/usr/lib $app/MaiTests/Dance{Rehearsal,{Reader,Beat,Floor,Turns,Steps,Group,Limbo}Tests}.swift -o $out/Dance.xctest/Contents/MacOS/Dance
 /usr/libexec/PlistBuddy -c "Clear dict" -c "Add :CFBundleExecutable string Dance" -c "Add :CFBundleIdentifier string com.mai.dance.tests" -c "Add :CFBundlePackageType string BNDL" $out/Dance.xctest/Contents/Info.plist >/dev/null
-names=($@); (( $#names )) || names=(Dance{Reader,Beat,Floor,Turns,Steps,Group}Tests)
+names=($@); (( $#names )) || names=(Dance{Reader,Beat,Floor,Turns,Steps,Group,Limbo}Tests)
 rm -f $out/*.txt(N); jobs=()
 for name in $names; do nice -n 20 xcrun xctest -XCTest DanceTests.$name $out/Dance.xctest > $out/${name//\//.}.txt 2>&1 & jobs+=($!); done
 code=0; for job in $jobs; do wait $job || code=1; done

@@ -6,6 +6,10 @@ import simd
 enum CompanionStep: String, CaseIterable, Sendable {
     case charleston, scratch, backspin, pirouette, robot, stageDive, moonwalk, float, wave, jig, samba, waltz, jump, somersault
     case twist, cancan, skater, sprinkler, headbang, disco, crab, penguin, frog, splat, top, cartwheel, shake, slip, bow, jelly, sneeze
+    case cWalk
+    case worm
+    case limbo
+    case twerk
     /// Only with a trunk.
     case helicopter, trumpet
     /// Only with a beak and a tail.
@@ -17,6 +21,9 @@ enum CompanionStep: String, CaseIterable, Sendable {
         switch self {
         case .bow, .shake, .jelly, .penguin, .twist, .disco, .wave, .samba, .charleston, .waltz: .small
         case .backspin, .stageDive, .jump, .somersault, .splat, .top, .cartwheel, .slip, .helicopter, .peck, .hummingbird: .big
+        case .worm: .big
+        case .limbo: .big
+        case .twerk: .big
         default: .medium
         }
     }
@@ -31,6 +38,10 @@ enum CompanionStep: String, CaseIterable, Sendable {
         case .stageDive: 1.64
         case .moonwalk, .backspin: 2
         case .helicopter, .peck, .hummingbird: 2.4
+        case .cWalk: 2.76
+        case .worm: 3.3
+        case .limbo: 3.48
+        case .twerk: 4.32
         default: 2.16
         }
     }
@@ -39,6 +50,10 @@ enum CompanionStep: String, CaseIterable, Sendable {
     private var isCounted: Bool {
         switch self {
         case .twist, .cancan, .skater, .sprinkler, .headbang, .disco, .crab, .penguin, .frog, .splat, .cartwheel, .slip, .sneeze, .trumpet, .peck, .strut, .tailFeather: true
+        case .cWalk: true
+        case .worm: true
+        case .limbo: true
+        case .twerk: true
         default: false
         }
     }
@@ -83,6 +98,11 @@ enum CompanionStep: String, CaseIterable, Sendable {
         case .sprinkler: StepLoop(from: 0.125, to: 0.625)
         case .penguin: StepLoop(from: 0.125, to: 0.875, cycles: 6)
         case .strut: StepLoop(from: 0.25, to: 0.75, cycles: 4, flips: true)
+        case .cWalk: StepLoop(from: 1 / 16, to: 9 / 16, cycles: 4, keepsFeet: true)
+        // Up and down again the other way.
+        case .worm: StepLoop(from: 0.035, to: 0.87, flips: true, finishes: true)
+        case .limbo: StepLoop(from: 5.4 / 16, to: 11.4 / 16, finishes: true)
+        case .twerk: StepLoop(from: 0.375, to: 0.625, cycles: 4, turn: 0.125)
         default: nil
         }
     }
@@ -101,13 +121,14 @@ enum CompanionStep: String, CaseIterable, Sendable {
         case .slip: 0.23...0.40
         case .top: 0.12...0.70
         case .pirouette: 0.25...0.75
+        case .worm: 0.04...0.125
         default: nil
         }
     }
 
     static func signature(bird: Bool) -> CompanionStep { bird ? .peck : .helicopter }
 
-    var name: String { spoken.english[0] }
+    var name: String { self == .cWalk ? "C-walk" : spoken.english[0] }
 
     /// What to say to get it, in English and in Danish.
     var spoken: (english: [String], danish: [String]) {
@@ -120,7 +141,7 @@ enum CompanionStep: String, CaseIterable, Sendable {
         case .stageDive: (["stage dive", "stagedive"], ["stagedive", "stage dive"])
         case .moonwalk: (["moonwalk", "moon walk"], ["moonwalk", "måneskridt"])
         case .float: (["float", "floating turn"], ["svæv", "svæve"])
-        case .wave: (["body wave", "worm wave"], ["kropsbølge", "bølgen"])
+        case .wave: (["body wave"], ["kropsbølge", "bølgen"])
         case .jig: (["jig"], ["jig", "folkedans"])
         case .samba: (["samba"], ["samba"])
         case .waltz: (["waltz"], ["vals"])
@@ -143,6 +164,10 @@ enum CompanionStep: String, CaseIterable, Sendable {
         case .bow: (["bow", "take a bow"], ["buk", "bukke"])
         case .jelly: (["jelly", "wobble", "jiggle"], ["gelé", "budding", "blævre"])
         case .sneeze: (["sneeze"], ["nys", "nyse"])
+        case .cWalk: (["c walk", "cwalk", "crip walk", "crib walk"], ["c walk", "cwalk", "crip walk", "crib walk"])
+        case .worm: (["worm", "the worm", "caterpillar"], ["orm", "ormen", "larven"])
+        case .limbo: (["limbo", "limbo dance", "how low can you go"], ["limbo", "limbodans", "hvor lavt kan du komme"])
+        case .twerk: (["twerk", "twerking", "booty shake", "booty dance"], ["twerk", "twerke", "numsedans", "ryst numsen"])
         case .helicopter: (["helicopter", "fly"], ["helikopter", "helikopteren", "flyv"])
         case .trumpet: (["trumpet", "elephant"], ["trompet", "elefant"])
         case .peck: (["pecker", "peck", "woodpecker"], ["hak", "hakke", "spætte", "spætten"])
@@ -158,7 +183,14 @@ enum CompanionStep: String, CaseIterable, Sendable {
         func any(_ names: [String]) -> String { "(?:" + names.sorted { $0.count > $1.count }.joined(separator: "|") + ")" }
         let english = any(allCases.flatMap(\.spoken.english)), danish = any(allCases.flatMap { $0.spoken.danish + $0.spoken.english })
         return ["(?:(?:can|could|will) you )?(?:please )?(?:(?:do|dance)(?: (?:me|us|a|an|the|your|that|another))*|(?:show me|show us|make)(?: (?:a|an|the|your|that|another))+) \(english)(?: move| dance| thing)?(?: again)?(?: for (?:me|us))?(?: please)?",
-                "(?:(?:kan|vil) du )?(?:(?:lav|lave|dans|danse)(?: (?:en|et|den|det|din|dit|lige))*|(?:vis|vise) (?:mig|os)(?: (?:en|et|den|det|din|dit|lige))*) \(danish)(?: igen)?(?: for (?:mig|os))?"]
+                "(?:(?:kan|vil) du )?(?:(?:lav|lave|dans|danse)(?: (?:en|et|den|det|din|dit|lige))*|(?:vis|vise) (?:mig|os)(?: (?:en|et|den|det|din|dit|lige))*) \(danish)(?: igen)?(?: for (?:mig|os))?",
+                // This one is a verb as well.
+                "(?:can|could|will|kan|vil) (?:you|du) (?:please |lige )?\(any(CompanionStep.cWalk.spoken.english))(?: again| igen)?(?: for (?:me|us|mig|os))?(?: please)?",
+                // At a limbo people just shout it.
+                "(?:the )?limbo(?: time)?|(?:so )?how low can you go|hvor lavt kan du komme",
+                // People twerk, they don't do one. The word alone could be about music.
+                "(?:(?:can|could|will|would) you |please )+twerk(?: again)?(?: for (?:me|us))?(?: please)?|twerk (?:again )?(?:for (?:me|us)|please)",
+                "(?:kan|vil|gider) du (?:(?:lige|godt) )*twerke?(?: igen)?(?: for (?:mig|os))?|twerk (?:(?:lige|igen) )*for (?:mig|os)"]
     }()
 
     /// For “show me your moves”.
@@ -231,6 +263,10 @@ enum CompanionStep: String, CaseIterable, Sendable {
         case .bow: .bow(t, bird: bird, mirror: mirror)
         case .jelly: .jelly(t, bird: bird, mirror: mirror)
         case .sneeze: .sneeze(t, bird: bird, mirror: mirror)
+        case .cWalk: .cWalk(t, bird: bird, mirror: mirror)
+        case .worm: .worm(t, bird: bird, mirror: mirror)
+        case .limbo: .limbo(t, bird: bird, mirror: mirror)
+        case .twerk: .twerk(t, bird: bird, mirror: mirror)
         case .helicopter: .helicopter(t, mirror: mirror)
         case .trumpet: .trumpet(t, mirror: mirror)
         case .peck: .peck(t, mirror: mirror)

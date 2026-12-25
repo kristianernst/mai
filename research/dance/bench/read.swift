@@ -178,6 +178,14 @@ if CommandLine.arguments.dropFirst().first == "energy" {
         }
     } }
     print("false leads", alarms.values.reduce(0, +), String(format: "in %.0f minutes", minutes)); for a in alarms.sorted(by: { $0.value > $1.value }).prefix(24) { print("  ", a.value, a.key) }
+    // What quick feet could be mistaken for, and only that.
+    var mistaken = [String: Int](), tried = 0.0
+    for act in [ScriptedDancer.Act.stepTouch, .starJumps, .march, .shuffle, .slide, .walk, .party, .hops, .claps, .kicks, .hips, .openTurn] { for seed in 1...10 { for p in people {
+        var d = ScriptedDancer(parts: [.init(act: act, seconds: 10)]); (d.height, d.distance, d.isSeated, d.hasOneArm, d.beat) = (p.height, p.distance, p.seated, p.oneArm, 1.4 + 0.15 * Double(seed))
+        tried += d.length / 60
+        if watch(d, seed: UInt64(seed * 53)).contains(where: { $0.kind == .feet }) { mistaken["\(act) (\(p.name))", default: 0] += 1 }
+    } } }
+    print("taken for quick feet", mistaken.values.reduce(0, +), String(format: "times in %.0f minutes of things that look like it", tried), mistaken)
 } else if CommandLine.arguments.dropFirst().first == "cost" {
     // What reading, deciding and dancing take on one core.
     let d = ScriptedDancer.leading, looks = Int(d.length * 30), frames = Int(d.length * 120)

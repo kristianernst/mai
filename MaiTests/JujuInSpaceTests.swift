@@ -111,7 +111,8 @@ final class JujuInSpaceTests: XCTestCase {
                 var ring = SIMD2(cos(a), sin(a))
                 ring *= pow(pow(abs(ring.x), e) + pow(abs(ring.y), e), -1 / e)
                 let on = SIMD3(ring.y * cos(b) * r.x, ring.x * r.y + c.neck.x, ring.y * sin(b) * r.z)
-                let p = s.transform * SIMD4(on * size - SIMD3(0, 0.52, 0), 1)
+                // A long body wears it on its head.
+                let p = s.flex.x > 0 ? s.bent(on * size, riding: SIMD3(0, 0.55, 0)).columns.3 : s.transform * SIMD4(on * size - SIMD3(0, 0.52, 0), 1)
                 points.append(SIMD3(p.x + c.seat.x, p.y + c.seat.y, p.z + c.seat.z))
             }
         }
@@ -124,7 +125,8 @@ final class JujuInSpaceTests: XCTestCase {
                 var lowest: Float = 9, i = 0
                 dance(step, character, in: { _ in self.away() }) { _, scene in
                     i += 1
-                    if i.isMultiple(of: 5) { lowest = min(lowest, glass(scene).map(\.y).min()!) }
+                    // For the limbo it goes back into the collar. Nobody gets under a bar with a bubble on.
+                    if i.isMultiple(of: 5), scene.space.glass.x > 0.05 { lowest = min(lowest, glass(scene).map(\.y).min()!) }
                 }
                 // As much as a loose helmet gives on a landing.
                 XCTAssertGreaterThan(lowest, -0.565, "\(character) \(step)")

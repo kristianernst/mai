@@ -38,8 +38,8 @@ extension CompanionGenre {
         switch self {
         case .unmarked: [.wave, .twist, .skater, .disco]
         case .jazz: [.charleston, .twist, .wave, .cancan]
-        case .hipHop: [.scratch, .robot, .wave, .moonwalk]
-        case .rap: [.scratch, .wave, .headbang, .strut]
+        case .hipHop: [.scratch, .robot, .wave, .moonwalk, .cWalk]
+        case .rap: [.scratch, .wave, .headbang, .strut, .cWalk]
         case .classical: [.waltz, .bow, .skater, .float]
         case .electronic: [.robot, .wave, .jelly, .sprinkler]
         case .rock: [.headbang, .wave, .twist, .jelly]
@@ -47,22 +47,22 @@ extension CompanionGenre {
         case .ambient: [.wave, .float, .skater]
         case .soul: [.wave, .moonwalk, .disco, .skater]
         case .folk: [.jig, .cancan, .crab, .frog]
-        case .percussion: [.samba, .crab, .jelly, .tailFeather]
+        case .percussion: [.samba, .crab, .jelly, .tailFeather, .twerk]
         }
     }
 
     /// For the rare big moments.
     var highlights: [CompanionStep] {
         switch self {
-        case .unmarked, .pop: [.jump, .cartwheel, .somersault, .top]
+        case .unmarked, .pop: [.jump, .cartwheel, .somersault, .top, .limbo]
         case .jazz: [.pirouette, .top, .slip]
-        case .hipHop, .rap: [.backspin, .cartwheel, .splat]
+        case .hipHop, .rap: [.backspin, .cartwheel, .splat, .worm, .twerk]
         case .classical: [.pirouette, .top, .float]
-        case .electronic: [.jump, .top, .backspin]
-        case .rock: [.stageDive, .jump, .splat]
+        case .electronic: [.jump, .top, .backspin, .worm]
+        case .rock: [.stageDive, .jump, .splat, .limbo]
         case .ambient: [.float, .pirouette, .waltz]
-        case .soul: [.pirouette, .top, .cartwheel]
-        case .folk, .percussion: [.jump, .cartwheel, .top]
+        case .soul: [.pirouette, .top, .cartwheel, .worm]
+        case .folk, .percussion: [.jump, .cartwheel, .top, .limbo]
         }
     }
 }

@@ -58,6 +58,66 @@ func worst(_ scenes: [CompanionScene]) -> SIMD4<Float> {
     }
 }
 
+/// The middle line of a body that lies down, from the shoes or the tail to the top of the head or the beak, and how high above the floor its underside is.
+func line(_ s: CompanionScene) -> [(at: SIMD3<Float>, low: Float)] {
+    let bird = s.move.x > 0, build = Spine.Build(bird: bird)
+    return (0...25).map { k in
+        let i = min(15, k), place = k < 16 ? build.bends * Float(k) / 15 : build.bends + (build.length - build.bends) * Float(k - 15) / 10
+        let m = s.bent(bird ? SIMD3(0, 0.55, place - 0.54) : SIMD3(0, place, 0)), at = m.columns.3, size = build.girth(place) * SIMD2(s.girth[i].z, s.girth[i].w)
+        let across = m.columns.0.y * size.x, deep = (bird ? m.columns.1.y : m.columns.2.y) * size.y
+        return (SIMD3(at.x, at.y, at.z), at.y + 0.52 - (across * across + deep * deep).squareRoot())
+    }
+}
+
+/// How much of the square Juju is drawn in stays free on the left, on the right and at the top, as a share of its width.
+/// Goes around the body, the headphones or the shoes, the beak and the arms, with the camera of Companion.h and the tips of the coat.
+func air(_ s: CompanionScene) -> SIMD3<Float> {
+    let bird = s.move.x > 0, build = Spine.Build(bird: bird), lens = (bird ? 1.185 : 1.15) * (1 - 0.068 * s.detail.y), fur: Float = 0.02
+    var free = SIMD3<Float>(repeating: 9)
+    func see(_ q: SIMD4<Float>) {
+        let zoom = lens * 7.5 / (7.5 - q.z), x = q.x * zoom, y = (q.y - (bird ? 0.053 : 0.026)) * zoom
+        free = simd_min(free, (1 - SIMD3(-x, x, y) - fur) / 2)
+    }
+    /// A place on somebody who stands, or on something that sits at `on` and keeps its shape.
+    func see(_ p: SIMD3<Float>, on: SIMD3<Float>? = nil) {
+        see(s.flex.x > 0 ? s.bent(p, riding: on).columns.3 : s.transform * SIMD4(p * SIMD3(1 + 0.34 * s.body.x, 1 - s.body.x, 1 + 0.34 * s.body.x) - SIMD3(0, 0.52, 0), 1))
+    }
+    func ball(_ at: SIMD3<Float>, _ size: SIMD3<Float>, _ each: (SIMD3<Float>) -> Void) {
+        for i in 0..<12 { for k in 0...6 { let a = Float(i) * .pi / 6, b = Float(k) * .pi / 6; each(at + size * SIMD3(cos(a) * sin(b), cos(b), sin(a) * sin(b))) } }
+    }
+    for k in 0...24 {
+        // The cloud gets narrower towards the top.
+        let place = build.length * Float(k) / 24, size = build.girth(place) * SIMD2(bird ? 1 : 1 - 0.25 * place * place * place * place, 1)
+        for i in 0..<16 { let a = Float(i) * .pi / 8, x = cos(a) * size.x, deep = sin(a) * size.y; see(bird ? SIMD3(x, 0.55 - deep, place - 0.54) : SIMD3(x, place, deep)) }
+    }
+    if bird {
+        // The tuft and the tail feather.
+        for tip in [SIMD3<Float>(0.125, 1.12, -0.07), SIMD3(0.44, 0.80, -0.50)] { see(tip) }
+        ball(SIMD3(0, 0.529, 0.46), SIMD3(0.13, 0.05, 0.12)) { see($0, on: SIMD3(0, 0.529, 0.40)) }
+        for (foot, side) in [(s.left, Float(-1)), (s.right, 1)] { ball(SIMD3(0.219 * side, 0.091, 0.053), SIMD3(0.137, 0.091, 0.179)) { see(foot * SIMD4($0, 1)) } }
+        return free
+    }
+    for side: Float in [-1, 1] {
+        let ear = SIMD3<Float>(0.56 * side, 0.492, 0.035)
+        ball(ear, SIMD3(0.098, 0.138, 0.155)) { see($0, on: ear) }
+        guard s.gesture.w > 0.03 else { continue }
+        // The arms, as paired() in Companion.metal draws them.
+        let open = s.gesture.w, from = -0.45 + 0.80 * open, bend = 0.12 + 0.98 * open, long = 0.84 * open / bend * (1 - 0.42 * s.flex.x), on = SIMD3(0.46 * side, 0.36, 0.10)
+        ball(.zero, .one) { axis in
+            let t = 0.5 + 0.5 * axis.y, a = from + bend * t, fist = min(1, 1.6 * open) * (0.022 + 0.040 * t * t) + 0.052, thick = fist * (1 + 0.45 * s.flex.x)
+            see(SIMD3(side * (0.44 + long * (sin(a) - sin(from)) - sin(a) * thick * axis.x), 0.22 + long * (cos(from) - cos(a)) + cos(a) * thick * axis.x, 0.19 + 0.10 * open * t * (2 - t) + thick * axis.z), on: on)
+        }
+    }
+    return free
+}
+
+/// How far Juju reaches to either side. Standing, it's two thirds of a unit from the middle to either headphone.
+func reach(_ s: CompanionScene) -> (left: Float, right: Float) {
+    guard s.flex.x > 0 else { return (s.transform.columns.3.x - 0.66, s.transform.columns.3.x + 0.66) }
+    let all = line(s).map(\.at.x)
+    return (all.min()! - 0.2, all.max()! + 0.2)
+}
+
 /// Runs one step after another, each of them interrupted by the next at another point.
 func chain(_ bird: Bool, from first: Int, of parts: Int, rate: Int) -> (SIMD4<Float>, String) {
     let all = CompanionStep.allCases.filter { $0.suited(bird: bird) == $0 }

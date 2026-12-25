@@ -33,6 +33,8 @@ struct DanceFloor: Sendable {
     private var moved = 0.0, invited = 0.0, invitations = 0
     private var spins = [Double](), frozen: Double?
     private var jumpOnLanding: DanceCue?
+    /// A bar is wider than Juju. Next to an edge the limbo happens this far over to the free side.
+    private var aside: Float = 0
     private var hop: (from: DanceSpot, began: Double)?, side: Float = 1, settled = -10.0, crowded: Double?
     private var isPlaced = false
 
@@ -108,6 +110,8 @@ struct DanceFloor: Sendable {
         let isLed = lead != nil
         let canAnswer = isFree || (player?.isLed == false && !isInTheAir)
         switch cue.move {
+        // Nobody gets up from leaning back without a jolt.
+        case .jump where turns.lead?.kind == .lean: break
         case .jump where turns.lead == nil || cue.strength > 0.25:
             // A hop to make room for a neighbour shouldn't swallow their jump.
             if reply == .hop, isInTheAir { jumpOnLanding = cue }
@@ -178,6 +182,8 @@ struct DanceFloor: Sendable {
         // Half of Mai, pads and all, is two thirds of a unit wide.
         let unit = spot.size * DanceSpot.unit, room = SIMD2(spot.x - frame.left, frame.right - spot.x) / unit - 0.66
         partner.room = simd_clamp(room, SIMD2(repeating: 0.04), SIMD2(repeating: 0.3))
+        let over = player?.step == .limbo ? player!.pose(bird: isBird, style: .unmarked).bar.makesRoom : 0, free = 0.9 * (partner.room.y - partner.room.x)
+        aside += (min(0.14, max(-0.14, free)) * over - aside) * Float(1 - exp(-dt * 24))
         partner.gaze = simd_clamp((dancer.head - eyes) / 0.3, SIMD2(repeating: -1), SIMD2(repeating: 1))
         if partner.isGone { partner.gaze = .zero }
         guard isOn else { moved = time; return }
@@ -213,6 +219,12 @@ struct DanceFloor: Sendable {
 
     /// Mai's place at this moment, halfway through a hop as well.
     var standing: DanceSpot {
+        var place = moving
+        place.x += aside * place.size * DanceSpot.unit
+        return place
+    }
+
+    private var moving: DanceSpot {
         guard let hop else { return spot }
         if partner.isGentle { return now - hop.began < Self.fade / 2 ? hop.from : spot }
         let u = Float(min(1, max(0, (now - hop.began - Self.flight.from) / (Self.flight.to - Self.flight.from))))

@@ -1,4 +1,6 @@
 #include "Space/Starlight.h"
+#include "Rump.h"
+#include "Spine.h"
 
 namespace stereo {
 constant uint fibre = 4;
@@ -29,7 +31,7 @@ constant float4 profile[] = {
 // Offsets are measured in head space. Add their partials to the pose
 // Jacobian so a hair and the surface it grows from travel together.
 static void trunk(float3 p, constant Uniforms &s, thread float3 &q,
-                  thread float3 &dx, thread float3 &dy) {
+                  thread float3 &dx, thread float3 &dy, bool bends = true) {
     float2 xy = p.xy - float2(0,0.395);
     float2 radii = float2(0.126, xy.y < 0 ? 0.133 : 0.150);
     float2 uv = xy / radii;
@@ -86,6 +88,10 @@ static void trunk(float3 p, constant Uniforms &s, thread float3 &q,
         dv *= 1-reach;
     }
     float3x3 rotation(s.transform[0].xyz,s.transform[1].xyz,s.transform[2].xyz);
+    if (bends && s.flex.x > 0) {
+        Slice o = slice(0.41,s);
+        for (int i = 0; i < 3; i++) rotation[i] = along(rotation[i],o,s)*s.flex.z;
+    }
     q += rotation*move;
     dx += rotation*du;
     dy += rotation*dv;
@@ -128,14 +134,88 @@ static float3 valentine(float3 a, thread float3 &normal) {
     return float3(x*width,0.499*y + 0.063*x*x - 0.248*notch*w,a.z*depth);
 }
 
+// Where Stereo's sneakers have their ankle and the ball of the foot, from the middle of the leg.
+constant float sneakerAnkle = -0.055, sneakerBall = 0.095;
+
 static float3 partAxis(float3 p, uint material, float bird) {
     if (material == 1) return normalize(p-float3(0.56*sign(p.x),0.492,0.035));
     if (material == 2) return normalize(p-float3(0.219*sign(p.x),0.091,0.053));
     return normalize(p-float3(0,mix(0.49,0.555,bird),0));
 }
 
-// Keep the rest coordinates for the face, colour and comb direction.
-static Surface shape(Sample sample, uint material, constant Uniforms &s) {
+// The limbo. From the knees up everything follows an arc over backwards and gets flatter.
+// What's stiff rides along on the spot it's fixed to. `m` takes a step on the surface to a step in the room.
+static float3 arch(float3 p, float3 on, bool stiff, float3 size, constant Uniforms &s, thread float3x3 &m) {
+    float all = s.bend.x, flat_ = s.bend.y, from = 0.2, long_ = 0.7, radius = long_/all;
+    float3 soft_ = size*float3(1+0.12*flat_,1+0.10*flat_,1-flat_);
+    float3 c = (stiff ? on : p)*soft_;
+    float a = all*saturate((c.y-from)/long_), sn = sin(a), cs = cos(a), over_ = max(0.0,c.y-from-long_);
+    float3 along = float3(0,cs,-sn), front = float3(0,sn,cs);
+    float3 q = float3(c.x,min(c.y,from),0)+radius*float3(0,sn,cs-1)+over_*along+c.z*front;
+    if (stiff) {
+        float3 d = (p-on)*size;
+        // A beak that sticks up wouldn't fit. It folds down on the belly.
+        if (on.x == 0) d.yz = rotate2(1.25*ramp(flat_,0.10,0.50))*d.yz;
+        q += float3(d.x,0,0)+along*d.y+front*d.z;
+        soft_ = size;
+    } else if (a > 0 && a < all) along *= 1+c.z/radius;
+    float3x3 turn = float3x3(s.transform[0].xyz,s.transform[1].xyz,s.transform[2].xyz);
+    m = turn*float3x3(float3(soft_.x,0,0),along*soft_.y,front*soft_.z);
+    if (stiff && on.x == 0) {
+        float fold = 1.25*ramp(flat_,0.10,0.50);
+        m = float3x3(m[0],m[1]*cos(fold)+m[2]*sin(fold),m[2]*cos(fold)-m[1]*sin(fold));
+    }
+    return q;
+}
+
+// Where a point of the body is in the middle of a twerk, planted feet, trunk and tuft included. Whatever comes before or
+// after may have it bent over backwards or lying down for a moment.
+static float3 twerked(float3 p, float3 rest, uint material, constant Uniforms &s, thread float3 &comb, thread float &peach, thread float &shade) {
+    float3 size = float3(1 + 0.34*s.body.x, 1 - s.body.x, 1 + 0.34*s.body.x), r = ripened(p,material,s,peach,shade), n = float3(0,1,0);
+    float3x3 as = float3x3(1);
+    float bird = s.move.x, x = sign(rest.x);
+    if (poses && s.flex.x > 0 && bird == 0 && material == 0) merge(r,n,s);
+    float3 local = s.bend.x > 0 ? arch(r,material == 1 ? float3(0.56*x,0.492,0.035) : float3(0,0.529,0.36),material != 0,size,s,as) : r*size;
+    float3 q = (s.transform*float4(local-float3(0,0.52,0),1)).xyz;
+    if (material != 0) {
+        if (poses && s.flex.x > 0) ride(q,material == 1 ? float3(0.56*x,0.492,0.035) : float3(0,0.529,0.40),s.flex.z,s);
+        return q;
+    }
+    if (bird == 0 && p.y < 0.56) {
+        // The same three legs as in shape(), until there's a peach. That goes with the hips.
+        float dance = s.detail.y * (1-smoothstep(0.0,0.68,s.move.y));
+        float2 band = mix(float2(0.146,0.381),float2(0.196,0.528),dance);
+        float a = smoothstep(0.0,1.0,(abs(p.x)-mix(0.098,0.073,dance))/band.x), b = smoothstep(0.0,1.0,(p.y-mix(0.049,0.032,dance))/band.y);
+        float3 inner = (s.middle*float4(r,1)).xyz, outer = mix(((x < 0 ? s.left : s.right)*float4(r,1)).xyz,inner,s.sneakers.x);
+        q = mix(mix(inner,outer,a),q,b+(1-b)*saturate(s.halves[0].w));
+    } else if (bird > 0 && p.y > 0.869) {
+        float h = (p.y-0.869)/0.22;
+        q += (s.transform[0].xyz*(-0.19*s.body.y) + s.transform[2].xyz*(0.21*s.body.z))*h*h;
+    }
+    if (poses && s.flex.x > 0) comb = along(comb,bend(q,as,s),s);
+    if (bird == 0 && s.move.y > 0 && p.z > 0.16 && abs(p.x) < 0.14 && abs(p.y-0.378) < 0.19) {
+        float3 dx = 0, dy = 0;
+        trunk(p,s,q,dx,dy);
+    }
+    return q;
+}
+
+// An arm or a wing goes where the spot it grows from goes.
+static void carried(float3 p, float3 n, float3 on, constant Uniforms &s, thread float3 &q, thread float3 &normal) {
+    float3x3 m = float3x3(s.transform[0].xyz,s.transform[1].xyz,s.transform[2].xyz);
+    if (poses && s.bend.x > 0) p = arch(p+float3(0,0.52,0),on,true,1,s,m)-float3(0,0.52,0);
+    normal = m*n;
+    q = (s.transform*float4(p,1)).xyz;
+}
+
+// The gaps between the legs are gone in a body that lies down. Under it, it's dark.
+static void lies(thread Sample &sample, float3 p, float y, constant Uniforms &s, thread float &shade) {
+    sample.point.w = half(mix(float(sample.point.w),max(float(sample.point.w),0.86),s.flex.x*(1-smoothstep(0.14,0.30,spot(p,s).x))));
+    shade *= mix(1.0,0.62+0.38*smoothstep(-0.02,0.26,y+0.52),s.flex.x);
+}
+
+// Keep the rest coordinates for the face, colour and comb direction. `comb` turns along with the coat.
+static Surface shape(Sample sample, uint material, constant Uniforms &s, thread float3 &comb) {
     float3 p = float3(sample.point.xyz), n = float3(sample.normal.xyz);
     float3 rest = p;
     float x = sign(p.x);
@@ -148,24 +228,44 @@ static Surface shape(Sample sample, uint material, constant Uniforms &s) {
         p.y += (p.y-0.529)*s.move.w*0.48 - 0.02*s.move.w;
         n.y /= 1 + s.move.w*0.48;
     }
-    float bird = s.move.x, round = s.orbs.x;
+    float bird = s.move.x, round = s.orbs.x, peach = 0, shade = 1;
     float3 q;
-    if (material == 2) {
+    if (poses && s.rump.x > 0 && material != 2) {
+        // Two neighbours on the surface tell which way it faces, whatever bent it.
+        float3 u = normalize(cross(n,abs(n.y) < 0.9 ? float3(0,1,0) : float3(1,0,0))), v = cross(n,u);
+        float3 hair = comb;
+        float on = 0, dark = 1;
+        q = twerked(p,rest,material,s,comb,peach,shade);
+        n = cross(twerked(p+0.004*u,rest,material,s,hair,on,dark)-q,twerked(p+0.004*v,rest,material,s,hair,on,dark)-q);
+        if (poses && s.flex.x > 0 && material == 0) lies(sample,p,q.y,s,shade);
+    } else if (material == 2) {
         float4x4 foot = x < 0 ? s.left : s.right;
+        if (poses && s.sneakers.x > 0) {
+            // Slimmer and longer, so that you see which way it points.
+            float3 size = mix(float3(1),float3(0.84,0.92,1.12),s.sneakers.x), middle = float3(0.219*x,0,0.053);
+            p = middle+(p-middle)*size;
+            n /= size;
+        }
         q = (foot*float4(p,1)).xyz;
         n = (foot*float4(n,0)).xyz;
     } else {
+        if (poses && s.flex.x > 0 && bird == 0 && material == 0) merge(p,n,s);
         // Only compress on a press or at takeoff and landing.
         float3 size = float3(1 + 0.34*s.body.x, 1 - s.body.x, 1 + 0.34*s.body.x);
         float3 local = p*size - float3(0,0.52,0);
+        float3x3 torso = float3x3(s.transform[0].xyz*size.x,s.transform[1].xyz*size.y,s.transform[2].xyz*size.z);
+        if (poses && s.bend.x > 0) {
+            float3 on = material == 1 ? float3(0.56*x,0.492,0.035) : float3(0,0.529,0.36);
+            local = arch(p,on,material != 0,size,s,torso) - float3(0,0.52,0);
+        }
         q = (s.transform*float4(local,1)).xyz;
-        float3 dx = s.transform[0].xyz*size.x;
-        float3 dy = s.transform[1].xyz*size.y;
-        float3 dz = s.transform[2].xyz*size.z;
+        float3 dx = torso[0], dy = torso[1], dz = torso[2];
         if (bird == 0 && p.y < 0.56 && material == 0) {
             // Skin the three lobes into their own planted toes. Use the
             // derivative of the weights so the pile follows the actual slope.
             float4x4 outside = x < 0 ? s.left : s.right;
+            // On legs all three lobes are tucked up, and the shoes go where they like.
+            if (poses && s.sneakers.x > 0) for (int i = 0; i < 4; i++) outside[i] = mix(outside[i],s.middle[i],s.sneakers.x);
             // Spread a dancing foot's weight over the hip. The base of
             // the trunk keeps its original support throughout the solo.
             float dance = s.detail.y * (1-smoothstep(0.0,0.68,s.move.y));
@@ -180,9 +280,9 @@ static Surface shape(Sample sample, uint material, constant Uniforms &s) {
             dx = mix(s.middle[0].xyz,outside[0].xyz,a) + (outer-inner)*(x*t*(1-t)*6/band.x);
             dy = mix(s.middle[1].xyz,outside[1].xyz,a);
             dz = mix(s.middle[2].xyz,outside[2].xyz,a);
-            dx = mix(dx,s.transform[0].xyz*size.x,b);
-            dy = mix(dy,s.transform[1].xyz*size.y,b) + (q-foot)*(u*(1-u)*6/band.y);
-            dz = mix(dz,s.transform[2].xyz*size.z,b);
+            dx = mix(dx,torso[0],b);
+            dy = mix(dy,torso[1],b) + (q-foot)*(u*(1-u)*6/band.y);
+            dz = mix(dz,torso[2],b);
             q = mix(foot,q,b);
         } else if (bird > 0 && p.y > 0.869) {
             // Chirp's soft tuft trails the rotation of the head.
@@ -191,9 +291,18 @@ static Surface shape(Sample sample, uint material, constant Uniforms &s) {
             q += trail*h*h;
             dy += trail*(2*h/0.22);
         }
+        if (poses && s.flex.x > 0 && material == 0) {
+            float3x3 d(dx,dy,dz);
+            comb = along(comb,bend(q,d,s),s);
+            (dx = d[0], dy = d[1], dz = d[2]);
+            lies(sample,p,q.y,s,shade);
+        } else if (poses && s.flex.x > 0) {
+            Slice o = ride(q,material == 1 ? float3(0.56*x,0.492,0.035) : float3(0,0.529,0.40),s.flex.z,s);
+            (dx = along(dx,o,s), dy = along(dy,o,s), dz = along(dz,o,s));
+        }
         if (bird == 0 && s.move.y > 0 && material == 0 && p.z > 0.16 &&
             abs(p.x) < 0.14 && abs(p.y-0.378) < 0.19) {
-            trunk(p,s,q,dx,dy);
+            trunk(p,s,q,dx,dy,poses);
         }
         n = cross(dy,dz)*n.x + cross(dz,dx)*n.y + cross(dx,dy)*n.z;
     }
@@ -276,12 +385,18 @@ static Surface shape(Sample sample, uint material, constant Uniforms &s) {
     out.position = project(q,s);
     if (shines) out.glow = q;
     out.n = half3(n);
-    out.rest = rest;
-    out.light = sample.point.w;
+    // Its light doesn't care where the coat came from: no pads, no eyes and no floor of long ago.
+    out.rest = mix(rest,float3(0,q.y+0.52,-1.50),peach);
+    // The shadows between the legs don't belong on a peach.
+    out.light = peach > 0 ? half(mix(float(sample.point.w),0.97,peach)*shade) : sample.point.w*half(shade);
     out.grain = 0;
     out.coverage = 1;
     out.material = material;
     return out;
+}
+static Surface shape(Sample sample, uint material, constant Uniforms &s) {
+    float3 comb = 0;
+    return shape(sample,material,s,comb);
 }
 
 // Draw the paired parts from one parametric surface. Solids use a latitude
@@ -305,7 +420,36 @@ static float3 spherePoint(uint index, bool hair) {
     return float3(r*cos(uv.x*2*M_PI_F),y,r*sin(uv.x*2*M_PI_F));
 }
 
-constant uint ear = 5, wing = 6;
+constant uint ear = 5, wing = 6, sneaker = 7, plume = 8;
+
+// A chunky low-top around the ankle, by height (0 under the sole, 1 inside) and by angle.
+// The toes stay on the floor when the heel comes up.
+static float3 sneakerAt(float v, float a, float bend) {
+    float2 d = float2(cos(a),sin(a));
+    float2 e = d*pow(pow(abs(d.x),2.6)+pow(abs(d.y),2.6),-1/2.6);
+    float2 edge = float2(e.x*mix(0.088,0.116,smoothstep(-0.9,0.4,e.y)), e.y*(e.y > 0 ? 0.262 : 0.172));
+    float front = smoothstep(0.0,0.9,d.y), row = v*36;
+    float2 collar = float2(0.083*d.x,sneakerAnkle+0.092*d.y);
+    float top = 0.158+0.020*front+0.012*smoothstep(0.5,1.0,-d.y);
+    float3 p;
+    if (row < 5) {
+        p = float3(edge*0.94*(row/5),0).xzy;
+    } else if (row < 13) {
+        float t = (row-5)/8;
+        p = float3(edge*(1-0.06*pow(abs(2*t-1),3.0)),0.060*t).xzy;
+    } else if (row < 31) {
+        float t = (row-13)/18;
+        float up = 1-sq(1-t), toe = 0.50*(1-sq(1-saturate(t/0.38)))+0.50*smoothstep(0.25,1.0,t);
+        p = float3(mix(edge*0.925,collar,pow(t,mix(1.8,1.25,front))),0.056+(top-0.056)*mix(up,toe,front)).xzy;
+    } else {
+        float t = (row-31)/5;
+        p = float3(mix(collar,float2(0,sneakerAnkle),t),top+0.010*sin(M_PI_F*min(1.0,t*2.5))-0.07*smoothstep(0.2,1.0,t)).xzy;
+    }
+    p.y += 0.030*sq(smoothstep(0.12,0.27,p.z));
+    float flex = bend*smoothstep(-0.05,0.06,p.z-sneakerBall), c = cos(flex), n = sin(flex), z = p.z-sneakerBall;
+    return float3(p.x,p.y*c+z*n,sneakerBall+z*c-p.y*n);
+}
+
 template <bool away>
 static Surface paired(uint index, uint instance, bool hair, constant Uniforms &s) {
     float3 axis = spherePoint(index,hair);
@@ -338,19 +482,40 @@ static Surface paired(uint index, uint instance, bool hair, constant Uniforms &s
         float3 n = normalize(cross(dy,dz)*axis.x + cross(dz,dx)*axis.y + cross(dx,dy)*axis.z);
         normal = (s.transform*float4(n,0)).xyz;
         q = (s.transform*float4(p,1)).xyz;
-    } else if (away && instance <= 4 && s.move.x == 0) {
+    } else if (poses && instance > 10) {
+        // Chirp's tail opens like a hand of cards.
+        kind = plume;
+        float i = float(instance)-14, t = 0.5+0.5*axis.y, open = saturate(1.35*s.rump.z);
+        // It leaves room for the face that looks past it.
+        float a = i*0.34*s.rump.z+s.rump.w*(0.35+0.65*t)-0.16*s.rump.y, reach = (0.47-0.012*i*i)*open*(0.40+0.60*s.rump.z);
+        float3 up = normalize(float3(0,0.86,-0.51)), out_ = float3(0,-up.z,up.y);
+        float3 along = float3(sin(a),0,0)+up*cos(a), across = float3(cos(a),0,0)-up*sin(a);
+        float wide = mix(0.030,0.108,t*(1.6-0.6*t))*open, thick = 0.028*open;
+        float3 p = float3(0.022*i-0.04*s.rump.y,0.040,-0.400+0.32*sq(1-open))+along*(reach*t)+across*(wide*axis.x);
+        p -= out_*(thick*axis.z+0.013*fmod(abs(i),2.0)-0.05*t*t*open);
+        float3 n = across*(axis.x/max(wide,0.001))-out_*(axis.z/max(thick,0.001))+along*(axis.y*2/max(reach,0.01));
+        carried(p,normalize(n+1e-4),float3(0,0.56,-0.40),s,q,normal);
+    } else if (poses && instance <= 4 && s.move.x == 0 && s.halves[0].w > 0.62) {
+        // Two small feet peek out below the peach. They stand where its legs stood.
+        kind = wing;
+        float4x4 foot = side < 0 ? s.left : s.right;
+        float out_ = smoothstep(0.62,0.97,s.halves[0].w);
+        float3 radii = float3(0.128,0.082,0.150)*out_;
+        q = (foot*float4(float3(side*0.255,0.170-0.090*out_,-0.130)+axis*radii,1)).xyz;
+        normal = (foot*float4(normalize(axis/max(radii,0.001)+1e-4),0)).xyz;
+    } else if ((away || poses) && instance <= 4 && s.move.x == 0) {
         // Stereo's arms are two mittens. They grow out of its sides and go up in front of the headphones.
         kind = wing;
         float open = s.gesture.w, t = 0.5+0.5*axis.y;
-        float from = -0.45+0.80*open, bend = 0.12+0.98*open, a = from+bend*t, reach = 0.84*open/bend;
+        float from = -0.45+0.80*open, bend = 0.12+0.98*open, a = from+bend*t, reach = 0.84*open/bend*(poses ? 1-0.42*s.flex.x : 1.0);
         float3 along = float3(side*cos(a),sin(a),0), up = float3(-side*sin(a),cos(a),0);
-        float fist = mix(0.052,0.074+0.040*t*t,saturate(1.6*open));
+        // In the limbo the hands grow with the arms, so nothing pops out of the coat.
+        float fist = mix(0.052,0.074+0.040*t*t,saturate(1.6*open))*(poses ? (1+0.45*s.flex.x)*mix(1.0,ramp(open,0.0,0.14),s.flex.w) : 1.0);
         float3 p = float3(side*(0.44+reach*(sin(a)-sin(from))),-0.30+reach*(cos(from)-cos(a)),0.19+0.10*open*t*(2-t));
         p += up*(fist*axis.x);
         p.z += fist*axis.z;
         float3 n = up*axis.x+float3(0,0,axis.z)+along*(axis.y*smoothstep(0.55,1.0,t));
-        normal = (s.transform*float4(normalize(n+1e-4),0)).xyz;
-        q = (s.transform*float4(p,1)).xyz;
+        carried(p,normalize(n+1e-4),float3(0.44*side,0.22,0.19),s,q,normal);
     } else if (instance <= 4) {
         kind = wing;
         // Pivot under the shoulder. The outermost feathers trail the beat.
@@ -367,8 +532,34 @@ static Surface paired(uint index, uint instance, bool hair, constant Uniforms &s
         p.z += 0.136*axis.z - 0.092*t*t;
         float3 n = up*(axis.x/width)+float3(0,0,axis.z/0.136);
         n += along*((axis.y*2 + 0.037*axis.x*axis.x/width + 0.184*t*n.z)/span);
-        normal = (s.transform*float4(normalize(n),0)).xyz;
-        q = (s.transform*float4(p,1)).xyz;
+        carried(p,normalize(n),float3((0.224+0.14*open)*side,0.528,0.071),s,q,normal);
+    } else if (poses && instance > 8) {
+        // A short leg from under the body into the shoe. The knee gives when it comes down. Chirp's are a bird's.
+        float bird = s.move.x;
+        kind = bird > 0 ? 3 : wing;
+        float4x4 foot = side < 0 ? s.left : s.right;
+        float t = 0.5+0.5*axis.y, on = s.sneakers.x;
+        float3 ankle = (foot*float4(mix(float3(0.348*side,0.10,sneakerAnkle),float3(0.219*side,0.13,0.01),bird),1)).xyz;
+        float3 hip = (s.transform*float4(mix(0.27,0.15,bird)*side,mix(-0.27,-0.34,bird),-0.02,1)).xyz;
+        float3 knee = 0.5*(ankle+hip)+max(0.0,0.17-0.8*distance(ankle,hip))*(s.middle[0].xyz*side*0.6+s.middle[2].xyz*0.8);
+        float3 middle = mix(mix(ankle,knee,t),mix(knee,hip,t),t);
+        float2 round = normalize(axis.xz+1e-5);
+        float cap = sqrt(max(0.0,1-pow(abs(axis.y),6.0)));
+        float3 out = s.middle[0].xyz*round.x+s.middle[2].xyz*round.y;
+        q = middle+out*(on*cap*mix(mix(0.074,0.105,t*t),0.021+0.012*sq(1-t),bird));
+        normal = normalize(out-0.22*s.middle[1].xyz);
+        axis = bird > 0 ? float3(0,0.5,0.56) : float3(axis.x,0.30-1.9*t,axis.z);
+    } else if (poses && instance > 6) {
+        kind = sneaker;
+        float4x4 foot = side < 0 ? s.left : s.right;
+        float v = 1-acos(clamp(axis.y,-1.0,1.0))/M_PI_F, a = length_squared(axis.xz) < 1e-9 ? 0 : atan2(axis.z,axis.x), bend = max(0.0,asin(clamp(-foot[2].y,-1.0,1.0)));
+        float3 p = sneakerAt(v,a,bend);
+        float3 along = sneakerAt(min(1.0,v+0.004),a,bend)-sneakerAt(max(0.0,v-0.004),a,bend), around = sneakerAt(v,a+0.01,bend)-sneakerAt(v,a-0.01,bend);
+        float3 n = cross(around,along);
+        n = v < 0.13 ? float3(0,-1,0) : dot(n,n) < 1e-14 ? float3(0,1,0) : -normalize(n);
+        q = (foot*float4(float3(0.348*side,0,0)+p*(s.sneakers.x*(1+0.55*sin(M_PI_F*s.sneakers.x))),1)).xyz;
+        normal = (foot*float4(n,0)).xyz;
+        axis = sneakerAt(v,a,0);
     } else {
         // The small outer bars separate from the pads. Keep them inside the
         // pads until there is room on each side of the centre capsule.
@@ -379,12 +570,18 @@ static Surface paired(uint index, uint instance, bool hair, constant Uniforms &s
         q = (s.stage*float4(bar + float3(side*(0.35+0.184*open),0,-0.072*(1-open)),1)).xyz;
         normal = (s.stage*float4(normal,0)).xyz;
     }
+    if (poses && s.flex.x > 0 && (kind == plume || kind == wing && (s.move.x > 0 || s.halves[0].w <= 0.62))) {
+        // The arms belong to the chest, however long the belly gets, and a fan to the back.
+        Slice o = ride(q,kind == plume ? float3(0,0.56,-0.40) : s.move.x > 0 ? float3(side*0.36,0.528,0.071) : float3(side*0.46,0.36,0.10),s.flex.z,s);
+        normal = along(normal,o,s);
+    }
     Surface out;
     out.position = project(q,s);
     if (shines) out.glow = q;
     out.n = half3(normal);
     out.rest = kind == 1 ? float3(side,0,0) : axis;
-    out.light = 1;
+    // The colour of a feather comes with its length.
+    out.light = !poses ? 1 : kind == sneaker ? half(1-acos(clamp(spherePoint(index,hair).y,-1.0,1.0))/M_PI_F) : kind == plume ? half(saturate(1.6*s.rump.z)) : 1;
     out.grain = 0;
     out.coverage = 1;
     out.material = kind;
@@ -401,7 +598,7 @@ static Surface surfaceVertexOf(uint index, uint instance, const device Sample *m
     if (away && uint(v.normal.w) == 1) v.point.x += half(sign(float(v.point.x))*cosmos->frame.w);
     Surface out = instance != 0 ? paired<away>(index,instance,false,s) : shape(v, uint(v.normal.w), s);
     if (lit) out.glow = glow(out.glow,float3(out.n),out.position.xy,s,back,front);
-    else if (warmed) out.glow = warmGlow(out.glow,float3(out.n),warmth);
+    else if (warmed) out.glow = warmGlow(out.glow,float3(out.n),warmth) + (poses && s.barFrom.w+s.wick.w > 0 ? barGlow(out.glow,float3(out.n),s) : 0);
     if (away) out.position.xy = roomy(out.position.xy,*cosmos);
     return out;
 }
@@ -419,6 +616,10 @@ vertex Surface spaceSurfaceVertex(uint index [[vertex_id]], uint instance [[inst
     return surfaceVertexOf<true>(index,instance,mesh,s,back,front,warmth,&cosmos);
 }
 
+static float3 combed(float lean, float2 jitter, constant Uniforms &s) {
+    return (s.transform*float4(lean+0.29*jitter.x,-0.83+0.29*jitter.y,0.12,0)).xyz;
+}
+
 // Short, combed fibres anchored to the surface. The group direction and
 // small variations are fixed in the undeformed coat so they follow the pose.
 template <bool away>
@@ -427,15 +628,21 @@ static Surface pileVertexOf(uint index, uint instance, const device Sample *pile
                           texture2d<float> front,
                           constant Warmth &warmth, constant Cosmos *cosmos) {
     uint root = index / 3, corner = index % 3;
+    // The sample order is shuffled once at bake time. Changing the density
+    // preserves the lengths and roughness of all the remaining guard hairs.
+    uint seed = root*2654435761u;
+    float h = float(seed >> 16) / 65536.0;
+    float gloss = float(seed & 65535) / 65536.0;
+    float2 jitter = fract(float2(h*23.42,gloss*12.23)) - 0.5;
     Surface out;
-    float lean;
+    float3 comb;
     if (instance) {
         out = paired<away>(root,instance,true,s);
-        lean = -0.52*out.rest.x;
+        comb = combed(-0.52*out.rest.x,jitter,s);
     } else {
         Sample v = pile[root];
-        out = shape(v,0,s);
-        lean = float(v.normal.w);
+        comb = combed(float(v.normal.w),jitter,s);
+        out = shape(v,0,s,comb);
     }
     float3 p = out.rest;
     float3 n = float3(out.n);
@@ -446,14 +653,7 @@ static Surface pileVertexOf(uint index, uint instance, const device Sample *pile
     float3 place = 0;
     if (shines) place = out.glow;
     if (lit) out.glow = glow(place,n,out.position.xy,s,back,front);
-    else if (warmed) out.glow = warmGlow(place,n,warmth);
-    // The sample order is shuffled once at bake time. Changing the density
-    // preserves the lengths and roughness of all the remaining guard hairs.
-    uint seed = root*2654435761u;
-    float h = float(seed >> 16) / 65536.0;
-    float gloss = float(seed & 65535) / 65536.0;
-    float2 jitter = fract(float2(h*23.42,gloss*12.23)) - 0.5;
-    float3 comb = (s.transform*float4(lean+0.29*jitter.x,-0.83+0.29*jitter.y,0.12,0)).xyz;
+    else if (warmed) out.glow = warmGlow(place,n,warmth) + (poses && s.barFrom.w+s.wick.w > 0 ? barGlow(place,n,s) : 0);
     float3 along = comb - n*dot(comb,n);
     // A very small amount of drag at the tips on a quick change of direction.
     along += (0.72*s.body.y*n.y - 0.51*s.body.z*n.z) * float3(1,0,0);
@@ -555,6 +755,12 @@ static float3 starryEyes(float3 n, float2 q, constant Cosmos &c) {
     return c.shade.w*light;
 }
 
+// Where the eyes point, on a head that has turned, in a body that lies down, or both for a moment.
+static float2 gaze(constant Uniforms &s) {
+    if (!poses) return s.transform[2].xy;
+    return s.rump.x > 0 ? mix(ahead(s).xy,s.ahead.xy,s.flex.x) : facing(s);
+}
+
 template <bool away>
 static float3 expression(float2 p, float3 coat, constant Uniforms &s, Lamp l, constant Cosmos *cosmos, bool pile, thread half &alpha) {
     float distance = 1;
@@ -566,7 +772,7 @@ static float3 expression(float2 p, float3 coat, constant Uniforms &s, Lamp l, co
         float4 mark = s.strokes[i];
         if (min(mark.z,mark.w) < 0.001) continue;
         float relief = min(0.028,min(mark.z,mark.w)*0.315);
-        float2 q = p-mark.xy-relief*s.transform[2].xy;
+        float2 q = p-mark.xy-relief*gaze(s);
         float grin = smoothstep(0.25,0.97,s.forms.x);
         float bend = min(1.0,sq(q.x/max(0.001,mark.z*0.48)));
         q.y += (grin-s.detail.x)*(bend-0.43)*0.035;
@@ -602,11 +808,11 @@ static float3 expression(float2 p, float3 coat, constant Uniforms &s, Lamp l, co
 
     float2 uv = clamp(eye,-1.0,1.0);
     float3 normal = normalize(float3(uv*float2(0.82,0.61),sqrt(max(0.02,1-dot(uv,uv)))));
-    normal = normalize(normal + 0.33*float3(s.transform[2].xy,0));
+    normal = normalize(normal + 0.33*float3(gaze(s),0));
     float fresnel = pow(1-saturate(normal.z),3.0);
     float fill = wrap(dot(normal,l.to));
     float3 glass = float3(0.0012,0.0010,0.0019) + float3(0.014,0.012,0.018)*sq(fill);
-    float2 q = eye + 0.52*s.transform[2].xy;
+    float2 q = eye + 0.52*gaze(s);
     float2 r = q-float2(-0.296,0.424);
     if (away) r.x = q.x-0.296*clamp(2.0*l.to.x,-1.0,1.0);
     float glint = 1-smoothstep(0.66,1.24,length(r/float2(0.176,0.101)));
@@ -625,6 +831,34 @@ static float3 expression(float2 p, float3 coat, constant Uniforms &s, Lamp l, co
     bead += cards(normal,1.0,l)*mix(0.039,0.085,bird)*gleam;
     if (away) bead += starryEyes(normal,q,*cosmos)*mix(1.0,0.30,bird)*gleam*(1-0.67*s.face.x);
     return mix(coat,displayRGB(bead),1-smoothstep(-aa,aa,distance));
+}
+
+// Black canvas, white rubber, a gum sole. No brand and no colour that says anything.
+template <bool away>
+static float3 canvas(float3 p, float3 n, float v, constant Uniforms &s, Lamp l, constant Cosmos *cosmos) {
+    float row = v*36, aa = max(0.0010,s.ground.w*0.8), r = max(0.04,fwidth(row));
+    float3 rubber = float3(0.83,0.81,0.77), cloth = float3(0.026,0.025,0.031);
+    float upper = smoothstep(13-r,13+r,row), inside = smoothstep(30.5-r,30.5+r,row), under = 1-smoothstep(5-r,5+r,row);
+    float cap = smoothstep(-aa,aa,p.z-0.158+1.6*p.x*p.x), tab = smoothstep(-aa,aa,-p.z-0.128)*smoothstep(-aa,aa,p.y-0.098);
+    // Four laces over the instep.
+    float lace = (p.z-0.030)/0.030, bar = abs(lace-round(lace))*0.030;
+    float laces = (1-smoothstep(0.0075-aa,0.0075+aa,bar))*(1-smoothstep(0.050-aa,0.050+aa,abs(p.x)))*step(-0.5,lace)*step(lace,3.5);
+    float3 shoe = mix(cloth,rubber,max(max(cap,0.92*tab),laces)*(1-inside));
+    float line = 1-smoothstep(0.8,0.8+r,abs(row-10.2));
+    float3 side = mix(rubber,cloth*1.6,0.92*line);
+    float tread = smoothstep(-0.35,0.35,sin(150*(p.z+0.55*abs(p.x))));
+    float3 gum = float3(0.60,0.31,0.115)*(0.62+0.38*tread);
+    float3 albedo = mix(mix(side,shoe,upper),gum,under), shine = max(cap*upper,1-upper)*(1-under)*(1-line);
+    float soft = 0.48+0.52*dot(n,l.to), rear = saturate(dot(n,l.behind)), edge = pow(1-saturate(n.z),2.1), night = s.light.w;
+    // The body overhangs the heels.
+    float open = mix(0.52,1.0,smoothstep(-0.10,0.12,p.z));
+    float3 fill = mix(float3(0.205,0.212,0.235),float3(0.105,0.122,0.165),night);
+    if (away) fill = cosmos->fill.rgb+0.45*n.y*cosmos->shade.rgb;
+    float3 lamp = fill+l.key*(soft*soft*1.20*open)+l.rim*sq(rear)*1.25+0.10*sq(saturate(n.z));
+    float3 c = albedo*lamp;
+    c += (0.020+0.10*edge)*(0.35+0.65*open)*l.rim*(1-shine);
+    c += cards(n,1.5,l)*shine*0.20*open;
+    return c*mix(1.0,0.35,inside);
 }
 
 template <bool away>
@@ -646,7 +880,9 @@ static half4 surfaceColourOf(Surface a, constant Uniforms &s, constant Cosmos *c
     float bounce = saturate(-n.y);
     float3 accent = s.pads.rgb*s.pads.rgb;
     float3 colour;
-    if (a.material >= 1 && a.material <= 3) {
+    if (poses && a.material == sneaker) {
+        colour = displayRGB(canvas<away>(p,n,float(a.light),s,l,cosmos)+(shines ? 0.30*a.glow : float3(0)));
+    } else if (a.material >= 1 && a.material <= 3) {
         // A satin polymer with soft internal scatter and a thin clear skin.
         float side = sign(p.x);
         float contact = saturate((float(a.light)-0.719)*3.56);
@@ -731,7 +967,7 @@ static half4 surfaceColourOf(Surface a, constant Uniforms &s, constant Cosmos *c
             float faces = saturate(1.35*max(rear,glow)), thin = edge*edge*(0.12+0.88*faces);
             coat += two*(cosmos->rim.w*edge*(0.08+0.92*faces)+(a.material == fibre ? cosmos->hue.w : 0.0)*thin);
         }
-        if (a.material == ear || a.material == wing) {
+        if (a.material == ear || a.material == wing || poses && a.material == plume) {
             float base = smoothstep(-0.88,0.20,p.y);
             float3 soft = coat*(0.64+0.36*base);
             if (a.material == ear) {
@@ -742,11 +978,13 @@ static half4 surfaceColourOf(Surface a, constant Uniforms &s, constant Cosmos *c
             } else {
                 soft += l.rim*(0.019+0.013*p.y);
             }
+            // Dipped in the colour of the feet, or nobody would see it against the back.
+            if (poses && a.material == plume) soft = mix(soft,accent*lamp*(0.80+0.20*base)+0.10*edge*l.rim,smoothstep(0.28,0.62,p.y)*smoothstep(0.45,1.00,float(a.light)));
             if (shines) soft += (0.7*albedo+0.12)*a.glow;
             colour = displayRGB(soft) + float(a.grain)*0.81;
             return half4(half3(saturate(colour))*alpha,alpha);
         }
-        float ground = smoothstep(-0.03,0.245,p.y+s.ground.y);
+        float ground = smoothstep(-0.03,0.245,p.y+s.ground.y+(poses ? s.flex.x : 0.0));
         float shade = float(a.light);
         if (a.material == fibre) {
             // Compress the darkest inter-fibre shadows, keeping light tips.
@@ -759,7 +997,7 @@ static half4 surfaceColourOf(Surface a, constant Uniforms &s, constant Cosmos *c
             float kick = max(0.0, -s.move.z*sign(p.x));
             float3 foot = float3(0.219+0.05*kick,0.091+0.069*kick*(1.0+0.7*s.move.y),0.053+0.082*kick);
             float3 gap = (mirror-foot)/float3(0.14,0.094,0.18);
-            float sole = exp(-max(0.0,length(gap)-1)*2.65);
+            float sole = exp(-max(0.0,length(gap)-1)*2.65)*(poses ? 1-s.flex.x : 1.0);
             shade *= 1.0 - 0.53*sole;
             float3 bill = (p-float3(0,0.52,0.46))/float3(0.16,0.086,0.14);
             spill = 0.052*exp(-dot(bill,bill))+0.026*sole;
@@ -782,6 +1020,8 @@ static half4 surfaceColourOf(Surface a, constant Uniforms &s, constant Cosmos *c
         if (shines) {
             // The room dims a little so the coloured light can do the work.
             coat *= 1-mix(0.36,0.50,night)*s.aura.x*(1-0.35*bird);
+            // A white coat has to give way before it can take on a colour.
+            if (poses && warmed && s.barFrom.w > 0) coat *= 1-0.52*(1-0.6*bird)*saturate(1.3*max3(a.glow.r,a.glow.g,a.glow.b));
             coat += (0.80*albedo+mix(0.02,0.30,bird))*a.glow*(0.45+0.55*shade);
         }
         colour = displayRGB(coat);
@@ -1156,7 +1396,7 @@ struct Floor { float4 position [[position]]; float2 uv; };
 template <bool away>
 static Floor shadowVertexOf(uint i, constant Uniforms &s, constant Cosmos *cosmos) {
     float2 q = float2(i & 1, i >> 1)*2-1;
-    float2 uv = q*float2(0.86,0.30);
+    float2 uv = q*float2(0.86*(1+0.3*s.flex.x),0.30);
     float2 clip = frame(scale(s)*(uv+float2(s.ground.x,-0.546-0.027*s.move.x)),s);
     if (away) clip = roomy(clip,*cosmos);
     return { float4(clip,0.96,1), uv };
@@ -1174,8 +1414,8 @@ static float contact(float2 p, float side, float4x4 bone, constant Uniforms &s) 
     float bird = s.move.x;
     float3 foot = float3(mix(0.348,0.219,bird)*side,0,bird*0.053);
     float3 q = (bone*float4(foot,1)).xyz;
-    float h = max(0.0,q.y+0.52);
-    float2 delta = float2(p.x+s.ground.x-q.x,p.y+q.z*0.085-0.005);
+    float h = max(0.0,q.y+0.52+q.z*s.bend.z);
+    float2 delta = float2(p.x+s.ground.x-q.x,p.y+q.z*(0.085+s.bend.z)-0.005);
     float pool = 0.51*bell(delta,float2(0.166,0.057)+h*0.30);
     float seam = 0.55*bell(delta,float2(0.108,0.012)+h*0.28);
     return pool*exp(-h*12)+seam*exp(-h*39);
@@ -1188,7 +1428,7 @@ static half4 shadowColourOf(Floor a, constant Uniforms &s, constant Cosmos *cosm
     float ambient = 0.23*bell(p,float2(0.38,0.064+lift*0.4));
     float feet = contact(p,-1,s.left,s)+contact(p,1,s.right,s);
     if (s.move.x == 0) feet += contact(p,0,s.middle,s);
-    float fade = 1-smoothstep(0.74,0.999,max(abs(p.x)/0.86,abs(p.y)/0.30));
+    float fade = 1-smoothstep(0.74,0.999,max(abs(p.x)/(0.86*(1+0.3*s.flex.x)),abs(p.y)/0.30));
     float alpha = broad*exp(-lift*3)+ambient*exp(-lift*7)+feet*0.73;
     // Follow the shoulder and then the crown when a dancer goes
     // upside down. The ordinary foot shadows fall away with height.
@@ -1197,6 +1437,17 @@ static half4 shadowColourOf(Floor a, constant Uniforms &s, constant Cosmos *cosm
         float contact = smoothstep(0.18, 1.0, roll);
         float2 at = p + float2(0,0.002);
         alpha += contact * (0.32*bell(at,float2(0.246,0.057)) + 0.46*bell(at,float2(0.126,0.017)));
+    }
+    if (s.flex.x > 0) {
+        // As long as the body, and darkest where it lies.
+        float below = 0;
+        for (int i = 1; i < 16; i++) {
+            float3 q = (s.root*float4(s.spine[i].xyz,1)).xyz;
+            float h = max(0.0,q.y+0.52-0.21+q.z*s.bend.z);
+            float2 at = float2(p.x+s.ground.x-q.x,p.y+q.z*(0.085+s.bend.z)-0.004);
+            below += min(1.0,0.3*i)*0.085*exp(-h*4.5)*bell(at,float2(0.17,0.062)+h*0.25)+min(1.0,0.25*i)*0.15*exp(-h*17)*bell(at,float2(0.10,0.020)+h*0.2);
+        }
+        alpha = mix(alpha,below,s.flex.x);
     }
     float under = 0.28*bell(p,float2(0.33,0.063));
     alpha = mix(alpha,under*(0.73-0.32*s.body.w),s.forms.x);

@@ -146,7 +146,8 @@ struct DanceTurns: Sendable {
 
     private mutating func perform(_ step: CompanionStep, _ now: Double) -> Call {
         repertoire.note(step)
-        due = now + (spirit > 0.22 ? Self.pause.dancing : Self.pause.nodding)
+        // After a long one there's as much dancing as after any other.
+        due = now + (spirit > 0.22 ? Self.pause.dancing : Self.pause.nodding) + max(0, step.seconds - 4.3)
         side = -side
         return .dance(step, side: side)
     }
@@ -155,7 +156,9 @@ struct DanceTurns: Sendable {
 
     /// The same thing back.
     static func step(for lead: DanceLead, isGentle: Bool) -> CompanionStep? {
-        if isGentle, ![.bow, .armWave, .hips, .robot, .headbang].contains(lead.kind) { return nil }
+        // With both feet on the floor the coolest thing left is a nod.
+        if isGentle, lead.kind == .feet { return .headbang }
+        if isGentle, ![.bow, .armWave, .hips, .robot, .headbang, .twerk, .dive, .lean].contains(lead.kind) { return nil }
         switch lead.kind {
         case .circle: return .helicopter
         case .slide: return .moonwalk
@@ -170,6 +173,12 @@ struct DanceTurns: Sendable {
         case .point: return .disco
         case .sprinkler: return .sprinkler
         case .chicken: return .strut
+        case .feet: return .cWalk
+        // On its feet a wave through the body is as close as it gets.
+        case .dive: return isGentle ? .wave : .worm
+        case .lean: return .limbo
+        // Nobody turns round with Reduce Motion, and from the front there'd be nothing to see.
+        case .twerk: return isGentle ? .samba : .twerk
         }
     }
 
@@ -181,7 +190,7 @@ struct DanceTurns: Sendable {
         case .robot: [.jelly, .shake, .splat]
         case .scratch: [.backspin, .top]
         case .armWave: [.float, .cartwheel]
-        case .hips: [.tailFeather, .top, .twist]
+        case .hips: [.tailFeather, .top, .twist, .twerk]
         case .kicks: [.cartwheel, .stageDive, .frog]
         case .bow: [.somersault, .splat]
         case .openTurn: [.pirouette, .float]
@@ -189,6 +198,10 @@ struct DanceTurns: Sendable {
         case .point: [.jump, .splat]
         case .sprinkler: [.sneeze, .shake]
         case .chicken: [.tailFeather, .frog]
+        case .feet: [.backspin, .top, .splat]
+        case .dive: [.stageDive, .backspin, .splat]
+        case .lean: [.slip, .splat]
+        case .twerk: [.splat, .jelly, .top]
         }
     }
 }

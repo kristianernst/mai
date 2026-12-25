@@ -14,14 +14,18 @@ final class CompanionRenderer: @unchecked Sendable {
     private let emblems: Emblems?
     var hasEmblems: Bool { emblems != nil }
     private let relief, sheet, strand, bloom, mote: any MTLRenderPipelineState
-    private let shadow, solid, nap, console: any MTLRenderPipelineState
-    private let litSolid, litNap, warmSolid, warmNap: any MTLRenderPipelineState
+    private let shadow, console: any MTLRenderPipelineState
+    private let coat: Coat
+    /// Its shader also knows the C-walk, the worm, the limbo and the twerk. It's larger, so it's only drawn with while one of them is on.
+    private let supple = Mutex<(isMade: Bool, coat: Coat?)>((false, nil))
     /// What it wears out there. Made when somebody is about to dance, because most people never do.
     private let library: any MTLLibrary
     private let suit = Mutex<(isMade: Bool, space: Space?)>((false, nil))
     /// Light, dust and confetti of the dance. Without the noise in the emblems there are none.
     let effects: EffectsRenderer?
     private let fields: [any MTLRenderPipelineState]
+    /// The bar of the limbo, made the first time somebody asks for it.
+    private let limbo = Mutex<(isMade: Bool, bar: Bar?)>((false, nil))
     private let depth, readDepth, noDepth: any MTLDepthStencilState
 
     /// What each aura is made of besides its field, in the order of CompanionGenre.
@@ -34,7 +38,35 @@ final class CompanionRenderer: @unchecked Sendable {
 
     /// The same Juju in the light of a world, and what it only has out there.
     private struct Space: @unchecked Sendable {
-        let shadow, console, solid, nap, warmSolid, warmNap, glass, collar, puff, mote: any MTLRenderPipelineState
+        let shadow, console, glass, collar, puff, mote: any MTLRenderPipelineState
+        let coat, supple: Coat
+    }
+
+    /// The body and its fur, also in the light of an aura or of a dance. There are no auras in space.
+    private struct Coat: @unchecked Sendable {
+        let solid, nap, warmSolid, warmNap: any MTLRenderPipelineState
+        let litSolid, litNap: (any MTLRenderPipelineState)?
+
+        init(_ library: any MTLLibrary, inSpace: Bool = false, poses: Bool = false) throws {
+            let (surface, pile, colour) = inSpace ? ("spaceSurfaceVertex", "spacePileVertex", "spaceSurfaceColour") : ("surfaceVertex", "pileVertex", "surfaceColour")
+            func body(lit: Bool = false, warmed: Bool = false) throws -> any MTLRenderPipelineState { try pipeline(library, surface, colour, lit: lit, warmed: warmed, poses: poses) }
+            func fur(lit: Bool = false, warmed: Bool = false) throws -> any MTLRenderPipelineState { try pipeline(library, pile, colour, blends: true, lit: lit, warmed: warmed, poses: poses) }
+            (solid, nap, warmSolid, warmNap) = try (body(), fur(), body(warmed: true), fur(warmed: true))
+            (litSolid, litNap) = inSpace ? (nil, nil) : try (body(lit: true), fur(lit: true))
+        }
+    }
+
+    private struct Bar: @unchecked Sendable { let pole, fire, spark, pool, candle: any MTLRenderPipelineState }
+    private var bar: Bar? {
+        limbo.withLock { limbo in
+            if !limbo.isMade {
+                func pipeline(_ part: String, blends: Bool = true) throws -> any MTLRenderPipelineState {
+                    try Self.pipeline(library, "limbo::\(part)Vertex", "limbo::\(part)Colour", blends: blends)
+                }
+                limbo = (true, try? Bar(pole: pipeline("pole", blends: false), fire: pipeline("fire"), spark: pipeline("spark"), pool: pipeline("pool"), candle: pipeline("candle")))
+            }
+            return limbo.bar
+        }
     }
 
     private struct Mesh {
@@ -65,11 +97,12 @@ final class CompanionRenderer: @unchecked Sendable {
         }
     }
 
-    private static func pipeline(_ library: any MTLLibrary, _ vertex: String, _ fragment: String, blends: Bool = false, lit: Bool = false, warmed: Bool = false) throws -> any MTLRenderPipelineState {
+    private static func pipeline(_ library: any MTLLibrary, _ vertex: String, _ fragment: String, blends: Bool = false, lit: Bool = false, warmed: Bool = false, poses: Bool = false) throws -> any MTLRenderPipelineState {
         let p = MTLRenderPipelineDescriptor()
         let constants = MTLFunctionConstantValues()
         constants.setConstantValue([lit], type: .bool, index: 0)
         constants.setConstantValue([warmed], type: .bool, index: 1)
+        constants.setConstantValue([poses], type: .bool, index: 2)
         p.vertexFunction = try library.makeFunction(name: "stereo::" + vertex, constantValues: constants)
         p.fragmentFunction = try library.makeFunction(name: "stereo::" + fragment, constantValues: constants)
         p.rasterSampleCount = samples
@@ -88,6 +121,15 @@ final class CompanionRenderer: @unchecked Sendable {
     @concurrent func dress() async -> Bool { worn != nil }
     var hasSuit: Bool { suit.withLock { $0.space != nil } }
 
+    /// Makes the larger shaders ahead, so that the first of those moves doesn't have to wait for them.
+    @concurrent func warmUp() async { _ = stretched }
+    private var stretched: Coat? {
+        supple.withLock { supple in
+            if !supple.isMade { supple = (true, try? Coat(library, poses: true)) }
+            return supple.coat
+        }
+    }
+
     private var worn: Space? {
         suit.withLock { suit in
             if !suit.isMade { suit = (true, try? Self.tailor(library)) }
@@ -97,15 +139,13 @@ final class CompanionRenderer: @unchecked Sendable {
 
     /// Entries of their own, so that the shaders of a room stay what they were, to the last bit.
     private static func tailor(_ library: any MTLLibrary) throws -> Space {
-        func pipeline(_ vertex: String, _ fragment: String, blends: Bool = false, warmed: Bool = false) throws -> any MTLRenderPipelineState {
-            try Self.pipeline(library, vertex, fragment, blends: blends, warmed: warmed)
+        func pipeline(_ vertex: String, _ fragment: String, blends: Bool = false, poses: Bool = false) throws -> any MTLRenderPipelineState {
+            try Self.pipeline(library, vertex, fragment, blends: blends, poses: poses)
         }
         return try Space(shadow: pipeline("spaceShadowVertex", "spaceShadowColour", blends: true), console: pipeline("spaceDeckVertex", "spaceDeckColour"),
-                         solid: pipeline("spaceSurfaceVertex", "spaceSurfaceColour"), nap: pipeline("spacePileVertex", "spaceSurfaceColour", blends: true),
-                         warmSolid: pipeline("spaceSurfaceVertex", "spaceSurfaceColour", warmed: true),
-                         warmNap: pipeline("spacePileVertex", "spaceSurfaceColour", blends: true, warmed: true),
                          glass: pipeline("glassVertex", "glassColour", blends: true), collar: pipeline("collarVertex", "collarColour"),
-                         puff: pipeline("puffVertex", "puffColour", blends: true), mote: pipeline("moteOnFur", "moteOnFurColour", blends: true))
+                         puff: pipeline("puffVertex", "puffColour", blends: true), mote: pipeline("moteOnFur", "moteOnFurColour", blends: true, poses: true),
+                         coat: Coat(library, inSpace: true), supple: Coat(library, inSpace: true, poses: true))
     }
 
     init(device: any MTLDevice, library: any MTLLibrary, stereoURL: URL, chirpURL: URL) throws {
@@ -115,8 +155,8 @@ final class CompanionRenderer: @unchecked Sendable {
         stereo = try Mesh(stereoURL, device: device)
         chirp = try Mesh(chirpURL, device: device)
         self.library = library
-        func pipeline(_ vertex: String, _ fragment: String, blends: Bool = false, lit: Bool = false, warmed: Bool = false) throws -> any MTLRenderPipelineState {
-            try Self.pipeline(library, vertex, fragment, blends: blends, lit: lit, warmed: warmed)
+        func pipeline(_ vertex: String, _ fragment: String, blends: Bool = false) throws -> any MTLRenderPipelineState {
+            try Self.pipeline(library, vertex, fragment, blends: blends)
         }
         deck = try Turntable(device: device)
         console = try pipeline("deckVertex", "deckColour")
@@ -142,12 +182,7 @@ final class CompanionRenderer: @unchecked Sendable {
         fields = try Self.auras.map { try layer("canvasVertex", $0.field + "Field") }
         bloom = try layer("bloomVertex", "bloomColour", blends: true)
         shadow = try pipeline("shadowVertex", "shadowColour", blends: true)
-        solid = try pipeline("surfaceVertex", "surfaceColour")
-        nap = try pipeline("pileVertex", "surfaceColour", blends: true)
-        litSolid = try pipeline("surfaceVertex", "surfaceColour", lit: true)
-        litNap = try pipeline("pileVertex", "surfaceColour", blends: true, lit: true)
-        warmSolid = try pipeline("surfaceVertex", "surfaceColour", warmed: true)
-        warmNap = try pipeline("pileVertex", "surfaceColour", blends: true, warmed: true)
+        coat = try Coat(library)
         let trunk = TrunkShape(points: stereo.face, device: device, queue: queue, library: library) ?? .none
         effects = emblems.flatMap { try? EffectsRenderer(device: device, library: library, noise: $0.noise, trunk: trunk) }
         // Every fibre blends over the coat. A transparent tip must not occlude
@@ -175,7 +210,8 @@ final class CompanionRenderer: @unchecked Sendable {
 
     /// Without `aura`, a picture to paint in, the emblem stays hidden.
     /// `effects` are drawn right here on the main stage. In Dance with me they have layers of their own.
-    func encode(_ scene: CompanionScene, pixels: Float, share: Float = 1, aura: AuraField? = nil,
+    /// `around` is how many pixels more the picture has on every side of Juju's square, for the fire of the limbo.
+    func encode(_ scene: CompanionScene, pixels: Float, around: Float = 0, share: Float = 1, aura: AuraField? = nil,
                 glow: DanceEffects.Glow = .init(), effects picture: EffectsPicture? = nil,
                 into pass: MTLRenderPassDescriptor, commands: any MTLCommandBuffer) {
         let mesh = scene.move.x > 0 ? chirp : stereo
@@ -183,6 +219,9 @@ final class CompanionRenderer: @unchecked Sendable {
         // Juju is as large as ever in a picture with more room.
         let space = s.space.isOn ? worn : nil, floats = space != nil, own = floats ? pixels / s.space.margin : pixels
         s.ground.w = 1.68 / own
+        // Juju stays on the same pixels in a larger picture. See scale() in Companion.h.
+        let more = around / pixels
+        s.ahead.w = 2 * more
         let theme = Int(s.emblem.x) - 1
         let field = s.emblem.y > 0.006 && theme >= 0 && pixels >= 96 && !floats ? aura : nil
         if let field, let emblems {
@@ -202,12 +241,25 @@ final class CompanionRenderer: @unchecked Sendable {
         func surroundings(_ layer: EffectsRenderer.Layer) {
             guard let picture, let effects, pixels >= 96 else { return }
             e.setDepthStencilState(layer == .back ? noDepth : readDepth)
-            effects.draw(picture, layer, in: DanceFrame(picture: 1, view: 1), lines: pixels, inScene: true, into: e)
+            var frame = DanceFrame()
+            (frame.left, frame.right, frame.bottom, frame.top) = (-more, 1 + more, -more, 1 + more)
+            effects.draw(picture, layer, in: frame, lines: pixels + 2 * around, inScene: true, into: e)
             e.setVertexBytes(&s, length: length, index: 1)
             e.setFragmentBytes(&s, length: length, index: 1)
         }
         surroundings(.back)
-        let isWarm = field == nil && glow.isOn
+        // The bar of the limbo costs nothing until there is one.
+        let burns = s.barFrom.w > 0, bar = (burns || s.wick.w + s.bend.w > 0) && emblems != nil ? bar : nil
+        var margin = floats ? s.space.margin : 1
+        func burn(_ part: any MTLRenderPipelineState, _ depth: any MTLDepthStencilState, _ kind: MTLPrimitiveType, _ vertices: Int, _ count: Int = 1) {
+            e.setRenderPipelineState(part)
+            e.setDepthStencilState(depth)
+            e.setVertexBytes(&margin, length: 4, index: 2)
+            e.setFragmentTexture(emblems?.noise, index: 0)
+            e.drawPrimitives(type: kind, vertexStart: 0, vertexCount: vertices, instanceCount: count)
+        }
+        if let bar, burns { burn(bar.pool, noDepth, .triangleStrip, 4) }
+        let isWarm = field == nil && (glow.isOn || bar != nil)
         if isWarm {
             var warmth = Warmth(glow, in: s.space)
             e.setVertexBytes(&warmth, length: MemoryLayout<Warmth>.stride, index: 3)
@@ -218,12 +270,13 @@ final class CompanionRenderer: @unchecked Sendable {
             e.setVertexTexture(field.front, index: 1)
         }
         let ears = s.forms.z > 0.03
-        let wings = s.gesture.w > 0.03
+        let wings = s.gesture.w > 0.03 || s.move.x == 0 && s.leftHalf.w > 0.62
+        let fan = s.rump.z > 0.03
         func pair(_ index: Int, vertices: Int) {
             e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: vertices, instanceCount: 2, baseInstance: index)
         }
-        let body = space.map { isWarm ? $0.warmSolid : $0.solid } ?? (isWarm ? warmSolid : field == nil ? solid : litSolid)
-        e.setRenderPipelineState(body)
+        let coat = s.isReshaped ? space?.supple ?? stretched ?? coat : space?.coat ?? coat
+        e.setRenderPipelineState(isWarm ? coat.warmSolid : field == nil ? coat.solid : coat.litSolid ?? coat.solid)
         e.setVertexBuffer(mesh.data, offset: 16, index: 0)
         e.drawIndexedPrimitives(type: .triangle, indexCount: mesh.indices, indexType: .uint16,
                                 indexBuffer: mesh.data, indexBufferOffset: mesh.firstIndex)
@@ -231,7 +284,12 @@ final class CompanionRenderer: @unchecked Sendable {
         let grid = 48 * 36 * 6
         if ears { pair(1, vertices: grid) }
         if wings { pair(3, vertices: grid) }
+        if fan { e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: grid, instanceCount: 7, baseInstance: 11) }
         if s.voice.x * s.orbs.x > 0.50 { pair(5, vertices: grid) }
+        let walks = s.sneakers.x > 0.02
+        if walks { pair(9, vertices: grid) }
+        if walks, s.move.x == 0 { pair(7, vertices: grid) }
+        if let bar, burns { burn(bar.pole, depth, .triangle, 64 * 14 * 6) }
 
         let helmetPipelines = s.space.hasHelmet ? space : nil
         /// The wall of the bubble behind Mai, or the one in front.
@@ -294,13 +352,21 @@ final class CompanionRenderer: @unchecked Sendable {
         let count = Int(Float(mesh.roots) * min(1, max(0, (own - 120) / 680)) * share * (floats ? 0.90 : 1))
         if count > 0 {
             e.setDepthStencilState(readDepth)
-            e.setRenderPipelineState(space.map { isWarm ? $0.warmNap : $0.nap } ?? (isWarm ? warmNap : field == nil ? nap : litNap))
+            e.setRenderPipelineState(isWarm ? coat.warmNap : field == nil ? coat.nap : coat.litNap ?? coat.nap)
             e.setVertexBuffer(mesh.data, offset: mesh.firstRoot, index: 0)
             e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: count * 3)
             if ears { pair(1, vertices: (count / 9) * 3) }
             if wings { pair(3, vertices: (count / 16) * 3) }
+            if walks, s.move.x == 0 { pair(9, vertices: (count / 20) * 3) }
+            if fan { e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: (count / 24) * 3, instanceCount: 7, baseInstance: 11) }
         }
         surround(near: true)
+        if let bar, burns {
+            burn(bar.fire, readDepth, .triangle, 12 * 10 * 6)
+            // The waterfall only when it's on.
+            burn(bar.spark, readDepth, .triangleStrip, 4, s.fire.x > 1 && s.fire.y == 1 ? 290 : 90)
+        }
+        if let bar, s.wick.w + s.bend.w > 0 { burn(bar.candle, readDepth, .triangleStrip, 4) }
         if let space, own >= 96 {
             e.setDepthStencilState(readDepth)
             var roots = UInt32(mesh.roots)

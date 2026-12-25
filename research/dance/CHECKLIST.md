@@ -20,6 +20,10 @@ About fifteen minutes. Only a real phone can show these things.
    - a bow, a slow turn with open arms, headbanging (Chirp pecks), pointing left and right to the ceiling
    - a hand at your ear and the other arm out: sprinkler
    - hands in your armpits and flap: penguin (Chirp struts)
+   - quick heels and toes on the spot, feet apart and together, hands down: C-walk. *Does it start within two seconds, and never while you just step from side to side?*
+   - both arms up, then dive down with your chest: the worm. *Does it start when you only cheer, or bend down for something?*
+   - lean back on bent knees with your arms out: limbo
+   - hands on your knees and bounce your hips, with your back to the phone and then facing it: twerk
 
    *Does it feel like you’re in charge? Does it ever join in when you didn’t mean to?*
 6. **Its turn.** Just dance for two minutes. Look for rolls, dips and sweeps blending into each other every four beats. Bigger moves should come about every eight to ten seconds. Repeat with Reduce Motion on to check that the extra rolls and dips stop. When it beckons after a move, do the same move back. It should cheer.

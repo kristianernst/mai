@@ -10,6 +10,10 @@ struct StepLoop: Sendable {
     var flips = false
     /// In the air it can only leave after a whole turn of this length.
     var turn: Float = 0
+    /// The feet are where they were a round ago, so only the body has to be eased over.
+    var keepsFeet = false
+    /// Once it's begun it goes on to its end. Nobody gets up halfway.
+    var finishes = false
 }
 
 /// Takes a step from its beginning to its end, at the pace of the song or of whoever leads it.
@@ -61,7 +65,8 @@ struct StepPlayer: Sendable {
             go *= 1 + min(0.2, max(-0.2, behind * 0.8))
         }
         at += go
-        entry = max(entry, DancePose.ramp(at, 0, 0.07))
+        // The bar lights up before Juju does anything, so it has to be there sooner.
+        entry = max(entry, DancePose.ramp(at, 0, 0.07 * (step == .limbo ? 2.4 / step.cycles : 1)))
         if before != nil {
             before!.at += go
             seam -= dt / (loop?.flips == true && step == .moonwalk ? 0.30 : 0.16)
@@ -72,7 +77,7 @@ struct StepPlayer: Sendable {
         } else if wasHeld, pace == nil, let loop, at < loop.to {
             // Up there it finishes the turn and lands. On the ground it slips back into the groove.
             if loop.turn > 0 { join(at + ((loop.to - at) / loop.turn).rounded(.down) * loop.turn, flips: false) }
-            else if (1 - at) * seconds > 1.3 { hasLeft = true }
+            else if !loop.finishes, (1 - at) * seconds > 1.3 { hasLeft = true }
         }
         wasHeld = pace != nil
     }
@@ -88,9 +93,10 @@ struct StepPlayer: Sendable {
         let style = isLed ? .unmarked : style
         var pose = step.pose(min(1, at), bird: bird, mirror: mirror, style: style)
         if let before {
-            let doing = pose.doing
+            let doing = pose.doing, feet = (pose.left, pose.right)
             pose.blend(from: step.pose(min(1, before.at), bird: bird, mirror: before.mirror, style: style), amount: DancePose.ramp(seam, 0, 1))
             pose.doing = doing
+            if step.loop?.keepsFeet == true { (pose.left, pose.right) = feet }
         }
         return pose
     }

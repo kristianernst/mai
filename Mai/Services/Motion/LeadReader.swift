@@ -10,6 +10,14 @@ struct DanceLead: Equatable, Sendable {
         case kicks, bow, openTurn
         /// Hair flying, a finger to the ceiling, one hand at the ear and one out, elbows like wings.
         case headbang, point, sprinkler, chicken
+        /// Feet that open and close on the spot, under a body that keeps quiet.
+        case feet
+        /// From raised arms down with the chest, as if there were water.
+        case dive
+        /// Over backwards on bent knees, arms out, as if there were a bar.
+        case lean
+        /// Hands on the knees and the hips going up and down, facing the phone or not.
+        case twerk
     }
     var kind: Kind
     /// Times a second, where it repeats at all.
@@ -26,7 +34,12 @@ struct LeadReader: Sendable {
     /// What the left and the right arm have been doing.
     private var left = ArmMemory(), right = ArmMemory()
     private var hips = Swing(least: 0.26), nods = Swing(least: 0.17), elbows = Swing(least: 0.16)
+    private var footwork = Footwork()
+    private var bounce = Swing(least: 0.10), braced: Double?
     private var travel = Travel(), kicks = Kicks(), points = [(time: Double, side: Float)](), raised: Float = 0, sway: Float = 0, open = -10.0, turned = -10.0
+    private var dive = Dive()
+    /// Legs, back and nose of somebody who stands up straight, in widths of their shoulders.
+    private var upright = SIMD3<Float>.zero
 
     /// A hand that goes round and round isn't waving.
     var isCircling: Bool { left.circle.hasBegun || right.circle.hasBegun }
@@ -39,6 +52,7 @@ struct LeadReader: Sendable {
         case .sprinkler: 0.28
         case .chicken: 0.3
         case .openTurn: 0.12
+        case .lean: 0.30
         default: 0
         }
     }
@@ -80,6 +94,23 @@ struct LeadReader: Sendable {
         elbows.advance(arms.isEmpty ? nil : arms.reduce(0) { $0 + $1.elbow.y - $1.shoulder.y } / Float(arms.count), time: time)
         travel.advance(root, left: ankles[0], right: ankles[1], time: time)
         kicks.advance(ankles[0], ankles[1], root: root, time: time)
+        footwork.advance(isFacing ? ankles[0] : nil, ankles[1], root: root, neck: neck, hands: arms.map { $0.wrist.y - $0.shoulder.y }.max() ?? -1, time: time)
+        dive.advance(arms, head: head, root: root, time: time)
+
+        // Hands on the knees. Either knee will do, because from behind they're swapped.
+        let knees = [at(.leftKnee), at(.rightKnee)].compactMap(\.self)
+        let isBraced = !arms.isEmpty && !knees.isEmpty && arms.allSatisfy { arm in arm.wrist.y < root.y && knees.contains { simd_distance($0, arm.wrist) < 0.66 } }
+        braced = isBraced ? braced ?? time : nil
+        // From the feet up. Measured in the picture, a torso that only seems to get shorter would lift the hips as well.
+        let feet = ankles.compactMap(\.self)
+        bounce.advance(isBraced && !feet.isEmpty ? root.y - feet.reduce(0) { $0 + $1.y } / Float(feet.count) : nil, time: time)
+        if let braced {
+            // Twice down and up. Once is only somebody sitting down and getting up again.
+            if bounce.isSwinging(4), bounce.pace > 1.05 { return DanceLead(kind: .twerk, pace: bounce.pace, side: head.map { $0.x < root.x ? -1 : 1 } ?? 1) }
+            // They're getting ready for it, or already at it. A bow with the hands on the knees keeps still, and in a dive the
+            // hands only pass them.
+            if !dive.isDiving(at: time), time - braced < 0.9 || bounce.recent(0.9) > 0 { return nil }
+        }
 
         if !arms.isEmpty, isFacing || isAway, arms.allSatisfy({ $0.isOut(within: 0.45, way: way) }) { open = time }
         if twist > 0.5 || isAway { turned = time }
@@ -87,6 +118,17 @@ struct LeadReader: Sendable {
         // One hand at the ear, the other one watering the garden.
         if let head, let hose = arms.first(where: { $0.isOut(within: 0.45, way: way) }), let ear = arms.first(where: { $0.side != hose.side }),
            simd_distance(ear.wrist, head) < 0.45, ear.elbow.y > ear.shoulder.y - 0.35 { return DanceLead(kind: .sprinkler, side: hose.side) }
+
+        // The back gets shorter in the picture and the nose doesn't come down with it. Whoever squats, sits down or bends
+        // forwards loses the nose first. Hips down and both arms out, or it's only a stretch.
+        if let head, let left = ankles[0], let right = ankles[1], let l = at(.leftShoulder), let r = at(.rightShoulder), r.x - l.x > 0.3 {
+            // Shoulders are the measure. They stay as wide as they were.
+            let now = SIMD3(root.y - (left.y + right.y) / 2, neck.y - root.y, head.y - neck.y) / (r.x - l.x)
+            if upright == .zero { upright = now }
+            if twist < 0.12 { upright += (now - upright) * SIMD3(repeating: 0.03 * dt).replacing(with: min(1, 4 * dt), where: now .> upright) }
+            let share = now / simd_max(upright, SIMD3(repeating: 0.1))
+            if isFacing, time - turned > 1, !arms.isEmpty, share.x < 0.92, share.y < 0.90, share.z > share.y - 0.04, arms.allSatisfy({ $0.isOut(within: 0.75, way: way) }) { return DanceLead(kind: .lean) }
+        }
 
         // Both arms spinning together (propeller / chest roll / windmill), or one arm circling while the other rests.
         if isFacing, left.circle.isPropelling && right.circle.isPropelling {
@@ -98,6 +140,8 @@ struct LeadReader: Sendable {
             : right.circle.isTurning && isResting(leftArm, left.circle, next: right.circle) ? (right.circle, 1) : nil, isSteady {
             return DanceLead(kind: .circle, pace: circle.pace, side: side)
         }
+
+        if isFacing, dive.isDiving(at: time) { return DanceLead(kind: .dive) }
 
         // The head goes down in front of them. Shoulders stay as wide as they were, whatever the distance.
         if let head, let l = at(.leftShoulder), let r = at(.rightShoulder), r.x - l.x > 0.3, head.y - root.y < 1.15 * (r.x - l.x), isFacing { return DanceLead(kind: .bow) }
@@ -143,6 +187,7 @@ struct LeadReader: Sendable {
         }
 
         if let slide = travel.slide { return DanceLead(kind: .slide, side: slide) }
+        if footwork.isQuick, sway < 0.55 { return DanceLead(kind: .feet, pace: footwork.pace) }
         if nods.isSwinging(3), nods.pace > 0.8, crouch < 0.5 { return DanceLead(kind: .headbang, pace: nods.pace) }
         if hips.isSwinging(3), hips.pace > 0.4 { return DanceLead(kind: .hips, pace: hips.pace) }
         return nil
@@ -348,5 +393,48 @@ private struct Kicks: Sendable {
         if kicks.count >= 2, let last = kicks.last, time - last.time < 1.1 {
             lead = DanceLead(kind: .kicks, pace: 1 / Float(max(0.25, last.time - kicks[kicks.count - 2].time)), side: last.side, isBig: last.isHigh || kicks[kicks.count - 2].isHigh)
         } else { lead = nil }
+    }
+}
+
+/// Heels and toes can't be seen, but the ankles show it: apart and together, again and again, without going
+/// anywhere. Steps to the side take the body along, a star jump throws up the hands, and a kick or a march lifts a foot.
+private struct Footwork: Sendable {
+    private var gap = Swing(least: 0.15), path = [(time: Double, root: SIMD2<Float>, neck: Float, lift: Float, gap: Float, hands: Float)]()
+
+    var pace: Float { gap.pace }
+
+    mutating func advance(_ left: SIMD2<Float>?, _ right: SIMD2<Float>?, root: SIMD2<Float>, neck: SIMD2<Float>, hands: Float, time: Double) {
+        guard let left, let right else {
+            // A shoe behind the other one for a moment is part of it.
+            if let last = path.last, time - last.time > 0.25 { self = Footwork() }
+            return
+        }
+        gap.advance(right.x - left.x, time: time)
+        path.append((time, root, neck.x, abs(left.y - right.y), right.x - left.x, hands))
+        path.removeAll { time - $0.time > 1.1 }
+    }
+
+    var isQuick: Bool {
+        guard gap.isSwinging(4), gap.pace > 1.1, gap.size < 1.1, let first = path.first, let last = path.last, last.time - first.time > 0.8 else { return false }
+        func range(_ part: (Int) -> Float) -> Float { let all = path.indices.map(part); return all.max()! - all.min()! }
+        return range { path[$0].root.x } < 0.24 && range { path[$0].neck } < 0.30 && range { path[$0].root.y } < 0.16
+            && path.allSatisfy { $0.lift < 0.22 && $0.gap > -0.05 && $0.hands < 0.1 }
+    }
+}
+
+/// Both hands overhead, and a moment later they're down in front with the chest right behind them.
+/// A bow has no arms in it, and arms that only come down again have no bow.
+private struct Dive: Sendable {
+    private var up = -10.0, down = -10.0
+
+    /// Long enough for the way up and the next one.
+    func isDiving(at time: Double) -> Bool { time - down < 1.7 }
+
+    mutating func advance(_ arms: [BodyArm], head: SIMD2<Float>?, root: SIMD2<Float>, time: Double) {
+        guard !arms.isEmpty, let head else { return }
+        if arms.allSatisfy({ $0.wrist.y - $0.shoulder.y > 0.55 }) { up = time }
+        guard head.y - root.y < 0.80, arms.allSatisfy({ $0.wrist.y < $0.shoulder.y }) else { return }
+        // Whoever stays down there is still in it.
+        if time - up < 0.9 || time - down < 0.3 { down = time }
     }
 }

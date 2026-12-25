@@ -94,7 +94,7 @@ final class DanceTurnsTests: XCTestCase {
 
     func testEverythingComesUpSoonerOrLater() {
         for bird in [false, true] {
-            let seen = Set(dance([(.party, 120), (.groove, 400)], fps: 20, bird: bird).compactMap(\.reply.step))
+            let seen = Set(dance([(.party, 120), (.groove, 640)], fps: 20, bird: bird).compactMap(\.reply.step))
             let all = Set(CompanionStep.allCases.map { $0.suited(bird: bird) })
             XCTAssertGreaterThan(seen.count, all.count - 6, "chirp \(bird), missing \(all.subtracting(seen))")
         }
@@ -106,7 +106,11 @@ final class DanceTurnsTests: XCTestCase {
         let answers: [(ScriptedDancer.Act, CompanionStep, CompanionStep)] = [
             (.lasso, .helicopter, .hummingbird), (.circle, .helicopter, .hummingbird), (.slide, .moonwalk, .moonwalk), (.robot, .robot, .robot), (.scratch, .scratch, .scratch),
             (.armWave, .wave, .wave), (.hips, .samba, .samba), (.kicks, .charleston, .charleston), (.highKicks, .cancan, .cancan), (.bow, .bow, .bow), (.openTurn, .waltz, .waltz),
-            (.headbang, .headbang, .peck), (.point, .disco, .disco), (.sprinkler, .sprinkler, .sprinkler), (.chicken, .penguin, .strut)
+            (.headbang, .headbang, .peck), (.point, .disco, .disco), (.sprinkler, .sprinkler, .sprinkler), (.chicken, .penguin, .strut),
+            (.feet, .cWalk, .cWalk),
+            (.dive, .worm, .worm),
+            (.lean, .limbo, .limbo),
+            (.twerk, .twerk, .twerk), (.twerkFacing, .twerk, .twerk)
         ]
         for (act, stereo, chirp) in answers {
             for bird in [false, true] {
@@ -114,7 +118,7 @@ final class DanceTurnsTests: XCTestCase {
                 let cues = dance([(.stand, 1), (.nod, 3), (act, 6), (.nod, 4)], fps: 30, bird: bird) { time, floor in if floor.partner.lead != nil { held = time } }
                 let follow = cues.filter { $0.reply.isFollowing && $0.time > 3.8 }
                 XCTAssertEqual(follow.first?.reply.step, bird ? chirp : stereo, "\(act)")
-                XCTAssertLessThan((follow.first?.time ?? 99) - 4, [.hips, .scratch].contains(act) ? 2.3 : 1.7, "\(act)")
+                XCTAssertLessThan((follow.first?.time ?? 99) - 4, [.hips, .scratch, .twerkFacing].contains(act) ? 2.3 : 1.7, "\(act)")
                 // One move for as long as it lasts, not a new one every time.
                 XCTAssertEqual(follow.count, 1, "\(act) \(follow)")
                 XCTAssertTrue((9.2...12.4).contains(held), "\(act) until \(held)")
@@ -124,7 +128,7 @@ final class DanceTurnsTests: XCTestCase {
 
     func testLeadingWorksOnAChairWithOneArmAndForChildren() {
         for (distance, height, seated, arm) in [(Float(1.5), Float(1.72), true, false), (2.5, 1.7, false, true), (2.2, 1.15, false, false)] {
-            for act in [ScriptedDancer.Act.circle, .robot, .scratch, .armWave, .headbang, .bow, .chicken] {
+            for act in [ScriptedDancer.Act.circle, .robot, .scratch, .armWave, .headbang, .bow, .chicken, .dive] {
                 var dancer = ScriptedDancer(parts: [.init(act: .nod, seconds: 4), .init(act: act, seconds: 5)]), noise = SteadyNoise(5), reader = DancerReader(), found: Double?
                 (dancer.distance, dancer.height, dancer.isSeated, dancer.hasOneArm) = (distance, height, seated, arm)
                 for i in 0..<Int(dancer.length * 30) {
@@ -142,7 +146,9 @@ final class DanceTurnsTests: XCTestCase {
         for start in [5.5, 6.0, 6.5, 7.0, 7.5, 8] {
             let cues = dance([(.stand, 1), (.groove, start), (.circle, 5), (.groove, 2)])
             let follow = cues.first { $0.reply == .follow(.helicopter) }
-            XCTAssertLessThan((follow?.time ?? 99) - start - 1, 1.3, "\(start) \(cues)")
+            // Whatever is in the air lands first.
+            let own = cues.last { $0.time < start + 2.3 && $0.reply.step?.flight != nil }, landed = own.map { $0.time + Double($0.reply.step!.flight!.upperBound) * $0.reply.step!.seconds * 1.1 } ?? 0
+            XCTAssertLessThan((follow?.time ?? 99), max(start + 2.3, landed + 0.3), "\(start) \(cues)")
         }
     }
 
@@ -159,11 +165,49 @@ final class DanceTurnsTests: XCTestCase {
         XCTAssertGreaterThan(shown[call + 1].time - shown[call].time, 5)
     }
 
+    func testOnlyQuickFeetUnderAQuietBodyStartTheCWalk() {
+        for act in [ScriptedDancer.Act.stepTouch, .starJumps, .march, .shuffle, .slide, .walk, .party] {
+            for seed in 1...3 {
+                var dancer = ScriptedDancer(parts: [.init(act: act, seconds: 10)]), noise = SteadyNoise(UInt64(seed)), reader = DancerReader()
+                dancer.beat = 1.3 + 0.4 * Double(seed)
+                for i in 0..<300 {
+                    _ = reader.read(MotionSample(time: Double(i) / 30, bodies: dancer.pose(at: Double(i) / 30, noise: &noise).map { [$0] } ?? []))
+                    if reader.leads.lead?.kind == .feet { XCTFail("\(act) at \(dancer.beat * 60) BPM"); break }
+                }
+            }
+        }
+    }
+
+    /// It answers a rhythm, not somebody who's out of breath, sits down or takes a bow with the hands on the knees.
+    func testOnlyBouncingHipsLeadATwerk() {
+        func leads(_ parts: [(ScriptedDancer.Act, Double)], held: Double? = nil) -> Set<DanceLead.Kind> {
+            var dancer = ScriptedDancer(parts: parts.map { .init(act: $0.0, seconds: $0.1) }), noise = SteadyNoise(5), reader = DancerReader(), found = Set<DanceLead.Kind>()
+            dancer.distance = 2.4
+            for i in 0..<Int(dancer.length * 30) {
+                let time = Double(i) / 30
+                _ = reader.read(MotionSample(time: time, bodies: dancer.pose(at: held ?? time, noise: &noise).map { [$0] } ?? []))
+                if let kind = reader.leads.lead?.kind { found.insert(kind) }
+            }
+            return found
+        }
+        XCTAssertFalse(leads([(.twerkFacing, 20)], held: 1).contains(.twerk), "Hands on the knees, and nothing else")
+        XCTAssertFalse(leads((0..<6).flatMap { _ in [(ScriptedDancer.Act.sitDown, 1.2), (.standUp, 1.2), (.squat, 1.6), (.bow, 2.2)] }).contains(.twerk))
+        XCTAssertEqual(leads([(.groove, 3), (.twerkFacing, 5)]), [.twerk], "And no bow on the way down")
+    }
+
     func testAnArmThatCirclesIsNotAWave() {
         for act in [ScriptedDancer.Act.circle, .lasso] {
             XCTAssertFalse(dance([(.stand, 1), (.nod, 3), (act, 5)]).contains { $0.reply == .wave }, "\(act)")
         }
         XCTAssertTrue(dance([(.stand, 3), (.wave, 3), (.stand, 2)]).contains { $0.reply == .wave })
+    }
+
+    /// People throw their arms up all the time. It takes a chest that follows them down.
+    func testArmsThatComeDownAgainAreNoDive() {
+        for (height, distance) in [(Float(1.72), Float(2.6)), (1.1, 2.4), (1.95, 3.6)] {
+            let cues = dance([(.stand, 1)] + [.nod, .squat, .party, .claps, .jump, .headbang, .stand].flatMap { [(.armsUp, 1.2), ($0, 2.4)] }, distance: distance, height: height)
+            XCTAssertFalse(cues.contains { $0.reply == .follow(.worm) }, "\(height) m: \(cues)")
+        }
     }
 
     // MARK: - Propeller and moonwalk

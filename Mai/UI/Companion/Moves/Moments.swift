@@ -3,7 +3,7 @@ import simd
 extension DancePose {
     /// What a pose is in the middle of, for the effects around it.
     struct Doing {
-        enum Spot { case floor, left, right, chest, hub, tip, beak }
+        enum Spot { case floor, left, right, chest, hub, tip, beak, behind }
         var kind: DanceMoment.Kind, progress: Float
         var strength: Float = 1, side: Float = 1, spot = Spot.floor
     }
@@ -19,7 +19,7 @@ struct MomentTeller {
 
     private static let blink: Float = 0.12
 
-    mutating func advance(_ d: DancePose, _ s: CompanionScene, dt: Float, snap: Bool) {
+    mutating func advance(_ d: DancePose, _ s: CompanionScene, lying: SIMD3<Float>? = nil, dt: Float, snap: Bool) {
         if snap { (long, short, current, peak, isUp) = (nil, nil, nil, 0, false); return }
         long?.age += dt
         short?.age += dt
@@ -27,7 +27,8 @@ struct MomentTeller {
 
         let feet = [s.left * SIMD4(-0.3, 0, 0, 1), s.right * SIMD4(0.3, 0, 0, 1)].map { SIMD3($0.x, $0.y, $0.z) }
         let sole = min(feet[0].y, feet[1].y) + 0.52, lift = d.lift * d.mix, isOver = abs(d.flip) > 0.2 && lift < 0.14
-        let middle = SIMD3((feet[0].x + feet[1].x) / 2, -0.52, (feet[0].z + feet[1].z) / 2)
+        // Whoever lies down touches the floor somewhere else.
+        let middle = lying ?? SIMD3((feet[0].x + feet[1].x) / 2, -0.52, (feet[0].z + feet[1].z) / 2)
         if !isUp, sole > 0.03, lift > 0.045, !isOver {
             (isUp, peak) = (true, lift)
             // The push tells how high it's going to be. Small bounces aren't worth any dust.
@@ -70,6 +71,7 @@ struct MomentTeller {
         case .right: return SIMD3(feet[1].x, -0.52, feet[1].z)
         case .chest: return on(SIMD3(0, 0, 0.42))
         case .hub: return on(SIMD3(0, 0.30, 0.34))
+        case .behind: return on(SIMD3(s.leftHalf.x, -0.22 + s.leftHalf.y, -0.50 + s.leftHalf.z))
         case .beak: let tip = on(SIMD3(0, 0.05, 0.47)); return SIMD3(tip.x, -0.52, tip.z)
         // The bend of the trunk as the shader draws it, without its thickness.
         case .tip:

@@ -19,10 +19,30 @@ struct CompanionScene {
     var move = SIMD4<Float>.zero       // bird, special, beat, voice
     var emblem = SIMD4<Float>.zero     // emblem, reveal, musical phase, age
     var deck = SIMD4<Float>.zero       // reveal, vinyl angle, scratch, fader
+    var sneakers = SIMD4<Float>.zero   // how far they're on, with the legs that belong to them
     var aura = SIMD4<Float>.zero       // how far it wraps around Mai, the emblem's place, a layer in front
     var strokes = InlineArray<5, SIMD4<Float>>(repeating: .zero)
+    var leftHalf = SIMD4<Float>.zero, rightHalf = SIMD4<Float>.zero    // how far they swing, how round they are
+    var neck = SIMD4<Float>.zero       // the head's own tilt: axis, angle
+    var rump = SIMD4<Float>.zero       // on, how far the head has turned, tail fan, its sway
+    var flex = SIMD4<Float>.zero       // bent, how soft it lies, size of the head, hands that grow with the arms
+    var ahead = SIMD4<Float>.zero      // where a bent body looks, how much more room the picture has
+    var root = matrix_identity_float4x4
+    var spine = InlineArray<16, SIMD4<Float>>(repeating: .zero), girth = InlineArray<16, SIMD4<Float>>(repeating: .zero)
+    var bend = SIMD4<Float>.zero       // limbo: how far over backwards, how flat, how far the camera looks down, smoke
+    var barFrom = SIMD4<Float>.zero, barTo = SIMD4<Float>.zero  // the ends of the bar, how much of it is there, how far it's lit
+    var fire = SIMD4<Float>.zero       // how high it burns, how hot, sparks and where along the bar
+    var ember = SIMD4<Float>.zero      // where the bar is going, a clock
+    var wick = SIMD4<Float>.zero       // the top of the head, and how large a flame is on it
     /// Not part of Uniforms. Nothing reads it in a room.
     var space = SpaceLight()
+
+    /// How much larger than Juju's square the picture has to be: the fire of the limbo goes past it on every side.
+    /// In space there's more room already, and no bar burns while an emblem is up.
+    var room: Float { barFrom.w + wick.w + bend.w > 0 && !space.isOn && emblem.y == 0 ? 1.6 : 1 }
+
+    /// One of the moves is on that need the larger shader: feet or halves of a peach, a body that bends, sneakers, arms or a flame.
+    var isReshaped: Bool { rump.x > 0 || flex.x > 0 || flex.w > 0 || bend.x > 0 || sneakers.x > 0 || barFrom.w > 0 || wick.w > 0 || move.x == 0 && gesture.w > 0 }
 }
 
 /// Mirrors Cosmos in Space/Starlight.h. The room and the world are already mixed in here.
@@ -119,9 +139,11 @@ struct CompanionRig {
     private var character: CompanionLook.Character?
     private var dance = Dance(), duet = PartnerDance()
     private var weightless = Weightless(), host = Host()
+    private var rump = Rump()
     private var thoughtAge: Float = 0
     private var lastLove = false
     private var hopAge: Float = 1
+    private var barWas: SIMD3<Float>?, candle: Float = 0, smoke: Float = 1
 
     struct Spring {
         var value = SIMD4<Float>.zero, velocity = SIMD4<Float>.zero
@@ -161,7 +183,7 @@ struct CompanionRig {
             d = (f.trickStep ?? .somersault).suited(bird: bird).pose(f.trick, bird: bird, mirror: 1, style: f.genre)
             d.mix = DancePose.ramp(f.trick, 0, 0.07) * DancePose.ramp(f.trick, 1, 0.93)
         }
-        let flies = weightless.enter(space, bird: bird, isGentle: still || f.partner?.isGentle == true, dt: dt, snap: snap)
+        let flies = weightless.enter(space, bird: bird, isGentle: still || f.partner?.isGentle == true, ducks: d.bar.spread * d.mix > 0.05 || candle > 0 || smoke < 1, dt: dt, snap: snap)
         if flies { weightless.lighten(&d, dt: dt) }
         /// What the pair leaves of a soloist's own beat.
         let solo = f.partner == nil ? 1 : 1 - d.mix
@@ -256,8 +278,9 @@ struct CompanionRig {
         let bounce = (bird ? 0.015 : 0.019) * (play - downbeat)
         let lift = hop + bounce + 0.005 * breath + 0.018 * attitude.w - 0.016 * sleep
         var travelOffset = SIMD3(d.x, d.lift, d.z) * mix
+        if d.stride != 0 { travelOffset += floor.act(SIMD3(0, 0, d.stride * mix)) }
         let resting = SIMD3(shift, lift, 0.057 * listen - 0.018 * downbeat)
-        var translation = travelOffset + floor.act(resting * ordinary + SIMD3(d.lean, d.bob, 0) * mix)
+        var translation = travelOffset + floor.act(resting * ordinary + SIMD3(d.lean, d.bob, d.hips) * mix)
         if flies {
             // Glass doesn't go through the floor. Upside down all of Juju stands on it, on its feet only the head gives way.
             let rise = weightless.rise(spin, at: translation, squash: crouch * ordinary + d.squash * mix, dt: dt)
@@ -286,18 +309,28 @@ struct CompanionRig {
                        trailing.y * ordinary + crest, hop + max(0, travelOffset.y))
         s.deck = d.deck
         s.deck.x *= mix
+        s.sneakers.x = saturate(d.sneakers * mix)
         s.emblem = SIMD4(Float(emblem.label.rawValue), show, phase, emblem.age)
         s.aura = SIMD4(emblem.wrap, emblem.place.x, emblem.place.y, 0)
         s.forms = shape
         let heartBeat = pulse((hopAge - 0.48) / 0.24) + 0.53 * pulse((hopAge - 0.74) / 0.19)
         let wing = bird && !still ? 0.28 * play : 0
-        s.gesture = SIMD4(heartBeat, ear.value.x, ear.value.y, bird ? wing * ordinary + mix * d.wing : d.arms)
+        s.gesture = SIMD4(heartBeat, ear.value.x, ear.value.y, bird ? wing * ordinary + mix * d.wing : mix * d.arms)
         let tuft = saturate(1.45 * abs(shake) + 0.55 * worry)
-        s.detail = SIMD4(ease((nest - 0.26) / 0.65) - mix * d.grin, saturate(weight.value.x), max(tuft, saturate(d.ruffle) * mix), signal.value.w)
+        s.detail = SIMD4(ease((nest - 0.26) / 0.65) - mix * d.grin, max(saturate(weight.value.x), saturate(d.view * mix)), max(tuft, saturate(d.ruffle) * mix), signal.value.w)
         let pump = -0.032 * downbeat * solo + 0.078 * attitude.w + 0.071 * love + d.pump * mix
         s.pads = SIMD4(accent.value.x, accent.value.y, accent.value.z, pump)
         s.light = SIMD4(simd_clamp(f.tint, .zero, .one), accent.value.w)
 
+        if bird, let body = d.spine {
+            // On their way to the end of a long body and back the shoes go around the belly, not through it. First back, then up.
+            let down = min(1, body.down * mix), late = down * down * down
+            for shoe in [\DancePose.left, \.right] {
+                d[keyPath: shoe].y += body.shoes.x * late
+                d[keyPath: shoe].z += body.shoes.y
+                d[keyPath: shoe].pitch += body.shoes.z
+            }
+        }
         let stride = sin(swing - 0.28)
         func foot(_ side: Float) -> simd_float4x4 {
             let up = ease((-stride * side - 0.17) / 0.83) * play * (0.72 + 0.28*breadth)
@@ -320,12 +353,29 @@ struct CompanionRig {
         s.left = foot(-1)
         s.right = foot(1)
         s.middle = foot(0)
-        teller.advance(d, s, dt: dt, snap: snap)
+        rump.shape(&s, d, dt: dt, snap: snap)
+        var lying: SIMD3<Float>?
+        if let spine = d.spine, mix > 0 {
+            var place = simd_float4x4(floor)
+            place.columns.3 = SIMD4(travelOffset - floor.act(SIMD3(0, 0.52, 0)), 1)
+            lying = s.bend(spine, by: mix, place: place, bird: bird)
+            if flies { weightless.float(&s, dt: dt) }
+            if bird {
+                // Chirp's feet are at the end of it, not under it. Getting up on them lifts the body, and only somebody who lies there lifts their feet.
+                let feet = [ride(s.left, -1, s, from: place), ride(s.right, 1, s, from: place)], sunk = feet.map(\.sunk), up = sunk.max()! * DancePose.ramp(spine.down * mix, 1, 0.85) * DancePose.ramp(travelOffset.y, 0.02, 0)
+                s.root.columns.3.y += up
+                (s.left, s.right) = (feet[0].foot, feet[1].foot)
+                s.left.columns.3.y += max(up, sunk[0])
+                s.right.columns.3.y += max(up, sunk[1])
+            }
+        }
+        teller.advance(d, s, lying: lying, dt: dt, snap: snap)
         // On its own the music sets the temperature, in a dance for two you both do.
         let warmth = f.partner.map { $0.isGone ? 0 : $0.energy } ?? (dancing ? choreography.drive * (choreography.rare ? 1 : 0.5) : 0)
         heat += (warmth - heat) * (1 - exp(-dt * (warmth > heat ? 0.7 : 0.35)))
         if snap { heat = 0 }
         if flies { weightless.finish(&s, space, moment: teller.current, sneezes: f.partner?.cue?.reply.step == .sneeze && d.ruffle > 0.3, heat: heat, beats: f.partner?.beats, dt: dt) }
+        rump.makeRoom(in: &s)
 
         // Longer thoughts roll up into three bouncing beads. This second
         // spring lets short replies pass through the ordinary facial dots.
@@ -369,7 +419,20 @@ struct CompanionRig {
         s.face = SIMD4(love * (1 - grin), marks, glance * ordinary + d.gaze * mix + lookAround + 0.044 * show,
                        faceY + 0.038 * heart + 0.032 * show + d.look * mix)
         drawFace(f, time: t, blink: still ? 1 : f.blink * ordinary + (1 - d.blink) * mix, wink: mix * d.wink, level: level, scene: &s)
+        limbo(d, &s, mix: mix, bird: bird, dt: dt)
         return s
+    }
+
+    /// Feet that belong to a body lying down, and how deep they are in the floor there. `place` is where the body was before it bent.
+    private func ride(_ foot: simd_float4x4, _ side: Float, _ s: CompanionScene, from place: simd_float4x4) -> (foot: simd_float4x4, sunk: Float) {
+        let ankle = SIMD3<Float>(0.219 * side, 0.091, 0.053), stands = place.inverse * foot, at = stands * SIMD4(ankle, 1), on = SIMD3(at.x, at.y, at.z)
+        var home = matrix_identity_float4x4
+        home.columns.3 = SIMD4(-on, 1)
+        let size = simd_float4x4(diagonal: SIMD4(SIMD3(repeating: s.flex.z), 1))
+        let foot = s.bent(on) * size * home * stands
+        // It rests on the floor and never goes through it.
+        let down = SIMD3(foot.columns.0.y * 0.137, foot.columns.1.y * 0.091, foot.columns.2.y * 0.179)
+        return (foot, max(0, simd_length(down) - 0.52 - (foot * SIMD4(ankle, 1)).y))
     }
 
     /// Juju with several people: it has an eye for everybody, and something special for what they do together.
@@ -392,7 +455,7 @@ struct CompanionRig {
             turned += dt
             // How much it faces the front. In the middle of a turn there's nobody to look at.
             let front = d.root.act(SIMD3<Float>(0, 0, 1)).z, up = d.root.act(SIMD3<Float>(0, 1, 0)).y
-            let k = weight * DancePose.ramp(front, 0.55, 0.95) * DancePose.ramp(up, 0.6, 0.95), at = gaze.value - SIMD4(partner.gaze.x, partner.gaze.y, 0, 0)
+            let k = weight * (1 - d.bar.spread) * DancePose.ramp(front, 0.55, 0.95) * DancePose.ramp(up, 0.6, 0.95), at = gaze.value - SIMD4(partner.gaze.x, partner.gaze.y, 0, 0)
             d.yaw += k * (0.30 * gaze.value.x + 0.10 * at.x)
             d.roll -= k * 0.05 * gaze.value.x
             d.gaze += k * 0.030 * at.x
@@ -430,7 +493,7 @@ struct CompanionRig {
         private mutating func celebrate(_ d: inout DancePose, _ partner: DancePartner, isNew: Bool, bird: Bool) {
             if due != nil, partner.beats - last < Self.pause || partner.isGentle { due = nil }
             // Not in the middle of a somersault.
-            let stands = d.lift < 0.02 && d.root.act(SIMD3<Float>(0, 1, 0)).y > 0.98 && d.root.act(SIMD3<Float>(0, 0, 1)).z > 0.95
+            let stands = d.lift < 0.02 && d.root.act(SIMD3<Float>(0, 1, 0)).y > 0.98 && d.root.act(SIMD3<Float>(0, 0, 1)).z > 0.95 && d.bar.spread == 0
             if let kind = due, party == nil, isNew, stands, !partner.isFrozen { (party, last, due) = ((kind, beat), beat, nil) }
             guard let party else { return }
             let b = Float(partner.beats - party.from)
@@ -438,9 +501,8 @@ struct CompanionRig {
             var p = Self.pose(b, spins: party.kind == .spin, bird: bird)
             p.gaze = d.gaze * 0.5
             p.blink = max(p.blink, d.blink)
-            let amount = DancePose.ramp(b, 0, 0.3) * DancePose.ramp(b, Self.length, Self.length - 0.7)
+            let amount = DancePose.ramp(b, 0, 0.3) * DancePose.ramp(b, Self.length, Self.length - 0.7) * (1 - d.bar.spread)
             d.blend(from: p, amount: amount)
-            d.arms = p.arms * amount
             if amount > 0.4 { d.doing = p.doing }
         }
 
@@ -477,7 +539,7 @@ struct CompanionRig {
         private var bird = false, isGentle = false, clock: Float = 0
         /// How much of the weight is gone.
         private var light: Float = 0
-        private var hung: Float = 0, raised: Float = 0, carries: Float = 0, trunk = Trunk()
+        private var hung: Float = 0, raised: Float = 0, held: Float = 0, carries: Float = 0, trunk = Trunk()
         private var last: SIMD3<Float>?, loose = Spring(), slack = Spring(), seat = SIMD3<Float>.zero, quiet: Float = 1
         private var wears = false, age: Float = 9, collar = Spring(), glass = Spring()
         private var lamp: CompanionSpace.Lamp?
@@ -492,7 +554,7 @@ struct CompanionRig {
         private var neck: SIMD3<Float> { bird ? SIMD3(0.610, 0.262, 0.056) : SIMD3(0.590, 0.222, 0.056) }
 
         /// False in a room, where none of this may touch anything.
-        mutating func enter(_ space: CompanionSpace, bird: Bool, isGentle: Bool, dt: Float, snap: Bool) -> Bool {
+        mutating func enter(_ space: CompanionSpace, bird: Bool, isGentle: Bool, ducks: Bool, dt: Float, snap: Bool) -> Bool {
             if snap {
                 self = Weightless()
                 wears = space.hasHelmet
@@ -506,9 +568,10 @@ struct CompanionRig {
             age += dt
             if wears != space.hasHelmet { (wears, age) = (space.hasHelmet, 0) }
             // First the collar pops out of the coat, then the glass grows from it like a bubble.
-            let gone = Self.swell + Self.pop, holds = wears || age < gone - 0.12
+            // Nobody gets under a bar with a bubble on. It goes back into the collar until the limbo is over.
+            let gone = Self.swell + Self.pop, holds = !ducks && (wears || age < gone - 0.12), blows = wears && !ducks
             collar.follow(SIMD4(holds ? 1 : 0, 0, 0, 0), frequency: 24, damping: isGentle ? 1 : 0.46, dt: dt, snap: snap)
-            glass.follow(SIMD4(wears ? (age > 0.09 ? 1 : 0) : age < gone ? 1.09 : 0, 0, 0, 0), frequency: wears ? 15 : 30, damping: isGentle ? 1 : wears ? 0.56 : 1,
+            glass.follow(SIMD4(blows ? (age > 0.09 ? 1 : 0) : age < gone && !wears ? 1.09 : 0, 0, 0, 0), frequency: blows ? 15 : 30, damping: isGentle ? 1 : blows ? 0.56 : 1,
                          dt: dt, snap: snap || !wears && age >= gone)
             return true
         }
@@ -552,12 +615,21 @@ struct CompanionRig {
             return raised
         }
 
+        /// A long body wears the helmet on its head, and hangs from it where there isn't enough room for both.
+        mutating func float(_ s: inout CompanionScene, dt: Float) {
+            guard carries > 0 else { return }
+            let middle = s.bent(SIMD3(0, neck.x, 0), riding: SIMD3(0, 0.55, 0)).columns.3
+            held += (max(0, -0.516 - (middle.y - bowl.y * s.flex.z)) * carries - held) * (1 - exp(-dt * 30))
+            s.root.columns.3.y += held
+        }
+
         /// Stereo's legs are as wide as all of it, and wider in a big step. The collar is soft and lets them.
         private func stretch(for s: CompanionScene) -> SIMD4<Float> {
             let home = s.transform.inverse, wide = 1 + 0.34 * s.body.x, rest: Float = 0.587
             /// How far the coat reaches at the height of the collar, seen from the middle of the body.
             func reach(_ foot: simd_float4x4, _ side: Float) -> Float {
-                let q = home * (foot * SIMD4(side * rest, neck.y, 0, 1))
+                // On legs the coat doesn't go where the feet go.
+                let at = SIMD4(side * rest, neck.y, 0, 1), q = home * (foot * at + (s.middle * at - foot * at) * s.sneakers.x)
                 return rest + 0.74 * (min(0.86, max(0.40, side * q.x / wide)) - rest)
             }
             let left = reach(s.left, -1), right = reach(s.right, 1), open: Float = 0.612, need = (left + right) / 2 + 0.030
@@ -698,6 +770,42 @@ struct CompanionRig {
         return style.value
     }
 
+    /// What only the limbo has. The bar stands in the room, so nothing that moves Juju moves it.
+    private mutating func limbo(_ d: DancePose, _ s: inout CompanionScene, mix: Float, bird: Bool, dt: Float) {
+        let bar = d.bar.leaving(mix), isBurning = bar.light > 0.002
+        // Once the flame on its head is out, it smokes for a while, whatever Juju does by then.
+        if candle > 0.5, d.candle * mix <= 0.5 { smoke = 0 }
+        (candle, smoke) = (d.candle * mix, dt > 0 ? min(1, smoke + dt / 1.1) : 1)
+        s.bend = SIMD4(max(0, d.arch * mix), max(0, d.flat * mix), sin(d.crane * mix), smoke < 1 ? smoke : 0)
+        s.flex.w = saturate(d.tucks * mix)
+        if !isBurning { barWas = nil }
+        guard isBurning || s.bend != .zero || candle > 0 else { return }
+        s.ember.w = Float((lastTime ?? 0).truncatingRemainder(dividingBy: 1024))
+        // Looking down on it turns everything around the line where Juju stands.
+        let tip = simd_quatf(angle: d.crane * mix, axis: SIMD3(1, 0, 0)), floor = SIMD3<Float>(0, -0.52, 0)
+        func seen(_ p: SIMD3<Float>) -> SIMD3<Float> { floor + tip.act(p - floor) }
+        if d.crane != 0 {
+            for part in [\CompanionScene.transform, \.left, \.middle, \.right, \.root] as [WritableKeyPath<CompanionScene, simd_float4x4>] {
+                let m = s[keyPath: part], at = seen(SIMD3(m.columns.3.x, m.columns.3.y, m.columns.3.z))
+                s[keyPath: part] = simd_float4x4(tip) * m
+                s[keyPath: part].columns.3 = SIMD4(at, 1)
+            }
+        }
+        // The outside of a bend stretches. Eyes shouldn't.
+        for i in 0..<5 { s.strokes[i].w /= 1 + 0.38 * s.bend.x * (1 - s.bend.y) }
+        let crown = (bird ? SIMD3<Float>(0.125, 1.115, -0.07) : SIMD3(-0.235, 1.04, 0.045)) * SIMD3(1, 1 - s.body.x, 1)
+        // On its way down into a worm the head is somewhere else.
+        let top = s.flex.x > 0 ? s.bent(crown).columns.3 : s.transform * SIMD4(crown - SIMD3(0, 0.52, 0), 1)
+        s.wick = SIMD4(top.x, top.y, top.z, candle)
+        guard isBurning else { return }
+        let (from, to) = bar.ends, middle = (from + to) / 2
+        s.barFrom = SIMD4(seen(from), bar.light)
+        s.barTo = SIMD4(seen(to), bar.spread)
+        s.fire = SIMD4(bar.blaze, bar.heat, bar.flare, bar.spot)
+        if dt > 0, let barWas { s.ember = SIMD4((middle - barWas) / dt, s.ember.w) }
+        barWas = middle
+    }
+
     private func rotation(yaw: Float, pitch: Float, roll: Float) -> simd_quatf {
         simd_quatf(angle: roll, axis: SIMD3(0, 0, 1))
             * simd_quatf(angle: pitch, axis: SIMD3(1, 0, 0))
@@ -781,12 +889,27 @@ struct DancePose {
     var left = Shoe(), right = Shoe(), middle = Shoe()
     var flip: Float = 0, grin: Float = 0, wink: Float = 0
     var deck = SIMD4<Float>.zero
+    /// Where heels and toes do the talking, Stereo puts on a pair of sneakers, and both of them get legs.
+    var sneakers: Float = 0
     var mix: Float = 0
     /// A glance up, the pads, wings that beat faster than the music, an open beak and ruffled fur.
     var look: Float = 0, pump: Float = 0, flap: Float = 0, flutter: Float = 0, beak: Float = 0, ruffle: Float = 0
     var trunk = Trunk()
     /// Two short arms that only Stereo has, and only when there's something to celebrate.
     var arms: Float = 0
+    /// For the twerk: how round it is behind, the head's own yaw, pitch and roll, and Chirp's tail.
+    var rump: Float = 0, neck = SIMD3<Float>.zero, fan: Float = 0, wag: Float = 0
+    /// Only for somebody who lies down.
+    var spine: Spine?
+    /// 1 when the camera has to step back to get all of it into the picture. While music plays it's there already.
+    var view: Float = 0
+    /// The limbo: straight ahead wherever it faces, hips in front of the feet, over backwards, and flat.
+    var stride: Float = 0, hips: Float = 0, arch: Float = 0, flat: Float = 0
+    /// How far the camera looks down on it, and a flame on the head.
+    var crane: Float = 0, candle: Float = 0
+    /// Hands that grow with the arms, instead of coming out of the coat as they are.
+    var tucks: Float = 0
+    var bar = LimboBar()
     var doing: Doing?
     /// The turn and flip of an interrupted pose.
     var facing: simd_quatf?

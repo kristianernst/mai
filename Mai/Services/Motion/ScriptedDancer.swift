@@ -8,13 +8,21 @@ struct ScriptedDancer: Sendable {
     enum Act: String, CaseIterable, Sendable {
         case stand, nod, groove, party, jump, hops, spin, claps, wave, squat, armsUp, freeze, walk, sitDown, standUp, leave, away, back
         /// Things to lead with. `lasso` circles above the head, flat, and `circle` towards the camera.
-        case circle, lasso, slide, robot, scratch, armWave, hips, kicks, highKicks, bow, openTurn, headbang, point, sprinkler, chicken
+        case circle, lasso, slide, robot, scratch, armWave, hips, kicks, highKicks, bow, openTurn, headbang, point, sprinkler, chicken, dive
+        case feet
+        /// The limbo.
+        case lean
+        /// What quick feet are easily mistaken for: a step to the side and back, a star jump, a march and a shuffle in a crowd.
+        case stepTouch, starJumps, march, shuffle
+        /// With the back to the phone, and facing it.
+        case twerk, twerkFacing
 
         /// What Mai should make of it.
         var lead: DanceLead.Kind? {
             switch self {
             case .lasso: .circle
             case .highKicks: .kicks
+            case .twerkFacing: .twerk
             default: DanceLead.Kind(rawValue: rawValue)
             }
         }
@@ -30,6 +38,8 @@ struct ScriptedDancer: Sendable {
     /// Without a left arm.
     var hasOneArm = false
     var beat = 2.0
+    /// How often the hips go up in a twerk, a second.
+    var twerk = 2.0
     /// Shaking of the joints as a camera sees them, in heights of the picture.
     var jitter: Float = 0.0025
     /// How often a joint goes missing for a frame.
@@ -48,7 +58,7 @@ struct ScriptedDancer: Sendable {
     ])
 
     /// Leads with everything there is, with a bit of ordinary dancing in between.
-    static let leading = ScriptedDancer(parts: [Part(act: .stand, seconds: 2)] + [Act.lasso, .slide, .robot, .scratch, .armWave, .hips, .kicks, .highKicks, .bow, .openTurn, .headbang, .point, .sprinkler, .chicken]
+    static let leading = ScriptedDancer(parts: [Part(act: .stand, seconds: 2)] + [Act.lasso, .slide, .robot, .scratch, .armWave, .hips, .kicks, .highKicks, .bow, .openTurn, .headbang, .point, .sprinkler, .chicken, .dive, .lean]
         .flatMap { [Part(act: .groove, seconds: 3), Part(act: $0, seconds: 4.5)] } + [Part(act: .groove, seconds: 4)])
 
     /// For the simulator and the benches: the show, somebody who leads, a whole party, or two minutes of one thing.
@@ -206,6 +216,13 @@ struct ScriptedDancer: Sendable {
             f.left = SIMD3(0.5, -0.4, 0.3)
             f.right = SIMD3(0.5, -0.4, 0.3)
         case .bow: f.bow = 1.15 * (ease(t, 0, 0.55) - ease(t, seconds - 0.5, seconds))
+        case .dive:
+            // Arms up, down with the chest, and up again through the knees.
+            let round = t.truncatingRemainder(dividingBy: 1.9), raise = ease(round, 0, 0.45) - ease(round, 0.62, 0.95), down = ease(round, 0.60, 1.0) - ease(round, 1.15, 1.75)
+            f.bow = 1.2 * down - 0.10 * raise
+            f.crouch = 0.35 * (ease(round, 0.75, 1.15) - ease(round, 1.25, 1.85))
+            f.left += (SIMD3(0.20, 0.94, 0.12) - f.left) * raise + (SIMD3(0.16, -0.10, 0.90) - f.left) * down * (1 - raise)
+            f.right = f.left
         case .openTurn:
             f.yaw = 2 * .pi * Float(t / 3.2)
             f.left = SIMD3(0.92, 0.03, 0.1)
@@ -232,6 +249,56 @@ struct ScriptedDancer: Sendable {
             f.leftElbow = SIMD3(1, -0.45 + 0.75 * flap, 0)
             f.rightElbow = f.leftElbow
             f.crouch = 0.10 + 0.08 * flap
+        case .feet:
+            // Heels out and in, one after the other, at the song's pace. The body only bobs.
+            let turn = Float(2 * Double.pi * 0.85 * beat * t), wide = 0.055 * (0.5 - 0.5 * cos(turn))
+            f.leftFoot = SIMD2(-0.02 + wide * (sin(turn / 2) > 0 ? 1.5 : 0.8), 0)
+            f.rightFoot = SIMD2(-0.02 + wide * (sin(turn / 2) > 0 ? 0.8 : 1.5), 0)
+            f.crouch = 0.10 + 0.03 * low
+            f.x = 0.02 * side
+            f.left = SIMD3(0.35, -0.55, 0.35)
+            f.right = SIMD3(0.35, -0.55, 0.35)
+        case .stepTouch:
+            // Right foot out, the left one follows, and back again. The weight goes along.
+            let go = Float(sin(b / 4))
+            bob(0.05, 0.10, arms: 0.4, up: -0.3)
+            f.glide = 0.16 * go
+            f.leftFoot = SIMD2(0.10 * max(0, -Float(sin(b / 2))), 0.04 * max(0, side))
+            f.rightFoot = SIMD2(0.10 * max(0, Float(sin(b / 2))), 0.04 * max(0, -side))
+        case .starJumps:
+            let open = 0.5 - 0.5 * Float(cos(b / 2)), up = abs(Float(sin(b / 2)))
+            f.hop = 0.10 * up
+            (f.leftFoot, f.rightFoot) = (SIMD2(0.22 * open, 0), SIMD2(0.22 * open, 0))
+            f.left = SIMD3(0.4 + 0.3 * up, -0.8 + 1.6 * open, 0.05)
+            f.right = f.left
+        case .march:
+            let step = Float(sin(b / 2))
+            (f.leftFoot, f.rightFoot) = (SIMD2(0.02 * step, 0.16 * max(0, step)), SIMD2(-0.02 * step, 0.16 * max(0, -step)))
+            f.x = 0.03 * step
+            f.left.z += 0.35 * step
+            f.right.z -= 0.35 * step
+        case .shuffle:
+            // Weight from one foot to the other, with small restless feet and hands in the air now and then.
+            bob(0.07, 0.10, arms: 0.7, up: 0.1)
+            f.leftFoot = SIMD2(0.05 * max(0, side), 0.03 * max(0, side))
+            f.rightFoot = SIMD2(0.05 * max(0, -side), 0.03 * max(0, -side))
+        case .lean:
+            // Knees first, then the back. Small steps, and it shakes.
+            let down = ease(t, 0, 0.7) - ease(t, seconds - 0.5, seconds), step = Float(sin(t * 7))
+            (f.crouch, f.bow, f.z) = (0.52 * down, -0.98 * down, (0.12 + 0.05 * Float(sin(t))) * down)
+            f.left += (SIMD3(0.90, 0.06 + 0.05 * step, 0.05) - f.left) * down
+            f.right += (SIMD3(0.90, 0.06 - 0.05 * step, 0.05) - f.right) * down
+            f.leftFoot = SIMD2(0.08, 0.02 * max(0, step)) * down
+            f.rightFoot = SIMD2(0.08, 0.02 * max(0, -step)) * down
+            f.lean = 0.04 * step * down
+        case .twerk, .twerkFacing:
+            // Hips up quickly, down on the beat. The shoulders hardly move.
+            let down = ease(t, 0, 0.45) - ease(t, seconds - 0.4, seconds), up = Float(0.5 - 0.5 * cos(2 * .pi * twerk * t))
+            f.yaw = act == .twerk ? .pi * down : 0
+            f.crouch = (0.56 - 0.20 * up) * down
+            f.bow = (0.50 + 0.20 * up) * down
+            f.left += (SIMD3(0.10, -0.62, 0.62) - f.left) * down
+            f.right = f.left
         case .back: f.x = 2.6 * (1 - ease(t, 0, seconds))
         }
         return f

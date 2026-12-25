@@ -379,13 +379,19 @@ struct PartnerDance {
             var trick = player.pose(bird: bird, style: genre)
             trick.blink = max(trick.blink, p.blink)
             // Close to the edge a step takes less ground, and never all of a sudden.
-            let half = max(0.02, trick.x < 0 ? place.value.y : place.value.z) / 2, far = abs(trick.x) - half
-            if far > 0 { trick.x = (half + half * tanh(far / half)) * (trick.x < 0 ? -1 : 1) }
-            // Whatever it's doing, it still leans and bends with them.
-            let near = 0.5 + 0.5 * player.footing
+            let half = max(0.02, trick.x < 0 ? place.value.y : place.value.z) / 2, far = abs(trick.x) - half, down = trick.spine?.down ?? 0
+            if trick.spine != nil {
+                // Lying down it can't take less without sliding, but it can turn more towards you, away from the edge.
+                let near = min(place.value.y, place.value.z), tight = down * DancePose.ramp(near, 0.24, 0.06)
+                let turn = simd_quatf(angle: (trick.turn > 0 ? -0.30 : 0.30) * tight, axis: SIMD3(0, 1, 0)), at = turn.act(SIMD3(trick.x, 0, trick.z))
+                (trick.x, trick.z) = (at.x + 0.07 * tight * (place.value.y < place.value.z ? 1 : -1), at.z)
+                trick.facing = turn * trick.root
+            } else if far > 0 { trick.x = (half + half * tanh(far / half)) * (trick.x < 0 ? -1 : 1) }
+            // Whatever it's doing, it still leans and bends with them. Not lying down, and not under a burning bar.
+            let free = 1 - trick.bar.spread, near = (0.5 + 0.5 * player.footing) * (1 - down) * free
             trick.lean += 0.050 * place.value.x * near
             trick.roll -= 0.11 * place.value.x * near
-            trick.squash += 0.09 * max(0, min(1, mood.value.y)) * player.footing
+            trick.squash += 0.09 * max(0, min(1, mood.value.y)) * player.footing * free
             p.blend(from: trick, amount: player.amount)
             end = player.isOver ? 0 : .infinity
         }
@@ -394,7 +400,7 @@ struct PartnerDance {
 
     /// Nobody there. Look one way, stretch, look the other way, wonder.
     private func look(_ p: inout DancePose) {
-        let t = search.truncatingRemainder(dividingBy: 5.2)
+        let t = search.truncatingRemainder(dividingBy: 5.2), alone = alone * (1 - p.bar.spread)
         let first = DancePose.ramp(t, 0.15, 0.45) - DancePose.ramp(t, 1.45, 1.75)
         let second = DancePose.ramp(t, 1.75, 2.05) - DancePose.ramp(t, 3.1, 3.4)
         let side = first - second, stretch = first + second
@@ -410,12 +416,18 @@ struct PartnerDance {
 
     private func soften(_ p: inout DancePose) {
         (p.lift, p.turn, p.flip, p.x, p.z) = (0, 0, 0, 0, 0)
-        for part in [\DancePose.roll, \.yaw, \.pitch, \.lean, \.bob, \.squash, \.wing, \.pump] as [WritableKeyPath<DancePose, Float>] {
+        // No fire either. What's left of the limbo is leaning back.
+        (p.bar, p.candle, p.crane, p.stride) = (LimboBar(), 0, 0, 0)
+        for part in [\DancePose.roll, \.yaw, \.pitch, \.lean, \.bob, \.squash, \.wing, \.pump, \.hips, \.arch, \.flat] as [WritableKeyPath<DancePose, Float>] {
             p[keyPath: part] *= 0.4
         }
         (p.left, p.right, p.middle) = (Shoe(), Shoe(), Shoe())
         p.trunk.reach = 0
         p.deck = .zero
+        (p.rump, p.neck, p.fan, p.wag) = (0, .zero, 0, 0)
+        // Arms only help whoever leans back.
+        (p.sneakers, p.arms) = (0, p.arms * p.tucks)
+        p.spine = nil
     }
 }
 
@@ -423,7 +435,9 @@ extension DancePose {
     private static var numbers: [WritableKeyPath<DancePose, Float>] {
         [\.x, \.z, \.lift, \.squash, \.yaw, \.pitch, \.roll, \.lean, \.bob, \.gaze, \.look, \.blink, \.wing, \.grin, \.wink, \.pump, \.flap, \.flutter, \.beak, \.ruffle,
          \.left.x, \.left.y, \.left.z, \.left.yaw, \.left.pitch, \.left.roll, \.middle.y, \.middle.x, \.middle.z,
-         \.right.x, \.right.y, \.right.z, \.right.yaw, \.right.pitch, \.right.roll]
+         \.right.x, \.right.y, \.right.z, \.right.yaw, \.right.pitch, \.right.roll, \.sneakers, \.arms]
+        + [\.stride, \.hips, \.arch, \.flat, \.crane, \.candle, \.tucks, \.view]
+        + [\.rump, \.neck.x, \.neck.y, \.neck.z, \.fan, \.wag]
     }
 
     /// Leaves another pose behind without unwinding a turn that's half done.
@@ -433,6 +447,8 @@ extension DancePose {
         for part in Self.numbers { self[keyPath: part] += (other[keyPath: part] - self[keyPath: part]) * amount }
         deck += (other.deck - deck) * amount
         trunk = trunk.blended(with: other.trunk, amount)
+        if spine != nil || other.spine != nil { spine = (spine ?? Spine()).blended(with: other.spine ?? Spine(), amount) }
+        bar.blend(from: other.bar, amount: amount)
         if amount > 0.5 { doing = other.doing }
     }
 }

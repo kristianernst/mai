@@ -79,7 +79,8 @@ let found: [Int: [BodyPose]]? = ProcessInfo.processInfo.environment["POSES"].map
 }
 let names: [ScriptedDancer.Act: String] = [.lasso: "an arm around overhead", .slide: "gliding sideways", .robot: "right-angled arms", .scratch: "a hand on a record", .armWave: "a wave through your arms",
                                          .hips: "only your hips", .kicks: "low kicks", .highKicks: "high kicks", .bow: "a bow", .openTurn: "turning with open arms", .headbang: "headbanging",
-                                         .point: "pointing up, side to side", .sprinkler: "hand at your ear, arm out", .chicken: "flapping elbows"]
+                                         .point: "pointing up, side to side", .sprinkler: "hand at your ear, arm out", .chicken: "flapping elbows",
+                                         .feet: "quick feet, quiet body", .dive: "arms up and dive", .lean: "leaning back, arms out", .twerk: "hands on your knees, hips going", .twerkFacing: "hands on your knees, hips going"]
 var trail = (move: "", time: -10.0)
 /// Camera, Vision and one display frame, measured in HANDOVER.md.
 let delay = 0.065

@@ -11,8 +11,18 @@ struct Uniforms {
     float4 body, pads, light, face, ground, move;
     float4 emblem;
     float4 deck;
+    float4 sneakers;
     float4 aura;
     float4 strokes[5];
+    float4 halves[2], neck, rump;
+    float4 flex, ahead;      // how much it's bent, how soft it lies, the size of its head, hands that grow with the arms. Where the face looks, how much more room the picture has
+    float4x4 root;           // the whole body, before it bends
+    float4 spine[16], girth[16];  // place and pitch, then heading, twist and how wide and deep it is
+    float4 bend;             // limbo: how far over backwards, how flat, how far the camera looks down, smoke from the candle
+    float4 barFrom, barTo;   // the ends of the bar, how much of it is there, how far it's lit
+    float4 fire;             // how high it burns, how hot, sparks and where along the bar
+    float4 ember;            // where the bar is going, a clock
+    float4 wick;             // the top of the head, and how large a flame is on it
 };
 
 enum Theme : uint { unmarked, jazz, hipHop, rap, classical, electronic, rock, pop, ambient, soul, folk, percussion };
@@ -28,6 +38,9 @@ constant bool lit [[function_constant(0)]];
 // And for the light and the wind of the dance while there is some.
 constant bool warmed [[function_constant(1)]];
 constant bool shines = lit || warmed;
+// The C-walk, the worm, the limbo and the twerk give Juju another shape. That makes for a much larger shader, so there's
+// one without them for the rest of the time.
+constant bool poses [[function_constant(2)]];
 
 constexpr sampler tiles(filter::linear, mip_filter::linear, address::repeat);
 constexpr sampler soft(filter::linear, mip_filter::linear, address::clamp_to_edge);
@@ -38,6 +51,7 @@ constant float3 peach = float3(1.0,0.902,0.79);
 constant float3 pearl = float3(0.70,0.82,1.0);
 
 static inline float sq(float x) { return x*x; }
+static inline float3 sq(float3 x) { return x*x; }
 static inline float ramp(float x, float a, float b) { return smoothstep(a,b,x); }
 static inline float bell(float2 p, float2 size) { float2 q = p/size; return exp(-dot(q,q)); }
 static inline float2x2 rotate2(float a) { return float2x2(cos(a),sin(a),-sin(a),cos(a)); }
@@ -57,7 +71,7 @@ static inline float3 displayRGB(float3 rgb) {
 
 // The camera pulls back while an aura needs the room.
 static inline float lens(constant Uniforms &s) { return (1.15 + 0.035 * s.move.x) * (1 - 0.068*s.detail.y); }
-static inline float scale(constant Uniforms &s) { return lens(s) * (1 - 0.17*s.aura.x); }
+static inline float scale(constant Uniforms &s) { return lens(s) * (1 - 0.17*s.aura.x) / (1 + s.ahead.w); }
 
 // Follow the gaze while keeping the feet and their shadows together.
 static inline float2 shift(constant Uniforms &s) {
@@ -131,6 +145,29 @@ static inline float3 warmGlow(float3 q, float3 n, constant Warmth &w) {
     float breath = 0.88+0.12*sin(5.1*w.dye.w+4*q.x)*sin(3.3*w.dye.w-3*q.x);
     float3 c = dye*(w.power.x*breath*(1.25*below*exp(-2.6*up)+0.34*rim*exp(-1.1*up)));
     return c + dye*(w.power.y*(0.22+0.55*below+0.62*rim)*exp(-0.7*up));
+}
+
+// The bar of the limbo burns in every colour once it's hot. They wander along it.
+static inline float3 barHue(float x, float clock) {
+    float h = 0.215+0.185*sin(2.8*x-0.9*clock)+0.045*sin(7*x+1.7*clock);
+    float3 c = 0.5+0.5*cos(2*M_PI_F*(h+float3(0,0.33,0.67)));
+    return mix(c,float3(dot(c,float3(0.33))),-0.35)+0.03;
+}
+
+// Its light on the coat, from the nearest stretch of it that burns.
+static inline float3 barGlow(float3 q, float3 n, constant Uniforms &s) {
+    float3 candle = s.wick.xyz+float3(0,0.10,0.06)-q;
+    float far = length(candle);
+    float3 small = float3(1,0.40,0.08)*(s.wick.w*0.016*sq(saturate(0.3+0.7*dot(n,candle/far)))/(0.012+far*far));
+    if (s.barFrom.w <= 0) return small;
+    float3 way = s.barTo.xyz-s.barFrom.xyz;
+    float clock = s.ember.w, u = clamp(dot(q-s.barFrom.xyz,way)/dot(way,way),0.5-0.5*s.barTo.w,0.5+0.5*s.barTo.w);
+    float3 to = s.barFrom.xyz+u*way+float3(0,0.05,0)-q;
+    float r = length(to), x = 1.4*(u-0.5);
+    float3 dye = mix(float3(1,0.36,0.055),sq(barHue(x,clock)),s.fire.y);
+    float flicker = 0.92+0.08*sin(8.3*clock+3*x)*sin(5.1*clock-2*x);
+    float near = exp(-sq((x-0.7*s.fire.w)/0.22))*s.fire.z;
+    return small+dye*(s.barFrom.w*(0.15+0.85*min(1.7,s.fire.x)+1.4*near)*flicker*sq(saturate(0.28+0.72*dot(n,to/r)))*0.105/(0.028+r*r));
 }
 
 // MARK: Paths. The strands follow them and the coat is lit from them.

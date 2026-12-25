@@ -13,6 +13,12 @@ final class DanceFilm: FrameTap {
         var scene: CompanionScene
         var spot: DanceSpot
         var light = EffectsPicture()
+
+        /// Its square on the dance floor, and the fire of the limbo on every side of it.
+        var square: (left: Float, low: Float, side: Float) {
+            let own = spot.size / DanceSpot.share, side = own * scene.room
+            return (spot.x - side / 2, spot.floor - own * DanceSpot.feet - (side - own) / 2, side)
+        }
     }
 
     let size: CGSize
@@ -275,7 +281,7 @@ private final class Artist: @unchecked Sendable {
     private static let side = 640
     private var cache: CVMetalTextureCache?, print: (any MTLTexture)?
     private var aspect: Float = 0.75
-    private let color, depth, target: (any MTLTexture)?
+    private var color, depth, target: (any MTLTexture)?
     /// The light behind Mai and in front, as large as the film.
     private let back, front: (any MTLTexture)?
 
@@ -283,28 +289,26 @@ private final class Artist: @unchecked Sendable {
         self.renderer = renderer
         self.size = size
         context = CIContext(mtlCommandQueue: renderer.queue, options: [.cacheIntermediates: false])
-        func texture(_ format: MTLPixelFormat, samples: Int, _ width: Int = Self.side, _ height: Int = Self.side) -> (any MTLTexture)? {
-            let spec = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
-            spec.usage = samples > 1 ? .renderTarget : [.renderTarget, .shaderRead]
-            spec.storageMode = .private
-            if samples > 1 {
-                spec.textureType = .type2DMultisample
-                spec.sampleCount = samples
-                #if !targetEnvironment(simulator)
-                spec.storageMode = .memoryless
-                #endif
-            }
-            return renderer.device.makeTexture(descriptor: spec)
-        }
-        color = texture(CompanionRenderer.format, samples: CompanionRenderer.samples)
-        depth = texture(.depth32Float, samples: CompanionRenderer.samples)
-        target = texture(CompanionRenderer.format, samples: 1)
-        back = texture(EffectsRenderer.format, samples: 1, Int(size.width), Int(size.height))
-        front = texture(EffectsRenderer.format, samples: 1, Int(size.width), Int(size.height))
+        back = Self.texture(renderer.device, EffectsRenderer.format, Int(size.width), Int(size.height))
+        front = Self.texture(renderer.device, EffectsRenderer.format, Int(size.width), Int(size.height))
         let words = Self.print(size)
         mark = CIImage(cgImage: words)
         CVMetalTextureCacheCreate(nil, nil, renderer.device, nil, &cache)
         print = try? MTKTextureLoader(device: renderer.device).newTexture(cgImage: words.cropping(to: CGRect(x: 0, y: 0, width: size.width, height: Self.band(size)))!, options: [.SRGB: false])
+    }
+
+    private static func texture(_ device: any MTLDevice, _ format: MTLPixelFormat, _ width: Int, _ height: Int, samples: Int = 1) -> (any MTLTexture)? {
+        let spec = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
+        spec.usage = samples > 1 ? .renderTarget : [.renderTarget, .shaderRead]
+        spec.storageMode = .private
+        if samples > 1 {
+            spec.textureType = .type2DMultisample
+            spec.sampleCount = samples
+            #if !targetEnvironment(simulator)
+            spec.storageMode = .memoryless
+            #endif
+        }
+        return device.makeTexture(descriptor: spec)
     }
 
     /// The top of the page, where the small print is.
@@ -346,10 +350,10 @@ private final class Artist: @unchecked Sendable {
         let light = lights(shot.light, frame, at: time)
         if let back = light?.back { image = back.composited(over: image) }
         if let mai = mai(shot.scene, glow: shot.light.glow) {
-            let edge = CGFloat(shot.spot.size / DanceSpot.share) * scale
-            let x = CGFloat(shot.spot.x - frame.left) * scale - edge / 2, y = CGFloat(shot.spot.floor - frame.bottom) * scale - edge * CGFloat(DanceSpot.feet)
+            let square = shot.square, edge = CGFloat(square.side) * scale, zoom = edge / mai.extent.width
+            let x = CGFloat(square.left - frame.left) * scale, y = CGFloat(square.low - frame.bottom) * scale
             // Metal counts rows from the top.
-            image = mai.transformed(by: CGAffineTransform(a: edge / CGFloat(Self.side), b: 0, c: 0, d: -edge / CGFloat(Self.side), tx: x, ty: y + edge)).composited(over: image)
+            image = mai.transformed(by: CGAffineTransform(a: zoom, b: 0, c: 0, d: -zoom, tx: x, ty: y + edge)).composited(over: image)
         }
         if let front = light?.front { image = front.composited(over: image) }
         context.render(mark.composited(over: image), to: page, bounds: CGRect(origin: .zero, size: size), colorSpace: Self.colors)
@@ -398,8 +402,8 @@ private final class Artist: @unchecked Sendable {
         e.setViewport(view)
         renderer.effects?.draw(shot.light, .back, in: frame, lines: lines, time: time, into: e)
         if let juju {
-            let edge = shot.spot.size / DanceSpot.share, left = shot.spot.x - edge / 2 - frame.left, low = shot.spot.floor - edge * DanceSpot.feet - frame.bottom
-            let place = SIMD4(left / frame.width, low / frame.height, (left + edge) / frame.width, (low + edge) / frame.height)
+            let square = shot.square, left = square.left - frame.left, low = square.low - frame.bottom
+            let place = SIMD4(left / frame.width, low / frame.height, (left + square.side) / frame.width, (low + square.side) / frame.height)
             painter.stamp(juju, at: place * 2 - 1, whole, e)
         }
         e.setViewport(view)
@@ -417,6 +421,13 @@ private final class Artist: @unchecked Sendable {
     }
 
     private func juju(_ scene: CompanionScene, glow: DanceEffects.Glow, _ commands: any MTLCommandBuffer) -> (any MTLTexture)? {
+        // The fire of the limbo needs a larger picture. Juju keeps its pixels in it.
+        let around = Int(Float(Self.side) * (scene.room - 1) / 2), side = Self.side + 2 * around
+        if target?.width != side {
+            color = Self.texture(renderer.device, CompanionRenderer.format, side, side, samples: CompanionRenderer.samples)
+            depth = Self.texture(renderer.device, .depth32Float, side, side, samples: CompanionRenderer.samples)
+            target = Self.texture(renderer.device, CompanionRenderer.format, side, side)
+        }
         guard let color, let depth, let target else { return nil }
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = color
@@ -429,7 +440,7 @@ private final class Artist: @unchecked Sendable {
         pass.depthAttachment.storeAction = .dontCare
         pass.depthAttachment.clearDepth = 1
         // A film is small. Half of the coat is plenty.
-        renderer.encode(scene, pixels: Float(Self.side), share: 0.5, glow: glow, into: pass, commands: commands)
+        renderer.encode(scene, pixels: Float(Self.side), around: Float(around), share: 0.5, glow: glow, into: pass, commands: commands)
         return target
     }
 }

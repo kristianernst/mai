@@ -19,9 +19,9 @@ The app is called Juju, the code still says Mai.
 | Recognise | `MotionWindow`, `MotionClassifier` | Run the [local temporal network](model/README.md) on 1.1 seconds of each dancer’s poses. The quick joint reader can respond while the network warms up |
 | Read | `DancerReader`, `OneEuroFilter` | Turns joints into energy, weight, knees, arms and seven moves. All lengths are in torsos, so size and distance don’t matter. It learns how far each person goes, which is what lets someone on a chair reach full energy |
 | Beat | `BeatClock`, `PulseFinder` | One beat for both. The song leads while its levels are available, otherwise your own rhythm does. It only ever runs forwards |
-| Follow | `LeadReader` | Fourteen things somebody can lead with, such as an arm going around overhead. Also how fast and on which side |
+| Follow | `LeadReader` | Seventeen things somebody can lead with, such as an arm going around overhead. Also how fast and on which side |
 | Decide | `UI/Dance/DanceFloor`, `DanceTurns`, `DanceSpot` | Which answer, whose turn it is, when to freeze, invite or look for you, and where Juju stands |
-| Moves | `UI/Companion/Moves` | 37 moves in one type, `CompanionStep`. `StepPlayer` plays one on the beat, or around and around while you lead it. `Repertoire` picks the next one |
+| Moves | `UI/Companion/Moves` | 41 moves in one type, `CompanionStep`. `StepPlayer` plays one on the beat, or around and around while you lead it. `Repertoire` picks the next one |
 | Dance | `UI/Companion/CompanionPartner` | Mirrors you directly, grooves on the beat, and plays an answer on top. Feet are placed one at a time and don’t slide |
 | Show | `DanceView`, `DanceStage`, `DanceScreens`, `DanceSession` | The screens, the countdown and every permission state |
 | Video | `DanceFilm` | Only when asked for |
@@ -62,10 +62,14 @@ Juju starts about a second after you do, goes on for as long as you do, at your 
 | Point to the ceiling, left and right in turn | Disco | Disco | 1.2 s |
 | One hand at your ear, the other arm out | Sprinkler with its trunk | Sprinkler | 0.5 s |
 | Hands in your armpits, flap your elbows | Penguin | Struts like a chicken | 0.8 s |
+| Quick feet that open and close on the spot, hands down, body quiet | C-walk, in sneakers | C-walk, on thin legs | 1.4 s |
+| Both arms up, then dive down with your chest | The worm, to its end | The worm | 0.9 s |
+| Lean back on bent knees, arms out to the sides | Limbo under a bar of fire | Limbo | 0.8 s |
+| Hands on your knees, hips up and down, facing the phone or not | Twerk | Twerk, with a fan of tail feathers | 1.5 s |
 
 After every third one it goes one better, for example a somersault after the helicopter. Now and then it shows one of these itself, beckons, and waits. Do the same and it cheers.
 
-One arm is enough for most of them, and so is a chair. Gliding, hips and kicks need legs in the picture, and the sprinkler needs two arms. With Reduce Motion it only follows a bow, an arm wave, hips, a robot and nodding, with both feet on the floor.
+One arm is enough for most of them, and so is a chair. Gliding, hips, kicks, the twerk and leaning back need legs in the picture, and the sprinkler needs two arms. With Reduce Motion it only follows a bow, an arm wave, hips, a robot, nodding and leaning back, with both feet on the floor and without the fire. A dive gets a wave through the body instead of the worm.
 
 ### Its own moves
 
@@ -79,9 +83,24 @@ The first big move comes five to eight seconds after you start dancing, the next
 
 Every style now has three or four steps that take turns and three or four highlights. In twelve simulated hours nothing came twice in a row (it was every second time before), 31 different moves came up instead of 12, the helicopter with live levels about 16 times an hour, and the share of plain groove is still 84 %.
 
+### The limbo
+
+Sixteen counts in `Moves/Limbo.swift`: the bar lights up, Juju looks it over, once under it, it swings overhead and falls twice, once under it as low as somebody that round can get, up again, and the pose. One flame stays on Juju's head until it notices. Led, it goes around from count 5.4 to 11.4 and always finishes.
+
+- The bar is `LimboBar` in the pose and `Effects/Limbo.metal` on screen. It stands in the room, so nothing that moves Juju moves it. Its light on the coat is `barGlow` in `Companion.h`.
+- The body bends in `arch()` in `Companion.metal`. Soft is the rule: a paused picture has to look cute. `flat` above 0.5 doesn't.
+- `DanceLimboTests` holds the real model against the bar, in every frame and through every interruption. It has a copy of `arch()`, so change both.
+- Whatever cuts in, the bar leaves upwards before Juju gets up. While there's a bar, Juju doesn't lean with the person, and in space the helmet waits in its collar.
+- Next to an edge the whole surface moves over, see `aside` in `DanceFloor`.
+- The fire is larger than Juju’s square. While something burns or smokes, `CompanionScene.room` asks for a larger picture around the same middle, and the view stays as it is. The new size and the first picture for it reach the screen in one transaction, or Juju is small for a blink. The flames get thinner towards `ceiling()`, the end of the sheet they’re painted on, so all of them end in a tip. `LimboFireTests` checks both, and that Juju stays on its pixels.
+
 ### For the effects
 
 `CompanionRig.moment` is filled for every move and every answer on both stages, and `heat` for both. A helicopter that keeps circling stays one moment. `.stomp` is used for headbangs, pecks, samba and robot hits, and for the small steps of the strut and the penguin with a strength of 0.2. Chirp’s flight is a `.helicopter` with strength 0.7 at its chest.
+
+### A body that bends
+
+For the worm, Juju gets a spine: sixteen places from the shoes to the neck, or from Chirp's tail, each with its angles, length and girth (`Moves/Spine.swift`). `Spine.h` bends coat, face and light along it, and headphones, beak, wings and helmet ride on it. Without a `spine` in the pose none of it runs. `Wave` in `Moves/Worm.swift` makes the worm crawl like a real one: whatever carries the weight is short and thick and stands still, what's in the air is long and moves on.
 
 ## For the lead
 
@@ -103,6 +122,10 @@ var trickStep: CompanionStep?
 ```
 
 Tried in the app with “do a cartwheel” and “show me the hummingbird”. Everything works without the patch too. “Do a backflip” then stays the only one. “Show me your moves” picks any bigger move with the patch. The names are in `CompanionStep.spoken`.
+
+**The twerk** is a phrase of sixteen counts in `Moves/Twerk.swift`. While it lasts, everything below the shoulders is a peach in soft fur: `Rump.h` gives the lower body one skin over two round halves with a broad valley between them, stands it on two small feet, and makes the head narrow and round enough to turn all the way back, so that the grin and the behind are in one picture. `Rump` in the Swift file lets the halves follow the hips on springs. The owner found the first version, two balls that hit hard, too weird and too extreme. The second was so soft that nobody could tell what it was. So the outline has to say it at 120 pixels, without a line, a slit or a jerk anywhere. `CompanionScene.rump.x` switches all of it on, and at 0 none of it runs. With Reduce Motion a led twerk gets a samba. In 207 minutes of ordinary dancing and 76 of squats, bows and sitting down nobody was taken for a twerker who wasn't one. Resting with the hands on the knees was, 15 times in 128 minutes.
+
+**Two shaders for one coat.** The C-walk, the worm, the limbo and the twerk change Juju’s shape, and with all four of them in it the coat’s shader took a quarter longer, even while none was on. So `poses` in `Companion.h` leaves them out of the ordinary one, and `CompanionScene.isReshaped` says when the larger one is needed. `warmUp` makes that in the background after the start. Whatever else changes the shape belongs behind both.
 
 New files need an XcodeGen run: `DanceTurns`, `LeadReader`, `StepPlayer`, `Repertoire`, `CompanionStep`, `Social`, `Animals`, `Slapstick`, and three in `MaiTests`.
 
@@ -170,11 +193,11 @@ In the show, the person stands still for the first five seconds, walks out of th
 
 ## Tools
 
-In `bench/`, all on the Mac, nothing needs a phone:
+In `bench/`, all on the Mac, nothing needs a phone. A film from here ends where Juju's square ends, so it can't show what the app cuts off. Ask the app for every new move, too (“do the limbo” in **Ask anything**), and film that:
 
 - `test.sh` runs the pure dance tests natively in seconds. `typecheck.sh` checks the whole app without a build.
 - `turns` lists what Juju does and when for a whole routine, with frames left out at random. `count` does the same for twelve hours of the main stage.
-- `moves` draws sheets and films of single moves. `moves floor` measures every point of the model against the floor and the picture.
+- `moves` draws sheets and films of single moves. `moves floor` measures every point of the model against the floor and the picture, and `moves cost` what a frame takes the GPU. `BPM`, `SIDE`, `ROOM` and `SPACE` in front of it set the scene.
 - `read leads` counts what’s found and what’s only imagined. `read cost` measures the time it takes.
 - `mannequin.py` renders the scripted dancer in Blender, `vision.swift` runs Vision over it, `clip.sh` films Juju answering.
 - `beat.sh "artist title|bpm"` and `songs.sh` try real songs through the guest bridge. Only loudness levels are kept.
